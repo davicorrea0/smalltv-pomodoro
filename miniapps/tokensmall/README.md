@@ -87,7 +87,7 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram). A barra não muda de cor perto do limite: o pacote só compara valores por igualdade exata.
-- Dois assistentes (Claude e Codex): o relógio guarda 18 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), fecha 18 de 18. Mais provedores pediriam mudar a rota de dados.
+- Dois assistentes (Claude e Codex): o relógio guarda 21 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), ocupa 18 de 21. Mais provedores pediriam mudar a rota de dados.
 - O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
   Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.
