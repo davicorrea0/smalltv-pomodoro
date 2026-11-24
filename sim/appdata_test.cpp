@@ -108,9 +108,9 @@ static void invalidos() {
   const uint32_t T = 1000;
   CHECK(!put("{\"ttl\":900,\"values\":{\"temp\":22,\"hum\":58,\"porta\":\"FECHADA\"}}", T), "envio valido recusado");
   const char *ruins[] = {
-    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 9 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
+    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 11 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
     "", "{", "[]", "{\"ttl\":5,\"values\":{\"a\":1}}", "{\"ttl\":900}", "{\"ttl\":900,\"values\":{}}",
-    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
+    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10,\"k\":11}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
     "{\"ttl\":900,\"values\":{\"abcdefghijklmnop\":1}}", "{\"ttl\":900,\"values\":{\"a\":\"0123456789abcdef\"}}",
     "{\"ttl\":900,\"values\":{\"a\":[1]}}", "{\"ttl\":900,\"values\":{\"a\":{\"b\":1}}}", "{\"ttl\":900,\"values\":{\"a\":1.5}}",
     // além dos 13
@@ -376,11 +376,11 @@ static void referencias(Tela *tela) {
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"bar\",\"w\":9,\"h\":3,\"value\":\"x.A\"}"), err, sizeof err), "value x.A deveria recusar");
   CHECK(!carregarTexto(pacoteCom(1, rect("x.a")), err, sizeof err) && strstr(err, "format"), "formato 1 com x. deveria pedir o 2: %s", err);
   std::string oito, nove;
-  for (int k = 0; k < 8; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
-  nove = oito + "," + rect("x.c8");
-  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "8 referencias (e as negadas repetidas) deveriam caber: %s", err);
+  for (int k = 0; k < 10; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
+  nove = oito + "," + rect("x.c10");
+  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "10 referencias (e as negadas repetidas) deveriam caber: %s", err);
   facePackUnload();
-  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias deveriam recusar");
+  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "11 referencias deveriam recusar");
   facePackUnload();
   CHECK(carregarTexto(pacoteCom(2, rect("x.a=") + "," + rect("x.abcdefgh=0123456789abcde")), err, sizeof err), "x.a= e limites exatos: %s", err);
   facePackUnload();
