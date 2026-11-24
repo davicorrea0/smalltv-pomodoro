@@ -1416,6 +1416,54 @@ static int testGlifosTextoUtf8() {
   return fails;
 }
 
+// Tela da notificação HTTP (/api/notify): o texto sai na fonte da tela (acentos latinos e cirílico), o que a fonte não
+// tem vira "?", cabe no cartão e o desenho é o mesmo quadro a quadro.
+static int testNotificacaoTela() {
+  int fails = 0;
+  const uint16_t bg = uiRgb(11, 70, 84), card = uiRgb(24, 43, 58), ink = uiRgb(244, 246, 255);
+  UiState st = base(14, 37, 0);
+  auto desenha = [&](Frame &f, const char *msg) { uiBegin(&f); uiInvalidate(); uiRenderNotify(st, msg); };
+  auto tinta = [&](const Frame &f) {
+    int n = 0;
+    for (int y = 32; y < 196; y++) for (int x = 10; x < 230; x++) n += f.px[y * 240 + x] == ink;
+    return n;
+  };
+  auto igual = [](const Frame &a, const Frame &b) { return !memcmp(a.px, b.px, sizeof a.px); };
+  Frame a, b, c;
+  desenha(a, u8"Ação Привет");
+  desenha(b, u8"Ação Привет");
+  desenha(c, "A?o ??????");
+  if (!igual(a, b) || igual(a, c) || tinta(a) < 100) { printf("notificacao: acentos latinos e cirilico FALHOU\n"); fails++; }
+  save(a, "notificacao_acentos");
+  desenha(a, u8"Oi \U0001F600 你好");
+  desenha(b, "Oi ? ??");
+  if (!igual(a, b)) { printf("notificacao: caractere sem glifo deveria virar ? FALHOU\n"); fails++; }
+  desenha(a, u8"Porta aberta");
+  save(a, "notificacao_porta");
+  const char *longos[] = {"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "a b c d e f g h i j k l m n o p q r s t u v w x",
+                          u8"ÀÉÎÕÜ ÇÃ ÑÓ ШЩЮЯ ШЩЮЯ ШЩЮЯ", "Reuniao comecando agora na sala de projetos", "x"};
+  for (const char *m : longos) {
+    if (strlen(m) > 48) { printf("notificacao: caso de teste maior que 48 B FALHOU\n"); fails++; continue; }
+    desenha(a, m);
+    bool dentro = tinta(a) > 0;
+    for (int y = 32; y < 196 && dentro; y++)
+      for (int x = 0; x < 240; x++) {
+        uint16_t p = a.px[y * 240 + x];
+        if ((x < 12 || x >= 228) && p != card && p != bg) { dentro = false; break; }
+      }
+    if (!dentro) { printf("notificacao: texto sai do cartao: %s FALHOU\n", m); fails++; }
+  }
+  desenha(a, "Porta aberta");
+  std::vector<uint16_t> antes(a.px, a.px + 240 * 240);
+  st.now.tm_min = 38;  // só o relógio muda: o redesenho incremental tem de ser igual ao quadro cheio
+  uiRenderNotify(st, "Porta aberta");
+  desenha(b, "Porta aberta");
+  st.now.tm_min = 37;
+  if (!igual(a, b) || !memcmp(antes.data(), a.px, sizeof a.px)) { printf("notificacao: hora incremental FALHOU\n"); fails++; }
+  printf("tela da notificacao: %s (UTF-8 latino e cirilico, ? sem glifo, cabe no cartao)\n", fails ? "FALHOU" : "ok");
+  return fails;
+}
+
 static const uint8_t TEMAS_IDIOMA[] = {THEME_WEATHER, THEME_FLIP, THEME_NEON, THEME_FORECAST, THEME_TOMATO,
                                        THEME_ANALOG, THEME_LCD, THEME_WORLD, THEME_FORECAST_CARDS,
                                        THEME_FORECAST_LCD, THEME_WORLD_WATCH};
@@ -1529,6 +1577,7 @@ static int testIdiomaTela() {
 
   fails += testDecodificadorUtf8();
   fails += testGlifosTextoUtf8();
+  fails += testNotificacaoTela();
 
   for (int sz = 1; sz <= 3; sz++) {
     if (textW(u8"Müller", sz) != textW("Muller", sz)) fails++;
