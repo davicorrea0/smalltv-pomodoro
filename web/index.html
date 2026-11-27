@@ -160,7 +160,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <div id="pvbar"></div>
  <div class="col1">
  <div class="side">
- <div class="card hero"><div class="scr"><img id="curimg" alt=""></div><div><small>Mostrador atual</small><b id="curname">—</b><p id="curdesc"></p><small id="wxerr0" class="wxerr" hidden>O serviço de clima (Open-Meteo) não responde desta rede.</small><label id="lcdgrow" style="display:none">Tom verde nos mostradores LCD<input data-k="lcdg" type="checkbox"></label></div></div>
+ <div class="card hero"><div class="scr"><img id="curimg" alt=""></div><div><small>Mostrador atual</small><b id="curname">—</b><p id="curdesc"></p><small id="wxerr0" class="wxerr" hidden>O serviço de clima (Open-Meteo) não responde desta rede.<span class="wxc"></span></small><label id="lcdgrow" style="display:none">Tom verde nos mostradores LCD<input data-k="lcdg" type="checkbox"></label></div></div>
  </div>
  <div class="side2">
  <h2>Aparência</h2>
@@ -263,7 +263,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <h2>Clima</h2>
  <div class="card">
   <div id="wx" hidden><b id="wt"></b><div><div id="wd"></div><small id="wm"></small></div></div>
-  <small id="wxerr" class="wxerr" hidden>O serviço de clima (Open-Meteo) não responde desta rede.</small>
+  <small id="wxerr" class="wxerr" hidden>O serviço de clima (Open-Meteo) não responde desta rede.<span class="wxc"></span></small>
   <label>Mostrar clima<input data-k="won" type="checkbox"></label>
   <label>Temperatura em °F<input data-k="fahr" type="checkbox"></label>
   <label>Avisar quando for chover<input data-k="rain" type="checkbox"></label>
@@ -804,7 +804,7 @@ function memShow(s){const d=s.diag||{},m=memCalc(s),f=s.fs||{},flash=$('flashmem
 // q() ainda tira tudo que não seja letra, número, ponto ou hífen: um campo novo nunca vira texto livre.
 const DKEY=['rst','exc','epc','rssi','minheap','minblk','frag','stack','ramfix','sk','fr','fl','lps','up','draw','pack','stall','stallAt','tw','twmax'],NKEY=['jpg','gif','strip'],BKEY=['scr','wifi','wf','time','src','ntp'],CKEY=['n','r','x','epc','va','up','ver'],PKEY=['heap','blk','rssi'];
 function diagText(s,w){const q=v=>String(v==null?'':v).replace(/[^\w.-]/g,''),kv=(o,K)=>K.map(k=>k+'='+q((o||{})[k])).join(' '),d=s.diag||{};
- return['SmallTV Pomodoro '+q(s.ver),'heap='+q(s.heap)+' blk='+q(s.blk),'diag '+kv(d,DKEY),'nomem '+kv(d.nomem,NKEY),'boot '+kv(d.boot,BKEY)].concat(s.crash?['crash '+kv(s.crash,CKEY)]:[],['page-min '+kv(w,PKEY)]).join('\n')}
+ return['SmallTV Pomodoro '+q(s.ver),'heap='+q(s.heap)+' blk='+q(s.blk),'diag '+kv(d,DKEY),'nomem '+kv(d.nomem,NKEY),'boot '+kv(d.boot,BKEY)].concat(s.wx&&(s.wx.fail||s.wx.err)?['wx fail='+q(s.wx.fail)+' err='+q(s.wx.err)+' ok='+q(s.wx.ok)]:[],s.crash?['crash '+kv(s.crash,CKEY)]:[],['page-min '+kv(w,PKEY)]).join('\n')}
 function diagCopy(){if(!st||!st.diag)return;const a=$('dgt'),x=diagText(st,HW);a.value=x;a.hidden=false;a.rows=x.split('\n').length;a.select();  // o texto fica à vista: dá para conferir o que foi copiado
  (navigator.clipboard?navigator.clipboard.writeText(x).then(()=>1):Promise.reject()).catch(()=>{try{return document.execCommand('copy')}catch(e){return 0}})  // em http:// (o relógio) o navegador não oferece navigator.clipboard
   .then(r=>toast(t(r?'Diagnóstico copiado (sem dados pessoais)':'Não consegui copiar: selecione o texto abaixo')))}
@@ -864,7 +864,7 @@ function load(s){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else re
  $('pvbar').style.display=s.pv?'block':'none';if(s.pv)$('pvbar').textContent=t('Prévia no relógio por mais {0} s · depois ele volta para {1}',s.pv,cf?cf.n:t('o mostrador salvo'));
  // clima
  $('city').textContent=s.cfg.city||'—';$('wx').hidden=!(s.cfg.won&&s.wx.ok);
- {const e=!(s.cfg.won&&s.cfg.city&&s.wx.fail>=3);$('wxerr').hidden=e;$('wxerr0').hidden=e}  // também no início: o clima some da tela e o motivo estava só em Ajustes
+ {const e=!(s.cfg.won&&s.cfg.city&&s.wx.fail>=3),c=s.wx.err?' ('+t('código')+' '+s.wx.err+')':'';$('wxerr').hidden=e;$('wxerr0').hidden=e;document.querySelectorAll('.wxc').forEach(x=>x.textContent=c)}  // também no início: o clima some da tela e o motivo estava só em Ajustes
  if(s.wx.ok){const dg=c=>Math.round(s.cfg.fahr?c*9/5+32:c)+'°';$('wt').textContent=dg(s.wx.t);$('wd').textContent=(s.cfg.city?s.cfg.city+' · ':'')+(s.wx.rin?(s.wx.rin<15?t('Chuva logo'):t('Chuva em {0} min',s.wx.rin)):s.wx.desc);$('wm').textContent=t('Mín')+' '+dg(s.wx.min)+' · '+t('Máx')+' '+dg(s.wx.max)+' · '+t('Umidade')+' '+s.wx.h+'%'}
  // fotos
  $('fsinfo').textContent=s.fs.ok?t('{0} usados de {1}',kb(s.fs.used),kb(s.fs.total)):t('Memória de arquivos indisponível');
