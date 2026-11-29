@@ -16,8 +16,8 @@ Para **ler o estado do Pomodoro e mandar comandos** (iniciar, pausar, pular) pel
 No painel do relógio, abra **Ajustes → Home Assistant** e toque em **Criar chave**. Copie a chave (32 letras e
 números).
 
-- Ela envia dados e também pode **trocar a tela do relógio por até 60 s**. Quem tem a chave decide o que aparece,
-  mas não abre o painel, não muda ajustes permanentes e não atualiza o firmware.
+- Ela envia dados, mostra **mensagens curtas** (`/api/notify`) e também pode **trocar a tela do relógio por até 60 s**.
+  Quem tem a chave decide o que aparece, mas não abre o painel, não muda ajustes permanentes e não atualiza o firmware.
 - Sem chave, o relógio recusa os dados e o “mostrar agora”. **Desligar** apaga a chave e os valores recebidos.
 - Ela não vai no backup do painel. Ao restaurar o backup em outro relógio, crie outra.
 - O pedido vai sem criptografia pela rede da casa (HTTP), como o resto do painel. Se a chave vazar, toque em
@@ -186,12 +186,79 @@ curl -i -H "X-SmallTV: 1" -H "Authorization: Bearer SUA_CHAVE" -H "Content-Type:
 No Home Assistant, chame `rest_command.smalltv_mostrar_agora` com `pkg: casa-lavadora` e `s: 30`. A chave continua
 somente em `secrets.yaml`; não a copie para a automação.
 
+### Mensagem temporária na tela
+
+`POST /api/notify` usa os mesmos cabeçalhos e a mesma chave de escrita de `/api/apps/data`. Corpo:
+
+```json
+{"text":"Porta aberta","s":10,"pause":1}
+```
+
+| Campo | Regra |
+|---|---|
+| `text` | Obrigatório. 1 a 48 bytes de UTF-8 válido, sem aspas, sem barra invertida (\) e sem quebra de linha. Acentos latinos e cirílico aparecem; o que a fonte da tela não tem vira `?`. Sem título. |
+| `s` | Opcional. De 3 a 30 segundos (padrão 10). |
+| `pause` | Opcional. `1` permite mostrar durante a pausa do Pomodoro; o padrão `0` não permite. Durante o foco nunca aparece. |
+
+Outros campos, campos repetidos e corpos acima de 128 B são recusados (`400`/`413`).
+
+| Situação | Resposta |
+|---|---|
+| Mostrou | `200 {"ok":true,"s":10}` |
+| Sem chave ou chave errada | `403` / `401` (a chave errada entra na espera por IP, `429`) |
+| Tela ocupada: prévia, “mostrar agora”, alerta de fim de ciclo, foco, recuperação, portal (o álbum é interrompido, não bloqueia) | `409 ocupado` |
+| Tela apagada pelo brilho noturno 0 | `409 ocupado` (a mensagem **não acende** a tela) |
+| Mais de um pedido aceito em 3 s | `429 devagar`, com `Retry-After: 3` |
+
+O texto nunca é cortado: se não couber em 3 linhas grandes, usa letras menores (até 6 linhas). Uma mensagem nova **substitui** a atual, e o “mostrar agora” (`/api/apps/show`) também a substitui (vale o pedido mais novo); já com um “mostrar agora” ativo, `/api/notify` responde `409`. Ao terminar, o relógio volta à tela anterior. O texto fica só num buffer
+de 49 B na RAM: nunca vai para `/api/state`, diagnóstico, log, backup ou arquivos, e é apagado no fim. Reiniciar
+o relógio também o apaga.
+
+```bash
+curl -i -H "X-SmallTV: 1" -H "Authorization: Bearer SUA_CHAVE" -H "Content-Type: application/json" -d '{"text":"Porta aberta","s":10,"pause":1}' http://smalltv.local/api/notify
+```
+
+No Home Assistant, junto do `rest_command` da seção 2 (`smalltv_auth` é o mesmo segredo). O texto vai entre aspas
+no `payload`; como o relógio recusa escapes, não use o filtro `tojson` nem textos com aspas ou barra invertida:
+
+```yaml
+rest_command:
+  smalltv_mensagem:
+    url: "http://smalltv.local/api/notify"   # ou o IP do relógio
+    method: POST
+    content_type: "application/json"
+    headers:
+      X-SmallTV: "1"
+      Authorization: !secret smalltv_auth
+    timeout: 5
+    payload: >-
+      {"text":"{{ text }}","s":{{ s | int(10) }},"pause":{{ pause | int(0) }}}
+
+automation:
+  - alias: "SmallTV: porta da frente aberta"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.porta_entrada
+        to: "on"
+    action:
+      - service: rest_command.smalltv_mensagem
+        data:
+          text: "Porta aberta"
+          s: 10
+          pause: 1
+```
+
+Não use o aviso para o que muda toda hora (isso é para os valores dos mostradores), e lembre que uma mensagem
+aceita pode ser lida por quem estiver diante do relógio: não mande nada sigiloso. Em Tasker ou MacroDroid no
+Android, crie uma ação **HTTP POST** para `http://smalltv.local/api/notify`, tipo `application/json`, com o corpo
+acima e os cabeçalhos `X-SmallTV: 1` e `Authorization: Bearer SUA_CHAVE`.
+
 ## English summary
 
 Home Assistant (or any script on your network) can push values to the clock with `POST /api/apps/data`, and an
 installed format-2 face draws them with `{x.field}`.
 
-1. In the clock panel, open **Settings → Home Assistant** and tap **Create key**. The key writes data and can also
+1. In the clock panel, open **Settings → Home Assistant** and tap **Create key**. The key writes data, shows short messages and can also
    choose an installed face to show for up to 60 seconds; it does not open the panel or change permanent settings.
 2. Use the `rest_command` and automation above. Put `Bearer <key>` in `secrets.yaml`, use `smalltv.local`
    (or the clock's IP address if your Home Assistant does not resolve `.local` names), and send the header
@@ -203,3 +270,9 @@ installed format-2 face draws them with `{x.field}`.
 
 `POST /api/apps/show` accepts only `{"pkg":"installed-id","s":5..60}` and temporarily shows that package; busy
 requests are rejected without a queue, and the same write key authorizes the screen change.
+
+`POST /api/notify` shows a short message: `{"text":"...","s":3..30,"pause":0|1}` with `text` 1 to 48 bytes of valid UTF-8
+(no quotes, backslashes or newlines), `s` defaulting to 10 and `pause` allowing it during a Pomodoro break. It uses
+the same write key, replaces the current message, is accepted at most once every 3 seconds (`429`), never lights a
+screen turned off at night and is rejected with `409` when the screen is busy. The text lives only in a 49-byte RAM
+buffer: never in `/api/state`, diagnostics, logs, backups or files.

@@ -275,7 +275,7 @@ bool changed(Cache &c, const char *now) {
 // Tela na frente: o número do mostrador (0..THEME_COUNT-1) ou uma das telas abaixo. Os números das outras
 // telas ficam longe dos mostradores: até a 1.19 o Pomodoro era 10, o mesmo do 11º mostrador (Previsão LCD),
 // e ao trocar entre os dois a tela não era limpa (um aparecia por cima do outro).
-enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM };
+enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_NOTIFY, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM };
 static_assert(THEME_COUNT < SCR_PACK, "número de mostrador colidiria com o de outra tela");
 static int8_t screen = -1;
 Cache cStatL, cStatR, cA, cB, cC;
@@ -960,6 +960,95 @@ void uiRenderClock(const UiState &s) {
   }
   bool full = enter(t);
   ((FaceFn)pgm_read_ptr(&FACE_FN[t]))(s, full);
+}
+
+static void notifyClean(const char *in, char out[49]) {
+  char *q = out;
+  for (const unsigned char *p = (const unsigned char *)in; *p;) {
+    const unsigned char *begin = p;
+    uint16_t glyph = utf8ToCp437(p);
+    if (!glyph) *q++ = '?';
+    else while (begin < p) *q++ = *begin++;
+  }
+  *q = 0;
+}
+
+// Quebra em até maxRows linhas; devolve maxRows + 1 se não coube. No tamanho 2 cabem 16 caracteres por linha e 48 B chegam a 6 linhas.
+static const int NOTIFY_ROWS = 6;
+static int notifyWrap(const char *s, uint8_t sz, char line[NOTIFY_ROWS][49], int maxRows) {
+  memset(line, 0, NOTIFY_ROWS * 49);
+  int row = 0;
+  const char *p = s;
+  while (*p) {
+    while (*p == ' ') p++;
+    if (!*p) break;
+    const char *word = p;
+    while (*p && *p != ' ') p++;
+    const char *end = p;
+
+    size_t used = strlen(line[row]), wordLen = (size_t)(end - word);
+    if (used) {
+      char test[49];
+      memcpy(test, line[row], used);
+      test[used] = ' ';
+      memcpy(test + used + 1, word, wordLen);
+      test[used + 1 + wordLen] = 0;
+      if (textW(test, sz) <= 192) {
+        memcpy(line[row], test, used + 2 + wordLen);
+        continue;
+      }
+      if (++row >= maxRows) return maxRows + 1;
+    }
+
+    const char *part = word;
+    while (part < end) {
+      used = strlen(line[row]);
+      const unsigned char *next = (const unsigned char *)part;
+      utf8ToCp437(next);
+      size_t n = (size_t)(next - (const unsigned char *)part);
+      memcpy(line[row] + used, part, n);
+      line[row][used + n] = 0;
+      if (textW(line[row], sz) > 192) {
+        line[row][used] = 0;
+        if (++row >= maxRows) return maxRows + 1;
+        continue;
+      }
+      part += n;
+    }
+  }
+  return row + 1;
+}
+
+void uiRenderNotify(const UiState &s, const char *message) {
+  notifyLcdView(false);
+  bool full = enter(SCR_NOTIFY);
+  static int lastMinute = -2;
+  if (full) {
+    const uint16_t bg = uiRgb(11, 70, 84), card = uiRgb(24, 43, 58), ink = uiRgb(244, 246, 255);
+    G->fillScreen(bg);
+    G->fillRoundRect(10, 32, 220, 164, 14, card);
+    G->fillCircle(28, 20, 8, uiRgb(95, 240, 224));
+    G->fillTriangle(22, 25, 20, 31, 28, 26, uiRgb(95, 240, 224));
+    char clean[49], line[NOTIFY_ROWS][49];
+    notifyClean(message, clean);
+    uint8_t sz = 3;
+    int rows = notifyWrap(clean, sz, line, 3);
+    if (rows > 3) { sz = 2; rows = notifyWrap(clean, sz, line, NOTIFY_ROWS); }  // nunca corta o texto
+    int gap = sz == 3 ? 9 : 8;
+    int total = rows * 8 * sz + (rows - 1) * gap;
+    int y = 32 + (164 - total) / 2;
+    for (int i = 0; i < rows; i++, y += 8 * sz + gap) textC(120, y, sz, ink, line[i]);
+    lastMinute = -2;
+  }
+  int minute = s.timeOk ? s.now.tm_min : -1;
+  if (minute != lastMinute) {
+    char hm[8];
+    if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
+    else snprintf(hm, sizeof hm, "--:--");
+    G->fillRect(150, 210, 78, 18, uiRgb(11, 70, 84));
+    textR(226, 212, 2, uiRgb(244, 246, 255), hm);
+    lastMinute = minute;
+  }
 }
 
 // ---------- Pomodoro: anel de progresso ----------
