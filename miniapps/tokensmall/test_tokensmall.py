@@ -65,33 +65,34 @@ class Formato(unittest.TestCase):
         self.assertEqual(v["tk_x5"], "0")
         self.assertEqual(v["tk_x5r"], "1m")
         self.assertEqual(v["tk_x7"], "100% 24h")  # nunca passa de 100
-        self.assertLessEqual(len(v), 6)
+        self.assertLessEqual(len(v), 8)
         for k, x in v.items():
             self.assertRegex(k, r"^[a-z0-9_]{1,8}$")
             self.assertLessEqual(len(x.encode()), 15)
 
     def test_todos_os_campos_em_cada_envio(self):
         v = ts.completar({"tk_c5": "42", "tk_c5r": "2h13"})
-        self.assertEqual(v, {"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "--",
-                             "tk_x5": "", "tk_x5r": "", "tk_x7": "--"})
+        self.assertEqual(v, {"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "--", "tk_c7p": "",
+                             "tk_x5": "", "tk_x5r": "", "tk_x7": "--", "tk_x7p": ""})
         self.assertEqual(ts.completar({}), {})  # nada lido: nada enviado
         self.assertLessEqual(len(ts.montar(v)), 512)
 
-    NOMES = ["tk_c5", "tk_c5r", "tk_c7", "tk_x5", "tk_x5r", "tk_x7"]
+    NOMES = ["tk_c5", "tk_c5r", "tk_c7", "tk_c7p", "tk_x5", "tk_x5r", "tk_x7", "tk_x7p"]
 
-    def test_os_seis_nomes_de_campo(self):
+    def test_os_oito_nomes_de_campo(self):
         v = ts.completar(ts.valores({"claude": {"5": (42.0, AGORA + 8000)}, "codex": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
-        self.assertEqual(ts.MAX_CAMPOS, 6)
+        self.assertEqual(ts.MAX_CAMPOS, 8)
         for nome in v:
             self.assertRegex(nome, r"^[a-z0-9_]{1,8}$")
 
-    def test_uma_leitura_so_devolve_os_seis_campos(self):
+    def test_uma_leitura_so_devolve_os_oito_campos(self):
         v = ts.completar(ts.valores({"codex": {"7": (71.0, AGORA + 3 * 86400)}, "claude": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
         self.assertEqual(v["tk_x7"], "71% 3d")
         self.assertEqual((v["tk_c5"], v["tk_c5r"], v["tk_x5"], v["tk_x5r"]), ("", "", "", ""))
         self.assertEqual(v["tk_c7"], "--")
+        self.assertEqual((v["tk_c7p"], v["tk_x7p"]), ("", "57"))  # 3 dias de 7 faltando: 4/7 da janela já passou
         v = ts.completar(ts.valores({"claude": {"5": (93.0, AGORA + 38 * 60)}, "codex": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
         self.assertEqual((v["tk_c5"], v["tk_c5r"]), ("93", "38m"))
@@ -132,7 +133,7 @@ class Formato(unittest.TestCase):
         self.assertEqual((antes["tk_c5"], antes["tk_c5r"]), ("42", "2m"))
         self.assertEqual((depois["tk_c5"], depois["tk_c5r"]), ("", ""))
         self.assertEqual(depois["tk_c7"], "71% 4d")
-        self.assertEqual(sorted(antes), sorted(depois))  # mesmos 6 campos nos dois envios
+        self.assertEqual(sorted(antes), sorted(depois))  # mesmos 8 campos nos dois envios
 
     def test_sem_dado_nao_vira_zero(self):
         v = ts.valores({"claude": {"5": (None, AGORA + 100), "7": (50.0, None)}, "codex": {}}, AGORA)
@@ -141,6 +142,20 @@ class Formato(unittest.TestCase):
     def test_janela_vencida_fica_de_fora(self):
         v = ts.valores({"claude": {"5": (80.0, AGORA - 1), "7": (50.0, AGORA)}, "codex": {"5": (10.0, AGORA + 60)}}, AGORA)
         self.assertEqual(list(v), ["tk_x5", "tk_x5r"])
+
+    def test_ritmo_e_quanto_da_semana_ja_passou(self):
+        """tk_?7p: onde a barra da semana "deveria estar", de 1 a 100 (nunca 0: o relógio trata "0" como ausente)."""
+        sem = 7 * 86400
+        casos = [(sem, 1), (sem - 1, 1), (3 * 86400 + 12 * 3600, 50), (3 * 86400, 57), (86400, 86), (3600, 99), (1, 100),
+                 (sem * 2, 1)]  # reinício além da janela (relógio do PC adiantado): fica em 1
+        for falta, esperado in casos:
+            self.assertEqual(ts.ritmo(falta), esperado, falta)
+        v = ts.valores({"claude": {"5": (42.0, AGORA + 9000), "7": (10.0, AGORA + 86400)}, "codex": {}}, AGORA)
+        self.assertEqual(v["tk_c7p"], "86")
+        self.assertNotIn("tk_x7p", v)       # sem leitura, sem ritmo (completar() manda "")
+        self.assertNotIn("tk_c5p", v)       # a janela de 5 h não tem ritmo
+        self.assertLessEqual(len(v["tk_c7p"]), ts.MAX_RITMO)
+        self.assertEqual({k: x for k, x in v.items() if not k.endswith("p")}, {"tk_c5": "42", "tk_c5r": "2h30", "tk_c7": "10% 24h"})
 
     def test_corpo_valido_para_o_motor(self):
         corpo = ts.montar({"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d"}, 900)
@@ -446,7 +461,7 @@ class Envio(unittest.TestCase):
                 os.environ["SMALLTV_CHAVE"] = CHAVE
                 ts.destino_seguro = lambda texto: texto
                 ts.coletar = lambda agora: {"claude": {"5": (42.0, agora + 8000)}, "codex": {}}
-                for status, esperado in ((None, r"enviado tk_c5,tk_c5r,tk_c7,tk_x5,tk_x5r,tk_x7\n$"), (401, r"erro: chave recusada \(401\)")):
+                for status, esperado in ((None, r"enviado tk_c5,tk_c5r,tk_c7,tk_c7p,tk_x5,tk_x5r,tk_x7,tk_x7p\n$"), (401, r"erro: chave recusada \(401\)")):
                     srv, _ = self.servidor(status) if status else self.servidor()
                     args = types.SimpleNamespace(relogio="127.0.0.1:%d" % srv.server_port, ttl=900, intervalo=60, uma_vez=True)
                     with contextlib.redirect_stdout(io.StringIO()):
@@ -604,6 +619,405 @@ class Laco(unittest.TestCase):
                                dormir=lambda _: self.fail("--uma-vez não pode dormir"))
         finally:
             ts.coletar = original
+
+
+def lido(caminho, codificacao=None):
+    """Conteúdo do arquivo (bytes, ou texto se vier a codificação), fechando o arquivo."""
+    with open(caminho, "rb" if codificacao is None else "r", encoding=codificacao) as f:
+        return f.read()
+
+
+def servidor_lista(status=200):
+    """Relógio de mentira em 127.0.0.1 que guarda todos os pedidos (caminho, cabeçalhos, corpo)."""
+    visto = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            corpo = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+            visto.append({"caminho": self.path, "cab": {k.lower(): v for k, v in self.headers.items()}, "corpo": corpo})
+            self.send_response(status)
+            self.send_header("Content-Length", "11")
+            self.end_headers()
+            self.wfile.write(b'{"ok":true}')
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, visto
+
+
+class Ambiente(unittest.TestCase):
+    """Isola variáveis de ambiente e a pasta de estado: nenhum teste toca o ~/.claude nem o estado real do PC."""
+
+    def setUp(self):
+        self.salvo = {n: os.environ.get(n) for n in ("SMALLTV_CHAVE", "SMALLTV_IP", "TOKENSMALL_DIR")}
+        self.tmp = tempfile.TemporaryDirectory()
+        os.environ["TOKENSMALL_DIR"] = self.tmp.name
+        os.environ.pop("SMALLTV_CHAVE", None)   # o hook não lê a chave do ambiente
+        os.environ.pop("SMALLTV_IP", None)
+        self.criar_chave(CHAVE)
+        self.destino = ts.destino_seguro
+        ts.destino_seguro = lambda texto: texto   # o relógio de mentira fica em 127.0.0.1:porta
+        self.addCleanup(self.restaurar)
+
+    def criar_chave(self, texto):
+        caminho = os.path.join(self.tmp.name, ts.ARQ_CHAVE)
+        with open(caminho, "w", encoding="utf-8") as f:
+            f.write(texto + "\n")
+        os.chmod(caminho, 0o600)
+        return caminho
+
+    def restaurar(self):
+        ts.destino_seguro = self.destino
+        self.tmp.cleanup()
+        for n, v in self.salvo.items():
+            if v is None:
+                os.environ.pop(n, None)
+            else:
+                os.environ[n] = v
+
+    def servidor(self, status=200):
+        srv, visto = servidor_lista(status)
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        os.environ["SMALLTV_IP"] = "127.0.0.1:%d" % srv.server_port
+        return visto
+
+
+def evento(nome, **extra):
+    d = {"session_id": SEGREDO, "transcript_path": "C:/clientes/" + SEGREDO + "/t.jsonl", "cwd": "C:/clientes/" + SEGREDO,
+         "hook_event_name": nome, "message": "Claude precisa de " + SEGREDO}
+    d.update(extra)
+    return json.dumps(d)
+
+
+class Hook(Ambiente):
+    def rodar(self, entrada, agora=AGORA):
+        import contextlib
+        import io
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            codigo = ts.cmd_hook(entrada, agora, self.tmp.name)
+        self.assertEqual(saida.getvalue(), "", "o hook não pode escrever no stdout")
+        self.assertEqual(erro.getvalue(), "", "o hook não pode escrever no stderr")
+        self.assertEqual(codigo, 0, "o hook sempre devolve 0")
+
+    def test_estado_de_cada_evento(self):
+        casos = [(evento("Notification", notification_type="permission_prompt"), "1"),
+                 (evento("Notification", notification_type="idle_prompt"), "1"),
+                 (evento("Notification", notification_type="elicitation_dialog"), "1"),
+                 (evento("Notification", notification_type="auth_success"), None),
+                 (evento("Notification", notification_type="plugin_notification"), None),
+                 (evento("Notification", notification_type=["permission_prompt"]), None),
+                 (evento("Notification"), None),
+                 (evento("Stop"), "0"), (evento("UserPromptSubmit"), "0"),
+                 (evento("PreToolUse"), None), ("[1,2]", None), ('"Stop"', None), ("{}", None)]
+        for entrada, esperado in casos:
+            self.assertEqual(ts.estado_do_evento(entrada), esperado, entrada[-70:])
+        with self.assertRaises(ValueError):
+            ts.estado_do_evento("isto não é json")
+
+    def test_alerta_e_normal_vao_ao_relogio_so_com_o_estado(self):
+        visto = self.servidor()
+        self.rodar(evento("Notification", notification_type="permission_prompt", title=SEGREDO))
+        self.rodar(evento("Stop", stop_hook_active=False, last_assistant_message=SEGREDO))
+        self.assertEqual(len(visto), 2)
+        for pedido in visto:
+            self.assertEqual(pedido["caminho"], "/api/apps/data")
+            self.assertEqual(pedido["cab"]["authorization"], "Bearer " + CHAVE)
+            self.assertEqual(pedido["cab"]["x-smalltv"], "1")
+            self.assertNotIn(SEGREDO, pedido["corpo"])
+        self.assertEqual(json.loads(visto[0]["corpo"]), {"ttl": 3600, "values": {"tk_ale": "1"}})  # alerta fixo (1 h)
+        self.assertEqual(json.loads(visto[1]["corpo"]), {"ttl": 300, "values": {"tk_ale": "0"}})
+        with open(os.path.join(self.tmp.name, "hook.txt"), encoding="utf-8") as f:
+            texto = f.read()
+        self.assertRegex(texto, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d enviado tk_ale=0\n$")
+        for proibido in (SEGREDO, CHAVE):
+            self.assertNotIn(proibido, texto)
+
+    def test_o_que_nao_interessa_ou_falta_configurar_nao_faz_nada(self):
+        visto = self.servidor()
+        alerta = evento("Notification", notification_type="idle_prompt")
+        for entrada in (evento("Notification", notification_type="auth_success"), evento("PreToolUse"), "lixo", "", "[]"):
+            self.rodar(entrada)
+        self.criar_chave("senha-do-painel")                       # não tem o formato de chave de escrita
+        self.rodar(alerta)
+        os.unlink(os.path.join(self.tmp.name, ts.ARQ_CHAVE))      # sem chave.txt
+        self.rodar(alerta)
+        os.environ["SMALLTV_CHAVE"] = CHAVE                       # a chave no ambiente do Claude Code NÃO vale
+        self.rodar(alerta)
+        os.environ.pop("SMALLTV_CHAVE")
+        self.criar_chave(CHAVE)
+        ip = os.environ.pop("SMALLTV_IP")                         # sem relógio configurado
+        self.rodar(alerta)
+        ts.destino_seguro = self.destino                          # destino de verdade: fora da rede local é recusado
+        os.environ["SMALLTV_IP"] = "8.8.8.8"
+        self.rodar(alerta)
+        os.environ["SMALLTV_IP"] = ip
+        self.assertEqual(visto, [])
+        with open(os.path.join(self.tmp.name, "hook.txt"), encoding="utf-8") as f:
+            self.assertNotIn(CHAVE, f.read())
+
+    def test_o_ip_pode_vir_de_relogio_txt(self):
+        visto = self.servidor()
+        ip = os.environ.pop("SMALLTV_IP")
+        with open(os.path.join(self.tmp.name, ts.ARQ_RELOGIO), "w", encoding="utf-8") as f:
+            f.write(ip + "\n")
+        self.rodar(evento("Notification", notification_type="idle_prompt"))
+        self.assertEqual(len(visto), 1)
+
+    @unittest.skipIf(os.name == "nt", "permissão de arquivo só vale em Linux e macOS")
+    def test_chave_legivel_por_outros_e_recusada(self):
+        visto = self.servidor()
+        os.chmod(os.path.join(self.tmp.name, ts.ARQ_CHAVE), 0o644)
+        self.rodar(evento("Notification", notification_type="idle_prompt"))
+        self.assertEqual(visto, [])
+
+    def test_normal_so_vai_ao_relogio_depois_de_um_alerta(self):
+        """Stop e UserPromptSubmit rodam a cada resposta e a cada mensagem: sem nada aceso, saem sem abrir rede."""
+        visto = self.servidor()
+        for _ in range(3):
+            self.rodar(evento("Stop"))
+            self.rodar(evento("UserPromptSubmit"))
+        self.assertEqual(visto, [])
+        self.rodar(evento("Notification", notification_type="idle_prompt"))
+        self.rodar(evento("UserPromptSubmit"))       # apaga
+        self.rodar(evento("Stop"))                    # já está apagado: não envia de novo
+        self.rodar(evento("UserPromptSubmit"))
+        self.assertEqual([json.loads(p["corpo"])["values"]["tk_ale"] for p in visto], ["1", "0"])
+        self.rodar(evento("Notification", notification_type="idle_prompt"))
+        self.assertEqual(len(visto), 3)
+
+    def test_falha_nao_marca_como_enviado(self):
+        visto = self.servidor(status=500)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA)
+        self.rodar(evento("Stop"), AGORA + 60)        # o alerta não chegou ao relógio: não há o que apagar
+        self.assertEqual(len(visto), 1)
+
+    def test_relogio_fora_do_ar_nao_atrasa_o_proximo_hook(self):
+        visto = self.servidor(status=500)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA + 10)       # ainda na espera de 30 s: nem tenta
+        self.assertEqual(len(visto), 1)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA + 31)
+        self.assertEqual(len(visto), 2)
+
+    def test_chave_recusada_espera_dez_minutos(self):
+        visto = self.servidor(status=401)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA + 599)
+        self.assertEqual(len(visto), 1)
+        self.rodar(evento("Notification", notification_type="idle_prompt"), AGORA + 601)
+        self.assertEqual(len(visto), 2)
+
+    def test_porta_fechada_nao_levanta_e_o_timeout_cabe_no_do_claude_code(self):
+        os.environ["SMALLTV_IP"] = "127.0.0.1:1"
+        self.rodar(evento("Notification", notification_type="idle_prompt"))
+        self.assertLessEqual(ts.HOOK_TIMEOUT, 1.5)
+
+    def test_principal_hook_ignora_argumentos_estranhos_e_le_o_stdin(self):
+        import contextlib
+        import io
+        visto = self.servidor()
+        antigo = ts.sys.stdin
+        try:
+            for argv in (["hook"], ["hook", "--qualquer-coisa", "x"]):
+                ts.sys.stdin = io.StringIO(evento("Notification", notification_type="idle_prompt"))
+                saida = io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(saida):
+                    self.assertEqual(ts.principal(argv), 0)
+                self.assertEqual(saida.getvalue(), "")
+            ts.sys.stdin = None
+            self.assertEqual(ts.principal(["hook"]), 0)
+        finally:
+            ts.sys.stdin = antigo
+        self.assertEqual(len(visto), 2)
+
+    def test_processo_de_verdade_sai_em_silencio_com_codigo_0(self):
+        import subprocess
+        import sys
+        ambiente = {k: v for k, v in os.environ.items() if k not in ("SMALLTV_IP", "SMALLTV_CHAVE")}
+        ambiente["TOKENSMALL_DIR"] = self.tmp.name
+        for entrada in (evento("Stop"), "lixo", ""):
+            r = subprocess.run([sys.executable, "-I", os.path.join(AQUI, "tokensmall.py"), "hook"], input=entrada,
+                               capture_output=True, text=True, env=ambiente, timeout=20)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+
+    def test_codigo_do_hook_nao_imprime_e_so_devolve_zero(self):
+        with open(os.path.join(AQUI, "tokensmall.py"), encoding="utf-8") as f:
+            arvore = ast.parse(f.read())
+        funcao = next(n for n in ast.walk(arvore) if isinstance(n, ast.FunctionDef) and n.name == "cmd_hook")
+        for n in ast.walk(funcao):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+                self.assertNotIn(n.func.id, ("print", "input", "exit", "quit"))
+            if isinstance(n, ast.Attribute) and n.attr == "write":
+                self.fail("cmd_hook não escreve em stream nenhum")
+            if isinstance(n, ast.Return):
+                self.assertTrue(isinstance(n.value, ast.Constant) and n.value.value == 0)
+            self.assertNotIsInstance(n, ast.Raise)
+
+
+class SettingsDoClaudeCode(Ambiente):
+    """Instalar e remover os hooks. Só em arquivos temporários: o settings.json do PC nunca é aberto."""
+
+    def arquivo(self, conteudo=None, nome="settings.json"):
+        caminho = os.path.join(self.tmp.name, "claude", nome)
+        if conteudo is not None:
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            with open(caminho, "w", encoding="utf-8") as f:
+                f.write(conteudo if isinstance(conteudo, str) else json.dumps(conteudo, indent=2, ensure_ascii=False))
+        return caminho
+
+    def ler(self, caminho):
+        with open(caminho, encoding="utf-8") as f:
+            return json.load(f)
+
+    def args(self, acao, caminho, sim=True):
+        return types.SimpleNamespace(acao=acao, settings=caminho, sim=sim)
+
+    def rodar(self, args, **kw):
+        import contextlib
+        import io
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(saida):
+            codigo = ts.cmd_hooks(args, agora=AGORA, **kw)
+        return codigo, saida.getvalue()
+
+    DONO = {"theme": "dark", "env": {"FOO": "1"}, "permissions": {"allow": ["Bash(ls)"]},
+            "statusLine": {"type": "command", "command": "meu-script"},
+            "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "notificar-no-slack"}]}],
+                      "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "auditar"}]}]}}
+
+    def test_mescla_sem_apagar_o_que_ja_existe(self):
+        import copy
+        novo = ts.mesclar_hooks(copy.deepcopy(self.DONO), '"py" "x/tokensmall.py" hook')
+        for chave in ("theme", "env", "permissions", "statusLine"):
+            self.assertEqual(novo[chave], self.DONO[chave])
+        self.assertEqual(novo["hooks"]["PreToolUse"], self.DONO["hooks"]["PreToolUse"])
+        self.assertEqual(novo["hooks"]["Stop"][0], self.DONO["hooks"]["Stop"][0])      # o hook dele continua primeiro
+        self.assertEqual(len(novo["hooks"]["Stop"]), 2)
+        for ev in ts.EVENTOS_HOOK:
+            nossos = [h for g in novo["hooks"][ev] for h in g["hooks"] if ts._nosso(h)]
+            self.assertEqual(len(nossos), 1, ev)
+            self.assertEqual((nossos[0]["type"], nossos[0]["timeout"]), ("command", 2))
+
+    def test_instalar_duas_vezes_nao_duplica(self):
+        import copy
+        uma = ts.mesclar_hooks(copy.deepcopy(self.DONO), '"py" "x/tokensmall.py" hook')
+        duas = ts.mesclar_hooks(copy.deepcopy(uma), '"py" "x/tokensmall.py" hook')
+        self.assertEqual(uma, duas)
+        outra = ts.mesclar_hooks(copy.deepcopy(uma), '"py2" "y/tokensmall.py" hook')   # mudou de lugar: troca, não soma
+        self.assertEqual(sum(ts._nosso(h) for g in outra["hooks"]["Stop"] for h in g["hooks"]), 1)
+
+    def test_remover_devolve_o_original(self):
+        import copy
+        for original in (self.DONO, {}, {"theme": "light"},
+                         {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}}):
+            com = ts.mesclar_hooks(copy.deepcopy(original), '"py" "x/tokensmall.py" hook')
+            self.assertGreaterEqual(ts.tirar_hooks(com), 3)
+            self.assertEqual(com, original)
+            self.assertEqual(ts.tirar_hooks(com), 0)
+
+    def test_remover_poupa_o_handler_dele_no_mesmo_grupo(self):
+        dados = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "dele"},
+                                               {"type": "command", "command": '"py" "x/tokensmall.py" hook'}]}]}}
+        self.assertEqual(ts.tirar_hooks(dados), 1)
+        self.assertEqual(dados, {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "dele"}]}]}})
+        # comando parecido, mas que não é o nosso, nunca é removido
+        parecido = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python outro/tokensmall.py hook --x"},
+                                                  {"type": "command", "command": "echo tokensmall.py hook ok"}]}]}}
+        self.assertEqual(ts.tirar_hooks(parecido), 0)
+
+    def test_estrutura_estranha_recusa_sem_alterar(self):
+        for ruim in ({"hooks": []}, {"hooks": {"Stop": {"a": 1}}}, {"hooks": {"Stop": ["texto"]}},
+                     {"hooks": {"Stop": [{"hooks": 3}]}}):
+            c = self.arquivo(ruim)
+            antes = lido(c)
+            with self.assertRaises(ValueError):
+                self.rodar(self.args("instalar", c))
+            self.assertEqual(lido(c), antes)
+            self.assertEqual(os.listdir(os.path.dirname(c)), ["settings.json"])   # nem backup nem sobra
+
+    def test_json_invalido_nao_e_tocado(self):
+        c = self.arquivo("{ isto não é json")
+        with self.assertRaises(ValueError):
+            self.rodar(self.args("instalar", c))
+        self.assertEqual(lido(c, "utf-8"), "{ isto não é json")
+        self.assertEqual(ts.principal(["hooks", "instalar", "--sim", "--settings", c]), 2)   # erro limpo, sem traceback
+        self.assertEqual(lido(c, "utf-8"), "{ isto não é json")
+
+    def test_instalar_faz_backup_igual_ao_original_e_grava_json_valido(self):
+        c = self.arquivo(self.DONO)
+        original = lido(c)
+        codigo, saida = self.rodar(self.args("instalar", c))
+        self.assertEqual(codigo, 0)
+        backups = [n for n in os.listdir(os.path.dirname(c)) if n.endswith(".bak")]
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(lido(os.path.join(os.path.dirname(c), backups[0])), original)
+        dados = self.ler(c)
+        self.assertEqual(dados["statusLine"], self.DONO["statusLine"])
+        self.assertEqual(sorted(dados["hooks"]), sorted(set(ts.EVENTOS_HOOK) | {"PreToolUse"}))
+        self.assertEqual([n for n in os.listdir(os.path.dirname(c)) if n.endswith(".tmp")], [])
+        # o comando instalado: sem chave, sem IP, com barras normais, apontando para este tokensmall.py
+        texto = lido(c, "utf-8")
+        for proibido in (CHAVE, "SMALLTV_CHAVE", "Bearer", "192.168"):
+            self.assertNotIn(proibido, texto)
+        comando = next(h["command"] for g in dados["hooks"]["Notification"] for h in g["hooks"] if ts._nosso(h))
+        self.assertTrue(comando.endswith('tokensmall.py" hook'))
+        self.assertNotIn("\\", comando)
+        # desinstalar: outro backup, e o conteúdo volta ao de antes
+        codigo, _ = self.rodar(self.args("remover", c))
+        self.assertEqual(codigo, 0)
+        self.assertEqual(self.ler(c), self.DONO)
+        self.assertEqual(len([n for n in os.listdir(os.path.dirname(c)) if n.endswith(".bak")]), 2)
+
+    def test_sem_arquivo_cria_sem_backup(self):
+        c = self.arquivo()
+        codigo, _ = self.rodar(self.args("instalar", c))
+        self.assertEqual((codigo, os.listdir(os.path.dirname(c))), (0, ["settings.json"]))
+        self.assertEqual(sorted(self.ler(c)["hooks"]), sorted(ts.EVENTOS_HOOK))
+
+    def test_confirmacao_explicita(self):
+        c = self.arquivo(self.DONO)
+        original = lido(c)
+        # sem --sim e sem terminal (como num script): recusa
+        codigo, saida = self.rodar(self.args("instalar", c, sim=False), interativo=False)
+        self.assertEqual(codigo, 2)
+        self.assertEqual(lido(c), original)
+        # com terminal: qualquer resposta que não seja SIM cancela
+        for resposta in ("", "n", "não", "sim senhor", "s"):
+            codigo, saida = self.rodar(self.args("instalar", c, sim=False), interativo=True,
+                                       perguntar=lambda t, r=resposta: r)
+            self.assertEqual(codigo, 1, resposta)
+            self.assertEqual(lido(c), original)
+        self.assertEqual([n for n in os.listdir(os.path.dirname(c)) if n != "settings.json"], [])
+        codigo, _ = self.rodar(self.args("instalar", c, sim=False), interativo=True, perguntar=lambda t: " sim ")
+        self.assertEqual(codigo, 0)
+        self.assertNotEqual(lido(c), original)
+
+    def test_remover_sem_nada_nosso_nao_mexe(self):
+        c = self.arquivo(self.DONO)
+        original = lido(c)
+        codigo, saida = self.rodar(self.args("remover", c))
+        self.assertEqual(codigo, 0)
+        self.assertIn("nada a remover", saida)
+        self.assertEqual(lido(c), original)
+        self.assertEqual(os.listdir(os.path.dirname(c)), ["settings.json"])
+
+    def test_o_padrao_e_o_settings_do_usuario(self):
+        self.assertEqual(ts.caminho_settings(None).replace("\\", "/").split("/")[-2:], [".claude", "settings.json"])
+        self.assertEqual(ts.caminho_settings("x.json"), "x.json")
+
+    def test_caminho_que_o_shell_interpretaria_e_recusado(self):
+        antigo = ts.__file__
+        try:
+            for ruim in ('C:/a"b/tokensmall.py', "C:/a$b/tokensmall.py", "C:/a`b/tokensmall.py"):
+                ts.__file__ = ruim
+                with self.assertRaises(ValueError):
+                    ts.comando_hook()
+        finally:
+            ts.__file__ = antigo
 
 
 class Regra1(unittest.TestCase):

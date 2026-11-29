@@ -437,7 +437,7 @@ static void referencias(Tela *tela) {
         "vencido: deveria voltar ao sem dados");
   facePackUnload();
 
-  // carga: referências inválidas recusam o pacote; 8 diferentes cabem (repetidas não contam); formato 1 recusa
+  // carga: referências inválidas recusam o pacote; 9 diferentes cabem (repetidas não contam); formato 1 recusa
   auto pacoteCom = [](int fmt, const std::string &camadas) {
     return "{\"format\":" + std::to_string(fmt) + ",\"id\":\"r\",\"layers\":[" + camadas + "]}";
   };
@@ -628,14 +628,22 @@ static void exemplos(Tela *tela) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // com o Uso de IA (6 campos hoje + 3 previstos: tk_ca, tk_c5p, tk_x5p) são 21 de 21: o 22º campo não cabe
+  // o Uso de IA usa 9 campos: 8 de uso e ritmo (um envio) e tk_ale, dos hooks do Claude Code. Junto dos 3 exemplos da casa (12)
+  // são 21: com os 21 campos da 2.0 fecha 21 de 21; no armazém de 18 o envio de uso (20) já não cabe. O envio recusado é
+  // recusado inteiro, e o que já estava gravado fica como está.
   std::vector<std::vector<std::string>> ia;
-  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 1 && !ia[1].empty()) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa");
-    CHECK(!put("{\"ttl\":900,\"values\":{\"tk_ca\":1,\"tk_c5p\":0,\"tk_x5p\":0}}", st.ms), "os 3 campos extras do Uso de IA nao couberam (21 de 21)");
-    CHECK(put("{\"ttl\":900,\"values\":{\"extra\":1}}", st.ms), "o 22o campo deveria ser recusado");
+  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 7 && ia[1].size() == 1 && ia[7].size() == 2) {
+    const bool cabeUso = 12 + 8 <= APPDATA_FIELDS, cabeAlerta = 12 + 9 <= APPDATA_FIELDS;
+    const char *uso = put(ia[1][0], st.ms);
+    CHECK((uso == nullptr) == cabeUso, "tokensmall (8 campos) junto com a casa: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeUso ? "caber" : "recusar");
+    if (uso == nullptr) {
+      const char *alerta = put(ia[7][1], st.ms);
+      CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
+    }
+    appDataClear();
+    CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
   } else {
-    CHECK(false, "miniapps-estados/tokensmall.json sem estado de dados");
+    CHECK(false, "miniapps-estados/tokensmall.json sem os estados de dados e de alerta");
   }
 }
 

@@ -6,10 +6,12 @@ Roda no PC, só com a biblioteca padrão do Python. Lê números que as própria
   - Claude Code: o JSON que ele entrega ao comando `statusLine` (campo `rate_limits`);
   - Codex: as linhas `rate_limits` dos arquivos de sessão em ~/.codex/sessions.
 
-e empurra só o resultado (percentual e tempo até reiniciar) para o relógio, em POST /api/apps/data, em 6 campos de texto:
-tk_c5 e tk_x5 (só o percentual da janela de 5 h, "42"), tk_c5r e tk_x5r (tempo até reiniciar dela, "2h13") e tk_c7 e
-tk_x7 (janela de 7 dias, "71% 3d"). O percentual de 5 h vai separado porque a fonte grande da tela só desenha dígitos.
+e empurra só o resultado (percentual e tempo até reiniciar) para o relógio, em POST /api/apps/data, em 8 campos de texto:
+tk_c5 e tk_x5 (só o percentual da janela de 5 h, "42"), tk_c5r e tk_x5r (tempo até reiniciar dela, "2h13"), tk_c7 e
+tk_x7 (janela de 7 dias, "71% 3d") e tk_c7p e tk_x7p (ritmo da semana: quanto da janela já passou, de 1 a 100, onde a
+barra "deveria estar"). O percentual de 5 h vai separado porque a fonte grande da tela só desenha dígitos.
 Janela de 5 h sem leitura vai como texto vazio nos dois campos (a tela mostra "SEM DADOS"); a de 7 dias, como "--".
+Os hooks do Claude Code (`hooks instalar`) acrescentam um 9º campo, tk_ale: "1" quando o Claude Code precisa de você.
 
 Regra da K13: credencial não sai da máquina. Este programa NÃO abre arquivos de login (auth.json,
 .credentials.json), NÃO chama API de assinatura e NÃO grava nem envia token, cookie, caminho de projeto ou texto de
@@ -21,6 +23,8 @@ Uso:
   tokensmall.py statusline            (comando do statusLine do Claude Code; grava os limites e imprime uma linha)
   tokensmall.py ver                   (mostra o que seria enviado, sem rede)
   tokensmall.py enviar --relogio IP   (laço: lê e empurra para o relógio; --uma-vez envia uma vez e sai)
+  tokensmall.py hook                  (comando dos hooks do Claude Code: avisa o relógio; nunca imprime nada)
+  tokensmall.py hooks instalar|remover [--settings ARQUIVO] [--sim]   (instala/remove os hooks no settings do Claude Code)
 
 Inspirado no TokenTV (https://github.com/click6067-ship-it/token-tv, MIT, click6067-ship-it): a ideia de mostrar os
 limites num relógio de mesa é deles. Nenhum código foi copiado.
@@ -31,6 +35,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -41,12 +46,15 @@ import urllib.request
 JANELAS = {300: "5", 10080: "7"}
 PREFIXO = {"claude": "c", "codex": "x"}
 CAMPO = "tk_"       # prefixo dos campos no relógio (o armazém é dividido com outros miniapps)
-MAX_CAMPOS = 6      # campos deste miniapp (o armazém do relógio tem 21, somados todos os remetentes: casa 12 + este 6)
+MAX_CAMPOS = 8      # campos de uso e ritmo, os 8 de um envio (+ tk_ale, dos hooks: 9 no armazém de 21, somados todos os remetentes: casa 12 + este 9)
 MAX_VALOR = 15      # bytes por valor (APPDATA_VALUE)
 MAX_NOME = 8        # caracteres do nome do campo (APPDATA_NAME)
 MAX_TELA = 9        # caracteres do valor de 7 dias que a tela comporta ("100% 5h59") sem tocar no rótulo
 MAX_PCT5 = 3        # caracteres de tk_?5: o inteiro de 0 a 100 ("100")
 MAX_RESTO5 = 5      # caracteres de tk_?5r: o tempo até reiniciar ("2h13", "38m")
+MAX_RITMO = 3       # caracteres de tk_?7p: o inteiro de 1 a 100
+DURACAO_7D = 7 * 24 * 3600   # s: duração da janela semanal, para calcular o ritmo
+CAMPO_ALERTA = "tk_ale"
 TTL_PADRAO = 900    # s: o relógio mostra "--" se o PC parar de enviar por tanto tempo
 ARQUIVOS_CODEX = 5  # sessões mais recentes olhadas atrás da última leitura de limites
 CAUDA_CODEX = 256 * 1024
@@ -222,10 +230,17 @@ def resto(segundos):
     return "%dd" % (m // (24 * 60))
 
 
+def ritmo(falta):
+    """Onde a barra da semana "deveria estar": quanto da janela de 7 dias já passou, inteiro de 1 a 100 (nunca 0: o relógio
+    trata "0" como ausente). `falta` é o tempo até reiniciar, em segundos."""
+    passou = 100.0 * (1.0 - falta / float(DURACAO_7D))
+    return max(1, min(100, int(round(passou))))
+
+
 def valores(leituras, agora):
-    """{"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d", ...}. Janela de 5 h gera dois campos (percentual inteiro e
-    tempo até reiniciar); a de 7 dias, um ("71% 3d"). Janela cujo reinício já passou, ou sem leitura, fica de fora
-    (completar() a preenche: "" na de 5 h, "--" na de 7 dias).
+    """{"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d", "tk_c7p": "57", ...}. Janela de 5 h gera dois campos (percentual
+    inteiro e tempo até reiniciar); a de 7 dias, dois ("71% 3d" e o ritmo). Janela cujo reinício já passou, ou sem leitura,
+    fica de fora (completar() a preenche: "" na de 5 h, "--" no texto de 7 dias e "" no ritmo).
     leituras: {"claude": {"5": (pct, reset)}, "codex": {...}}."""
     saida = {}
     for ferramenta, prefixo in PREFIXO.items():
@@ -238,16 +253,18 @@ def valores(leituras, agora):
                 saida[CAMPO + prefixo + "5r"] = falta
             else:
                 saida[CAMPO + prefixo + janela] = "%d%% %s" % (inteiro, falta)
+                saida[CAMPO + prefixo + "7p"] = "%d" % ritmo(reset - agora)
     for nome, v in saida.items():
-        limite = MAX_RESTO5 if nome.endswith("5r") else MAX_PCT5 if nome.endswith("5") else MAX_TELA
+        limite = (MAX_RITMO if nome.endswith("p") else MAX_RESTO5 if nome.endswith("5r")
+                  else MAX_PCT5 if nome.endswith("5") else MAX_TELA)
         assert len(v.encode()) <= MAX_VALOR and len(v) <= limite, v
     assert len(saida) <= MAX_CAMPOS
     return saida
 
 
 def completar(valores_):
-    """Os 6 campos do pacote em cada envio: janela de 5 h sem leitura vai como "" nos dois campos (a tela mostra
-    "SEM DADOS"); a de 7 dias, como "--". Assim um campo antigo nunca fica na tela, tanto se o relógio mescla o envio
+    """Os 8 campos do pacote em cada envio: janela de 5 h sem leitura vai como "" nos dois campos (a tela mostra "SEM
+    DADOS"); a de 7 dias, como "--" no texto e "" no ritmo. Assim um campo antigo nunca fica na tela, tanto se o relógio mescla o envio
     com o conjunto atual quanto se o substitui. Sem nenhuma leitura devolve {} (nada é enviado e o ttl esvazia a tela)."""
     if not valores_:
         return {}
@@ -256,6 +273,7 @@ def completar(valores_):
         saida[CAMPO + p + "5"] = valores_.get(CAMPO + p + "5", "")
         saida[CAMPO + p + "5r"] = valores_.get(CAMPO + p + "5r", "")
         saida[CAMPO + p + "7"] = valores_.get(CAMPO + p + "7", "--")
+        saida[CAMPO + p + "7p"] = valores_.get(CAMPO + p + "7p", "")
     return saida
 
 
@@ -317,7 +335,7 @@ class Recusa(str):
         return obj
 
 
-def gravar_ultimo(resultado, quando=None, pasta=None):
+def gravar_ultimo(resultado, quando=None, pasta=None, nome="ultimo.txt", hora=True):
     """Registra somente o horário e o resultado, sem corpo nem valores."""
     tmp = None
     try:
@@ -325,10 +343,12 @@ def gravar_ultimo(resultado, quando=None, pasta=None):
         os.makedirs(pasta, exist_ok=True)
         instante_atual = time.time() if quando is None else quando
         linha = "%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(instante_atual)), resultado)
+        if not hora:
+            linha = "%s\n" % resultado
         fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".ultimo-", suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(linha)
-        os.replace(tmp, os.path.join(pasta, "ultimo.txt"))
+        os.replace(tmp, os.path.join(pasta, nome))
         tmp = None
     except Exception:
         if tmp:
@@ -375,6 +395,271 @@ def enviar(host, corpo, chave, timeout=5):
         return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400)
     except (urllib.error.URLError, OSError) as e:
         return Recusa("sem resposta do relógio (%s)" % getattr(e, "reason", e))
+
+
+# ---------- hooks do Claude Code ----------
+
+# Notification: só estes notification_type pedem você (os demais, como auth_success, são ignorados). Stop (o Claude
+# terminou) e UserPromptSubmit (você voltou e escreveu) levam o relógio ao estado normal.
+TIPOS_ALERTA = frozenset({"permission_prompt", "idle_prompt", "elicitation_dialog", "elicitation_url_dialog",
+                          "agent_needs_input"})
+EVENTOS_HOOK = ("Notification", "Stop", "UserPromptSubmit")
+TTL_ALERTA = 3600       # s: o alerta é fixo; só some com o estado normal ou, se nada chegar, em 1 h
+TTL_NORMAL = 300
+HOOK_TIMEOUT = 1.5      # s de rede; o settings pede timeout 2 ao Claude Code
+ESPERA_HOOK_REDE = 30   # s sem tentar de novo depois de uma falha de rede (relógio desligado não atrasa cada prompt)
+LIMITE_ENTRADA = 65536  # caracteres lidos do JSON do evento (o resto é descartado sem olhar)
+
+
+def estado_do_evento(texto):
+    """Do JSON que o Claude Code entrega ao hook, só hook_event_name e notification_type são lidos. Devolve "1" (alerta),
+    "0" (normal) ou None (evento que não interessa). Nada mais do JSON (mensagem, cwd, transcrição) sai desta função."""
+    dados = json.loads(texto)
+    if not isinstance(dados, dict):
+        return None
+    evento = dados.get("hook_event_name")
+    if evento == "Notification":
+        tipo = dados.get("notification_type")
+        return "1" if isinstance(tipo, str) and tipo in TIPOS_ALERTA else None
+    if evento in ("Stop", "UserPromptSubmit"):
+        return "0"
+    return None
+
+
+def _espera_ativa(agora, pasta):
+    try:
+        with open(os.path.join(pasta, "hook-espera.txt"), encoding="utf-8") as f:
+            return agora < float(f.read().strip())
+    except (OSError, ValueError):
+        return False
+
+
+def _definir_espera(ate, pasta):
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        with open(os.path.join(pasta, "hook-espera.txt"), "w", encoding="utf-8") as f:
+            f.write("%d" % ate)
+    except OSError:
+        pass
+
+
+ARQ_CHAVE = "chave.txt"        # na pasta de estado: a chave de escrita do relógio, criada À MÃO por você (o hook não a lê do ambiente)
+ARQ_RELOGIO = "relogio.txt"    # opcional: o IP do relógio (senão, a variável SMALLTV_IP)
+ARQ_ESTADO = "hook-estado.txt"  # último estado que o relógio aceitou ("1" ou "0"): evita um envio a cada Stop e a cada mensagem
+
+
+def _primeira_linha(caminho):
+    with open(caminho, encoding="utf-8") as f:
+        return f.readline().strip()
+
+
+def chave_do_arquivo(pasta):
+    """A chave de escrita do relógio, de <pasta de estado>/chave.txt. O hook roda dentro do Claude Code: uma variável de
+    ambiente dele seria visível para o modelo (um `env` na sessão a mandaria para a conversa), então ela vem de um arquivo
+    que só você lê (em Linux e macOS, recusa o arquivo se outro usuário puder lê-lo). Nunca é impressa nem gravada."""
+    caminho = os.path.join(pasta, ARQ_CHAVE)
+    try:
+        modo = os.stat(caminho).st_mode
+    except OSError:
+        raise ValueError("sem %s na pasta de estado (crie à mão, só com a chave de escrita do relógio)" % ARQ_CHAVE) from None
+    if os.name != "nt" and modo & 0o077:
+        raise ValueError("%s legível por outros usuários: use chmod 600" % ARQ_CHAVE)
+    chave = _primeira_linha(caminho)
+    if not re.fullmatch(r"[0-9a-fA-F]{32}", chave):
+        raise ValueError("%s não tem uma chave de escrita (32 caracteres hex)" % ARQ_CHAVE)
+    return chave
+
+
+def _relogio_do_hook(pasta):
+    try:
+        return destino_seguro(os.environ.get("SMALLTV_IP") or _primeira_linha(os.path.join(pasta, ARQ_RELOGIO)))
+    except OSError:
+        raise ValueError("sem IP do relógio (variável SMALLTV_IP ou %s na pasta de estado)" % ARQ_RELOGIO) from None
+
+
+def _estado_enviado(pasta):
+    try:
+        return _primeira_linha(os.path.join(pasta, ARQ_ESTADO))
+    except OSError:
+        return ""
+
+
+def cmd_hook(entrada=None, agora=None, pasta=None):
+    """Hook do Claude Code. NUNCA imprime nada (o stdout de UserPromptSubmit entraria na conversa) e SEMPRE devolve 0
+    (um 2 em Stop faria o Claude continuar). Sem relógio ou chave configurados, não faz nada. Não lê credencial do
+    Claude nem do Codex: usa só a chave de escrita do relógio, que lê de arquivo (chave_do_arquivo)."""
+    try:
+        pasta = pasta or pasta_estado()
+        agora = time.time() if agora is None else agora
+        if entrada is None:
+            entrada = ""
+            if sys.stdin is not None and not sys.stdin.isatty():
+                entrada = sys.stdin.read(LIMITE_ENTRADA)
+        estado = estado_do_evento(entrada)
+        if estado is None:
+            return 0
+        if estado == "0" and _estado_enviado(pasta) != "1":
+            return 0   # nada aceso: não há o que apagar (ausente já é normal), e o hook de cada mensagem sai sem rede
+        host = _relogio_do_hook(pasta)
+        chave = chave_do_arquivo(pasta)
+        if _espera_ativa(agora, pasta):
+            return 0
+        corpo = montar({CAMPO_ALERTA: estado}, TTL_ALERTA if estado == "1" else TTL_NORMAL)
+        erro = enviar(host, corpo, chave, HOOK_TIMEOUT)
+        if erro:
+            _definir_espera(agora + (ESPERA_RECUSA if getattr(erro, "definitiva", False) else ESPERA_HOOK_REDE), pasta)
+        else:
+            gravar_ultimo(estado, agora, pasta, ARQ_ESTADO, hora=False)
+        gravar_ultimo(("erro: " + erro) if erro else "enviado %s=%s" % (CAMPO_ALERTA, estado), agora, pasta, "hook.txt")
+    except Exception as err:
+        try:
+            motivo = str(err) if isinstance(err, ValueError) else type(err).__name__
+            gravar_ultimo("hook ignorado: " + motivo, agora, pasta, "hook.txt")
+        except Exception:
+            pass
+    return 0
+
+
+# ---------- instalar e remover os hooks no settings do Claude Code ----------
+
+def caminho_settings(arg=None):
+    return arg or os.path.join(os.path.expanduser("~"), ".claude", "settings.json")
+
+
+def comando_hook():
+    """python "…/tokensmall.py" hook, com barras normais (o shell do Claude Code no Windows é o Git Bash). Sem chave nem IP:
+    esses vêm do ambiente em que o Claude Code roda."""
+    exe, script = (os.path.abspath(x).replace("\\", "/") for x in (sys.executable, __file__))
+    for caminho in (exe, script):
+        if any(c in caminho for c in '"$`%\r\n'):
+            raise ValueError("caminho com caractere que o shell interpretaria: " + caminho)
+    return '"%s" "%s" hook' % (exe, script)
+
+
+def _nosso(handler):
+    cmd = handler.get("command") if isinstance(handler, dict) else None
+    return isinstance(cmd, str) and re.search(r'tokensmall\.py"? hook\s*$', cmd) is not None
+
+
+def _grupos(dados, evento):
+    hooks = dados.get("hooks")
+    if hooks is not None and not isinstance(hooks, dict):
+        raise ValueError('"hooks" do settings não é um objeto; nada foi alterado')
+    lista = (hooks or {}).get(evento)
+    if lista is not None and not isinstance(lista, list):
+        raise ValueError("hooks.%s do settings não é uma lista; nada foi alterado" % evento)
+    for g in lista or []:
+        if not isinstance(g, dict) or not isinstance(g.get("hooks", []), list):
+            raise ValueError("hooks.%s tem um item que não reconheço; nada foi alterado" % evento)
+    return lista or []
+
+
+def tirar_hooks(dados):
+    """Remove só os handlers do tokensmall (os dos outros ficam). Devolve quantos saíram."""
+    removidos = 0
+    for evento in EVENTOS_HOOK:
+        grupos = _grupos(dados, evento)
+        novos = []
+        for g in grupos:
+            antes = g.get("hooks", [])
+            depois = [h for h in antes if not _nosso(h)]
+            removidos += len(antes) - len(depois)
+            if len(depois) == len(antes):
+                novos.append(g)          # grupo que não é nosso: intacto
+            elif depois:
+                novos.append(dict(g, hooks=depois))   # grupo misto: só o nosso handler sai
+        if novos:
+            dados["hooks"][evento] = novos
+        elif grupos:
+            del dados["hooks"][evento]
+    if removidos and "hooks" in dados and not dados["hooks"]:
+        del dados["hooks"]
+    return removidos
+
+
+def mesclar_hooks(dados, comando):
+    """Acrescenta os hooks do tokensmall sem apagar os existentes (e troca os nossos, se já estavam, pelo comando atual)."""
+    tirar_hooks(dados)
+    hooks = dados.setdefault("hooks", {})
+    for evento in EVENTOS_HOOK:
+        hooks.setdefault(evento, []).append({"hooks": [{"type": "command", "command": comando, "timeout": 2}]})
+    return dados
+
+
+def _ler_settings(caminho):
+    try:
+        with open(caminho, encoding="utf-8-sig") as f:
+            texto = f.read()
+    except FileNotFoundError:
+        return {}, False
+    if not texto.strip():
+        return {}, True
+    dados = json.loads(texto)
+    if not isinstance(dados, dict):
+        raise ValueError("o settings não é um objeto JSON; nada foi alterado")
+    return dados, True
+
+
+def _gravar_settings(caminho, dados, existia, agora):
+    """Backup ao lado (só se o arquivo existia) e troca atômica. Devolve o caminho do backup ou None."""
+    pasta = os.path.dirname(os.path.abspath(caminho))
+    os.makedirs(pasta, exist_ok=True)
+    backup = None
+    if existia:
+        base = "%s.tokensmall-%s" % (caminho, time.strftime("%Y%m%d-%H%M%S", time.localtime(agora)))
+        backup, n = base + ".bak", 1
+        while os.path.exists(backup):    # dois backups no mesmo segundo nunca se sobrescrevem
+            n += 1
+            backup = "%s-%d.bak" % (base, n)
+        shutil.copy2(caminho, backup)
+        if os.path.getsize(backup) != os.path.getsize(caminho):
+            raise OSError("o backup não ficou igual ao original; nada foi alterado")
+    fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".settings-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(dados, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp, caminho)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return backup
+
+
+def cmd_hooks(args, agora=None, perguntar=input, interativo=None):
+    caminho = caminho_settings(args.settings)
+    agora = time.time() if agora is None else agora
+    dados, existia = _ler_settings(caminho)
+    if args.acao == "instalar":
+        comando = comando_hook()
+        novo = mesclar_hooks(json.loads(json.dumps(dados)), comando)
+        print("Vou acrescentar a %s hooks de %s, sem tocar nos que já existem:" % (caminho, ", ".join(EVENTOS_HOOK)))
+        print("  comando: " + comando)
+        print("  timeout: 2 s; o hook não imprime nada e o comando não leva chave nem IP")
+        print("  a chave de escrita vai em %s (criada por você, só com a chave); o IP, em SMALLTV_IP ou %s"
+              % (os.path.join(pasta_estado(), ARQ_CHAVE), ARQ_RELOGIO))
+    else:
+        novo = json.loads(json.dumps(dados))
+        if tirar_hooks(novo) == 0:
+            print("Nenhum hook do tokensmall em %s; nada a remover." % caminho)
+            return 0
+        print("Vou remover de %s só os hooks do tokensmall; os outros ficam." % caminho)
+    if existia:
+        print("  backup antes: %s.tokensmall-<data>.bak" % caminho)
+    if not args.sim:
+        if interativo is None:
+            interativo = sys.stdin is not None and sys.stdin.isatty()
+        if not interativo:
+            print("erro: sem terminal para confirmar; confira o que vai mudar e rode de novo com --sim", file=sys.stderr)
+            return 2
+        if perguntar("Confirma? Digite SIM para continuar: ").strip().upper() != "SIM":
+            print("Cancelado; nada foi alterado.")
+            return 1
+    backup = _gravar_settings(caminho, novo, existia, agora)
+    print("Feito." + (" Backup em " + backup if backup else ""))
+    return 0
 
 
 # ---------- linha de comando ----------
@@ -439,6 +724,8 @@ def principal(argv=None):
         sys.stdout = open(os.devnull, "w")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w")
+    if (argv if argv is not None else sys.argv[1:])[:1] == ["hook"]:
+        return cmd_hook()   # chamado pelo Claude Code: sem argparse, que sairia com código 2 em argumento estranho
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("statusline", help="comando do statusLine do Claude Code")
@@ -453,6 +740,11 @@ def principal(argv=None):
     e.add_argument("--ttl", type=int, default=TTL_PADRAO, help="segundos de validade no relógio (10 a 86400)")
     e.add_argument("--uma-vez", action="store_true", help="envia uma vez e sai")
     e.set_defaults(f=cmd_enviar)
+    h = sub.add_parser("hooks", help="instala ou remove os hooks do Claude Code no settings.json")
+    h.add_argument("acao", choices=("instalar", "remover"))
+    h.add_argument("--settings", help="arquivo de settings (padrão: ~/.claude/settings.json)")
+    h.add_argument("--sim", action="store_true", help="confirma sem perguntar (use depois de conferir o que vai mudar)")
+    h.set_defaults(f=cmd_hooks)
     args = p.parse_args(argv)
     if getattr(args, "ttl", 900) < 10 or getattr(args, "ttl", 900) > 86400:
         p.error("--ttl vai de 10 a 86400")
