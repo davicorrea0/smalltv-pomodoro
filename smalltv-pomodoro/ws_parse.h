@@ -6,7 +6,7 @@
 //  C2  multipart cortado com o cliente fechando o socket: os `while (1)` só saem ao ver o boundary e o laço principal
 //      nunca mais volta (tela, timer e Wi-Fi do portal param até o relógio ser religado);
 //  C3  corpo que não é multipart é lido inteiro em `String`, sem limite de Content-Length;
-//  C4  `_uploadReadByte` espera sem prazo (celular dorme no meio de um envio, ou corpo enorme sem senha).
+//  C4  um byte antes de cada prazo de inatividade mantém o multipart preso, e uma recusa pode deixar o corpo sendo lido.
 // Também limita o tamanho do boundary (o core o copia para um array na pilha: boundary de milhares de bytes estoura a
 // pilha de 4 KB do laço).
 //
@@ -21,8 +21,8 @@
 // unidade que o incluísse deixaria duas definições fracas (COMDAT) e o linker escolheria uma em silêncio. O sim/build.sh
 // confere que só o app.h inclui ESP8266WebServer.h e que só o main.cpp inclui o app.h.
 //
-// Limite conhecido (C4 parcial): recusar um envio no UploadGate só para de gravar; o analisador ainda lê o arquivo até
-// o fim (a foto aceita até 3 MB). Quem fecha esse buraco é o handler (fechar o socket ao recusar), não este arquivo.
+// C4 completo: além do prazo sem bytes, o multipart exige taxa média depois da carência e tem teto total. Os handlers
+// fecham o socket ao recusar no START, para o analisador não consumir um corpo que já foi rejeitado.
 #pragma once
 #include <ESP8266WebServer.h>
 
@@ -41,19 +41,33 @@
 #define WS_HDR_MAX 32          // máximo de cabeçalhos HTTP por requisição
 #define WS_HDR_MS 10000UL      // prazo total para terminar a linha inicial e os cabeçalhos
 #define WS_UPLOAD_MAX (3UL * 1024 * 1024 + 65536UL)  // teto de bytes por arquivo no multipart
+#define WS_FORM_GRACE_MS 5000UL    // dá tempo para a rede acordar antes de medir a taxa
+#define WS_FORM_MIN_BPS 2048UL     // impede gotejamento sem afetar um envio normal em rede ruim
+#define WS_FORM_MAX_MS 300000UL    // devolve o laço mesmo com a taxa mínima; 5 min cobrem uma foto de 3 MB a ~10 KB/s
 
 namespace esp8266webserver {
 
+static bool wsFormExpired(uint32_t started, uint32_t received) {
+  uint32_t elapsed = millis() - started;
+  if (elapsed >= WS_FORM_MAX_MS) return true;
+  if (elapsed <= WS_FORM_GRACE_MS) return false;
+  uint32_t minimum = (elapsed * WS_FORM_MIN_BPS + 999UL) / 1000UL;
+  return received < minimum;
+}
+
 template <typename ClientType>
-static bool wsReadLine(ClientType& client, String& out, size_t maxLen, uint32_t idleMs, uint32_t deadline = 0, bool hasDeadline = false) {
+static bool wsReadLine(ClientType& client, String& out, size_t maxLen, uint32_t idleMs, uint32_t deadline = 0,
+                       bool hasDeadline = false, uint32_t formStarted = 0, uint32_t* formReceived = nullptr) {
   out.clear();
+  out.reserve(maxLen < 64 ? maxLen : 64);
   uint32_t last = millis();
   for (;;) {
     int ch = client.read();
     if (ch >= 0) {
+      if (formReceived) (*formReceived)++;
       last = millis();
       if (ch == '\n') {
-        if (out.length() && out.charAt(out.length() - 1) == '\r') out = out.substring(0, out.length() - 1);
+        if (out.length() && out.charAt(out.length() - 1) == '\r') out.remove(out.length() - 1);
         return true;
       }
       if (out.length() >= maxLen) return false;
@@ -62,7 +76,8 @@ static bool wsReadLine(ClientType& client, String& out, size_t maxLen, uint32_t 
     }
     if (!client.connected()) return false;
     uint32_t now = millis();
-    if ((uint32_t)(now - last) >= idleMs || (hasDeadline && (int32_t)(now - deadline) >= 0)) return false;
+    if ((uint32_t)(now - last) >= idleMs || (hasDeadline && (int32_t)(now - deadline) >= 0) ||
+        (formReceived && wsFormExpired(formStarted, *formReceived))) return false;
     yield();
   }
 }
@@ -84,23 +99,30 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
   (void)len;
   // PATCH C5: o boundary vira um array na pilha (fastBoundary) e vem do cabeçalho, sem limite
   if (boundary.length() > WS_BOUNDARY_MAX) return false;
-  // PATCH C1/C2: lê uma linha; false = o cliente foi embora, parou de enviar ou mandou texto demais fora dos arquivos
-  size_t used = 0;
-  auto readLine = [&](String& out) -> bool {
-    if (!wsReadLine(client, out, WS_LINE_MAX, WS_IDLE_MS)) return false;
-    used += out.length() + 2;
-    return used <= WS_FORM_MAX;
-  };
+  // PATCH C4: o prazo cobre arquivos, cabeçalhos das partes e campos comuns.
+  const uint32_t formStarted = millis();
+  uint32_t formReceived = 0;
   auto bail = [&]() -> bool {  // libera os campos e recusa a requisição (o servidor fecha o socket)
     if (_postArgs) delete[] _postArgs;
     _postArgs = nullptr;
     _postArgsLen = 0;
     return false;
   };
+  auto fail = [&]() -> bool {
+    if (_currentUpload && wsFormExpired(formStarted, formReceived)) return _parseFormUploadAborted();
+    return bail();
+  };
+  // PATCH C1/C2: lê uma linha; false = o cliente foi embora, parou de enviar ou mandou texto demais fora dos arquivos
+  size_t used = 0;
+  auto readLine = [&](String& out) -> bool {
+    if (!wsReadLine(client, out, WS_LINE_MAX, WS_IDLE_MS, 0, false, formStarted, &formReceived)) return false;
+    used += out.length() + 2;
+    return used <= WS_FORM_MAX;
+  };
   String line;
   int retry = 0;
   do {
-    if (!wsReadLine(client, line, WS_LINE_MAX, WS_IDLE_MS)) return false;
+    if (!wsReadLine(client, line, WS_LINE_MAX, WS_IDLE_MS, 0, false, formStarted, &formReceived)) return fail();
     ++retry;
   } while (line.length() == 0 && retry < 3);
   //start reading the form
@@ -115,7 +137,7 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
       String argFilename;
       bool argIsFile = false;
 
-      if (!readLine(line)) return bail();  // PATCH C2
+      if (!readLine(line)) return fail();  // PATCH C2
       if (line.length() > 19 && line.substring(0, 19).equalsIgnoreCase(F("Content-Disposition"))){
         int nameStart = line.indexOf('=');
         if (nameStart != -1){
@@ -133,15 +155,15 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
           }
           using namespace mime;
           argType = FPSTR(mimeTable[txt].mimeType);
-          if (!readLine(line)) return bail();  // PATCH C2
+          if (!readLine(line)) return fail();  // PATCH C2
           if (line.length() > 12 && line.substring(0, 12).equalsIgnoreCase(FPSTR(Content_Type))){
             argType = line.substring(line.indexOf(':')+2);
             //skip next line
-            if (!readLine(line)) return bail();  // PATCH C2
+            if (!readLine(line)) return fail();  // PATCH C2
           }
           if (!argIsFile){
             while(1){
-              if (!readLine(line)) return bail();  // PATCH C2: o core só saía ao ver o boundary
+              if (!readLine(line)) return fail();  // PATCH C2: o core só saía ao ver o boundary
               if (line.startsWith("--"+boundary)) break;
               if (argValue.length() > 0) argValue += '\n';
               argValue += line;
@@ -175,7 +197,8 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
             uint32_t fileBytes = 0;
             while ( true ) {
                 int ret = _uploadReadByte(client);
-                if (ret < 0 || ++fileBytes > WS_UPLOAD_MAX) {
+                if (ret >= 0) formReceived++;
+                if (ret < 0 || ++fileBytes > WS_UPLOAD_MAX || wsFormExpired(formStarted, formReceived)) {
                     // Unexpected, we should have had data available per above
                     return _parseFormUploadAborted();
                 }
@@ -210,7 +233,7 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
             if (_currentHandler && _currentHandler->canUpload(_currentUri))
                 _currentHandler->upload(*this, _currentUri, *_currentUpload);
             if (!client.connected()) return _parseFormUploadAborted();
-            if (!readLine(line)) return bail();  // PATCH C2: cada linha pós-arquivo usa seu próprio idle timeout (WS_IDLE_MS)
+            if (!readLine(line)) return fail();  // PATCH C2: cada linha pós-arquivo usa seu próprio idle timeout (WS_IDLE_MS)
             if (line == "--") {     // extra two dashes mean we reached the end of all form fields
                 break;
             }

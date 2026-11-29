@@ -222,15 +222,17 @@ static const uint8_t LAT[UTF8_LAT_N][5] PROGMEM = {
 void uiDrawCyr(int x, int y, int i, uint16_t fg, int sz) {
   if (i < 0 || i >= 66 + UTF8_LAT_N) return;
   const uint8_t *g = i < 66 ? CYR[i] : LAT[i - 66];
+  G->startWrite();
   for (int c = 0; c < 5; c++) {
     uint8_t bits = pgm_read_byte(&g[c]);
     for (int r = 0; r < 8;) {
       while (r < 8 && !(bits & (1u << r))) r++;
       int r0 = r;
       while (r < 8 && (bits & (1u << r))) r++;
-      if (r > r0) G->fillRect(x + c * sz, y + r0 * sz, sz, (r - r0) * sz, fg);
+      if (r > r0) G->writeFillRect(x + c * sz, y + r0 * sz, sz, (r - r0) * sz, fg);
     }
   }
+  G->endWrite();
 }
 
 void degree(int x, int y, uint8_t sz, uint16_t c) {

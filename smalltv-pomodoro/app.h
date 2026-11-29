@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.4"
+#define FW_VERSION "1.26.5"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -151,8 +151,10 @@ struct Weather {
   uint8_t rainIn = 0;  // ver UiWeather::rainIn
   char tzName[40] = "";  // fuso da cidade segundo o Open-Meteo (IANA, ex.: America/Sao_Paulo)
   int32_t utcOff = 0;     // deslocamento desse fuso agora, em segundos (o painel compara com o do relógio)
-  int16_t err = 0;        // motivo da última busca que falhou (0 = deu certo); ver weatherErr em weather.cpp
+  uint32_t okAt = 0;      // millis() da última busca que deu certo
+  int16_t err = 0;        // motivo da última busca que falhou (0 = deu certo); os códigos estão em fetchWeather (weather.cpp)
 };
+const uint32_t WX_STALE_MS = 3600000UL;  // com o serviço fora, a última leitura continua na tela por até 1 h
 // GET em HTTP/1.0 (resposta sem "chunked", fecha no fim) no lugar do HTTPClient (~4 KB).
 // Devolve o código HTTP (negativo se não conectar) e deixa o cliente no começo do corpo.
 const int HTTP_WAIT = -3;  // o nome (DNS) ainda está sendo buscado: tente de novo no próximo laço
@@ -228,7 +230,41 @@ extern uint16_t statsStreak, statsBest;
 extern uint32_t fsInfoAt;
 extern String rotList;
 extern String rotTimes;
-extern std::vector<String> album;
+// Lista do álbum em um único bloco contíguo no heap (caminhos separados por '\0') + offsets de 16 bits,
+// evitando até 128 alocações separadas de String picotando o heap entre os quadros de GIF/JPEG.
+struct AlbumList {
+  char *buf = nullptr;
+  uint16_t used = 0, cap = 0;
+  std::vector<uint16_t> off;
+  size_t size() const { return off.size(); }
+  bool empty() const { return off.empty(); }
+  void clear() {
+    free(buf);
+    buf = nullptr;
+    used = cap = 0;
+    off.clear();
+    off.shrink_to_fit();
+  }
+  bool push_back(const String &s) {
+    size_t len = s.length() + 1;
+    if ((uint32_t)used + len > 65535u) return false;
+    if (used + len > cap) {
+      uint32_t need = (uint32_t)used + len;
+      uint16_t nc = (uint16_t)min<uint32_t>(65535u, (need + 255u) & ~255u);
+      char *nb = (char *)realloc(buf, nc);
+      if (!nb) return false;
+      buf = nb;
+      cap = nc;
+    }
+    off.push_back(used);
+    memcpy(buf + used, s.c_str(), len);
+    used += (uint16_t)len;
+    return true;
+  }
+  const char *operator[](size_t i) const { return buf + off[i]; }
+};
+
+extern AlbumList album;
 extern bool inAlbum;
 extern uint32_t viewUntil;
 extern String curFile;
@@ -332,6 +368,7 @@ void jsonFlush(String &chunk);
 void jsonEnd(String &chunk);
 void newFormToken();
 String formTokenField();
+void jsonEscapeAppend(String &o, const char *s, size_t len);
 void jsonEscapeAppend(String &o, const char *s);
 void diagLoop();
 void tcpTwPurge();            // esvazia a lista TIME_WAIT do lwIP a cada volta do laço (contorno do core 3.1.2; diag.tw)

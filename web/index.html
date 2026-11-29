@@ -160,6 +160,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <div id="pvbar"></div>
  <div class="col1">
  <div class="side">
+ <div class="card" id="nopass" hidden><b>Sem senha no painel</b><p>Qualquer aparelho na sua rede pode mudar os ajustes, apagar os dados ou trocar o firmware. Crie uma senha em Ajustes › Sistema.</p><div class="row"><button class="btn p" onclick="goPass()">Criar senha</button><button class="btn" onclick="nopassLater()">Agora não</button></div></div>
  <div class="card hero"><div class="scr"><img id="curimg" alt=""></div><div><small>Mostrador atual</small><b id="curname">—</b><p id="curdesc"></p><small id="wxerr0" class="wxerr" hidden>O serviço de clima (Open-Meteo) não responde desta rede.<span class="wxc"></span></small><label id="lcdgrow" style="display:none">Tom verde nos mostradores LCD<input data-k="lcdg" type="checkbox"></label></div></div>
  </div>
  <div class="side2">
@@ -256,6 +257,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label class="stk">Avisar quando a pausa terminar<input id="hkb" type="url" placeholder="http://..." spellcheck="false"></label>
   <div class="row" style="margin:6px 0 10px"><button class="btn" onclick="hooksSave()">Salvar avisos</button><button class="btn" onclick="hookTest('w')">Testar foco</button><button class="btn" onclick="hookTest('b')">Testar pausa</button></div>
   <small>Para a Alexa falar quando a fase terminar: ative a skill Virtual Smart Home, crie um "URL Routine Trigger" em virtualsmarthome.xyz e cole o endereço aqui; no app da Alexa, crie uma rotina que começa com esse gatilho e faz a Alexa dizer "Pomodoro concluído". Funciona também com Voice Monkey e IFTTT (webhooks).</small>
+  <small>O endereço é chamado sem criptografia (http): um https:// colado vira http://. Os avisos também podem chamar endereços da sua rede, como o Home Assistant.</small>
   <small>Com um Echo na mesma rede, diga "Alexa, descobrir dispositivos": o relógio aparece como três lâmpadas. Pomodoro: "ligar" começa o foco, "desligar" pausa e, de novo, encerra; "Pomodoro em 40%" foca 40 minutos. Pausa e Pausa longa: "ligar" começa a pausa, "desligar" volta ao foco. Nas rotinas do app da Alexa dá para usar frases suas, como "Alexa, hora de focar".</small>
  </div>
  </div>
@@ -329,6 +331,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Receber versões de teste<input data-k="beta" type="checkbox"></label>
   <small>O aviso de atualização passa a oferecer também as versões de teste, antes de todo mundo. Elas podem ter problemas; o modo de recuperação continua disponível.</small>
   <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Fazer backup</button><button class="btn" onclick="$('rbk').click()">Restaurar backup</button></div>
+  <small>O backup inclui os endereços dos avisos, que podem ter chaves de serviços: guarde o arquivo em local seguro e não compartilhe.</small>
   <input id="rbk" type="file" accept=".json,application/json" hidden>
   <div class="row"><button class="btn" onclick="location='/update'">Atualizar firmware</button>
   <button class="btn" onclick="if(confirm(t('Apagar Wi-Fi salvo e reiniciar?')))post('/api/wifireset').then(()=>toast(t('Reiniciando...')))">Resetar Wi-Fi</button></div>
@@ -471,8 +474,12 @@ function sessionRender(s){const box=$('sessions'),key=JSON.stringify(SESSIONS);i
  [...box.children].forEach((b,i)=>b.classList.toggle('on',!!(s&&s.cfg&&SESSION_KEYS.every(k=>s.cfg[k]==SESSIONS[i][k]))));if(s&&s.cfg){const c=s.cfg.cycles;$('cyclesum').textContent=c?t('{0} no total',sessionDuration(sessionMinutes(s.cfg))):t('0 = sem fim')}}
 async function sessLoad(avisa=false){try{const r=await fetch('/api/sessoes');if(!r.ok)throw Error(r.status);const j=await r.json();if((j.set!==0&&j.set!==1)||!Array.isArray(j.l))throw Error('resposta');const l=j.set?sessionCheck(j.l).lista:[sessionCopy(DEEP_FOCUS),sessionCopy(GENTLE_FOCUS)];sessOk=true;sessSet=!!j.set;SESSIONS=l;$('sessedit').disabled=false;$('sesswarn').textContent='';sessionRender(st);return j}catch(e){sessOk=false;sessSet=false;SESSIONS=[sessionCopy(DEEP_FOCUS),sessionCopy(GENTLE_FOCUS)];$('sessedit').disabled=true;$('sesswarn').textContent=t('Não foi possível ler as sessões do relógio.');sessionRender(st);if(avisa)toast(t('Falha: ')+'/api/sessoes');return null}}
 async function applySession(x){if(st&&st.phase!='idle'&&!confirm(t('Isso zera o foco em andamento. Continuar?')))return;try{const cfg=Object.fromEntries(SESSION_KEYS.map(k=>[k,x[k]]));for(const [u,b] of [['/api/settings',new URLSearchParams({...cfg,auto:1})],['/api/cmd',new URLSearchParams({c:'reset'})],['/api/cmd',new URLSearchParams({c:'start'})]]){const r=await post(u,b);if(!r.ok)throw Error(r.status);filled=false;load(await r.json())}toast(t('Sessão iniciada'))}catch(e){toast(t('Falha: ')+(e.message||e))}}
+// "Sem senha no painel" (#186): some com a senha criada ou com "Agora não" (vale neste navegador)
+function goPass(){tab(3);const i=document.querySelector('#op input[name=new]');i.scrollIntoView({block:'center'});i.focus()}
+function nopassLater(){try{localStorage.nopass='1'}catch(e){}$('nopass').hidden=true}
+nopassLater.skip=()=>{try{return localStorage.nopass=='1'}catch(e){return false}};
 function tab(i){curTab=i;document.querySelectorAll('.tab').forEach((e,k)=>e.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==i));
- try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3)hooksLoad();if(i==4)appsLoad();if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
+ try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
 const fkey=f=>f.pkg?'p:'+f.pkg:'t:'+f.t;  // embutido "t:N" ou pacote "p:id"
 const curKey=s=>s.cfg.theme==200?'p:'+s.cfg.pkg:'t:'+s.cfg.theme;
 const faceSrc=f=>f.src||(f.pkg?'/face?pkg='+encodeURIComponent(f.pkg):SITE+'img/faces/face-'+f.t+'.png');  // embutidos: prévia no site (não ocupa a flash)
@@ -673,7 +680,7 @@ async function doUpdate(){const u=UPD;if(!u||updating)return;const mig=u.layout=
   $('updt').textContent=t('Atualizado! O relógio está reiniciando...');$('updn').innerHTML='';setTimeout(()=>location.reload(),20000)}
  catch(e){updating=false;$('updgo').disabled=false;$('upd').querySelector('.row').style.display='';showUpdate();toast(t('Falha na atualização: ')+e)}}
 // ---------- backup: ajustes, histórico e mostradores baixados num .json ----------
-// Sem senhas nem Wi-Fi. A restauração passa pelos mesmos caminhos validados do painel (/api/settings,
+// Sem senhas nem Wi-Fi, mas com os endereços dos avisos (podem ter chaves; o painel avisa ao lado do botão). A restauração passa pelos mesmos caminhos validados do painel (/api/settings,
 // /api/statsimport) e reinstala da galeria os mostradores que faltarem.
 const b64=buf=>{const u=new Uint8Array(buf);let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)};
 const unb64=d=>{const o=atob(d),u=new Uint8Array(o.length);for(let i=0;i<o.length;i++)u[i]=o.charCodeAt(i);return u};
@@ -826,7 +833,7 @@ function vcomEnd(save){clearTimeout(vcT);$('vcombox').style.display='none';$('vc
  post('/api/vcom',new URLSearchParams(save?{v:$('vcom').value,save:1}:{stop:1})).then(r=>r.json()).then(j=>{if(st)st.cfg.vcom=j.vcom;toast(t(save?'Ajuste salvo':'Ajuste cancelado'))})}
 function warmPrev(c){const v=document.querySelector('[data-k=warm]').value;if(v=='0'){toast(t('Aumente a intensidade para ver a prévia'));return}post('/api/warm',new URLSearchParams(c?{v,c:1}:{v})).then(()=>toast(t('Prévia por 15 s')))}
 function cmd(c){try{actx=actx||new AudioContext()}catch(e){}post('/api/cmd',new URLSearchParams({c})).then(r=>r.json()).then(load)}
-function load(s){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state').then(r=>r.json()).then(load)}if(s.cfg.lang!=null&&s.cfg.lang!=LG)setLang(s.cfg.lang);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
+function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state',o).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,o))}if(s.cfg.lang!=null&&s.cfg.lang!=LG)setLang(s.cfg.lang);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
  // fase que acabou de começar: o relógio desenha o anel e só depois mostra os números. O painel desenha o anel
  // dele e espera o relógio avisar que os números já estão na tela (pshown == pseq), perguntando a cada 100 ms:
  // assim o navegador nunca começa a contar antes do aparelho
@@ -843,7 +850,7 @@ function load(s){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else re
  const met=s.today>=s.cfg.goal;if(met!=$('goalbar').classList.contains('v')){$('goalbar').classList.toggle('v',met);const gi=$('goalimg').getContext('2d');gi.clearRect(0,0,16,16);spr(gi,SPR.t_comemorando,0,0,1)}
  if(STATS&&(s.today!=lastToday||STATS.goal!=s.cfg.goal))loadStats();lastToday=s.today;  // um foco terminou: horta e conquistas novas
  if(!updChecked){updChecked=true;checkUpdate()}
- $('clock').textContent=s.clock;$('ver').textContent=s.ver+(s.name?' · http://'+s.name+'.local':'');$('heap').textContent=kb(s.heap)+' ('+t('bloco')+' '+kb(s.blk)+')';$('oldl').style.display=s.cfg.lock?'':'none';
+ $('clock').textContent=s.clock;$('ver').textContent=s.ver+(s.name?' · http://'+s.name+'.local':'');$('heap').textContent=kb(s.heap)+' ('+t('bloco')+' '+kb(s.blk)+')';$('oldl').style.display=s.cfg.lock?'':'none';$('nopass').hidden=!!s.cfg.lock||nopassLater.skip();
  // mostrador atual
  const ck=curKey(s),cf=FACES.find(f=>fkey(f)==ck);
  if(cf&&$('curimg').dataset.k!=ck){$('curimg').dataset.k=ck;$('curimg').onerror=cf.pkg?()=>{$('curimg').onerror=null;$('curimg').src=CATALOG+encodeURIComponent(cf.pkg)+'.png'}:null;$('curimg').src=faceSrc(cf);$('curname').textContent=cf.n;$('curdesc').textContent=cf.d}
@@ -881,7 +888,7 @@ function draw(){if(!st)return;const s=st,idle=s.phase=='idle';
  const tm=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  $('time').textContent=tm;$('phase').textContent=t(LBL[s.phase])+(!idle&&!s.running?' · '+t('PAUSADO'):'');
  $('arc').style.strokeDashoffset=idle||!s.total?C:C*rem/s.total;document.title=idle?'SmallTV':tm+' · '+t(LBL[s.phase])}
-setInterval(draw,250);
+setInterval(()=>{if(!document.hidden||(st&&st.phase!='idle'&&st.running))draw()},250);
 // ---------- cidade (busca direto do navegador; o relógio guarda só lat/lon) ----------
 function cityAscii(s,p){const m={'Иї':'Yi','иї':'yi','А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'E','Ё':'E','Ж':'Zh','З':'Z','И':'I','Й':'Y','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R','С':'S','Т':'T','У':'U','Ф':'F','Х':'Kh','Ц':'Ts','Ч':'Ch','Ш':'Sh','Щ':'Shch','Ъ':'','Ы':'Y','Ь':'','Э':'E','Ю':'Yu','Я':'Ya','а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya','І':'I','Ї':'Yi','Є':'Ye','Ґ':'G','і':'i','ї':'yi','є':'ye','ґ':'g','ß':'ss','ä':'ae','ö':'oe','ü':'ue','Ä':'Ae','Ö':'Oe','Ü':'Ue'},v=String(s==null?'':s).replace(/Иї|иї|[А-яЁёЄІЇєіїҐґßÄÖÜäöü]/g,c=>m[c]).normalize('NFD').replace(/[^\x20-\x7e]/g,'').replace(/["\\]/g,'').slice(0,31).trim();return v||(p&&p.latitude!=null&&p.longitude!=null?(+p.latitude).toFixed(2)+','+(+p.longitude).toFixed(2):'?')}
 let qt;$('q').oninput=()=>{clearTimeout(qt);const q=$('q').value.trim();if(q.length<2){$('res').innerHTML='';return}
@@ -943,7 +950,12 @@ $('up').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let ok
  if(ok)toast(t('{0} arquivo(s) enviado(s)',ok));if(bad.length)alert(bad.join('\n'));files()};
 $('op').onsubmit=e=>{e.preventDefault();const o=e.target;post('/api/otapass',new URLSearchParams(new FormData(o))).then(r=>r.text()).then(x=>{toast(t(x));o.reset()})};
 document.onkeydown=e=>{if(e.code=='Space'&&curTab==1&&!/INPUT|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();cmd('toggle')}};
-function poll(){if(updating)return setTimeout(poll,1000);fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state').then(r=>r.json()).then(load).catch(()=>$('net').className='off').finally(()=>setTimeout(poll,1000))}
+let pollT,pollBusy=false,pollFail=0;
+const bgKeep=()=>!!(st&&st.running&&st.phase!='idle');
+function pollMs(){if(pollFail)return Math.min(10000,1000<<Math.min(pollFail,4));if(document.hidden)return Math.max(1000,Math.min(3000,(st&&st.remaining||0)-(Date.now()-at)));return st&&st.phase=='idle'&&curTab!=3?3000:1000}
+function poll(){clearTimeout(pollT);if(pollBusy||(document.hidden&&!bgKeep()))return;if(updating){pollT=setTimeout(poll,1000);return}pollBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),5000);fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state',{signal:ac.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,{signal:ac.signal})).then(()=>{pollFail=0}).catch(()=>{pollFail++;$('net').className='off'}).finally(()=>{clearTimeout(to);pollBusy=false;if(!document.hidden||bgKeep())pollT=setTimeout(poll,pollMs())})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!bgKeep())clearTimeout(pollT)}else{pollFail=0;poll()}});
+addEventListener('pageshow',e=>{if(e.persisted){pollFail=0;poll()}});
 i18n();loadI18n();loadFaces();sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}tab(t0);poll();
 </script><script>
 // Relógio no computador: a coluna da esquerda acompanha a rolagem da página. Se for mais alta que a tela, ela desce

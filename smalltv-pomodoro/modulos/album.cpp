@@ -18,12 +18,13 @@ String rotTimes;
 static uint32_t rotAt = 0;
 static bool rotArmed = false;
 
-std::vector<String> album;
+AlbumList album;
 
 // 100 limita novos envios antes de pressionar o heap; 128 protege o rebuild se a flash já tiver mais arquivos.
 // Cada item foi estimado em ~50 B de heap (String + bloco), mas essa estimativa não foi medida.
 static constexpr size_t ALBUM_MAX_UPLOAD = 100;
 static constexpr size_t ALBUM_MAX_LISTA = 128;
+static bool albumListComplete = true;
 
 static size_t albumIdx = 0;
 
@@ -63,8 +64,12 @@ static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 
 void rebuildAlbum() {
   fsInfoAt = 0;  // fotos enviadas, apagadas ou formatação: o espaço livre mudou
-  album.clear();
-  if (!fsOk) return;
+  if (!fsOk) {
+    albumListComplete = false;
+    return;
+  }
+  AlbumList nova;
+  bool falhou = false, atingiuLimite = false;
   for (const char *dir : MEDIA_DIRS) {
     Dir d = LittleFS.openDir(dir);
     while (d.next()) {
@@ -72,11 +77,34 @@ void rebuildAlbum() {
       String n = String(dir) + "/" + d.fileName();
       // a animação de boot do firmware original não entra no álbum
       if ((isJpg(n) || isGif(n)) && d.fileName() != "boot.gif" && d.fileName() != "boot.jpg") {
-        album.push_back(n);
-        if (album.size() >= ALBUM_MAX_LISTA) return;
+        if (!nova.push_back(n)) {
+          falhou = true;
+          break;
+        }
+        if (nova.size() >= ALBUM_MAX_LISTA) {
+          atingiuLimite = true;
+          break;
+        }
       }
     }
+    if (falhou || atingiuLimite) break;
   }
+  if (falhou) {
+    nova.clear();
+    albumListComplete = false;
+    return;  // a lista anterior continua válida; uma parcial nunca vira a lista ativa
+  }
+  char *buf = album.buf;
+  album.buf = nova.buf;
+  nova.buf = buf;
+  uint16_t used = album.used, cap = album.cap;
+  album.used = nova.used;
+  album.cap = nova.cap;
+  nova.used = used;
+  nova.cap = cap;
+  album.off.swap(nova.off);
+  nova.clear();  // libera a lista anterior depois da troca atômica
+  albumListComplete = true;
 }
 
 // Callbacks de arquivo compartilhados pelos decodificadores de GIF e JPEG (mesmo autor, mesma API).
@@ -251,12 +279,17 @@ void stopAlbum() {
 }
 
 // O pacote de mostrador ativo (até ~6,6 KB) disputa o heap com o GIF (668 B residentes + ~18,9 KB temporários
-// por quadro em blocos de até 8 KB) e o JPEG (~7,7 KB + 2x4 KB). Só sai da RAM quando falta bloco para o
-// item; volta sozinho em packEnsureLoaded(), quando o relógio é desenhado de novo. Sem pressão ele fica,
-// para o modo "alternado" não reler o pacote a cada item.
-static void albumMakeRoom(uint32_t need) {
-  if (facePackLoaded() && ESP.getMaxFreeBlockSize() < need) facePackUnload();
+// por quadro em 4 blocos) e o JPEG (~7,7 KB + 2x4 KB em blocos separados). Esta triagem evita despejos óbvios;
+// se a fragmentação ainda causar OOM, o pacote sai e o decodificador repete uma vez antes de contar a tentativa.
+static void albumMakeRoom(uint32_t totalNeed, uint32_t maxBlockNeed) {
+  if (facePackLoaded() && (ESP.getFreeHeap() < totalNeed || ESP.getMaxFreeBlockSize() < maxBlockNeed))
+    facePackUnload();
 }
+
+// Pedidos reais por quadro: 8.192 + 4.096 + 4.104 + 2.546 = 18.938 B.
+// No umm_malloc do core 3.1.2, o pedido de 8.192 B ocupa 8.200 B: 8 B medidos de cabeçalho/arredondamento.
+static constexpr uint32_t GIF_WORK_TOTAL = 18938;
+static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 
 bool showAlbumItem(const String &f) {
   stopAlbum();
@@ -272,7 +305,7 @@ bool showAlbumItem(const String &f) {
       return false;
     }
     diagBlkSample();  // minblk: o maior bloco antes do GIF (e antes de albumMakeRoom soltar o pacote)
-    albumMakeRoom(sizeof(AnimatedGIF) + 1024 + 19456 + 768);
+    albumMakeRoom(sizeof(AnimatedGIF) + 1024 + GIF_WORK_TOTAL + 768, GIF_WORK_MAX_BLOCK);
     gif = new (std::nothrow) AnimatedGIF();  // ~668 B residentes (~18,9 KB temporários só durante playFrame())
     // tabela de cores do filtro (768 B) junto com o GIF, antes dos temporários de cada quadro: alocada no meio de um
     // quadro, ficaria presa entre eles e picotaria o heap. Sem memória, o GIF toca sem o filtro.
@@ -298,8 +331,12 @@ bool showAlbumItem(const String &f) {
     nextFrameAt = millis();  // não 0: com mais de 24,8 dias ligado, (int32_t)(millis() - 0) é negativo e o GIF nunca tocava
   } else {
     diagBlkSample();  // minblk: o maior bloco antes da foto (e antes de albumMakeRoom soltar o pacote)
-    albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192);  // o decodificador (~7,7 KB) + as 2 tabelas AC (2x4 KB)
+    albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);  // ~7,7 KB + 2x4 KB separados
     JpgResult r = drawJpg(f);
+    if (r == JPG_NOMEM && facePackLoaded()) {
+      albumMakeRoom(UINT32_MAX, UINT32_MAX);  // faltou memória de verdade: o pacote sai (sempre por albumMakeRoom)
+      r = drawJpg(f);  // uma única repetição com o pacote fora, antes de contar a falta de memória
+    }
     if (r == JPG_NOMEM) {
       diagNoMem(0);
       uiError(tr("Sem memoria p/ foto", "No memory for photo", "Sin memoria p/ foto"));  // o próximo item tenta de novo
@@ -315,7 +352,7 @@ uint32_t gifCronoDelay = 0, gifCronoGap = 0, gifCronoLast = 0;  // atraso pedido
 
 void albumLoop() {
   if (!gif || (int32_t)(millis() - nextFrameAt) < 0) return;
-  albumMakeRoom(19456 + 1024);
+  albumMakeRoom(GIF_WORK_TOTAL, GIF_WORK_MAX_BLOCK);
   int delayMs = 0;
 #ifdef GIF_CRONO  // build de medição: tempo de cada quadro (decodificar + mandar à tela), lido no diag
   uint32_t cronoT0 = micros();
@@ -335,6 +372,11 @@ void albumLoop() {
 #endif
   if (r < 0) {
     if (gif->getLastError() == GIF_ERROR_MEMORY) {
+      if (facePackLoaded()) {
+        albumMakeRoom(UINT32_MAX, UINT32_MAX);  // faltou memória de verdade: o pacote sai (sempre por albumMakeRoom)
+        nextFrameAt = millis() + 200;  // repete uma vez com o pacote fora sem gastar uma das cinco tentativas
+        return;
+      }
       if (++gifNoMemTries < 5) {
         nextFrameAt = millis() + 200;  // pico passageiro: tenta de novo sem perder a posição no arquivo
         return;
@@ -364,9 +406,9 @@ void scheduleView() {
   if (viewUntil && (int32_t)(now - viewUntil) < 0) return;
   bool wantAlbum = !album.empty() && (cfg.mode == 1 || (cfg.mode == 2 && !inAlbum));
   if (wantAlbum) {
-    const String &next = album[albumIdx++ % album.size()];
+    const char *next = album[albumIdx++ % album.size()];
     // com um item só, não redesenha a mesma foto (evita piscar e reiniciar o GIF)
-    if (!(inAlbum && next == curFile)) showAlbumItem(next);
+    if (!(inAlbum && curFile == next)) showAlbumItem(next);
   } else if (inAlbum) {
     stopAlbum();
   }
@@ -459,6 +501,7 @@ void handlePackUpload() {
     if (up.name == "face") { packUploadError = ""; packFaceReady = false; }
     if (!panelOk() || !uploadAuthed()) {
       packUploadError = F("Proibido");
+      server.client().stop();  // sem login: não lê o pacote recusado (com login, a mensagem de erro chega ao painel)
       return;
     }
     if (up.name != "face" && up.name != "preview") { packUploadError = F("Campo invalido"); return; }
@@ -525,13 +568,27 @@ static void rotChave(char *out, size_t n) {
 }
 
 // Quanto o mostrador que está na tela fica (ms): o tempo dele em /rotime.txt (só vale para item que está na lista) ou o
-// "Trocar de mostrador". Calculado a cada volta, sem guardar: mudar o intervalo, a lista ou os tempos vale na hora, e
-// o tempo é o do item que ESTÁ na tela, não o do próximo.
+// "Trocar de mostrador". Cacheado por (theme, facePkg, rotMin) e invalidado em rotSet/rotTimesSet/rotTimesLoad: mudar
+// qualquer um deles vale na hora, sem varrer rotList e rotTimes em toda volta do loop().
+static uint32_t rotCacheMs = 0;
+static uint8_t rotCacheTheme = 255, rotCacheMin = 0;
+static char rotCachePkg[24] = "";
+static bool rotCacheOk = false;
+
 static uint32_t rotEspera() {
+  if (rotCacheOk && rotCacheTheme == cfg.theme && rotCacheMin == cfg.rotMin &&
+      (cfg.theme != THEME_PACK || !strcmp(rotCachePkg, cfg.facePkg)))
+    return rotCacheMs;
   char cur[32];
   rotChave(cur, sizeof cur);
   uint16_t padrao = (uint16_t)cfg.rotMin * 60;
-  return (uint32_t)(rodNaLista(rotList.c_str(), cur) ? rodSegundos(rotTimes.c_str(), cur, padrao) : padrao) * 1000UL;
+  rotCacheMs = (uint32_t)(rodNaLista(rotList.c_str(), cur) ? rodSegundos(rotTimes.c_str(), cur, padrao) : padrao) * 1000UL;
+  rotCacheTheme = cfg.theme;
+  rotCacheMin = cfg.rotMin;
+  if (cfg.theme == THEME_PACK) strlcpy(rotCachePkg, cfg.facePkg, sizeof rotCachePkg);
+  else rotCachePkg[0] = 0;
+  rotCacheOk = true;
+  return rotCacheMs;
 }
 
 // recomeça a contagem agora (a espera vem de rotEspera())
@@ -550,6 +607,7 @@ void rotSet(const String &v) {
     s = cut > 0 ? s.substring(0, cut) : String();
   }
   rotList = s;
+  rotCacheOk = false;
   rotRecomecar();
   if (!fsOk) return;
   if (!s.length()) LittleFS.remove("/rotation.txt");
@@ -611,6 +669,7 @@ void rotTimesSet(const String &v) {
   char limpo[301];
   rodLimparTempos(v.c_str(), limpo, sizeof limpo);
   rotTimes = limpo;
+  rotCacheOk = false;
   rotRecomecar();
   if (!fsOk) return;
   if (!rotTimes.length()) LittleFS.remove("/rotime.txt");
@@ -634,4 +693,5 @@ void rotTimesLoad() {
   buf[n] = 0;
   rodLimparTempos(buf, limpo, sizeof limpo);
   rotTimes = limpo;
+  rotCacheOk = false;
 }

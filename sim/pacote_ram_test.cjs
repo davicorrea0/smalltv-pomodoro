@@ -6,7 +6,7 @@ const source = require('./fonte.cjs');
 const fn = (sig) => { const a = source.indexOf(sig); if (a < 0) throw Error('não achei ' + sig); return source.slice(a, source.indexOf('\n}', a)); };
 const ota = source.slice(source.indexOf('if (up.status == UPLOAD_FILE_START) {', source.indexOf('server.on("/update", HTTP_POST')));
 const start = ota.slice(0, ota.indexOf('} else if (up.status == UPLOAD_FILE_WRITE'));
-if (!/ota\.authOk\) ota\.err = F\("senha"\);\s*else \{[^}]*facePackUnload\(\)/.test(start)) throw Error('o OTA deve liberar o pacote (facePackUnload) logo que o envio é autorizado');
+if (!/ota\.authOk\) \{?\s*ota\.err = F\("senha"\);(\s*server\.client\(\)\.stop\(\);[^\n]*)?\s*\}?\s*else \{[^}]*facePackUnload\(\)/.test(start)) throw Error('o OTA deve liberar o pacote (facePackUnload) logo que o envio é autorizado');
 const rc = fn('static void renderClock() {');
 if (rc.indexOf('packEnsureLoaded()') < 0 || rc.indexOf('packEnsureLoaded()') > rc.indexOf('makeState()')) throw Error('renderClock deve chamar packEnsureLoaded() antes de montar o estado');
 const pe = fn('void packEnsureLoaded() {');
@@ -14,8 +14,10 @@ if (/restoreActivePack|cfg\.theme\s*=[^=]/.test(pe)) throw Error('packEnsureLoad
 if (!/previewActive\(\)/.test(pe) || !/facePackLoaded\(\)/.test(pe)) throw Error('packEnsureLoaded deve respeitar a prévia e o pacote já carregado');
 const show = fn('bool showAlbumItem(');
 if (/facePackUnload\(\)/.test(show)) throw Error('showAlbumItem só pode liberar o pacote por albumMakeRoom (sob pressão de memória)');
-if ((show.match(/albumMakeRoom\(/g) || []).length !== 2) throw Error('showAlbumItem deve abrir espaço antes do GIF e antes do JPEG');
-if (!/ESP\.getMaxFreeBlockSize\(\) < need/.test(fn('static void albumMakeRoom('))) throw Error('albumMakeRoom deve liberar só quando falta bloco contíguo');
+if ((show.match(/albumMakeRoom\((?!UINT32_MAX)/g) || []).length !== 2) throw Error('showAlbumItem deve abrir espaço antes do GIF e antes do JPEG');
+// depois de uma falta de memória real (JPG_NOMEM), uma única repetição com o pacote fora, também por albumMakeRoom
+if ((show.match(/albumMakeRoom\(UINT32_MAX, UINT32_MAX\)/g) || []).length > 1) throw Error('showAlbumItem repete no máximo uma vez depois de faltar memória');
+if (!/ESP\.getFreeHeap\(\) < totalNeed \|\| ESP\.getMaxFreeBlockSize\(\) < maxBlockNeed/.test(fn('static void albumMakeRoom('))) throw Error('albumMakeRoom deve liberar só quando falta heap ou bloco contíguo');
 // restoreActivePack: falta de memória agora (mensagem do motor ou do ArduinoJson) não troca o mostrador pelo Matriz;
 // marca nova tentativa do packEnsureLoaded e sai antes de rebaixar o tema. Pacote ausente ou inválido continua no Matriz.
 const ra = fn('void restoreActivePack() {');

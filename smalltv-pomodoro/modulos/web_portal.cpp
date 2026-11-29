@@ -54,12 +54,16 @@ static uint32_t diagStall = 0;  // maior intervalo entre dois laços desde que l
 static uint8_t diagStallAt = 0;
 
 // ---------- web ----------
-void jsonEscapeAppend(String &o, const char *s) {
-  for (; *s; s++) {
-    char c = *s;
+void jsonEscapeAppend(String &o, const char *s, size_t len) {
+  for (size_t i = 0; i < len; i++) {
+    char c = s[i];
     if (c == '"' || c == '\\') o += '\\';
     if ((uint8_t)c >= 0x20) o += c;
   }
+}
+
+void jsonEscapeAppend(String &o, const char *s) {
+  jsonEscapeAppend(o, s, strlen(s));
 }
 
 static bool safeText(const String &s) { return s.indexOf('"') < 0 && s.indexOf('\\') < 0; }
@@ -71,11 +75,9 @@ struct SessoesJson {
 
 static void sessoesJsonLinha(const SessaoLinha *s, void *contexto) {
   SessoesJson &c = *(SessoesJson *)contexto;
-  String nome;
-  nome.concat(s->nome, s->nome_len);
   *c.json += c.primeira ? F("{\"name\":\"") : F(",{\"name\":\"");
   c.primeira = false;
-  jsonEscapeAppend(*c.json, nome.c_str());
+  jsonEscapeAppend(*c.json, s->nome, s->nome_len);
   *c.json += F("\",\"work\":");
   *c.json += s->work;
   *c.json += F(",\"short\":");
@@ -631,6 +633,7 @@ static void handleUpload() {
     uploadPath = "";
     if (!panelOk() || !uploadAuthed()) {
       uploadError = F("Proibido");
+      server.client().stop();  // sem login: não lê o corpo recusado (com login, a mensagem de erro chega ao painel)
       return;
     }
     if (!fsOk) {
@@ -649,7 +652,7 @@ static void handleUpload() {
     }
     const String target = String(F("/image/")) + name;  // só vira uploadPath depois das recusas: abortar não pode apagar um arquivo que existia
     static_assert(ALBUM_MAX_UPLOAD == 100, "atualize tambem a mensagem de album cheio");
-    if (album.size() >= ALBUM_MAX_UPLOAD && !LittleFS.exists(target)) {
+    if ((!albumListComplete || album.size() >= ALBUM_MAX_UPLOAD) && !LittleFS.exists(target)) {
       uploadError = tr("Album cheio (maximo 100 fotos e GIFs): apague alguns", "Album full (100 photos and GIFs at most): delete some", "Album lleno (maximo 100 fotos y GIF): borra algunos");
       return;
     }
@@ -700,12 +703,13 @@ static void sendFiles() {
   jsonBegin();
   j = F("{\"files\":[");
   bool first = true;
-  for (const String &n : album) {
+  for (size_t i = 0; i < album.size(); i++) {
+    const char *n = album[i];
     File f = LittleFS.open(n, "r");
     if (!first) j += ',';
     first = false;
     j += F("{\"n\":\"");
-    jsonEscapeAppend(j, n.c_str());
+    jsonEscapeAppend(j, n);
     j += F("\",\"s\":");
     j += (uint32_t)(f ? f.size() : 0);
     j += '}';
@@ -749,31 +753,24 @@ void secHeaders() {
 // login HTTP (o navegador pergunta uma vez e lembra). Erros usam espera progressiva por IP sem bloquear
 // o loop do relógio. A API da Alexa e o modo de recuperação não pedem senha.
 // O login Basic é conferido aqui: o authenticate() do servidor traz junto o modo Digest e o MD5 (~2,5 KB).
+// O cabeçalho "Basic <base64>" fica em cache estático (invalidado em /api/otapass) para não alocar 3 Strings por pedido.
+static char authBasic[48];
+static uint8_t authBasicLen = 0;
+
+static void authBasicInvalidate() {
+  authBasicLen = 0;
+  memset(authBasic, 0, sizeof authBasic);
+}
+
 static bool passOk() {
   if (!cfg.otaPass[0]) return true;
-  const String &h = server.header("Authorization");
-  static const char B64[] PROGMEM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  static const char ADMIN[] PROGMEM = "admin:";
-  size_t pn = strlen(cfg.otaPass), rawLen = 6 + pn, encLen = ((rawLen + 2) / 3) * 4;
-  if (h.length() != 6 + encLen) return false;
-  uint8_t diff = 0;
-  PGM_P prefix = PSTR("Basic ");
-  for (size_t i = 0; i < 6; i++) diff |= (uint8_t)(h[i] ^ pgm_read_byte(prefix + i));
-  for (size_t at = 0, out = 6; at < rawLen; at += 3) {
-    uint8_t b[3] = {};
-    size_t n = min<size_t>(3, rawLen - at);
-    for (size_t i = 0; i < n; i++) {
-      size_t p = at + i;
-      b[i] = p < 6 ? pgm_read_byte(&ADMIN[p]) : cfg.otaPass[p - 6];
-    }
-    uint8_t q[4] = {(uint8_t)(b[0] >> 2), (uint8_t)((b[0] & 3) << 4 | b[1] >> 4),
-                    (uint8_t)((b[1] & 15) << 2 | b[2] >> 6), (uint8_t)(b[2] & 63)};
-    for (size_t i = 0; i < 4; i++) {
-      char want = i >= n + 1 ? '=' : pgm_read_byte(&B64[q[i]]);
-      diff |= (uint8_t)(h[out++] ^ want);
-    }
+  if (!authBasicLen) {
+    String want = "Basic " + base64::encode(String("admin:") + cfg.otaPass, false);
+    authBasicLen = (uint8_t)strlcpy(authBasic, want.c_str(), sizeof authBasic);
+    if (authBasicLen >= sizeof authBasic) authBasicLen = sizeof authBasic - 1;
   }
-  return diff == 0;
+  const String &h = server.header("Authorization");
+  return constTimeEq(h.c_str(), h.length(), authBasic, authBasicLen);
 }
 
 void askLogin() {
@@ -782,6 +779,7 @@ void askLogin() {
 }
 
 static AuthThrottle authThrottle;
+static AuthThrottle appsThrottle;  // A chave não pode zerar o contador da senha.
 
 static uint32_t requestIp() {
   IPAddress ip = server.client().remoteIP();
@@ -815,24 +813,37 @@ bool guard() { return (panelOk() || deny()) && authed(); }   // ações (POST)
 
 bool readOk() { return (hostOk() || deny()) && authed(); }   // leituras
 
-// chave de escrita dos dados de fora (/apps.key, ver /api/apps/data); false, e out vazio, se não existe ou está estragada
+// chave de escrita dos dados de fora (/apps.key, ver /api/apps/data); false, e out vazio, se não existe ou está estragada.
+// Cache em RAM (invalidado em /api/appskey) para evitar abrir/ler o LittleFS em todo push do Home Assistant ou scripts.
+static char appsKeyCache[33];
+static int8_t appsKeyState = 0;  // 0 = não lida, -1 = ausente/inválida, 1 = válida
+
+static void appsKeyInvalidate() {
+  appsKeyState = 0;
+  memset(appsKeyCache, 0, sizeof appsKeyCache);
+}
+
 static bool appsKeyLoad(char out[33]) {
   out[0] = 0;
-  File f = fsOk ? LittleFS.open(F("/apps.key"), "r") : File();
-  if (!f) return false;
-  size_t n = f.read((uint8_t *)out, 32);
-  f.close();
-  out[n] = 0;
-  if (appsKeyOk(out, n)) return true;
-  out[0] = 0;
-  return false;
+  if (appsKeyState == 0) {
+    File f = fsOk ? LittleFS.open(F("/apps.key"), "r") : File();
+    if (!f) { appsKeyState = -1; return false; }
+    size_t n = f.read((uint8_t *)appsKeyCache, 32);
+    f.close();
+    appsKeyCache[n] = 0;
+    if (appsKeyOk(appsKeyCache, n)) appsKeyState = 1;
+    else { memset(appsKeyCache, 0, sizeof appsKeyCache); appsKeyState = -1; return false; }
+  }
+  if (appsKeyState < 0) return false;
+  memcpy(out, appsKeyCache, 33);
+  return true;
 }
 
 // Autenticação comum às escritas de miniapps: a senha do painel nunca substitui a chave dedicada.
 static bool appsWriteAuth() {
   if (!panelOk()) { deny(); return false; }
   uint32_t ip = requestIp(), wait = 0;
-  if (authThrottle.blocked(ip, millis(), &wait)) {
+  if (appsThrottle.blocked(ip, millis(), &wait)) {
     server.sendHeader(F("Retry-After"), String((wait + 999) / 1000));
     server.send_P(429, PSTR("text/plain"), PSTR("Tente novamente em alguns segundos"));
     return false;
@@ -846,10 +857,11 @@ static bool appsWriteAuth() {
   bool ok = appsBearerOk(h.c_str(), h.length(), key);
   memset(key, 0, sizeof key);
   if (!ok) {
-    authThrottle.fail(ip, millis());
+    appsThrottle.fail(ip, millis());
     server.send_P(401, PSTR("text/plain"), PSTR("chave invalida"));
     return false;
   }
+  appsThrottle.success(ip);
   return true;
 }
 
@@ -872,7 +884,11 @@ static void handlePanelUpload() {
     if (uploadFile) uploadFile.close();
     panelGate.begin(false, 0);
     panelResult = "";
-    if (!panelOk() || !uploadAuthed() || !fsOk) return;
+    if (!panelOk() || !uploadAuthed()) {
+      server.client().stop();  // sem login: não lê o painel recusado
+      return;
+    }
+    if (!fsOk) return;
     if (!LittleFS.exists("/www")) LittleFS.mkdir("/www");
     uploadFile = LittleFS.open(F("/www/_novo"), "w");
     if (!uploadFile) return;
@@ -1245,7 +1261,7 @@ void setupWeb() {
     viewUntil = previewUntil;
     showFim = previewUntil;
     showVisto = true;
-    char reply[24];
+    alignas(4) char reply[24];
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
     server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
@@ -1285,8 +1301,10 @@ void setupWeb() {
       if (f) f.close();
       memset(k, 0, sizeof k);
       if (!ok) LittleFS.remove(F("/apps.key"));
+      appsKeyInvalidate();
     } else if (ok && c == "off") {
       LittleFS.remove(F("/apps.key"));
+      appsKeyInvalidate();
       appDataClear();
     }
     char key[33];
@@ -1580,6 +1598,7 @@ void setupWeb() {
       return;
     }
     strlcpy(cfg.otaPass, p.c_str(), sizeof(cfg.otaPass));
+    authBasicInvalidate();
     saveSettings();
     server.send_P(200, PSTR("text/plain"), p.length() ? PSTR("Senha definida (usuario: admin)") : PSTR("Senha removida"));
   });

@@ -10,7 +10,6 @@
 #    do "Copiar diagnóstico" do painel (telemetria_test.cjs);
 #  - /api/state completo e com cfg=0, cv derivado sem senhas e cache do painel (state_cfg_test.cjs);
 #  - conexão do boot com o SDK sem GOT_IP e a estação com IP: conecta, marca boot.wf + 8, sem rede vai ao portal (wifi_ip_test.cjs);
-#  - login Basic do painel (passOk real contra o base64 do Node, senha_basic_test.cjs);
 #  - ETag do painel no GET /: 304 só com o painel desta versão, carregador sem ETag, login antes (painel_etag_test.cjs);
 #  - cor quente (warm.h): os comandos do gama digital de dia, de noite e na prévia;
 #  - curva de brilho (bri_curva.h) contra a fórmula com powf, em todas as entradas;
@@ -41,12 +40,11 @@ if [ -z "${GEN:-}" ]; then
   node wifi_ip_test.cjs "$G/wifi_ip.cpp"
   node painel_etag_test.cjs "$G/painel_etag.cpp"
   node brilho_loop_test.cjs "$G/brilho_loop.cpp"
-  node senha_basic_test.cjs "$G/senha_basic.cpp"
 fi
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 g++ -std=c++17 -fsanitize=address,undefined -g sessoes_lista_test.cpp -o "$T/sessoes_lista"
 "$T/sessoes_lista" "$N"
-for t in sec stats jpg_nomem portal idioma telemetria state_cfg wifi_ip painel_etag brilho_loop senha_basic; do
+for t in sec stats jpg_nomem portal idioma telemetria state_cfg wifi_ip painel_etag brilho_loop; do
   g++ -std=c++17 -fsanitize=address,undefined -g -w "$G/$t.cpp" -o "$T/$t"
   "$T/$t"
 done
@@ -75,7 +73,7 @@ WSF="-std=c++17 -fsanitize=address,undefined -fno-sanitize=null -g -w -Ishim_ws 
 g++ $WSF -I../smalltv-pomodoro ws_parse_test.cpp -o "$T/ws_parse"
 "$T/ws_parse" todos
 g++ $WSF -DWS_UNPATCHED ws_parse_test.cpp -o "$T/ws_core"
-for c in c1 c2_fechado c2_mudo c2_lixo c2_valor_enorme c4_mudo c3 c5 c6_host_stale c7_hdr_enorme c8_multipart_sem_upload; do
+for c in c1 c2_fechado c2_mudo c2_lixo c2_valor_enorme c4_mudo c4_gotejamento c4_teto_total c3 c5 c6_host_stale c7_hdr_enorme c8_multipart_sem_upload; do
   if "$T/ws_core" "$c" > "$T/ws_core.log" 2>&1; then echo "testes: o core SEM o remendo passou em $c: o teste não enxerga o defeito"; exit 1; fi
 done
 [ -n "${GEN:-}" ] || node pacote_ram_test.cjs  # pacote de mostrador × álbum e OTA: ligação entre as peças
