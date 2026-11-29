@@ -240,7 +240,7 @@ extern ESP8266WebServer server;
 extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
-extern DNSServer dns;
+extern DNSServer *dns;
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
 extern uint32_t vcomTestUntil;

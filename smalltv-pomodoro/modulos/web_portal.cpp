@@ -1579,7 +1579,7 @@ void setupWeb() {
 
 // ---------- Wi-Fi: rede salva ou portal de configuração ----------
 // Portal próprio no lugar do WiFiManager (~45 KB): o binário precisa caber ao lado do firmware atual.
-DNSServer dns;
+DNSServer *dns = nullptr;
 
 bool portalMode = false;
 
@@ -1785,7 +1785,8 @@ void startPortal() {
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
-  dns.start(53, "*", WiFi.softAPIP());
+  if (!dns) dns = new (std::nothrow) DNSServer();
+  if (dns) dns->start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
   setupQrScreen(false);
   server.collectHeaders("Accept-Language");
