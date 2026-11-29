@@ -471,7 +471,7 @@ function sessionRender(s){const box=$('sessions'),key=JSON.stringify(SESSIONS);i
 async function sessLoad(avisa=false){try{const r=await fetch('/api/sessoes');if(!r.ok)throw Error(r.status);const j=await r.json();if((j.set!==0&&j.set!==1)||!Array.isArray(j.l))throw Error('resposta');const l=j.set?sessionCheck(j.l).lista:[sessionCopy(DEEP_FOCUS),sessionCopy(GENTLE_FOCUS)];sessOk=true;sessSet=!!j.set;SESSIONS=l;$('sessedit').disabled=false;$('sesswarn').textContent='';sessionRender(st);return j}catch(e){sessOk=false;sessSet=false;SESSIONS=[sessionCopy(DEEP_FOCUS),sessionCopy(GENTLE_FOCUS)];$('sessedit').disabled=true;$('sesswarn').textContent=t('Não foi possível ler as sessões do relógio.');sessionRender(st);if(avisa)toast(t('Falha: ')+'/api/sessoes');return null}}
 async function applySession(x){if(st&&st.phase!='idle'&&!confirm(t('Isso zera o foco em andamento. Continuar?')))return;try{const cfg=Object.fromEntries(SESSION_KEYS.map(k=>[k,x[k]]));for(const [u,b] of [['/api/settings',new URLSearchParams({...cfg,auto:1})],['/api/cmd',new URLSearchParams({c:'reset'})],['/api/cmd',new URLSearchParams({c:'start'})]]){const r=await post(u,b);if(!r.ok)throw Error(r.status);filled=false;load(await r.json())}toast(t('Sessão iniciada'))}catch(e){toast(t('Falha: ')+(e.message||e))}}
 function tab(i){curTab=i;document.querySelectorAll('.tab').forEach((e,k)=>e.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==i));
- try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3)hooksLoad();if(i==4)appsLoad();if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
+ try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
 const fkey=f=>f.pkg?'p:'+f.pkg:'t:'+f.t;  // embutido "t:N" ou pacote "p:id"
 const curKey=s=>s.cfg.theme==200?'p:'+s.cfg.pkg:'t:'+s.cfg.theme;
 const faceSrc=f=>f.src||(f.pkg?'/face?pkg='+encodeURIComponent(f.pkg):SITE+'img/faces/face-'+f.t+'.png');  // embutidos: prévia no site (não ocupa a flash)
@@ -825,7 +825,7 @@ function vcomEnd(save){clearTimeout(vcT);$('vcombox').style.display='none';$('vc
  post('/api/vcom',new URLSearchParams(save?{v:$('vcom').value,save:1}:{stop:1})).then(r=>r.json()).then(j=>{if(st)st.cfg.vcom=j.vcom;toast(t(save?'Ajuste salvo':'Ajuste cancelado'))})}
 function warmPrev(c){const v=document.querySelector('[data-k=warm]').value;if(v=='0'){toast(t('Aumente a intensidade para ver a prévia'));return}post('/api/warm',new URLSearchParams(c?{v,c:1}:{v})).then(()=>toast(t('Prévia por 15 s')))}
 function cmd(c){try{actx=actx||new AudioContext()}catch(e){}post('/api/cmd',new URLSearchParams({c})).then(r=>r.json()).then(load)}
-function load(s){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state').then(r=>r.json()).then(load)}if(s.cfg.lang!=null&&s.cfg.lang!=LG)setLang(s.cfg.lang);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
+function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state',o).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,o))}if(s.cfg.lang!=null&&s.cfg.lang!=LG)setLang(s.cfg.lang);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
  // fase que acabou de começar: o relógio desenha o anel e só depois mostra os números. O painel desenha o anel
  // dele e espera o relógio avisar que os números já estão na tela (pshown == pseq), perguntando a cada 100 ms:
  // assim o navegador nunca começa a contar antes do aparelho
@@ -875,12 +875,12 @@ function load(s){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else re
 function ringDraw(ms,rem,wait){holding=true;holdRem=rem;const r=document.querySelector('.ring');r.style.setProperty('--pd',ms+'ms');
  r.classList.remove('drawing');void r.offsetWidth;r.classList.add('drawing');clearTimeout(r._t);r._t=setTimeout(()=>{waitSeq=0;ringDone()},wait?4000:ms)}
 function ringDone(){holding=false;const r=document.querySelector('.ring');clearTimeout(r._t);r.classList.remove('drawing');draw()}
-function draw(){if(!st||(document.hidden&&(st.phase=='idle'||!st.running)))return;const s=st,idle=s.phase=='idle';
+function draw(){if(!st)return;const s=st,idle=s.phase=='idle';
  const rem=idle?s.cfg.work*60000:holding?holdRem:Math.max(0,s.remaining-(s.running?Date.now()-at:0)),sec=Math.ceil(rem/1000);
  const tm=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  $('time').textContent=tm;$('phase').textContent=t(LBL[s.phase])+(!idle&&!s.running?' · '+t('PAUSADO'):'');
  $('arc').style.strokeDashoffset=idle||!s.total?C:C*rem/s.total;document.title=idle?'SmallTV':tm+' · '+t(LBL[s.phase])}
-setInterval(draw,250);
+setInterval(()=>{if(!document.hidden||(st&&st.phase!='idle'&&st.running))draw()},250);
 // ---------- cidade (busca direto do navegador; o relógio guarda só lat/lon) ----------
 function cityAscii(s,p){const m={'Иї':'Yi','иї':'yi','А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'E','Ё':'E','Ж':'Zh','З':'Z','И':'I','Й':'Y','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R','С':'S','Т':'T','У':'U','Ф':'F','Х':'Kh','Ц':'Ts','Ч':'Ch','Ш':'Sh','Щ':'Shch','Ъ':'','Ы':'Y','Ь':'','Э':'E','Ю':'Yu','Я':'Ya','а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya','І':'I','Ї':'Yi','Є':'Ye','Ґ':'G','і':'i','ї':'yi','є':'ye','ґ':'g','ß':'ss','ä':'ae','ö':'oe','ü':'ue','Ä':'Ae','Ö':'Oe','Ü':'Ue'},v=String(s==null?'':s).replace(/Иї|иї|[А-яЁёЄІЇєіїҐґßÄÖÜäöü]/g,c=>m[c]).normalize('NFD').replace(/[^\x20-\x7e]/g,'').replace(/["\\]/g,'').slice(0,31).trim();return v||(p&&p.latitude!=null&&p.longitude!=null?(+p.latitude).toFixed(2)+','+(+p.longitude).toFixed(2):'?')}
 let qt;$('q').oninput=()=>{clearTimeout(qt);const q=$('q').value.trim();if(q.length<2){$('res').innerHTML='';return}
@@ -943,9 +943,11 @@ $('up').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let ok
 $('op').onsubmit=e=>{e.preventDefault();const o=e.target;post('/api/otapass',new URLSearchParams(new FormData(o))).then(r=>r.text()).then(x=>{toast(t(x));o.reset()})};
 document.onkeydown=e=>{if(e.code=='Space'&&curTab==1&&!/INPUT|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();cmd('toggle')}};
 let pollT,pollBusy=false,pollFail=0;
-function pollMs(){if(pollFail)return Math.min(10000,1000<<Math.min(pollFail,3));return st&&st.phase=='idle'&&curTab!=3?3000:1000}
-function poll(){if(pollBusy||document.hidden)return;if(updating){pollT=setTimeout(poll,1000);return}pollBusy=true;fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state').then(r=>r.json()).then(d=>{pollFail=0;load(d)}).catch(()=>{pollFail++;$('net').className='off'}).finally(()=>{pollBusy=false;if(!document.hidden)pollT=setTimeout(poll,pollMs())})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollFail=0;clearTimeout(pollT);poll()}});
+const bgKeep=()=>!!(st&&st.running&&st.phase!='idle');
+function pollMs(){if(pollFail)return Math.min(10000,1000<<Math.min(pollFail,4));if(document.hidden)return Math.max(1000,Math.min(3000,(st&&st.remaining||0)-(Date.now()-at)));return st&&st.phase=='idle'&&curTab!=3?3000:1000}
+function poll(){clearTimeout(pollT);if(pollBusy||(document.hidden&&!bgKeep()))return;if(updating){pollT=setTimeout(poll,1000);return}pollBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),5000);fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state',{signal:ac.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,{signal:ac.signal})).then(()=>{pollFail=0}).catch(()=>{pollFail++;$('net').className='off'}).finally(()=>{clearTimeout(to);pollBusy=false;if(!document.hidden||bgKeep())pollT=setTimeout(poll,pollMs())})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!bgKeep())clearTimeout(pollT)}else{pollFail=0;poll()}});
+addEventListener('pageshow',e=>{if(e.persisted){pollFail=0;poll()}});
 i18n();loadI18n();loadFaces();sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}tab(t0);poll();
 </script><script>
 // Relógio no computador: a coluna da esquerda acompanha a rolagem da página. Se for mais alta que a tela, ela desce
