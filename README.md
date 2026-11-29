@@ -114,6 +114,8 @@ There is more than one good way to use this clock. Pick what fits you.
 
 **Where do I report a problem?** In [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), in English or Portuguese. The *Diagnostics* card in the panel (why it last restarted, memory, Wi-Fi signal) helps a lot.
 
+**How do I wipe the clock before giving it away or selling it?** Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data**. It erases the saved Wi-Fi, settings and passwords, photos and GIFs, downloaded faces, alert URLs and focus history, then restarts fresh.
+
 ## Contributing
 
 Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
@@ -121,6 +123,7 @@ Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](htt
 - **New face without compiling:** a small `.json` package, see [docs/PACOTES.md](docs/PACOTES.md) (in Portuguese) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.md#diretrizes-de-design](docs/PACOTES.md#diretrizes-de-design).
 - **Built-in face or code:** the [simulator](docs/TECHNICAL.md#screen-simulator) renders every screen on your PC without flashing; how to build and test is in [docs/TECHNICAL.md](docs/TECHNICAL.md#building).
 - **Pixel art:** each sprite is a text file in [`assets/`](assets) ([how](docs/TECHNICAL.md#asset-library)).
+- **Security issues:** report them privately, see [SECURITY.md](SECURITY.md).
 
 Small pull requests, one topic each, are easiest to review. Every firmware change runs the simulator and the build on GitHub Actions.
 
