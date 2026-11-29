@@ -32,6 +32,6 @@ See both on the [Releases page](https://davicorrea0.github.io/smalltv-pomodoro/e
 This clock is meant for a home network, not the public internet.
 
 - **Plain HTTP:** the web panel, its API, weather lookups and end-of-phase alert (webhook) calls all use plain HTTP. TLS does not fit in this chip's memory.
-- **Panel password:** without a password, anyone on the same network can change settings. Set one under **Settings → System**.
+- **Panel login:** without a password, anyone on the same network can change settings. Set one under **Settings → System**.
 - **Signed updates:** network firmware updates are signed with RSA-2048 and verified before the clock switches to the new image.
 - **Alexa control:** works without a password by design, because an Echo cannot send one. It only controls the timer (start, pause, stop, switch phase, set the length) and can be turned off in Settings.
