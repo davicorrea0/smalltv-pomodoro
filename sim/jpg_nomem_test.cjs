@@ -79,6 +79,7 @@ static int jpgCheckDraw(JPEGDRAW *) { return 1; }
 ${enumLine}${fn('JPEGDEC *jpgAlloc() {')}
 ${fn('JpgResult validJpg(')}
 ${fn('static void albumMakeRoom(')}
+${(source.match(/static constexpr uint32_t GIF_WORK_TOTAL[^;]*;[^;]*GIF_WORK_MAX_BLOCK[^;]*;/) || [''])[0]}
 static uint32_t packRetryAt;
 static bool packRetryWait;
 ${fn('JpgResult drawJpg(')}
