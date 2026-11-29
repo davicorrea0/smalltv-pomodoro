@@ -22,10 +22,10 @@ assert(!/fnvMix\(h,\s*(?:cfg\.)?(?:otaPass|apPass)/.test(fnv), 'senha passada di
 const html = fs.readFileSync(require('path').join(__dirname, '../web/index.html'), 'utf8');
 const line = text => { const i = html.indexOf(text); assert(i >= 0, text); return html.slice(i, html.indexOf('\n', i)); };
 const poll = line('function poll()');
-const load = line('function load(s)');
-assert(poll.includes("fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state')"), 'poll usa cfg=0 só depois do primeiro estado completo');
+const load = line('function load(s');  // load(s, o): o leva o prazo do poll ao estado completo
+assert(poll.includes("fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state'"), 'poll usa cfg=0 só depois do primeiro estado completo');
 assert(load.includes('st&&s.cv!=null&&s.cv===st.cv') && load.includes('s.cfg=st.cfg'), 'load reaproveita cfg quando cv é igual');
-assert(load.includes("else return fetch('/api/state').then(r=>r.json()).then(load)"), 'load busca o estado completo quando cv difere ou não existe');
+assert(load.includes("else return fetch('/api/state',o)") && load.includes('then(d=>load(d,o))'), 'load busca o estado completo quando cv difere ou não existe');
 assert(!line('async function backup()').includes('cfg=0'), 'backup continua completo');
 assert(line('if(s.pseq!=null)').includes("fetch('/api/state')"), 'refetch de pseq continua completo');
 
