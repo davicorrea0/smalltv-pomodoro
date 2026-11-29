@@ -28,7 +28,7 @@ recebe percentuais e tempo até reiniciar.
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
-7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 10 campos;
+7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 10 campos (8 na 1.26.x);
 6 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
 como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra "SEM DADOS" nessa linha; a de **7 dias**
 vai como `--`. O companheiro manda sempre os 6 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
@@ -87,7 +87,7 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram). A barra não muda de cor perto do limite: o pacote só compara valores por igualdade exata.
-- Dois assistentes (Claude e Codex): o relógio guarda 21 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), ocupa 18 de 21. Mais provedores pediriam mudar a rota de dados.
+- Dois assistentes (Claude e Codex): o relógio guarda 21 campos (18 na 1.26.x) somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), ocupa 18 de 21. Mais provedores pediriam mudar a rota de dados.
 - O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
   Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.

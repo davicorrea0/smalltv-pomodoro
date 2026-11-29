@@ -1,5 +1,5 @@
 // Teste dos POST /api/apps/data e /api/apps/show (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
-// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (21 campos no armazém, 8 por
+// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (21 campos no armazém, 10 por
 // envio), ttl por campo, armazém cheio, atomicidade, ttl com a volta do millis() (49,7 dias) e o "ressuscitar" após 24,8 dias, o pacote
 // bento-casa desenhado (valor / "--" / vencido) e a equivalência do redesenho incremental com o quadro cheio, e um fuzz
 // do parser (corpos estragados; o sanitizer aborta em erro de memória e as invariantes do armazém são conferidas).
@@ -144,6 +144,18 @@ static void limites() {
   CHECK(get("abcdefgh", t) == "0123456789abcde", "valor de 15 B");
   CHECK(!put("{\"ttl\":900,\"values\":{\"a_1\":-2147483647,\"b\":2147483647}}", t), "inteiros extremos");
   CHECK(get("a_1", t) == "-2147483647" && get("b", t) == "2147483647", "inteiros guardados como texto");
+  appDataClear();
+  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10}}", t), "10 campos num envio");
+  CHECK(get("a", t) == "1" && get("j", t) == "10", "10 campos guardados");
+  appDataClear();
+  {  // o maior envio válido: 10 campos com nome de 8 caracteres e valor de 15 bytes cabe nos 512 B do corpo
+    std::string g = "{\"ttl\":86400,\"values\":{";
+    for (int k = 0; k < 10; k++) g += std::string(k ? "," : "") + "\"campo_" + char('a' + k) + "x\":\"0123456789abcd" + char('a' + k) + "\"";
+    g += "}}";
+    CHECK(g.size() <= APPDATA_BODY_MAX, "corpo de 10 campos cheios (%d B) passa dos 512 B", (int)g.size());
+    CHECK(!put(g.c_str(), t), "10 campos de 8+15 num envio");
+    CHECK(get("campo_jx", t) == "0123456789abcdj" && get("campo_ax", t) == "0123456789abcda", "10 campos cheios guardados");
+  }
   appDataClear();
   CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8}}", t), "8 campos num envio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"i\":1,\"j\":2,\"k\":3,\"l\":4,\"m\":5,\"n\":6,\"o\":7,\"p\":8}}", t), "16 no armazem");
