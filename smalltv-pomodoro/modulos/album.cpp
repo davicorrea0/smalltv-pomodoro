@@ -24,6 +24,7 @@ AlbumList album;
 // Cada item foi estimado em ~50 B de heap (String + bloco), mas essa estimativa não foi medida.
 static constexpr size_t ALBUM_MAX_UPLOAD = 100;
 static constexpr size_t ALBUM_MAX_LISTA = 128;
+static bool albumListComplete = true;
 
 static size_t albumIdx = 0;
 
@@ -63,8 +64,12 @@ static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 
 void rebuildAlbum() {
   fsInfoAt = 0;  // fotos enviadas, apagadas ou formatação: o espaço livre mudou
-  album.clear();
-  if (!fsOk) return;
+  if (!fsOk) {
+    albumListComplete = false;
+    return;
+  }
+  AlbumList nova;
+  bool falhou = false, atingiuLimite = false;
   for (const char *dir : MEDIA_DIRS) {
     Dir d = LittleFS.openDir(dir);
     while (d.next()) {
@@ -72,11 +77,34 @@ void rebuildAlbum() {
       String n = String(dir) + "/" + d.fileName();
       // a animação de boot do firmware original não entra no álbum
       if ((isJpg(n) || isGif(n)) && d.fileName() != "boot.gif" && d.fileName() != "boot.jpg") {
-        album.push_back(n);
-        if (album.size() >= ALBUM_MAX_LISTA) return;
+        if (!nova.push_back(n)) {
+          falhou = true;
+          break;
+        }
+        if (nova.size() >= ALBUM_MAX_LISTA) {
+          atingiuLimite = true;
+          break;
+        }
       }
     }
+    if (falhou || atingiuLimite) break;
   }
+  if (falhou) {
+    nova.clear();
+    albumListComplete = false;
+    return;  // a lista anterior continua válida; uma parcial nunca vira a lista ativa
+  }
+  char *buf = album.buf;
+  album.buf = nova.buf;
+  nova.buf = buf;
+  uint16_t used = album.used, cap = album.cap;
+  album.used = nova.used;
+  album.cap = nova.cap;
+  nova.used = used;
+  nova.cap = cap;
+  album.off.swap(nova.off);
+  nova.clear();  // libera a lista anterior depois da troca atômica
+  albumListComplete = true;
 }
 
 // Callbacks de arquivo compartilhados pelos decodificadores de GIF e JPEG (mesmo autor, mesma API).
@@ -251,13 +279,17 @@ void stopAlbum() {
 }
 
 // O pacote de mostrador ativo (até ~6,6 KB) disputa o heap com o GIF (668 B residentes + ~18,9 KB temporários
-// por quadro em 4 blocos de até 8 KB) e o JPEG (~7,7 KB + 2x4 KB em blocos separados). Só sai da RAM quando falta
-// heap total ou bloco contíguo para a maior alocação; volta sozinho em packEnsureLoaded(). Sem pressão ele fica,
-// para o modo "alternado" não reler o pacote a cada item.
+// por quadro em 4 blocos) e o JPEG (~7,7 KB + 2x4 KB em blocos separados). Esta triagem evita despejos óbvios;
+// se a fragmentação ainda causar OOM, o pacote sai e o decodificador repete uma vez antes de contar a tentativa.
 static void albumMakeRoom(uint32_t totalNeed, uint32_t maxBlockNeed) {
   if (facePackLoaded() && (ESP.getFreeHeap() < totalNeed || ESP.getMaxFreeBlockSize() < maxBlockNeed))
     facePackUnload();
 }
+
+// Pedidos reais por quadro: 8.192 + 4.096 + 4.104 + 2.546 = 18.938 B.
+// No umm_malloc do core 3.1.2, o pedido de 8.192 B ocupa 8.200 B: 8 B medidos de cabeçalho/arredondamento.
+static constexpr uint32_t GIF_WORK_TOTAL = 18938;
+static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 
 bool showAlbumItem(const String &f) {
   stopAlbum();
@@ -273,7 +305,7 @@ bool showAlbumItem(const String &f) {
       return false;
     }
     diagBlkSample();  // minblk: o maior bloco antes do GIF (e antes de albumMakeRoom soltar o pacote)
-    albumMakeRoom(sizeof(AnimatedGIF) + 1024 + 19456 + 768, 8192 + 1024);
+    albumMakeRoom(sizeof(AnimatedGIF) + 1024 + GIF_WORK_TOTAL + 768, GIF_WORK_MAX_BLOCK);
     gif = new (std::nothrow) AnimatedGIF();  // ~668 B residentes (~18,9 KB temporários só durante playFrame())
     // tabela de cores do filtro (768 B) junto com o GIF, antes dos temporários de cada quadro: alocada no meio de um
     // quadro, ficaria presa entre eles e picotaria o heap. Sem memória, o GIF toca sem o filtro.
@@ -301,6 +333,10 @@ bool showAlbumItem(const String &f) {
     diagBlkSample();  // minblk: o maior bloco antes da foto (e antes de albumMakeRoom soltar o pacote)
     albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);  // ~7,7 KB + 2x4 KB separados
     JpgResult r = drawJpg(f);
+    if (r == JPG_NOMEM && facePackLoaded()) {
+      facePackUnload();
+      r = drawJpg(f);  // uma única repetição com o pacote fora, antes de contar a falta de memória
+    }
     if (r == JPG_NOMEM) {
       diagNoMem(0);
       uiError(tr("Sem memoria p/ foto", "No memory for photo", "Sin memoria p/ foto"));  // o próximo item tenta de novo
@@ -316,7 +352,7 @@ uint32_t gifCronoDelay = 0, gifCronoGap = 0, gifCronoLast = 0;  // atraso pedido
 
 void albumLoop() {
   if (!gif || (int32_t)(millis() - nextFrameAt) < 0) return;
-  albumMakeRoom(19456 + 1024, 8192 + 1024);
+  albumMakeRoom(GIF_WORK_TOTAL, GIF_WORK_MAX_BLOCK);
   int delayMs = 0;
 #ifdef GIF_CRONO  // build de medição: tempo de cada quadro (decodificar + mandar à tela), lido no diag
   uint32_t cronoT0 = micros();
@@ -336,6 +372,11 @@ void albumLoop() {
 #endif
   if (r < 0) {
     if (gif->getLastError() == GIF_ERROR_MEMORY) {
+      if (facePackLoaded()) {
+        facePackUnload();
+        nextFrameAt = millis() + 200;  // repete uma vez com o pacote fora sem gastar uma das cinco tentativas
+        return;
+      }
       if (++gifNoMemTries < 5) {
         nextFrameAt = millis() + 200;  // pico passageiro: tenta de novo sem perder a posição no arquivo
         return;

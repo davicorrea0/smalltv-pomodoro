@@ -646,7 +646,7 @@ static void handleUpload() {
     }
     const String target = String(F("/image/")) + name;  // só vira uploadPath depois das recusas: abortar não pode apagar um arquivo que existia
     static_assert(ALBUM_MAX_UPLOAD == 100, "atualize tambem a mensagem de album cheio");
-    if (album.size() >= ALBUM_MAX_UPLOAD && !LittleFS.exists(target)) {
+    if ((!albumListComplete || album.size() >= ALBUM_MAX_UPLOAD) && !LittleFS.exists(target)) {
       uploadError = tr("Album cheio (maximo 100 fotos e GIFs): apague alguns", "Album full (100 photos and GIFs at most): delete some", "Album lleno (maximo 100 fotos y GIF): borra algunos");
       return;
     }
