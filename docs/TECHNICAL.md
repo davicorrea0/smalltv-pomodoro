@@ -163,3 +163,7 @@ The panel's English and Spanish texts live in `web/i18n.json`, not in flash: `we
 | Display DC | 0 |
 | Display RST | 2 |
 | Backlight (inverted PWM) | 5 |
+
+### Security
+
+Weather data comes over plain HTTP (TLS does not fit on the ESP8266) and acts as a second source to confirm SNTP time against blind forged UDP packets. This does not protect against an attacker who already controls the network and can forge both sources. For reporting issues and the general threat model, see [SECURITY.md](../SECURITY.md).
