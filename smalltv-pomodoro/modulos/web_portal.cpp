@@ -613,6 +613,9 @@ static bool mediaPath(const String &p) {
   return (p.startsWith(F("/image/")) || p.startsWith("/gif/")) && p.indexOf("..") < 0;
 }
 
+// Arquivo de envio único (foto, pacote e painel) e SHA-256 único (firmware e painel, uploadSha em ota_update.cpp).
+// Invariante: um envio por vez. O ESP8266WebServer lê o multipart inteiro dentro de um handleClient e cada handler
+// reinicia o seu estado no UPLOAD_FILE_START. Se o servidor um dia virar assíncrono, isto precisa voltar a ser separado.
 File uploadFile;
 
 static String uploadPath, uploadError;
@@ -839,45 +842,41 @@ static bool showVisto;
 // PANEL_HASH desta versão (web.h); sem ele, manda o carregador, que baixa o painel do site (com SRI) e
 // envia para /api/panel. Um arquivo qualquer enviado ali só ganha outro nome e nunca é servido; aceitar
 // outros hashes deixa o painel instalar o da próxima versão antes de gravar o firmware novo.
-File panelUpload;
-
 static UploadGate panelGate;
-
-static br_sha256_context panelSha;
 
 static String panelResult;
 
 static void handlePanelUpload() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     panelGate.begin(false, 0);
     panelResult = "";
     if (!panelOk() || !uploadAuthed() || !fsOk) return;
     if (!LittleFS.exists("/www")) LittleFS.mkdir("/www");
-    panelUpload = LittleFS.open(F("/www/_novo"), "w");
-    if (!panelUpload) return;
-    br_sha256_init(&panelSha);
+    uploadFile = LittleFS.open(F("/www/_novo"), "w");
+    if (!uploadFile) return;
+    br_sha256_init(&uploadSha);
     panelGate.begin(true, 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!panelGate.active) return;
-    if (!panelGate.take(up.currentSize) || panelUpload.write(up.buf, up.currentSize) != up.currentSize) {
+    if (!panelGate.take(up.currentSize) || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
       panelGate.stop();
-      panelUpload.close();
+      uploadFile.close();
       LittleFS.remove(F("/www/_novo"));
       return;
     }
-    br_sha256_update(&panelSha, up.buf, up.currentSize);
+    br_sha256_update(&uploadSha, up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
     bool ok = panelGate.active && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
     panelGate.stop();
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     if (!ok) {
       LittleFS.remove(F("/www/_novo"));
       return;
     }
     uint8_t d[32];
-    br_sha256_out(&panelSha, d);
+    br_sha256_out(&uploadSha, d);
     char hex[25];
     for (int i = 0; i < 12; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
     String name = String("/www/") + hex + ".gz";
