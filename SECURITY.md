@@ -15,7 +15,7 @@ Include:
 What to expect:
 
 - A reply confirming the report.
-- A fix shipped in a test version first, then in a stable release.
+- A fix in the next release, first as a test version when the change is risky.
 - Credit in the release notes, if you want it.
 
 ## Supported versions
@@ -34,4 +34,4 @@ This clock is meant for a home network, not the public internet.
 - **Plain HTTP:** the web panel, its API, weather lookups and end-of-phase alert (webhook) calls all use plain HTTP. TLS does not fit in this chip's memory.
 - **Panel password:** without a password, anyone on the same network can change settings. Set one under **Settings → System**.
 - **Signed updates:** network firmware updates are signed with RSA-2048 and verified before the clock switches to the new image.
-- **Alexa control:** works without a password by design, because an Echo cannot send one. It only starts, pauses or stops the timer, and can be turned off in Settings.
+- **Alexa control:** works without a password by design, because an Echo cannot send one. It only controls the timer (start, pause, stop, switch phase, set the length) and can be turned off in Settings.

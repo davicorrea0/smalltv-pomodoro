@@ -166,4 +166,4 @@ The panel's English and Spanish texts live in `web/i18n.json`, not in flash: `we
 
 ### Security
 
-Weather data comes over plain HTTP (TLS does not fit on the ESP8266) and acts as a second source to confirm SNTP time against blind forged UDP packets. This does not protect against an attacker who already controls the network and can forge both sources. For reporting issues and the general threat model, see [SECURITY.md](../SECURITY.md).
+Weather data comes over plain HTTP (TLS does not fit on the ESP8266) and, when weather is on, acts as a second source to confirm SNTP time against blind forged UDP packets. This does not protect against an attacker who already controls the network and can forge both sources. For reporting issues and the general threat model, see [SECURITY.md](../SECURITY.md).
