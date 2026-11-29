@@ -6,7 +6,7 @@ const source = require('./fonte.cjs');
 const fn = (sig) => { const a = source.indexOf(sig); if (a < 0) throw Error('não achei ' + sig); return source.slice(a, source.indexOf('\n}', a)); };
 const ota = source.slice(source.indexOf('if (up.status == UPLOAD_FILE_START) {', source.indexOf('server.on("/update", HTTP_POST')));
 const start = ota.slice(0, ota.indexOf('} else if (up.status == UPLOAD_FILE_WRITE'));
-if (!/ota\.authOk\) ota\.err = F\("senha"\);\s*else \{[^}]*facePackUnload\(\)/.test(start)) throw Error('o OTA deve liberar o pacote (facePackUnload) logo que o envio é autorizado');
+if (!/ota\.authOk\) \{?\s*ota\.err = F\("senha"\);(\s*server\.client\(\)\.stop\(\);[^\n]*)?\s*\}?\s*else \{[^}]*facePackUnload\(\)/.test(start)) throw Error('o OTA deve liberar o pacote (facePackUnload) logo que o envio é autorizado');
 const rc = fn('static void renderClock() {');
 if (rc.indexOf('packEnsureLoaded()') < 0 || rc.indexOf('packEnsureLoaded()') > rc.indexOf('makeState()')) throw Error('renderClock deve chamar packEnsureLoaded() antes de montar o estado');
 const pe = fn('void packEnsureLoaded() {');
