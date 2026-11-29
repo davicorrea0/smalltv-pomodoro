@@ -230,7 +230,7 @@ struct String:std::string {
 };
 enum{UPLOAD_FILE_START,UPLOAD_FILE_WRITE,UPLOAD_FILE_END,UPLOAD_FILE_ABORTED};
 struct HTTPUpload{int status;String name="face",filename="photo.jpg";size_t currentSize=1;uint8_t buf[1]={0};}event;
-struct{HTTPUpload&upload(){return event;}}server;
+struct{struct{void stop(){}}cli;HTTPUpload&upload(){return event;}auto&client(){return cli;}}server;  // client().stop(): recusa sem login
 static bool allowed=true,password=true,fsOk=true;
 static int opens,writes,deletes;static size_t written;
 bool panelOk(){return allowed;}bool passOk(){return password;}bool uploadAuthed(){return passOk();}
