@@ -104,7 +104,7 @@ void loadSettings() {
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip
   // na primeira vez (ou se a memória tiver lixo) e mostrada na tela quando a rede está no ar
-  static const char AP_CHARS[] = "abcdefghjkmnpqrstuvwxyz23456789";
+  static const char AP_CHARS[] PROGMEM = "abcdefghjkmnpqrstuvwxyz23456789";
   // VCOM: só fica o valor que a pessoa calibrou (com a marca); lixo de memória antiga, a 1.16.0
   // (marca 0x5A) e quem nunca calibrou seguem o padrão atual
   if (cfg.vcom > 0x3F || cfg.vcomChk != (cfg.vcom ^ 0xDA)) {
@@ -112,9 +112,9 @@ void loadSettings() {
     cfg.vcomChk = 0;
   }
   bool apOk = strnlen(cfg.apPass, sizeof cfg.apPass) == 8;
-  for (int i = 0; apOk && i < 8; i++) apOk = strchr(AP_CHARS, cfg.apPass[i]) != nullptr;
+  for (int i = 0; apOk && i < 8; i++) apOk = cfg.apPass[i] && memchr_P(AP_CHARS, cfg.apPass[i], sizeof AP_CHARS - 1) != nullptr;
   if (!apOk) {
-    for (int i = 0; i < 8; i++) cfg.apPass[i] = AP_CHARS[ESP.random() % (sizeof AP_CHARS - 1)];
+    for (int i = 0; i < 8; i++) cfg.apPass[i] = pgm_read_byte(&AP_CHARS[ESP.random() % (sizeof AP_CHARS - 1)]);
     cfg.apPass[8] = 0;
     EEPROM.put(0, cfg);  // grava já (saveSettings vem mais abaixo)
     EEPROM.commit();
