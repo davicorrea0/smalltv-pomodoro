@@ -69,7 +69,7 @@ static Motion *motPool = nullptr;
 // "when": "x.campo" (chegou e não é "" nem "0"), "x.campo=VALOR" (igual ao texto), e "!" na frente para negar;
 // "value": "x.campo" em bar e arc (inteiro; "max" opcional, padrão 100). Até XREF_MAX referências diferentes por pacote,
 // guardadas num bloco à parte, alocado junto com o pacote (só quando ele usa alguma): 0 B de RAM fixa.
-static const uint8_t XREF_MAX = 8, W_XREF = 16, W_XNOT = 32, V_XREF = 16;  // when: 16-23 sim, 32-39 negado; value: 16-23
+static const uint8_t XREF_MAX = 9, W_XREF = 16, W_XNOT = 32, V_XREF = 16;  // when: 16-24 sim, 32-40 negado; value: 16-24
 struct XRef { char k[APPDATA_NAME + 1]; char v[APPDATA_VALUE + 1]; uint8_t eq; };  // eq: compara com v (que pode ser "")
 static XRef *xref = nullptr;
 static uint8_t nXref = 0;

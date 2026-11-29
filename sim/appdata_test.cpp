@@ -362,7 +362,7 @@ static void referencias(Tela *tela) {
         "vencido: deveria voltar ao sem dados");
   facePackUnload();
 
-  // carga: referências inválidas recusam o pacote; 8 diferentes cabem (repetidas não contam); formato 1 recusa
+  // carga: referências inválidas recusam o pacote; 9 diferentes cabem (repetidas não contam); formato 1 recusa
   auto pacoteCom = [](int fmt, const std::string &camadas) {
     return "{\"format\":" + std::to_string(fmt) + ",\"id\":\"r\",\"layers\":[" + camadas + "]}";
   };
@@ -375,12 +375,12 @@ static void referencias(Tela *tela) {
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"text\",\"text\":\"a\",\"value\":\"x.a\"}"), err, sizeof err), "value x. em texto deveria recusar");
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"bar\",\"w\":9,\"h\":3,\"value\":\"x.A\"}"), err, sizeof err), "value x.A deveria recusar");
   CHECK(!carregarTexto(pacoteCom(1, rect("x.a")), err, sizeof err) && strstr(err, "format"), "formato 1 com x. deveria pedir o 2: %s", err);
-  std::string oito, nove;
-  for (int k = 0; k < 8; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
-  nove = oito + "," + rect("x.c8");
-  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "8 referencias (e as negadas repetidas) deveriam caber: %s", err);
+  std::string nove, dez;
+  for (int k = 0; k < 9; k++) nove += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
+  dez = nove + "," + rect("x.c9");
+  CHECK(carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias (e as negadas repetidas) deveriam caber: %s", err);
   facePackUnload();
-  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias deveriam recusar");
+  CHECK(!carregarTexto(pacoteCom(2, dez), err, sizeof err), "10 referencias deveriam recusar");
   facePackUnload();
   CHECK(carregarTexto(pacoteCom(2, rect("x.a=") + "," + rect("x.abcdefgh=0123456789abcde")), err, sizeof err), "x.a= e limites exatos: %s", err);
   facePackUnload();
