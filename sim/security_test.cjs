@@ -217,6 +217,8 @@ fs.writeFileSync(out,`#include "${header}"
 #include <vector>
 #include <map>
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #define F(s) (s)
 #define PSTR(s) (s)
 struct String:std::string {
@@ -245,7 +247,16 @@ struct{bool exists(const String&p){return std::find(fsFiles.begin(),fsFiles.end(
 bool isJpg(String s){s.toLowerCase();return s.endsWith(".jpg")||s.endsWith(".jpeg");}
 bool isGif(String s){s.toLowerCase();return s.endsWith(".gif");}
 bool validGif(const String&){return true;}enum JpgResult:uint8_t{JPG_OK,JPG_BAD,JPG_NOMEM};static JpgResult jpgRes=JPG_OK;JpgResult validJpg(const String&){return jpgRes;}
-uint32_t fsInfoAt;std::vector<String> album;
+uint32_t fsInfoAt;static size_t albumPushLimit=SIZE_MAX;
+struct AlbumList{
+ char*buf=nullptr;uint16_t used=0,cap=0;std::vector<uint16_t>off;
+ size_t size()const{return off.size();}bool empty()const{return off.empty();}
+ void clear(){free(buf);buf=nullptr;used=cap=0;off.clear();off.shrink_to_fit();}
+ bool push_back(const String&s){if(off.size()>=albumPushLimit)return false;size_t len=s.length()+1;if((uint32_t)used+len>65535u)return false;if(used+len>cap){uint32_t need=(uint32_t)used+len;uint16_t nc=(uint16_t)std::min<uint32_t>(65535u,(need+255u)&~255u);char*nb=(char*)realloc(buf,nc);if(!nb)return false;buf=nb;cap=nc;}off.push_back(used);memcpy(buf+used,s.c_str(),len);used+=(uint16_t)len;return true;}
+ void resize(size_t n,const String&s){clear();for(size_t i=0;i<n;i++)assert(push_back(s));}
+ const char*operator[](size_t i)const{return buf+off[i];}
+}album;
+static bool albumListComplete=true;
 ${albumLimits}
 static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 ${fnFrom(alb,'rebuildAlbum')}
@@ -254,7 +265,7 @@ File uploadFile,packUpload;String uploadPath,uploadError,packUploadError;
 UploadGate photoGate,packGate;bool packFaceReady=false;
 ${fn('handleUpload')}
 ${fn('handlePackUpload')}
-void reset(){jpgRes=JPG_OK;allowed=password=true;language=0;opens=writes=deletes=0;written=0;fsFiles.clear();fsDirs={"/image","/gif"};album.clear();uploadFile={};packUpload={};uploadPath="";uploadError="";packUploadError="";packFaceReady=false;photoGate={};packGate={};event={};}
+void reset(){jpgRes=JPG_OK;allowed=password=true;language=0;opens=writes=deletes=0;written=0;fsFiles.clear();fsDirs={"/image","/gif"};album.clear();albumListComplete=true;albumPushLimit=SIZE_MAX;uploadFile={};packUpload={};uploadPath="";uploadError="";packUploadError="";packFaceReady=false;photoGate={};packGate={};event={};}
 void send(void(*handler)(),int status){event.status=status;handler();}
 int main(){
  for(bool panel:{false,true}){reset();allowed=panel;password=false;
@@ -277,6 +288,8 @@ int main(){
  reset();album.resize(100,"/image/existente.jpg");fsFiles.push_back("/image/existente.jpg");event.filename="existente.jpg";send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(opens==1&&writes==1&&!uploadError.length()&&LittleFS.exists("/image/existente.jpg"));
  // teto do rebuild não remove o excedente da flash
  reset();for(int i=0;i<150;i++)fsFiles.push_back(String("/image/foto")+std::to_string(i)+".jpg");rebuildAlbum();assert(album.size()==ALBUM_MAX_LISTA&&fsFiles.size()==150&&!deletes);
+ // realloc/limite interno falhou: preserva a lista completa anterior e bloqueia nome novo enquanto a contagem está incerta
+ reset();fsFiles={"/image/a.jpg","/image/b.jpg"};rebuildAlbum();assert(album.size()==2&&albumListComplete);fsFiles.push_back("/image/c.jpg");albumPushLimit=1;rebuildAlbum();assert(album.size()==2&&!albumListComplete&&!strcmp(album[0],"/image/a.jpg")&&!strcmp(album[1],"/image/b.jpg"));event.filename="novo.jpg";send(handleUpload,UPLOAD_FILE_START);assert(uploadError.length()&&uploadPath==""&&!opens&&!writes);
  reset();send(handlePackUpload,UPLOAD_FILE_START);event.currentSize=24577;send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(!writes&&!packFaceReady&&!packGate.active);
  reset();send(handlePackUpload,UPLOAD_FILE_START);event.currentSize=24576;send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(writes==1&&packFaceReady);  // pacote de até 24 KB (formato 2, 1.26.0)
  reset();send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(packFaceReady&&written==1);
