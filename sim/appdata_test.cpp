@@ -553,15 +553,18 @@ static void exemplos(Tela *tela) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // o Uso de IA usa 7 campos: 6 de uso e tk_ale, dos hooks do Claude Code. Os 6 de uso cabem junto dos 3 exemplos da casa
-  // (12): 18 de 18. O sétimo (o alerta) só entra se o armazém tiver 19 ou mais campos; recusado, é recusado inteiro e o que
-  // já estava gravado fica como está.
+  // o Uso de IA usa 9 campos: 8 de uso e ritmo (um envio) e tk_ale, dos hooks do Claude Code. Junto dos 3 exemplos da casa (12)
+  // são 21: com os 21 campos da 2.0 fecha 21 de 21; no armazém de 18 o envio de uso (20) já não cabe. O envio recusado é
+  // recusado inteiro, e o que já estava gravado fica como está.
   std::vector<std::vector<std::string>> ia;
   if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 7 && ia[1].size() == 1 && ia[7].size() == 2) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa");
-    const char *alerta = put(ia[7][1], st.ms);
-    const bool cabe = 12 + 7 <= APPDATA_FIELDS;
-    CHECK((alerta == nullptr) == cabe, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabe ? "caber" : "recusar");
+    const bool cabeUso = 12 + 8 <= APPDATA_FIELDS, cabeAlerta = 12 + 9 <= APPDATA_FIELDS;
+    const char *uso = put(ia[1][0], st.ms);
+    CHECK((uso == nullptr) == cabeUso, "tokensmall (8 campos) junto com a casa: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeUso ? "caber" : "recusar");
+    if (uso == nullptr) {
+      const char *alerta = put(ia[7][1], st.ms);
+      CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
+    }
     appDataClear();
     CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
   } else {

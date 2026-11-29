@@ -1,6 +1,7 @@
 // Teste do pacote tokensmall (sim/apps-seeds/tokensmall.json) com os dados que o companheiro do PC empurra
 // (miniapps/tokensmall), com ASan/UBSan (sim/testes.sh). Confere: o pacote carrega; sem dados, com os 4 limites,
-// com uma janela que passa a "--" (o envio seguinte do companheiro) e vencido; o alerta dos hooks (faixa no cartão do Claude, "0" e vazio = normal,
+// com uma janela que passa a "--" (o envio seguinte do companheiro) e vencido; a régua de ritmo da semana (posição do
+// marcador em cada barra de 7 dias, acima e abaixo dela, e sumindo sem leitura); o alerta dos hooks (faixa no cartão do Claude, "0" e vazio = normal,
 // o reenvio do laço não o apaga); em cada passo o redesenho incremental dá o mesmo quadro que o quadro cheio, nos 3 idiomas
 // e sem hora.
 // Uso: tokensmall_test <pacote tokensmall.json>
@@ -49,7 +50,7 @@ static bool carregar(const char *arq) {
   std::sort(v.begin(), v.end());
   std::string r;
   for (const std::string &x : v) r += (r.empty() ? "" : ",") + x;
-  const char *esperado = "tk_ale,tk_c5,tk_c5r,tk_c7,tk_x5,tk_x5r,tk_x7";
+  const char *esperado = "tk_ale,tk_c5,tk_c5r,tk_c7,tk_c7p,tk_x5,tk_x5r,tk_x7,tk_x7p";
   CHECK(r == esperado, "campos lidos '%s', esperado %s (contrato com o companheiro e os hooks)", campos, esperado);
   return true;
 }
@@ -81,7 +82,7 @@ static bool lerEstados(const char *arq, std::vector<Envios> &estados) {
     for (JsonObject envio : estado["envios"].as<JsonArray>()) { std::string corpo; serializeJson(envio, corpo); e.push_back(corpo); }
     estados.push_back(e);
   }
-  return estados.size() >= 9 && estados[1].size() == 1 && estados[2].size() == 1 && estados[3].size() == 1 && estados[7].size() == 2 && estados[8].size() == 2;
+  return estados.size() >= 10 && estados[1].size() == 1 && estados[2].size() == 1 && estados[3].size() == 1 && estados[7].size() == 2 && estados[8].size() == 2;
 }
 
 static std::string trocar(const std::string &corpo, const char *campo, const char *valor) {
@@ -134,7 +135,7 @@ int main(int argc, char **argv) {
   facePackRender(st, true);
   const uint32_t semDados = hash(tela->px);
 
-  // o que o companheiro manda: sempre os 6 campos ("" nos dois campos do 5H sem leitura, "--" no 7D)
+  // o que o companheiro manda: sempre os 8 campos ("" nos dois campos do 5H sem leitura, "--" no texto do 7D e "" no ritmo)
   struct Passo { Envios envios; uint32_t dt; };
   Envios c43 = estados[1];
   c43[0] = trocar(c43[0], "tk_c5", "43");
@@ -170,9 +171,47 @@ int main(int argc, char **argv) {
   CHECK(venceuC5 != antesC5, "c5 sem leitura nao mudou a tela");
   CHECK(vencido == semDados, "vencido deveria ficar igual a sem dados");
 
-  const uint16_t CARTAO_C = c565(0xef7d32), TINTA_C = c565(0x2b1306), CARTAO_X = c565(0x38d392);
+  const uint16_t CARTAO_C = c565(0xef7d32), TINTA_C = c565(0x2b1306), CARTAO_X = c565(0x38d392), TINTA_X = c565(0x052b1b);
+  const uint16_t TRILHO_C = c565(0x7c3410);
   st.ms += 1000;
   uiSetLang(0);
+  // régua de ritmo da semana: o marcador fica na posição de tk_?7p (2 px por ponto, a partir de x = 19), mais alto que a
+  // barra de uso (aparece acima e abaixo dela), e some quando a janela não tem leitura
+  const uint32_t base = quadro(tela, st, estados[1], "estado 1");  // c7p 57, x7p 29
+  CHECK(contar(tela, 96, 19, 222, TINTA_C) == 2 && at(tela, 133, 96) == TINTA_C && at(tela, 134, 96) == TINTA_C,
+        "Claude 7d: marcador em 57 deveria ocupar x 133-134 acima da barra");
+  CHECK(at(tela, 133, 103) == TINTA_C && at(tela, 134, 103) == TINTA_C, "Claude 7d: o marcador tambem aparece abaixo da barra");
+  CHECK(at(tela, 132, 96) == CARTAO_C && at(tela, 135, 96) == CARTAO_C, "Claude 7d: o marcador tem 2 px de largura");
+  CHECK(at(tela, 133, 99) == c565(0xfff6e6) && at(tela, 170, 99) == TRILHO_C, "Claude 7d: dentro da barra o marcador nao cobre o uso (71%%) nem o trilho");
+  CHECK(contar(tela, 200, 19, 222, TINTA_X) == 2 && at(tela, 77, 200) == TINTA_X && at(tela, 78, 207) == TINTA_X,
+        "Codex 7d: marcador em 29 deveria ocupar x 77-78");
+  CHECK(contar(tela, 64, 19, 222, TINTA_C) == 0 && contar(tela, 168, 19, 222, TINTA_X) == 0, "as barras de 5 h nao tem marcador");
+  // o marcador anda com o campo
+  Envios mais = estados[1];
+  mais[0] = trocar(mais[0], "tk_c7p", "80");
+  const uint32_t andou = quadro(tela, st, mais, "ritmo 80");
+  CHECK(andou != base && contar(tela, 96, 19, 222, TINTA_C) == 2 && at(tela, 179, 96) == TINTA_C && at(tela, 133, 96) == CARTAO_C,
+        "Claude 7d: marcador deveria ir para x 179-180 e deixar o 133 limpo");
+  // limites do campo: 1 (começo da janela) e 100 (fim)
+  Envios pontas = estados[1];
+  pontas[0] = trocar(trocar(pontas[0], "tk_c7p", "1"), "tk_x7p", "100");
+  quadro(tela, st, pontas, "pontas");
+  CHECK(at(tela, 21, 96) == TINTA_C && at(tela, 22, 96) == TINTA_C && at(tela, 219, 200) == TINTA_X && at(tela, 220, 200) == TINTA_X,
+        "ritmo 1 deveria ficar em x 21-22 e ritmo 100 em x 219-220");
+  // semana sem leitura ("--" e ritmo vazio): nenhum marcador nela; o outro assistente segue com o dele
+  Envios semSemana = estados[1];
+  semSemana[0] = trocar(trocar(semSemana[0], "tk_c7", "--"), "tk_c7p", "");
+  quadro(tela, st, semSemana, "7d do Claude sem leitura");
+  CHECK(contar(tela, 96, 19, 222, TINTA_C) == 0 && contar(tela, 103, 19, 222, TINTA_C) == 0, "Claude 7d sem leitura: nenhum marcador");
+  CHECK(contar(tela, 200, 19, 222, TINTA_X) == 2, "Codex 7d continua com o marcador");
+  // 5h sem leitura: o SEM DADOS segue como antes (depende de tk_?5r, nao do ritmo), e o marcador da semana continua
+  quadro(tela, st, estados[2], "estado 2");
+  CHECK(at(tela, 25, 50) == c565(0xffb020) && contar(tela, 96, 19, 222, TINTA_C) == 2, "5h sem leitura: SEM DADOS e o marcador da semana");
+  // acima do ritmo: o marcador fica à frente do uso, e ainda aparece
+  quadro(tela, st, estados[9], "acima do ritmo");  // 7d do Claude: 80% com ritmo 14 (marcador em x 47-48); Codex 10% com ritmo 86
+  CHECK(at(tela, 47, 96) == TINTA_C && at(tela, 48, 96) == TINTA_C && at(tela, 191, 200) == TINTA_X,
+        "ritmo 14 deveria ficar em x 47-48, atras do uso de 80%");
+  CHECK(at(tela, 47, 99) != TINTA_C, "dentro da barra o marcador nao aparece nem por cima do uso");
   // sem leitura no 5h do Claude e o alerta dos hooks ligado: o SEM DADOS e a faixa aparecem juntos
   quadro(tela, st, estados[8], "alerta sem leitura");
   CHECK(at(tela, 25, 50) == c565(0xffb020) && at(tela, 150, 10) == c565(0xffe14d), "alerta sem leitura: SEM DADOS e faixa amarela");
