@@ -68,14 +68,22 @@
   "gzsig": "VI+b786yZZCu4JlqXjcqai/L48QEb0RPnGGVIegwu6NvKKaVt4qZG7tAEIEb90JfyteNvjT0ZtgcE5bvMFo1JtZF9IcrRICScmVX32QXeYinbpw3pNbubPdLVYdFDJrfuHi3MkxSxN/6RT8baydu3Cu1XbTqVI6bE5V/OTVV/n6ZoPQfH0sx6QX4UQuB+jcXnN3H3vh3fMUcXUZUoXiyzcgGslftn/0WPGtmmPuhUD5DBxiTCMeXtXNdrUnbuflG0ZdgqfgtZ6XzncNPlOW5hIK2LnKyt/H/C3kH6hH7VCvtaaqTCXbusY+2TScyGVm+5UtNdbNQRx/+nAJk2Xo/Og==",
   "ponte": 1,
   "l2": {
-    "version": "1.26.4",
+    "version": "1.26.5",
     "date": "2026-11-29",
     "file": "beta/l2/smalltv-pomodoro.bin",
-    "size": 616848,
+    "size": 618880,
     "notes": {
       "pt": [
-        "Versão 1.26.4 (teste): o clima volta a carregar, a tela ganha os acentos das línguas latinas e o relógio avisa quando o serviço de clima não responde",
-        "Só para relógios já no layout novo de memória (4M2M): quem ainda está numa versão antiga recebe primeiro a 1.26.2, que faz a troca, e depois a 1.26.4. Antes, baixe o backup em Ajustes",
+        "Versão 1.26.5 (teste): segurança e estabilidade: um envio lento não trava mais o relógio, o painel avisa quando está sem senha, o clima aguenta quedas curtas do serviço e o álbum usa melhor a memória",
+        "Só para relógios já no layout novo de memória (4M2M): quem ainda está numa versão antiga recebe primeiro a 1.26.2, que faz a troca, e depois a 1.26.5. Antes, baixe o backup em Ajustes",
+        "Segurança: um envio de arquivo lento demais (ou feito de propósito, byte a byte) é cortado e não trava mais a tela, o timer e o painel",
+        "Painel: aviso \"Sem senha no painel\" no início, com atalho para criar a senha; notas sobre os avisos (sem criptografia, alcançam a rede local) e sobre o backup (leva os endereços dos avisos)",
+        "Miniapps: a chave do Home Assistant tem o próprio limite de tentativas, separado da senha do painel",
+        "Clima: quando o serviço cai por pouco tempo, a última leitura fica na tela por até 1 hora (o aviso de chuva sai)",
+        "Álbum: com um mostrador de pacote ativo, GIFs e fotos falham menos por falta de memória, e a lista de fotos não perde itens numa falta de memória",
+        "Painel: com a aba em segundo plano e o relógio parado, o painel não consulta o relógio; com o Pomodoro rodando, o bipe de fim de fase continua",
+        "Projeto: política de segurança (SECURITY.md) e como apagar os dados antes de doar ou vender o relógio",
+        "Inclui tudo da 1.26.4:",
         "Clima: na 1.26.3 a resposta do serviço chegava cortada no relógio e a previsão não aparecia; agora o relógio lê a resposta inteira",
         "Clima: quando o serviço não responde, a tela mostra \"Clima indisponível, tentando de novo\" (antes pedia para definir a cidade), e o painel avisa também na página inicial, com o código do erro",
         "Tela: a fonte ganhou os acentos das línguas latinas (à, ã, ç, é, ê, õ e os outros): o francês aparece acentuado, e o nome da cidade e os textos de mostradores também; em alemão, o indicador WI-FI virou WLAN",
@@ -96,8 +104,16 @@
         "Uso de IA: atualize também o programa no PC (tokensmall), porque a tela nova usa mais campos"
       ],
       "en": [
-        "Version 1.26.4 (test): the weather loads again, the screen gets accents for Latin languages, and the clock tells you when the weather service is not answering",
-        "Only for clocks already on the new memory layout (4M2M): older versions first get 1.26.2, which does the switch, and then 1.26.4. Download the backup in Settings first",
+        "Version 1.26.5 (test): security and stability: a slow upload no longer freezes the clock, the panel warns when it has no password, the weather survives short service outages and the album uses memory better",
+        "Only for clocks already on the new memory layout (4M2M): older versions first get 1.26.2, which does the switch, and then 1.26.5. Download the backup in Settings first",
+        "Security: an upload that is too slow (or sent byte by byte on purpose) is cut off and no longer freezes the screen, the timer and the panel",
+        "Panel: a \"No panel password\" notice on the home page, with a shortcut to create one; notes on alerts (no encryption, they reach the local network) and on the backup (it includes the alert addresses)",
+        "Miniapps: the Home Assistant key has its own attempt limit, separate from the panel password",
+        "Weather: when the service is down for a short while, the last reading stays on screen for up to 1 hour (the rain alert is cleared)",
+        "Album: with a pack face active, GIFs and photos fail less from lack of memory, and the photo list no longer loses items when memory runs out",
+        "Panel: with the tab in the background and the clock idle, the panel stops asking the clock; with the Pomodoro running, the end-of-phase beep still plays",
+        "Project: security policy (SECURITY.md) and how to erase your data before giving away or selling the clock",
+        "Includes everything from 1.26.4:",
         "Weather: on 1.26.3 the service response reached the clock cut short and the forecast did not show; the clock now reads the whole response",
         "Weather: when the service does not answer, the screen shows \"Weather unavailable, retrying\" (it used to ask you to set the city), and the panel warns on the home page too, with the error code",
         "Screen: the font got the accents of Latin languages (à, ã, ç, é, ê, õ and the rest): French shows its accents, and so do city names and watch face texts; in German, the WI-FI indicator now reads WLAN",
@@ -118,8 +134,16 @@
         "AI usage: also update the PC companion (tokensmall), because the new screen uses more fields"
       ],
       "es": [
-        "Versión 1.26.4 (prueba): el clima vuelve a cargar, la pantalla recibe los acentos de las lenguas latinas y el reloj avisa cuando el servicio del clima no responde",
-        "Solo para relojes que ya están en el nuevo diseño de memoria (4M2M): las versiones antiguas reciben primero la 1.26.2, que hace el cambio, y después la 1.26.4. Antes, descarga la copia de seguridad en Ajustes",
+        "Versión 1.26.5 (prueba): seguridad y estabilidad: un envío lento ya no congela el reloj, el panel avisa cuando no tiene contraseña, el clima aguanta caídas cortas del servicio y el álbum usa mejor la memoria",
+        "Solo para relojes que ya están en el nuevo diseño de memoria (4M2M): las versiones antiguas reciben primero la 1.26.2, que hace el cambio, y después la 1.26.5. Antes, descarga la copia de seguridad en Ajustes",
+        "Seguridad: un envío de archivo demasiado lento (o hecho a propósito, byte a byte) se corta y ya no congela la pantalla, el temporizador y el panel",
+        "Panel: aviso \"Panel sin contraseña\" en el inicio, con acceso directo para crearla; notas sobre los avisos (sin cifrado, llegan a la red local) y sobre la copia de seguridad (incluye las direcciones de los avisos)",
+        "Miniapps: la clave de Home Assistant tiene su propio límite de intentos, separado de la contraseña del panel",
+        "Clima: cuando el servicio cae por poco tiempo, la última lectura queda en pantalla hasta 1 hora (el aviso de lluvia se quita)",
+        "Álbum: con una esfera de paquete activa, los GIF y las fotos fallan menos por falta de memoria, y la lista de fotos ya no pierde elementos cuando falta memoria",
+        "Panel: con la pestaña en segundo plano y el reloj parado, el panel no consulta al reloj; con el Pomodoro en marcha, el pitido de fin de fase sigue sonando",
+        "Proyecto: política de seguridad (SECURITY.md) y cómo borrar los datos antes de regalar o vender el reloj",
+        "Incluye todo lo de la 1.26.4:",
         "Clima: en la 1.26.3 la respuesta del servicio llegaba cortada al reloj y el pronóstico no aparecía; ahora el reloj lee la respuesta completa",
         "Clima: cuando el servicio no responde, la pantalla muestra \"Clima no disponible, reintentando\" (antes pedía definir la ciudad), y el panel avisa también en la página de inicio, con el código del error",
         "Pantalla: la fuente recibió los acentos de las lenguas latinas (à, ã, ç, é, ê, õ y los demás): el francés aparece acentuado, y también el nombre de la ciudad y los textos de las esferas; en alemán, el indicador WI-FI ahora dice WLAN",
@@ -141,11 +165,11 @@
       ]
     },
     "gz": "beta/l2/smalltv-pomodoro.bin.gz",
-    "gzsize": 456417,
+    "gzsize": 458169,
     "layout": "4m2m",
-    "panel": "panel-82bc89d6e602a207f88068c6.html.gz",
-    "psri": "sha256-gryJ1uYCogf4gGjGLGK+t2GZlvl247COS1gt195KzAc=",
-    "sig": "p76cl22s45wAuHENUD4C+yZyHQyj1hmxvx7IIeH4BkXvoERFJ7g/U7n7ANvSxpo1rQ0Nip75wY5YFLK3x/pFpQVpdn3h+0oT4kRsdLKhJkyLHTmJd50XZ8JB0aor3vs9KXhJjOM+yHnBbMsg6ZowXgIAL6Yz6JZLKOOB3HVdegsKqJpibCM/hOogt8/DMBv/3IkSLmswZHYFOMgZTbQRheUe24lqcltaHRe5ZyqYznD2yKCZ8/ohOXE4GMYc1b2TQppylc+hBlanQPaKACcsdz/Vsc/ZtYGOhp+dI0O3ml6wVndNNS1ek86sJhV5RzrjNagZkMmxGHEy7+YnyRTBfg==",
-    "gzsig": "JX+eR4h1sKrwpwCdqg5/vZUW3jKh3J+PpIPfN2hA8CPpVMjzMwq6ydqPSpdMiB+my4JLbkQsxrOOnvmDZ0o0n66OmekF9d/HLHrFx+O0T4sDqRqRY6QPWia/W3ADW08PQkwb97GjyuvvqXYhnKKWskLDYdMpeodB0PBEGnXCxMf6vj9Ih8Wb++odXIRf7vhB9kB+Qi3Z2/mghN/PCsl5+u9uPRtdm3g7V3wx8E3vVF+cBk5GBR/hxFpKdMwcaEdNwhe+ICpEaV63otGN5qJymKIcyUGJtE1LH8eALHNpxb8ldSR4qY3EYjp9n3IR1rnLcM5TnAWY1i6MI5xRsWBBXw=="
+    "panel": "panel-b2dbe342b1e0e89e4a98964d.html.gz",
+    "psri": "sha256-stvjQrHg6J5KmJZNhxckwRSUb1evzU0MzTrKx+icI7E=",
+    "sig": "C23KkKZV/5jMbod4VPPP4hXanadwUoX1tc7o+CC5x8Gh0g+Hns0aiMJQ8lbdPKSnazzhdjTlLSjoOkRgMGZXdyRrS/hUXl4cH93WV9eaup/yjygXOlVgsbCWZu7nGgU1XwZN8QQIknTZY0Ujm8ItUx8GPhUmWIqrqfg0LgRNs/hgABCqs3vlHY8JWBxhnWPPdqJNmij1sP+uMx4dMmHp6AYcbTM3LvIuKPjLK7d4ewvV4lpm28lV+UMYr3vM+C6GD7iRzLkEIz3TOP6pPqDICYRDnWyaFiI3Rltk9OaLFy+26lmnPy36bFS7D0D1D3X7H70mVg18TpCnOi4Uqovbhw==",
+    "gzsig": "TIqfikvrtC5BOEUjds7Ft/XPHdKh7o1l9lbiHjrFapg62OYzS4/TO3TrmgxqvmF1Zwqi0DaiLKMVhuLBD7pVAO+6Ld8NWk0+PfzOBD7+MmuZv8kEgnt2XFhRjTfYNy6RbknOX72KD7ZvHDbRUWhsuf8lHVci9LcV+6opOAB8dmzvnQ0iHuwjW1HTie1VVVMfInXEXXATeGCk4QW67z9Erirb6jty4oPs5LKPTcmI3Mk8YpYEClFaF7WrKGIssr0Md7uZjQ5ivvvww9CgMx+AG2h8jbbWvZqxmQEMM1DeIlO7NZnmYiPDAeb9upw+kx9PMWIWqP9tlK4n5QPv1RseQw=="
   }
 }
