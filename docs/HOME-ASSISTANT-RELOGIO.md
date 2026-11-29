@@ -251,6 +251,8 @@ automation:
 O relógio chama o endereço (GET) quando a fase termina. É **melhor esforço**: se o Wi-Fi estiver fora ou o Home Assistant
 não responder, o aviso se perde e o sensor só se atualiza na próxima consulta de 60 s.
 
+Os avisos podem chamar endereços da rede local de propósito (é assim que chegam ao Home Assistant). Defina uma senha no painel (**Ajustes → Sistema**) para que só você possa mudar esses endereços.
+
 ## Contrato
 
 Estes nomes passam a ser públicos: mudar um deles exige aviso nas notas da versão.

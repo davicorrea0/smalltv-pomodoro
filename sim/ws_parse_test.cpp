@@ -10,6 +10,8 @@
 #else
 #define WS_FORM_MAX 4096
 #define WS_BODY_MAX 4096
+#define WS_FORM_GRACE_MS 5000UL
+#define WS_FORM_MAX_MS 300000UL
 #endif
 #include <map>
 #include <unistd.h>
@@ -89,19 +91,30 @@ static void ok_dois_arquivos() {  // /api/faceinstall: face + preview
   CONFERE(s.parse(c) == OK, "dois arquivos aceitos");
   CONFERE(h.dados == "{\"a\":1}PNG", "os dois arquivos chegam");
 }
-static void ok_envio_lento() {  // 60 pedaços a cada 3 s (3 min no total) e depois outra parte: o prazo é de silêncio, não de duração
+static void ok_arquivo_grande_rapido() {
   novo();
   WiFiClient c; Rec h; Srv s(h);
-  std::string d = bytes(60000), corpo = cabecalhoArquivo("f");
-  c.segs.push_back({0, pedido("", "multipart", B, "POST", 60000 + 400)});
-  uint32_t t = 3000;
-  for (size_t i = 0; i < d.size(); i += 1000, t += 3000) c.segs.push_back({t, (i == 0 ? corpo : std::string()) + d.substr(i, 1000)});
-  // depois do arquivo vem outra parte: o resto da linha do boundary é uma linha vazia, e o prazo de silêncio recomeça no fim do arquivo
-  c.segs.push_back({t, "\r\n--" + B + "\r\nContent-Disposition: form-data; name=\"k\"\r\n\r\nv\r\n--" + B + "--\r\n"});
-  CONFERE(s.parse(c) == OK, "envio lento mas contínuo (celular com sinal fraco) é aceito");
-  CONFERE(h.dados == d, "e chega inteiro");
-  CONFERE(s.arg("k") == "v", "e a parte seguinte também");
-  CONFERE(wsNow > 150000, "o teste de fato durou mais que o prazo de silêncio");
+  std::string d = bytes(600 * 1024);
+  c.segs.push_back({0, pedido(arquivo("firmware", d, true), "multipart")});
+  CONFERE(s.parse(c) == OK, "envio normal de 600 KB é aceito");
+  CONFERE(h.dados == d, "o arquivo grande chega inteiro");
+}
+static void ok_lento_acima_taxa() {  // 4 KB a cada 1,5 s: ~2,7 KB/s por 81 s
+  novo();
+  WiFiClient c; Rec h; Srv s(h);
+  const size_t passo = 4096;
+  std::string d = bytes(220 * 1024), inicio = cabecalhoArquivo("f"), fim = "\r\n--" + B + "--\r\n";
+  size_t total = inicio.size() + d.size() + fim.size();
+  c.segs.push_back({0, pedido(inicio + d.substr(0, passo), "multipart", B, "POST", (long)total)});
+  uint32_t t = 1500;
+  for (size_t i = passo; i < d.size(); i += passo, t += 1500) {
+    std::string trecho = d.substr(i, passo);
+    if (i + passo >= d.size()) trecho += fim;
+    c.segs.push_back({t, trecho});
+  }
+  CONFERE(s.parse(c) == OK, "envio lento acima da taxa mínima é aceito");
+  CONFERE(h.dados == d, "o envio lento chega inteiro");
+  CONFERE(wsNow > 80000 && wsNow < WS_FORM_MAX_MS, "o teste dura bastante, mas fica abaixo do teto total");
 }
 static void ok_json() {
   novo();
@@ -183,6 +196,37 @@ static void c4_fechado() {
   c.closeAt = 50;
   CONFERE(s.parse(c) == PARAR && h.eventos.back() == 'A', "socket fechado no meio do envio: ABORTED");
 }
+static void c4_gotejamento() {
+  novo();
+  { WiFiClient c; Rec h; Srv s(h);
+    std::string inicio = cabecalhoArquivo("f") + "a";
+    c.segs.push_back({0, pedido(inicio, "multipart", B, "POST", 5000)});
+    c.segs.push_back({9000, "b"});
+    c.segs.push_back({18000, "c"});
+    CONFERE(s.parse(c) == PARAR, "arquivo com um byte a cada 9 s é abortado pela taxa");
+    CONFERE(h.eventos.back() == 'A', "o gotejamento avisa ABORTED ao handler");
+    CONFERE(wsNow >= WS_FORM_GRACE_MS && wsNow < 15000, "a carência passa, mas o pedido não fica preso"); }
+  novo();
+  { WiFiClient c; Rec h; Srv s(h);
+    std::string inicio = "--" + B + "\r\nContent-Disposition: form-data; name=\"k\"\r\n\r\na";
+    c.segs.push_back({0, pedido(inicio, "multipart", B, "POST", 5000)});
+    c.segs.push_back({9000, "b"});
+    c.segs.push_back({18000, "c"});
+    CONFERE(s.parse(c) == PARAR, "campo de texto com um byte a cada 9 s também é abortado");
+    CONFERE(wsNow >= WS_FORM_GRACE_MS && wsNow < 15000, "o prazo total vale fora do arquivo"); }
+}
+static void c4_teto_total() {
+  novo();
+  WiFiClient c; Rec h; Srv s(h);
+  const size_t passo = 6144;
+  std::string d = bytes(2048 * 1024), inicio = cabecalhoArquivo("f");  // 2 MB a 6 KB/s: ~340 s, passa do teto
+  c.segs.push_back({0, pedido(inicio + d.substr(0, passo), "multipart", B, "POST", 2200000)});
+  uint32_t t = 1000;
+  for (size_t i = passo; i < d.size(); i += passo, t += 1000) c.segs.push_back({t, d.substr(i, passo)});
+  CONFERE(s.parse(c) == PARAR, "envio acima da taxa também para no teto absoluto");
+  CONFERE(h.eventos.back() == 'A', "o teto absoluto avisa ABORTED ao handler");
+  CONFERE(wsNow >= WS_FORM_MAX_MS && wsNow < WS_FORM_MAX_MS + 5000, "o teto total fica perto de 300 s");
+}
 
 // ---- C3: corpo grande que não é multipart ----
 static void c3() {
@@ -249,9 +293,11 @@ static void c8_multipart_sem_upload() {
 }
 
 int main(int argc, char** argv) {
-  std::map<std::string, void (*)()> casos = {{"ok_arquivo_e_campo", ok_arquivo_e_campo}, {"ok_dois_arquivos", ok_dois_arquivos}, {"ok_envio_lento", ok_envio_lento},
+  std::map<std::string, void (*)()> casos = {{"ok_arquivo_e_campo", ok_arquivo_e_campo}, {"ok_dois_arquivos", ok_dois_arquivos},
+      {"ok_arquivo_grande_rapido", ok_arquivo_grande_rapido}, {"ok_lento_acima_taxa", ok_lento_acima_taxa},
       {"ok_json", ok_json}, {"c1", c1}, {"c2_fechado", c2_fechado}, {"c2_fechado_cabecalho", c2_fechado_cabecalho}, {"c2_mudo", c2_mudo}, {"c2_lixo", c2_lixo},
-      {"c2_valor_enorme", c2_valor_enorme}, {"c4_mudo", c4_mudo}, {"c4_fechado", c4_fechado}, {"c3", c3}, {"c5", c5},
+      {"c2_valor_enorme", c2_valor_enorme}, {"c4_mudo", c4_mudo}, {"c4_fechado", c4_fechado}, {"c4_gotejamento", c4_gotejamento},
+      {"c4_teto_total", c4_teto_total}, {"c3", c3}, {"c5", c5},
       {"c6_host_stale", c6_host_stale}, {"c7_hdr_enorme", c7_hdr_enorme}, {"c8_multipart_sem_upload", c8_multipart_sem_upload}};
   std::string quer = argc > 1 ? argv[1] : "todos";
   for (auto& k : casos) {
