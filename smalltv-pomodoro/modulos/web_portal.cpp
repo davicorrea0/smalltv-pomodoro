@@ -752,8 +752,28 @@ void secHeaders() {
 static bool passOk() {
   if (!cfg.otaPass[0]) return true;
   const String &h = server.header("Authorization");
-  String want = "Basic " + base64::encode(String("admin:") + cfg.otaPass, false);
-  return constTimeEq(h.c_str(), h.length(), want.c_str(), want.length());
+  static const char B64[] PROGMEM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  static const char ADMIN[] PROGMEM = "admin:";
+  size_t pn = strlen(cfg.otaPass), rawLen = 6 + pn, encLen = ((rawLen + 2) / 3) * 4;
+  if (h.length() != 6 + encLen) return false;
+  uint8_t diff = 0;
+  PGM_P prefix = PSTR("Basic ");
+  for (size_t i = 0; i < 6; i++) diff |= (uint8_t)(h[i] ^ pgm_read_byte(prefix + i));
+  for (size_t at = 0, out = 6; at < rawLen; at += 3) {
+    uint8_t b[3] = {};
+    size_t n = min<size_t>(3, rawLen - at);
+    for (size_t i = 0; i < n; i++) {
+      size_t p = at + i;
+      b[i] = p < 6 ? pgm_read_byte(&ADMIN[p]) : cfg.otaPass[p - 6];
+    }
+    uint8_t q[4] = {(uint8_t)(b[0] >> 2), (uint8_t)((b[0] & 3) << 4 | b[1] >> 4),
+                    (uint8_t)((b[1] & 15) << 2 | b[2] >> 6), (uint8_t)(b[2] & 63)};
+    for (size_t i = 0; i < 4; i++) {
+      char want = i >= n + 1 ? '=' : pgm_read_byte(&B64[q[i]]);
+      diff |= (uint8_t)(h[out++] ^ want);
+    }
+  }
+  return diff == 0;
 }
 
 void askLogin() {

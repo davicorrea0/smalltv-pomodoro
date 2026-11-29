@@ -185,8 +185,8 @@ for(const [name,hs] of [['setupWeb',['Origin','X-Firmware-Sig','Authorization','
  if(!source.includes('stallAt\\"')||!source.includes('diagStallAt = diagWhere'))throw Error('diag must report the longest loop stall and where');
 }
 { // endurecimento de autenticacao, Alexa/DNS rebinding, SSRF, XSS em /update, recovery e /apps.key
- const po=source.slice(source.indexOf('static bool passOk() {'),source.indexOf('\n}',source.indexOf('static bool passOk() {'))) ;
- if(!po.includes('constTimeEq('))throw Error('passOk must compare Authorization in constant time');
+ const po=source.slice(source.indexOf('static bool passOk() {'),source.indexOf('\n\nvoid askLogin()',source.indexOf('static bool passOk() {'))) ;
+ if(po.includes('String want')||!po.includes('diff |=')||!po.includes('return diff == 0;'))throw Error('passOk must compare Basic Authorization in streaming constant time');
  const op=source.slice(source.indexOf('server.on(F("/api/otapass")'),source.indexOf('server.on(F("/api/wifireset")'));
  if(!op.includes('constTimeEq(')||!op.includes('authThrottle.fail('))throw Error('/api/otapass must compare old password in constant time and throttle failures');
  const hd=fn('sendHueDescription'),ax=fn('alexaApi');
