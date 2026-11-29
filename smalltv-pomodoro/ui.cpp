@@ -1052,7 +1052,7 @@ void uiRenderNotify(const UiState &s, const char *message) {
 }
 
 // ---------- Pomodoro: anel de progresso ----------
-static const TimeLayout TL_POMO = {{44, 79, 132, 167}, 70, 6, 117};
+static const TimeLayout TL_POMO PROGMEM = {{44, 79, 132, 167}, 70, 6, 117};
 
 static uint16_t phaseColor(uint8_t p) { return p == PH_WORK ? WORK : p == PH_SHORT ? SHORT : LONG; }
 
@@ -1064,6 +1064,8 @@ static void ringDot(int deg, uint16_t c) {
 }
 
 void uiRenderPomodoro(const UiState &s) {
+  TimeLayout pomo;
+  memcpy_P(&pomo, &TL_POMO, sizeof pomo);
   notifyLcdView(false);
   bool full = enter(SCR_POMO);
   uint16_t col = phaseColor(s.phase);
@@ -1088,8 +1090,8 @@ void uiRenderPomodoro(const UiState &s) {
   int m = secs / 60 > 99 ? 99 : secs / 60, sec = secs % 60;
   // pausado: os dígitos piscam devagar
   bool show = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
-  if (show) drawTime4(TL_POMO, m / 10, m % 10, sec / 10, sec % 10, true, col, BG);
-  else drawTime4(TL_POMO, -1, -1, -1, -1, false, col, BG);
+  if (show) drawTime4(pomo, m / 10, m % 10, sec / 10, sec % 10, true, col, BG);
+  else drawTime4(pomo, -1, -1, -1, -1, false, col, BG);
 
   int total = s.longEvery ? s.longEvery : 1;
   int done = s.phase == PH_LONG ? total : s.cycleDone % total;
