@@ -1453,6 +1453,17 @@ static int testNotificacaoTela() {
       }
     if (!dentro) { printf("notificacao: texto sai do cartao: %s FALHOU\n", m); fails++; }
   }
+  // o texto nunca é cortado: sem a última palavra o quadro tem de ser outro (no tamanho 2, 48 B chegam a 6 linhas)
+  const char *seis[] = {"aaaaaaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaaaaaa aaa", "Lembrete importante: verificar documentacao hoje",
+                        "aaaaaaaaa bbbbbbb ccccccccc ddddddd eeeeeeeee ff", u8"Прекрасный день для сна"};
+  for (const char *m : seis) {
+    if (strlen(m) > 48) { printf("notificacao: caso de teste maior que 48 B FALHOU\n"); fails++; continue; }
+    std::string sem(m);
+    sem.erase(sem.find_last_of(' '));
+    desenha(a, m);
+    desenha(b, sem.c_str());
+    if (igual(a, b)) { printf("notificacao: ultima palavra cortada: %s FALHOU\n", m); fails++; }
+  }
   desenha(a, "Porta aberta");
   std::vector<uint16_t> antes(a.px, a.px + 240 * 240);
   st.now.tm_min = 38;  // só o relógio muda: o redesenho incremental tem de ser igual ao quadro cheio

@@ -17,8 +17,7 @@ No painel do relógio, abra **Ajustes → Home Assistant** e toque em **Criar ch
 números).
 
 - Ela envia dados, mostra **mensagens curtas** (`/api/notify`) e também pode **trocar a tela do relógio por até 60 s**.
-  Quem tem a chave decide o que aparece,
-  mas não abre o painel, não muda ajustes permanentes e não atualiza o firmware.
+  Quem tem a chave decide o que aparece, mas não abre o painel, não muda ajustes permanentes e não atualiza o firmware.
 - Sem chave, o relógio recusa os dados e o “mostrar agora”. **Desligar** apaga a chave e os valores recebidos.
 - Ela não vai no backup do painel. Ao restaurar o backup em outro relógio, crie outra.
 - O pedido vai sem criptografia pela rede da casa (HTTP), como o resto do painel. Se a chave vazar, toque em
@@ -211,7 +210,7 @@ Outros campos, campos repetidos e corpos acima de 128 B são recusados (`400`/`4
 | Tela apagada pelo brilho noturno 0 | `409 ocupado` (a mensagem **não acende** a tela) |
 | Mais de um pedido aceito em 3 s | `429 devagar`, com `Retry-After: 3` |
 
-Uma mensagem nova **substitui** a atual. Ao terminar, o relógio volta à tela anterior. O texto fica só num buffer
+O texto nunca é cortado: se não couber em 3 linhas grandes, usa letras menores (até 6 linhas). Uma mensagem nova **substitui** a atual, e o “mostrar agora” (`/api/apps/show`) também a substitui (vale o pedido mais novo); já com um “mostrar agora” ativo, `/api/notify` responde `409`. Ao terminar, o relógio volta à tela anterior. O texto fica só num buffer
 de 49 B na RAM: nunca vai para `/api/state`, diagnóstico, log, backup ou arquivos, e é apagado no fim. Reiniciar
 o relógio também o apaga.
 

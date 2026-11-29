@@ -971,8 +971,10 @@ static void notifyClean(const char *in, char out[49]) {
   *q = 0;
 }
 
-static int notifyWrap(const char *s, uint8_t sz, char line[3][49]) {
-  memset(line, 0, 3 * 49);
+// Quebra em até maxRows linhas; devolve maxRows + 1 se não coube. No tamanho 2 cabem 16 caracteres por linha e 48 B chegam a 6 linhas.
+static const int NOTIFY_ROWS = 6;
+static int notifyWrap(const char *s, uint8_t sz, char line[NOTIFY_ROWS][49], int maxRows) {
+  memset(line, 0, NOTIFY_ROWS * 49);
   int row = 0;
   const char *p = s;
   while (*p) {
@@ -993,7 +995,7 @@ static int notifyWrap(const char *s, uint8_t sz, char line[3][49]) {
         memcpy(line[row], test, used + 2 + wordLen);
         continue;
       }
-      if (++row >= 3) return 4;
+      if (++row >= maxRows) return maxRows + 1;
     }
 
     const char *part = word;
@@ -1006,7 +1008,7 @@ static int notifyWrap(const char *s, uint8_t sz, char line[3][49]) {
       line[row][used + n] = 0;
       if (textW(line[row], sz) > 192) {
         line[row][used] = 0;
-        if (++row >= 3) return 4;
+        if (++row >= maxRows) return maxRows + 1;
         continue;
       }
       part += n;
@@ -1025,13 +1027,12 @@ void uiRenderNotify(const UiState &s, const char *message) {
     G->fillRoundRect(10, 32, 220, 164, 14, card);
     G->fillCircle(28, 20, 8, uiRgb(95, 240, 224));
     G->fillTriangle(22, 25, 20, 31, 28, 26, uiRgb(95, 240, 224));
-    char clean[49], line[3][49];
+    char clean[49], line[NOTIFY_ROWS][49];
     notifyClean(message, clean);
     uint8_t sz = 3;
-    int rows = notifyWrap(clean, sz, line);
-    if (rows > 3) { sz = 2; rows = notifyWrap(clean, sz, line); }
-    if (rows > 3) rows = 3;
-    int gap = sz == 3 ? 9 : 12;
+    int rows = notifyWrap(clean, sz, line, 3);
+    if (rows > 3) { sz = 2; rows = notifyWrap(clean, sz, line, NOTIFY_ROWS); }  // nunca corta o texto
+    int gap = sz == 3 ? 9 : 8;
     int total = rows * 8 * sz + (rows - 1) * gap;
     int y = 32 + (164 - total) / 2;
     for (int i = 0; i < rows; i++, y += 8 * sz + gap) textC(120, y, sz, ink, line[i]);
