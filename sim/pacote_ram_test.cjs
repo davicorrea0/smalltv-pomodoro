@@ -14,7 +14,9 @@ if (/restoreActivePack|cfg\.theme\s*=[^=]/.test(pe)) throw Error('packEnsureLoad
 if (!/previewActive\(\)/.test(pe) || !/facePackLoaded\(\)/.test(pe)) throw Error('packEnsureLoaded deve respeitar a prévia e o pacote já carregado');
 const show = fn('bool showAlbumItem(');
 if (/facePackUnload\(\)/.test(show)) throw Error('showAlbumItem só pode liberar o pacote por albumMakeRoom (sob pressão de memória)');
-if ((show.match(/albumMakeRoom\(/g) || []).length !== 2) throw Error('showAlbumItem deve abrir espaço antes do GIF e antes do JPEG');
+if ((show.match(/albumMakeRoom\((?!UINT32_MAX)/g) || []).length !== 2) throw Error('showAlbumItem deve abrir espaço antes do GIF e antes do JPEG');
+// depois de uma falta de memória real (JPG_NOMEM), uma única repetição com o pacote fora, também por albumMakeRoom
+if ((show.match(/albumMakeRoom\(UINT32_MAX, UINT32_MAX\)/g) || []).length > 1) throw Error('showAlbumItem repete no máximo uma vez depois de faltar memória');
 if (!/ESP\.getFreeHeap\(\) < totalNeed \|\| ESP\.getMaxFreeBlockSize\(\) < maxBlockNeed/.test(fn('static void albumMakeRoom('))) throw Error('albumMakeRoom deve liberar só quando falta heap ou bloco contíguo');
 // restoreActivePack: falta de memória agora (mensagem do motor ou do ArduinoJson) não troca o mostrador pelo Matriz;
 // marca nova tentativa do packEnsureLoaded e sai antes de rebaixar o tema. Pacote ausente ou inválido continua no Matriz.

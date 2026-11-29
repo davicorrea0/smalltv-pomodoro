@@ -334,7 +334,7 @@ bool showAlbumItem(const String &f) {
     albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);  // ~7,7 KB + 2x4 KB separados
     JpgResult r = drawJpg(f);
     if (r == JPG_NOMEM && facePackLoaded()) {
-      facePackUnload();
+      albumMakeRoom(UINT32_MAX, UINT32_MAX);  // faltou memória de verdade: o pacote sai (sempre por albumMakeRoom)
       r = drawJpg(f);  // uma única repetição com o pacote fora, antes de contar a falta de memória
     }
     if (r == JPG_NOMEM) {
@@ -373,7 +373,7 @@ void albumLoop() {
   if (r < 0) {
     if (gif->getLastError() == GIF_ERROR_MEMORY) {
       if (facePackLoaded()) {
-        facePackUnload();
+        albumMakeRoom(UINT32_MAX, UINT32_MAX);  // faltou memória de verdade: o pacote sai (sempre por albumMakeRoom)
         nextFrameAt = millis() + 200;  // repete uma vez com o pacote fora sem gastar uma das cinco tentativas
         return;
       }
