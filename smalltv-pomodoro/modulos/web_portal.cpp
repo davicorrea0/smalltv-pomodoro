@@ -1723,7 +1723,9 @@ void wifiHintSave() {
   int32_t ch = WiFi.channel();
   if (!ssid.length() || ch < 1 || ch > 13) return;
   WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, 0}, old;
-  memcpy(h.bssid, WiFi.BSSID(), 6);
+  struct station_config conf;
+  if (!wifi_station_get_config(&conf)) return;
+  memcpy(h.bssid, conf.bssid, sizeof h.bssid);
   EEPROM.get(WIFIH_OFF, old);
   if (!memcmp(&old, &h, sizeof h)) return;
   EEPROM.put(WIFIH_OFF, h);
