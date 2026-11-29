@@ -12,6 +12,7 @@ static const uint16_t CARD_BG = uiRgb(24, 24, 28), CARD_LINE = uiRgb(48, 48, 54)
 static bool otxNeedsPixel(const char *s) {
   for (const unsigned char *p = (const unsigned char *)s; *p;) {
     if (*p < 0x80) { p++; continue; }
+    if (*p == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) { p += 2; continue; }  // Latin-1: o Outfit mostra a letra base
     uint16_t ch = utf8ToCp437(p);
     if (!ch || ch >= 0x100) return true;
     if (ch > 0x7F && ch != 0x84 && ch != 0x94 && ch != 0x81 && ch != 0x8E &&
@@ -144,8 +145,11 @@ void themeForecastCards(const UiState &s, bool full) {
   if (!changed(cA, key) && !full) return;
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, CARD_Y, 240, CARD_H, BG);
-    otxC(120, 104, 20, MUTED, s.weatherOn ? tr("Buscando clima", "Fetching weather", "Buscando clima") : tr("Clima desligado", "Weather off", "Clima apagado"), BG);
-    otxC(120, 132, 14, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"), BG);
+    otxC(120, 104, 20, MUTED, !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
+                              : s.wx.fail  ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
+                                           : tr("Buscando clima", "Fetching weather", "Buscando clima"), BG);
+    if (!s.weatherOn) otxC(120, 132, 14, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"), BG);
+    else if (s.wx.fail) otxC(120, 132, 14, MUTED, tr("tentando de novo", "retrying", "reintentando"), BG);
     return;
   }
   uiPaint(full, 0, CARD_Y, 240, CARD_H, paintCards, (void *)&s);
