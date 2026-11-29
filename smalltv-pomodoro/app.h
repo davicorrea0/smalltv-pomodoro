@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.3"
+#define FW_VERSION "1.26.4"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -152,6 +152,7 @@ struct Weather {
   char tzName[40] = "";  // fuso da cidade segundo o Open-Meteo (IANA, ex.: America/Sao_Paulo)
   int32_t utcOff = 0;     // deslocamento desse fuso agora, em segundos (o painel compara com o do relógio)
   uint32_t okAt = 0;      // millis() da última busca que deu certo
+  int16_t err = 0;        // motivo da última busca que falhou (0 = deu certo); os códigos estão em fetchWeather (weather.cpp)
 };
 const uint32_t WX_STALE_MS = 3600000UL;  // com o serviço fora, a última leitura continua na tela por até 1 h
 // GET em HTTP/1.0 (resposta sem "chunked", fecha no fim) no lugar do HTTPClient (~4 KB).
@@ -289,7 +290,7 @@ void alexaBegin();
 void alexaLoop();
 void sendHueDescription();
 void appendFixed(String &out, float value, uint8_t digits);
-int httpGet(WiFiClient &c, const String &url, uint16_t readMs);
+int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked = nullptr);
 void weatherLoop();
 bool fsLayout2();
 void fsMount();
