@@ -2,7 +2,7 @@
 
 O SmallTV Pomodoro mostrando os limites de **5 horas e de 7 dias** do Claude e do Codex, no firmware próprio (sem
 subir imagem, sem escrever na flash). Um programa pequeno no PC lê os números e empurra para o relógio; o relógio só
-recebe percentuais e tempo até reiniciar. Com os hooks do Claude Code instalados, o relógio também avisa
+recebe percentuais, tempo até reiniciar e o ritmo da semana. Com os hooks do Claude Code instalados, o relógio também avisa
 quando o Claude Code está esperando por você.
 
 > **Rascunho.** Depende da rota de dados de fora (`POST /api/apps/data`, PRs #110 e #111), que ainda não está numa
@@ -18,6 +18,7 @@ quando o Claude Code está esperando por você.
                 tokensmall.py enviar ────┘   POST /api/apps/data   {"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13",...}}
                                          ▼
                       relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7}
+                               e o ritmo da semana, tk_c7p e tk_x7p (régua nas barras de 7 dias)
 
  Claude Code ── hooks (Notification, Stop, UserPromptSubmit) ─► tokensmall.py hook ─► POST /api/apps/data {"values":{"tk_ale":"1"}}
                                                                                         ▼
@@ -31,13 +32,14 @@ quando o Claude Code está esperando por você.
 | `tk_c7` | Claude, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 | `tk_x5`, `tk_x5r` | Codex, 5 h: percentual e tempo até reiniciar | `93`, `38m` |
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
+| `tk_c7p`, `tk_x7p` | Ritmo da semana: quanto da janela de 7 dias já passou, inteiro de 1 a 100 (3 caracteres no máximo) | `57` |
 | `tk_ale` | Só dos hooks: `1` = o Claude Code precisa de você, `0` = normal | `1` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
 7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 8 campos;
-6 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
+8 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
 como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra "SEM DADOS" nessa linha; a de **7 dias**
-vai como `--`. O companheiro manda sempre os 6 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
+vai como `--` (e o ritmo dela, vazio). O companheiro manda sempre os 8 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
 então um campo que simplesmente deixasse de ser enviado continuaria na tela até vencer. Sem leitura em nenhuma janela,
 nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 
@@ -47,7 +49,7 @@ nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 |---|---|
 | Lê o JSON que o Claude Code entrega ao `statusLine` e guarda só `rate_limits` (percentual e horário) | Abrir `auth.json`, `.credentials.json`, Keychain ou cookies |
 | Lê só as linhas `rate_limits` das sessões recentes do Codex em `~/.codex/sessions` | Chamar API de assinatura (nem `api.anthropic.com`, nem `chatgpt.com`) |
-| Envia até 7 textos curtos (números e um aviso `0`/`1`) a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
+| Envia até 9 textos curtos (números, ritmo e um aviso `0`/`1`) a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
 | Nos hooks, lê só o nome do evento e o `notification_type` | Ler a mensagem, o caminho do projeto, a transcrição ou qualquer texto da conversa que o Claude Code entrega ao hook |
 | Usa a **chave de escrita do relógio** (32 hex, criada por você no painel) da variável `SMALLTV_CHAVE`, em `Authorization: Bearer`, só para o IP local | Gravar ou imprimir essa chave; usar a senha do painel; mandar a chave a algo que não seja o relógio |
 
@@ -148,7 +150,12 @@ Code que não mandam `notification_type` no evento não acendem o alerta de perm
 
 ## O que a tela mostra
 
-Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas destaca o percentual **usado** em número grande (`42`, de `tk_?5`) e, ao lado, o tempo até reiniciar (`2h13`, de `tk_?5r`); sem leitura de 5 horas (`tk_?5r` vazio ou ausente), a linha mostra "SEM DADOS". A linha de 7 dias mostra o percentual e o tempo no mesmo texto (`71% 3d`, ou `--` sem leitura). Uma barra enche com o uso e muda de cor pela faixa (clara até 70 %, amarela de 70 a 90 %, vermelha de 90 a 100 %). A linguagem visual é inspirada no [TokenTV](https://github.com/click6067-ship-it/token-tv) (MIT; nenhum código, fonte ou imagem foi copiado). Quando nada chega há 15 minutos, as duas linhas voltam a "SEM DADOS" (isso inclui o PC ligado e sem uso do Claude e do Codex há mais de 1 ou 12 horas: sem leitura recente, o companheiro não envia nada).
+Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas destaca o percentual **usado** em número grande (`42`, de `tk_?5`) e, ao lado, o tempo até reiniciar (`2h13`, de `tk_?5r`); sem leitura de 5 horas (`tk_?5r` vazio ou ausente), a linha mostra "SEM DADOS". A linha de 7 dias mostra o percentual e o tempo no mesmo texto (`71% 3d`, ou `--` sem leitura). Uma barra enche com o uso e muda de cor pela faixa (clara até 70 %, amarela de 70 a 90 %, vermelha de 90 a 100 %).
+**A régua de ritmo** é um traço fino que aparece acima e abaixo da barra de 7 dias, no ponto em que você "deveria estar" agora: o
+quanto da semana já passou (`tk_c7p` e `tk_x7p`, de 1 a 100, por exemplo `57` quando faltam 3 dos 7 dias). Uso antes do traço =
+você está gastando devagar; uso depois do traço = está gastando mais rápido que o tempo. O traço não muda a cor da barra e
+some junto com a janela quando ela fica sem leitura. A janela de 5 horas não tem régua: ela já mostra o tempo até reiniciar
+em número grande. A linguagem visual é inspirada no [TokenTV](https://github.com/click6067-ship-it/token-tv) (MIT; nenhum código, fonte ou imagem foi copiado). Quando nada chega há 15 minutos, as duas linhas voltam a "SEM DADOS" (isso inclui o PC ligado e sem uso do Claude e do Codex há mais de 1 ou 12 horas: sem leitura recente, o companheiro não envia nada).
 
 - **Leitura velha vira "sem leitura".** O companheiro só reenvia uma leitura se ela for recente: até 1 hora para a janela de 5 h e até 12 horas para a de 7 dias (o Claude pela hora em que o `statusLine` gravou; o Codex pela hora do arquivo de sessão). Sem isso, um número de horas atrás continuaria na tela com cara de atual (por exemplo se você gastou o limite no claude.ai ou em outro PC).
 - **Chave recusada não trava o painel.** Se o relógio responde 401, 403, 404, 429 ou redirecionamento, o companheiro espera 10 minutos antes de tentar de novo (o relógio usa o mesmo limitador de senha errada para a rota de dados e para o painel, então insistir a cada minuto bloquearia o painel aberto neste PC). Erro de rede, como o Wi-Fi ainda subindo, tenta a cada volta.
@@ -157,7 +164,8 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
-- Dois assistentes (Claude e Codex): o relógio guarda os campos somados entre todos os remetentes e o tokensmall usa **7** (`tk_`: 6 de uso e `tk_ale`, dos hooks). Com os três exemplos da casa (12) são 19: no armazém de 18 campos de hoje o alerta (`tk_ale`) é recusado enquanto os três exemplos estiverem no ar (os números de uso, 6, continuam cabendo: 18 de 18). Mais provedores pediriam mudar a rota de dados.
+- Dois assistentes (Claude e Codex): o relógio guarda os campos somados entre todos os remetentes e o tokensmall usa **9** (`tk_`: 8 de uso e ritmo, num só envio, e `tk_ale`, dos hooks). Com os três exemplos da casa (12) são 21: cabe exatamente no armazém de 21 campos da 2.0. No armazém de 18 de hoje o envio de uso (8) já não cabe junto com os três exemplos. Mais provedores pediriam mudar a rota de dados.
+- O pacote do Uso de IA com a régua precisa do firmware que aceita 9 referências a dados de fora (a 2.0): firmware anterior recusa o pacote na instalação.
 - O hook só sabe o que o Claude Code avisa: aprovar uma permissão, sozinho, não apaga a faixa (veja acima). O Codex não tem hooks aqui.
 - O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
   Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
@@ -167,7 +175,7 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 
 ```bash
 python -I miniapps/tokensmall/test_tokensmall.py     # companheiro (relógio de mentira em 127.0.0.1)
-bash sim/testes.sh                                    # inclui tokensmall_test: o pacote com e sem dados, o alerta, incremental x cheio
+bash sim/testes.sh                                    # inclui tokensmall_test: o pacote com e sem dados, a régua de ritmo, o alerta, incremental x cheio
 ```
 
 ## Crédito

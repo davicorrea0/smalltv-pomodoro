@@ -362,7 +362,7 @@ static void referencias(Tela *tela) {
         "vencido: deveria voltar ao sem dados");
   facePackUnload();
 
-  // carga: referências inválidas recusam o pacote; 8 diferentes cabem (repetidas não contam); formato 1 recusa
+  // carga: referências inválidas recusam o pacote; 9 diferentes cabem (repetidas não contam); formato 1 recusa
   auto pacoteCom = [](int fmt, const std::string &camadas) {
     return "{\"format\":" + std::to_string(fmt) + ",\"id\":\"r\",\"layers\":[" + camadas + "]}";
   };
@@ -375,12 +375,12 @@ static void referencias(Tela *tela) {
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"text\",\"text\":\"a\",\"value\":\"x.a\"}"), err, sizeof err), "value x. em texto deveria recusar");
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"bar\",\"w\":9,\"h\":3,\"value\":\"x.A\"}"), err, sizeof err), "value x.A deveria recusar");
   CHECK(!carregarTexto(pacoteCom(1, rect("x.a")), err, sizeof err) && strstr(err, "format"), "formato 1 com x. deveria pedir o 2: %s", err);
-  std::string oito, nove;
-  for (int k = 0; k < 8; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
-  nove = oito + "," + rect("x.c8");
-  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "8 referencias (e as negadas repetidas) deveriam caber: %s", err);
+  std::string nove, dez;
+  for (int k = 0; k < 9; k++) nove += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
+  dez = nove + "," + rect("x.c9");
+  CHECK(carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias (e as negadas repetidas) deveriam caber: %s", err);
   facePackUnload();
-  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias deveriam recusar");
+  CHECK(!carregarTexto(pacoteCom(2, dez), err, sizeof err), "10 referencias deveriam recusar");
   facePackUnload();
   CHECK(carregarTexto(pacoteCom(2, rect("x.a=") + "," + rect("x.abcdefgh=0123456789abcde")), err, sizeof err), "x.a= e limites exatos: %s", err);
   facePackUnload();
@@ -553,15 +553,18 @@ static void exemplos(Tela *tela) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // o Uso de IA usa 7 campos: 6 de uso e tk_ale, dos hooks do Claude Code. Os 6 de uso cabem junto dos 3 exemplos da casa
-  // (12): 18 de 18. O sétimo (o alerta) só entra se o armazém tiver 19 ou mais campos; recusado, é recusado inteiro e o que
-  // já estava gravado fica como está.
+  // o Uso de IA usa 9 campos: 8 de uso e ritmo (um envio) e tk_ale, dos hooks do Claude Code. Junto dos 3 exemplos da casa (12)
+  // são 21: com os 21 campos da 2.0 fecha 21 de 21; no armazém de 18 o envio de uso (20) já não cabe. O envio recusado é
+  // recusado inteiro, e o que já estava gravado fica como está.
   std::vector<std::vector<std::string>> ia;
   if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 7 && ia[1].size() == 1 && ia[7].size() == 2) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa");
-    const char *alerta = put(ia[7][1], st.ms);
-    const bool cabe = 12 + 7 <= APPDATA_FIELDS;
-    CHECK((alerta == nullptr) == cabe, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabe ? "caber" : "recusar");
+    const bool cabeUso = 12 + 8 <= APPDATA_FIELDS, cabeAlerta = 12 + 9 <= APPDATA_FIELDS;
+    const char *uso = put(ia[1][0], st.ms);
+    CHECK((uso == nullptr) == cabeUso, "tokensmall (8 campos) junto com a casa: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeUso ? "caber" : "recusar");
+    if (uso == nullptr) {
+      const char *alerta = put(ia[7][1], st.ms);
+      CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
+    }
     appDataClear();
     CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
   } else {

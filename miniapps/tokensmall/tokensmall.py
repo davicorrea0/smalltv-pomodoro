@@ -6,11 +6,12 @@ Roda no PC, só com a biblioteca padrão do Python. Lê números que as própria
   - Claude Code: o JSON que ele entrega ao comando `statusLine` (campo `rate_limits`);
   - Codex: as linhas `rate_limits` dos arquivos de sessão em ~/.codex/sessions.
 
-e empurra só o resultado (percentual e tempo até reiniciar) para o relógio, em POST /api/apps/data, em 6 campos de texto:
-tk_c5 e tk_x5 (só o percentual da janela de 5 h, "42"), tk_c5r e tk_x5r (tempo até reiniciar dela, "2h13") e tk_c7 e
-tk_x7 (janela de 7 dias, "71% 3d"). O percentual de 5 h vai separado porque a fonte grande da tela só desenha dígitos.
+e empurra só o resultado (percentual e tempo até reiniciar) para o relógio, em POST /api/apps/data, em 8 campos de texto:
+tk_c5 e tk_x5 (só o percentual da janela de 5 h, "42"), tk_c5r e tk_x5r (tempo até reiniciar dela, "2h13"), tk_c7 e
+tk_x7 (janela de 7 dias, "71% 3d") e tk_c7p e tk_x7p (ritmo da semana: quanto da janela já passou, de 1 a 100, onde a
+barra "deveria estar"). O percentual de 5 h vai separado porque a fonte grande da tela só desenha dígitos.
 Janela de 5 h sem leitura vai como texto vazio nos dois campos (a tela mostra "SEM DADOS"); a de 7 dias, como "--".
-Os hooks do Claude Code (`hooks instalar`) acrescentam um 7º campo, tk_ale: "1" quando o Claude Code precisa de você.
+Os hooks do Claude Code (`hooks instalar`) acrescentam um 9º campo, tk_ale: "1" quando o Claude Code precisa de você.
 
 Regra da K13: credencial não sai da máquina. Este programa NÃO abre arquivos de login (auth.json,
 .credentials.json), NÃO chama API de assinatura e NÃO grava nem envia token, cookie, caminho de projeto ou texto de
@@ -45,12 +46,14 @@ import urllib.request
 JANELAS = {300: "5", 10080: "7"}
 PREFIXO = {"claude": "c", "codex": "x"}
 CAMPO = "tk_"       # prefixo dos campos no relógio (o armazém é dividido com outros miniapps)
-MAX_CAMPOS = 6      # campos de uso deste miniapp (+ tk_ale, dos hooks: 7 no armazém do relógio, somados todos os remetentes)
+MAX_CAMPOS = 8      # campos de uso e ritmo, os 8 de um envio (+ tk_ale, dos hooks: 9 no armazém do relógio, somados todos os remetentes)
 MAX_VALOR = 15      # bytes por valor (APPDATA_VALUE)
 MAX_NOME = 8        # caracteres do nome do campo (APPDATA_NAME)
 MAX_TELA = 9        # caracteres do valor de 7 dias que a tela comporta ("100% 5h59") sem tocar no rótulo
 MAX_PCT5 = 3        # caracteres de tk_?5: o inteiro de 0 a 100 ("100")
 MAX_RESTO5 = 5      # caracteres de tk_?5r: o tempo até reiniciar ("2h13", "38m")
+MAX_RITMO = 3       # caracteres de tk_?7p: o inteiro de 1 a 100
+DURACAO_7D = 7 * 24 * 3600   # s: duração da janela semanal, para calcular o ritmo
 CAMPO_ALERTA = "tk_ale"
 TTL_PADRAO = 900    # s: o relógio mostra "--" se o PC parar de enviar por tanto tempo
 ARQUIVOS_CODEX = 5  # sessões mais recentes olhadas atrás da última leitura de limites
@@ -227,10 +230,17 @@ def resto(segundos):
     return "%dd" % (m // (24 * 60))
 
 
+def ritmo(falta):
+    """Onde a barra da semana "deveria estar": quanto da janela de 7 dias já passou, inteiro de 1 a 100 (nunca 0: o relógio
+    trata "0" como ausente). `falta` é o tempo até reiniciar, em segundos."""
+    passou = 100.0 * (1.0 - falta / float(DURACAO_7D))
+    return max(1, min(100, int(round(passou))))
+
+
 def valores(leituras, agora):
-    """{"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d", ...}. Janela de 5 h gera dois campos (percentual inteiro e tempo
-    até reiniciar); a de 7 dias, um ("71% 3d"). Janela cujo reinício já passou, ou sem leitura, fica de fora
-    (completar() a preenche: "" na de 5 h, "--" na de 7 dias).
+    """{"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d", "tk_c7p": "57", ...}. Janela de 5 h gera dois campos (percentual
+    inteiro e tempo até reiniciar); a de 7 dias, dois ("71% 3d" e o ritmo). Janela cujo reinício já passou, ou sem leitura,
+    fica de fora (completar() a preenche: "" na de 5 h, "--" no texto de 7 dias e "" no ritmo).
     leituras: {"claude": {"5": (pct, reset)}, "codex": {...}}."""
     saida = {}
     for ferramenta, prefixo in PREFIXO.items():
@@ -243,16 +253,18 @@ def valores(leituras, agora):
                 saida[CAMPO + prefixo + "5r"] = falta
             else:
                 saida[CAMPO + prefixo + janela] = "%d%% %s" % (inteiro, falta)
+                saida[CAMPO + prefixo + "7p"] = "%d" % ritmo(reset - agora)
     for nome, v in saida.items():
-        limite = MAX_RESTO5 if nome.endswith("5r") else MAX_PCT5 if nome.endswith("5") else MAX_TELA
+        limite = (MAX_RITMO if nome.endswith("p") else MAX_RESTO5 if nome.endswith("5r")
+                  else MAX_PCT5 if nome.endswith("5") else MAX_TELA)
         assert len(v.encode()) <= MAX_VALOR and len(v) <= limite, v
     assert len(saida) <= MAX_CAMPOS
     return saida
 
 
 def completar(valores_):
-    """Os 6 campos do pacote em cada envio: janela de 5 h sem leitura vai como "" nos dois campos (a tela mostra "SEM
-    DADOS"); a de 7 dias, como "--". Assim um campo antigo nunca fica na tela, tanto se o relógio mescla o envio
+    """Os 8 campos do pacote em cada envio: janela de 5 h sem leitura vai como "" nos dois campos (a tela mostra "SEM
+    DADOS"); a de 7 dias, como "--" no texto e "" no ritmo. Assim um campo antigo nunca fica na tela, tanto se o relógio mescla o envio
     com o conjunto atual quanto se o substitui. Sem nenhuma leitura devolve {} (nada é enviado e o ttl esvazia a tela)."""
     if not valores_:
         return {}
@@ -261,6 +273,7 @@ def completar(valores_):
         saida[CAMPO + p + "5"] = valores_.get(CAMPO + p + "5", "")
         saida[CAMPO + p + "5r"] = valores_.get(CAMPO + p + "5r", "")
         saida[CAMPO + p + "7"] = valores_.get(CAMPO + p + "7", "--")
+        saida[CAMPO + p + "7p"] = valores_.get(CAMPO + p + "7p", "")
     return saida
 
 
