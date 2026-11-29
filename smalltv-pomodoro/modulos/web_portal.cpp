@@ -759,6 +759,7 @@ void askLogin() {
 }
 
 static AuthThrottle authThrottle;
+static AuthThrottle appsThrottle;  // A chave não pode zerar o contador da senha.
 
 static uint32_t requestIp() {
   IPAddress ip = server.client().remoteIP();
@@ -809,7 +810,7 @@ static bool appsKeyLoad(char out[33]) {
 static bool appsWriteAuth() {
   if (!panelOk()) { deny(); return false; }
   uint32_t ip = requestIp(), wait = 0;
-  if (authThrottle.blocked(ip, millis(), &wait)) {
+  if (appsThrottle.blocked(ip, millis(), &wait)) {
     server.sendHeader(F("Retry-After"), String((wait + 999) / 1000));
     server.send_P(429, PSTR("text/plain"), PSTR("Tente novamente em alguns segundos"));
     return false;
@@ -823,10 +824,11 @@ static bool appsWriteAuth() {
   bool ok = appsBearerOk(h.c_str(), h.length(), key);
   memset(key, 0, sizeof key);
   if (!ok) {
-    authThrottle.fail(ip, millis());
+    appsThrottle.fail(ip, millis());
     server.send_P(401, PSTR("text/plain"), PSTR("chave invalida"));
     return false;
   }
+  appsThrottle.success(ip);
   return true;
 }
 
