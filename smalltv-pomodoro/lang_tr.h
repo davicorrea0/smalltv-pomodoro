@@ -2,7 +2,7 @@
 #pragma once
 #include <pgmspace.h>
 
-static const uint32_t LANG_DE_H[106] PROGMEM = {
+static const uint32_t LANG_DE_H[107] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -18,6 +18,7 @@ static const uint32_t LANG_DE_H[106] PROGMEM = {
   0x1aec7cb7u,
   0x1c57fda5u,
   0x1c599279u,
+  0x1e0931c1u,
   0x1e3d607fu,
   0x1f08905cu,
   0x21175c5cu,
@@ -110,7 +111,7 @@ static const uint32_t LANG_DE_H[106] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_DE_O[106] PROGMEM = {
+static const uint16_t LANG_DE_O[107] PROGMEM = {
   0,
   16,
   22,
@@ -127,96 +128,97 @@ static const uint16_t LANG_DE_O[106] PROGMEM = {
   226,
   232,
   236,
-  252,
-  258,
-  264,
-  283,
-  292,
-  301,
-  317,
-  328,
-  356,
-  376,
-  382,
-  402,
-  408,
-  414,
-  425,
-  431,
-  441,
-  447,
-  456,
-  471,
-  485,
-  497,
-  513,
-  532,
-  546,
-  560,
-  566,
-  578,
-  586,
-  594,
-  598,
-  604,
-  627,
-  633,
-  656,
-  672,
-  681,
-  700,
-  719,
-  727,
-  752,
-  765,
+  241,
+  257,
+  263,
+  269,
+  288,
+  297,
+  306,
+  322,
+  333,
+  361,
+  381,
+  387,
+  407,
+  413,
+  419,
+  430,
+  436,
+  446,
+  452,
+  461,
+  476,
+  490,
+  502,
+  518,
+  537,
+  551,
+  565,
+  571,
+  583,
+  591,
+  599,
+  603,
+  609,
+  632,
+  638,
+  661,
+  677,
+  686,
+  705,
+  724,
+  732,
+  757,
   770,
-  777,
-  790,
-  821,
-  830,
-  839,
-  847,
-  893,
-  909,
-  913,
-  933,
-  945,
-  951,
-  962,
-  968,
-  987,
-  995,
-  1006,
-  1029,
-  1046,
-  1055,
-  1063,
-  1072,
-  1100,
-  1112,
-  1121,
-  1166,
-  1176,
-  1188,
-  1199,
-  1213,
-  1222,
-  1246,
-  1280,
-  1293,
-  1299,
-  1305,
-  1312,
-  1324,
-  1341,
-  1348,
-  1360,
-  1375,
-  1389,
-  1408,
-  1419,
-  1435,
-  1450
+  775,
+  782,
+  795,
+  826,
+  835,
+  844,
+  852,
+  898,
+  914,
+  918,
+  938,
+  950,
+  956,
+  967,
+  973,
+  992,
+  1000,
+  1011,
+  1034,
+  1051,
+  1060,
+  1068,
+  1077,
+  1105,
+  1117,
+  1126,
+  1171,
+  1181,
+  1193,
+  1204,
+  1218,
+  1227,
+  1251,
+  1285,
+  1298,
+  1304,
+  1310,
+  1317,
+  1329,
+  1346,
+  1353,
+  1365,
+  1380,
+  1394,
+  1413,
+  1424,
+  1440,
+  1455
 };
 static const char LANG_DE_S[] PROGMEM =
   "HANDY VERBUNDEN\000"
@@ -234,6 +236,7 @@ static const char LANG_DE_S[] PROGMEM =
   "um das Panel\000"
   "Fokus\000"
   "MAX\000"
+  "WLAN\000"
   "%u %s heute  %s\000"
   "Regen\000"
   "REGEN\000"
@@ -326,9 +329,9 @@ static const char LANG_DE_S[] PROGMEM =
   "Ziel erreicht!\000"
   "Wenig Wolken\000"
 ;
-#define LANG_DE_N 106
+#define LANG_DE_N 107
 
-static const uint32_t LANG_RU_H[106] PROGMEM = {
+static const uint32_t LANG_RU_H[107] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -344,6 +347,7 @@ static const uint32_t LANG_RU_H[106] PROGMEM = {
   0x1aec7cb7u,
   0x1c57fda5u,
   0x1c599279u,
+  0x1e0931c1u,
   0x1e3d607fu,
   0x1f08905cu,
   0x21175c5cu,
@@ -436,7 +440,7 @@ static const uint32_t LANG_RU_H[106] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_RU_O[106] PROGMEM = {
+static const uint16_t LANG_RU_O[107] PROGMEM = {
   0,
   34,
   45,
@@ -453,96 +457,97 @@ static const uint16_t LANG_RU_O[106] PROGMEM = {
   344,
   352,
   361,
-  379,
-  390,
-  401,
-  427,
-  438,
-  460,
-  494,
-  518,
-  563,
-  599,
-  614,
-  654,
-  665,
-  680,
-  702,
-  710,
-  729,
-  744,
-  759,
-  778,
-  822,
-  843,
-  872,
-  900,
-  921,
-  949,
-  966,
-  996,
-  1011,
-  1024,
-  1034,
-  1047,
-  1081,
-  1088,
-  1132,
-  1151,
-  1164,
-  1195,
-  1221,
-  1233,
-  1253,
-  1283,
-  1292,
-  1303,
-  1334,
-  1373,
-  1382,
-  1402,
-  1425,
-  1465,
-  1486,
-  1501,
-  1537,
-  1557,
-  1565,
-  1578,
-  1591,
-  1631,
-  1651,
-  1675,
-  1715,
-  1740,
-  1756,
-  1775,
-  1796,
-  1837,
-  1857,
-  1876,
-  1919,
-  1932,
-  1945,
-  1960,
-  1981,
-  2001,
-  2041,
-  2089,
-  2107,
-  2120,
-  2131,
-  2144,
-  2164,
-  2186,
-  2195,
-  2209,
-  2243,
-  2266,
-  2302,
-  2325,
-  2347,
-  2376
+  367,
+  385,
+  396,
+  407,
+  433,
+  444,
+  466,
+  500,
+  524,
+  569,
+  605,
+  620,
+  660,
+  671,
+  686,
+  708,
+  716,
+  735,
+  750,
+  765,
+  784,
+  828,
+  849,
+  878,
+  906,
+  927,
+  955,
+  972,
+  1002,
+  1017,
+  1030,
+  1040,
+  1053,
+  1087,
+  1094,
+  1138,
+  1157,
+  1170,
+  1201,
+  1227,
+  1239,
+  1259,
+  1289,
+  1298,
+  1309,
+  1340,
+  1379,
+  1388,
+  1408,
+  1431,
+  1471,
+  1492,
+  1507,
+  1543,
+  1563,
+  1571,
+  1584,
+  1597,
+  1637,
+  1657,
+  1681,
+  1721,
+  1746,
+  1762,
+  1781,
+  1802,
+  1843,
+  1863,
+  1882,
+  1925,
+  1938,
+  1951,
+  1966,
+  1987,
+  2007,
+  2047,
+  2095,
+  2113,
+  2126,
+  2137,
+  2150,
+  2170,
+  2192,
+  2201,
+  2215,
+  2249,
+  2272,
+  2308,
+  2331,
+  2353,
+  2382
 };
 static const char LANG_RU_S[] PROGMEM =
   "\320\242\320\225\320\233\320\225\320\244\320\236\320\235 \320\237\320\236\320\224\320\232\320\233\320\256\320\247\320\225\320\235\000"
@@ -560,6 +565,7 @@ static const char LANG_RU_S[] PROGMEM =
   "\321\207\321\202\320\276\320\261\321\213 \320\276\321\202\320\272\321\200\321\213\321\202\321\214\000"
   "\321\204\320\276\320\272.\000"
   "\320\234\320\220\320\232\320\241\000"
+  "WI-FI\000"
   "%u %s \321\201\320\265\320\263.  %s\000"
   "\320\224\320\276\320\266\320\264\321\214\000"
   "\320\224\320\236\320\226\320\224\320\254\000"
@@ -652,9 +658,9 @@ static const char LANG_RU_S[] PROGMEM =
   "\321\206\320\265\320\273\321\214 \320\262\321\213\320\277\320\276\320\273\320\275\320\265\320\275\320\260!\000"
   "\320\234\320\260\320\273\320\276\320\276\320\261\320\273\320\260\321\207\320\275\320\276\000"
 ;
-#define LANG_RU_N 106
+#define LANG_RU_N 107
 
-static const uint32_t LANG_FR_H[106] PROGMEM = {
+static const uint32_t LANG_FR_H[107] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -670,6 +676,7 @@ static const uint32_t LANG_FR_H[106] PROGMEM = {
   0x1aec7cb7u,
   0x1c57fda5u,
   0x1c599279u,
+  0x1e0931c1u,
   0x1e3d607fu,
   0x1f08905cu,
   0x21175c5cu,
@@ -762,145 +769,147 @@ static const uint32_t LANG_FR_H[106] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_FR_O[106] PROGMEM = {
+static const uint16_t LANG_FR_O[107] PROGMEM = {
   0,
-  19,
-  25,
-  55,
-  64,
-  68,
+  22,
+  28,
+  59,
+  69,
   73,
-  94,
-  129,
-  142,
-  188,
-  199,
-  221,
-  233,
-  239,
-  243,
-  261,
-  267,
-  273,
-  290,
-  296,
-  314,
-  333,
-  347,
-  380,
+  78,
+  101,
+  137,
+  150,
+  197,
+  208,
+  230,
+  242,
+  248,
+  252,
+  258,
+  276,
+  282,
+  288,
+  305,
+  311,
+  329,
+  350,
+  364,
   399,
-  404,
-  427,
-  433,
-  439,
-  453,
-  459,
-  467,
-  473,
-  481,
-  500,
-  514,
-  527,
-  543,
-  557,
-  570,
-  583,
-  594,
-  607,
-  614,
-  624,
-  634,
-  642,
+  419,
+  424,
+  449,
+  455,
+  461,
+  476,
+  482,
+  490,
+  496,
+  504,
+  523,
+  537,
+  550,
+  566,
+  580,
+  593,
+  606,
+  617,
+  630,
+  637,
+  648,
+  660,
   668,
-  674,
-  704,
-  721,
-  728,
-  754,
-  771,
-  783,
-  793,
-  810,
-  822,
-  828,
-  847,
-  878,
-  887,
-  895,
-  910,
-  953,
-  967,
-  973,
-  1001,
-  1014,
-  1022,
-  1033,
-  1040,
-  1063,
-  1073,
-  1087,
-  1114,
-  1134,
-  1143,
-  1152,
-  1165,
-  1200,
-  1214,
-  1221,
-  1266,
-  1276,
-  1283,
-  1294,
-  1307,
-  1321,
-  1342,
-  1375,
+  695,
+  702,
+  732,
+  749,
+  757,
+  784,
+  801,
+  813,
+  823,
+  842,
+  856,
+  863,
+  882,
+  913,
+  922,
+  930,
+  945,
+  988,
+  1002,
+  1008,
+  1037,
+  1052,
+  1060,
+  1072,
+  1079,
+  1103,
+  1113,
+  1127,
+  1154,
+  1174,
+  1183,
+  1193,
+  1206,
+  1241,
+  1255,
+  1262,
+  1309,
+  1319,
+  1326,
+  1338,
+  1351,
+  1365,
   1388,
-  1396,
-  1407,
-  1413,
-  1426,
-  1440,
-  1446,
-  1460,
-  1476,
+  1422,
+  1435,
+  1443,
+  1454,
+  1462,
+  1477,
   1491,
-  1506,
-  1523,
-  1540,
-  1559
+  1497,
+  1511,
+  1528,
+  1543,
+  1559,
+  1580,
+  1597,
+  1616
 };
 static const char LANG_FR_S[] PROGMEM =
-  "TELEPHONE CONNECTE\000"
+  "T\303\211L\303\211PHONE CONNECT\303\211\000"
   "BLANC\000"
-  "TOMATE   PREVISIONS   4 JOURS\000"
-  "Connecte\000"
+  "TOMATE   PR\303\211VISIONS   4 JOURS\000"
+  "Connect\303\251\000"
   "MIN\000"
   "BLEU\000"
-  "MODE DE RECUPERATION\000"
-  "la 1re barre doit etre rouge et le\000"
+  "MODE DE R\303\211CUP\303\211RATION\000"
+  "la 1re barre doit \303\252tre rouge et le\000"
   "indisponible\000"
-  "Effacer photos, historique, reglages, Wi-Fi ?\000"
+  "Effacer photos, historique, r\303\251glages, Wi-Fi ?\000"
   "le panneau\000"
   "nouvel essai en cours\000"
   "pour ouvrir\000"
   "focus\000"
   "MAX\000"
+  "WI-FI\000"
   "%u %s ce jour  %s\000"
   "Pluie\000"
   "PLUIE\000"
   "GIF non conforme\000"
   "Orage\000"
   "TEST DES COULEURS\000"
-  "Meteo indisponible\000"
+  "M\303\251t\303\251o indisponible\000"
   "Scannez le QR\000"
-  "Telecharger historique des focus\000"
-  "arrete de trembler\000"
+  "T\303\251l\303\251charger historique des focus\000"
+  "arr\303\252te de trembler\000"
   "VERT\000"
-  "Reorganisation memoire\000"
+  "R\303\251organisation m\303\251moire\000"
   "FOCUS\000"
   "Pause\000"
-  "pluie bientot\000"
+  "pluie bient\303\264t\000"
   "focus\000"
   "Envoyer\000"
   "PAUSE\000"
@@ -915,21 +924,21 @@ static const char LANG_FR_S[] PROGMEM =
   "CHARGEMENT\000"
   "Pause longue\000"
   "Ouvrir\000"
-  "Demarrage\000"
-  "desactive\000"
+  "D\303\251marrage\000"
+  "d\303\251sactiv\303\251\000"
   "LECTURE\000"
-  "Mettre a jour le firmware\000"
-  "ETAPE\000"
+  "Mettre \303\240 jour le firmware\000"
+  "\303\211TAPE\000"
   "choisissez la ville (panneau)\000"
   "Oublier le Wi-Fi\000"
-  "TACHES\000"
-  "GIF: memoire insuffisante\000"
+  "T\303\202CHES\000"
+  "GIF: m\303\251moire insuffisante\000"
   "JPG non conforme\000"
   "objectif %d\000"
   "fond noir\000"
-  "Chargement meteo\000"
-  "Ciel degage\000"
-  "ETUDE\000"
+  "Chargement m\303\251t\303\251o\000"
+  "Ciel d\303\251gag\303\251\000"
+  "\303\211TUDE\000"
   "Utilisez les infos\000"
   "bougez: le motif doit se figer\000"
   "Pomodoro\000"
@@ -938,44 +947,44 @@ static const char LANG_FR_S[] PROGMEM =
   "Album plein (max 100 photos): supprimez-en\000"
   "fin %02d:%02d\000"
   "ROUGE\000"
-  "Photo: memoire insuffisante\000"
-  "PAS DE METEO\000"
+  "Photo: m\303\251moire insuffisante\000"
+  "PAS DE M\303\211T\303\211O\000"
   "CE JOUR\000"
-  "PREVISIONS\000"
+  "PR\303\211VISIONS\000"
   "CODAGE\000"
-  "Redemarrer normalement\000"
+  "Red\303\251marrer normalement\000"
   "encore %d\000"
   "scannez le QR\000"
   "Choisissez le Wi-Fi maison\000"
   "CONFIGUREZ LE WI-FI\000"
   "EN PAUSE\000"
-  "HUMIDITE\000"
+  "HUMIDIT\303\211\000"
   "INDISPONIBLE\000"
   "Envoyez le firmware via le panneau\000"
   "FOCUS DU JOUR\000"
   "DESSIN\000"
-  "Photo ok, memoire insuffisante pour verifier\000"
+  "Photo ok, m\303\251moire insuffisante pour v\303\251rifier\000"
   "ci-contre\000"
   "Bruine\000"
-  "Previsions\000"
+  "Pr\303\251visions\000"
   "GIF invalide\000"
   "chargement...\000"
-  "Mode de recuperation\000"
-  "Effacer toutes les donnees perso\000"
+  "Mode de r\303\251cup\303\251ration\000"
+  "Effacer toutes les donn\303\251es perso\000"
   "pluie %u min\000"
   "panneau\000"
   "Brouillard\000"
-  "METEO\000"
-  "pas de meteo\000"
+  "M\303\211T\303\211O\000"
+  "pas de m\303\251t\303\251o\000"
   "Si le portail\000"
   "Neige\000"
   "%u %s ce jour\000"
-  "Reglage horaire\000"
+  "R\303\251glage horaire\000"
   "ne marche pas,\000"
-  "Reglages usine\000"
-  "Meteo desactivee\000"
+  "R\303\251glages usine\000"
+  "M\303\251t\303\251o d\303\251sactiv\303\251e\000"
   "Signature (.sig)\000"
   "objectif atteint !\000"
   "Peu de nuages\000"
 ;
-#define LANG_FR_N 106
+#define LANG_FR_N 107
