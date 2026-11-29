@@ -28,8 +28,10 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  const data=handler('/api/apps/data'),show=handler('/api/apps/show');
  const ai=source.indexOf('static bool appsWriteAuth() {'),auth=source.slice(ai,source.indexOf('\n}',ai)+2);
  if(ai<0)throw Error('appsWriteAuth expected');
- const po=auth.indexOf('panelOk()'),bl=auth.indexOf('authThrottle.blocked('),ld=auth.indexOf('appsKeyLoad(key)'),ck=auth.indexOf('appsBearerOk('),fl=auth.indexOf('authThrottle.fail(');
- if(!(po>=0&&po<bl&&bl<ld&&ld<ck&&ck<fl))throw Error('appsWriteAuth: panelOk, throttle, key load, bearer check and fail in order');
+ const po=auth.indexOf('panelOk()'),bl=auth.indexOf('appsThrottle.blocked('),ld=auth.indexOf('appsKeyLoad(key)'),ck=auth.indexOf('appsBearerOk('),fl=auth.indexOf('appsThrottle.fail('),ok=auth.indexOf('appsThrottle.success(');
+ if(!(po>=0&&po<bl&&bl<ld&&ld<ck&&ck<fl&&fl<ok))throw Error('appsWriteAuth: panelOk, contador proprio, chave, falha e sucesso em ordem');
+ if(!source.includes('static AuthThrottle appsThrottle;')||auth.includes('authThrottle.')||!/[}]\s*appsThrottle[.]success\(ip\);\s*return true;/.test(auth))
+  throw Error('appsWriteAuth deve usar contador proprio e zerar somente com a chave certa');
  if(!auth.includes('deny()')||!auth.includes('send_P(403')||auth.includes('guard()')||auth.includes('authed()')||auth.includes('passOk'))
   throw Error('appsWriteAuth must deny a bad panel request, return 403 without key and never accept the panel password');
  for(const [route,blk,work] of [['/api/apps/data',data,'appDataPut('],['/api/apps/show',show,'appShowParse(']]){
@@ -187,8 +189,12 @@ for(const [name,hs] of [['setupWeb',['Origin','X-Firmware-Sig','Authorization','
 { // endurecimento de autenticacao, Alexa/DNS rebinding, SSRF, XSS em /update, recovery e /apps.key
  const po=source.slice(source.indexOf('static bool passOk() {'),source.indexOf('\n}',source.indexOf('static bool passOk() {'))) ;
  if(!po.includes('constTimeEq('))throw Error('passOk must compare Authorization in constant time');
+ const ab=source.slice(source.indexOf('static bool authBlocked('),source.indexOf('\n}',source.indexOf('static bool authBlocked(')));
+ const ac=source.slice(source.indexOf('static bool authCheck('),source.indexOf('\n}',source.indexOf('static bool authCheck(')));
+ if(!ab.includes('authThrottle.blocked(')||!ac.includes('authThrottle.success(')||!ac.includes('authThrottle.fail(')||ab.includes('appsThrottle.')||ac.includes('appsThrottle.'))
+  throw Error('authCheck deve continuar no contador da senha');
  const op=source.slice(source.indexOf('server.on(F("/api/otapass")'),source.indexOf('server.on(F("/api/wifireset")'));
- if(!op.includes('constTimeEq(')||!op.includes('authThrottle.fail('))throw Error('/api/otapass must compare old password in constant time and throttle failures');
+ if(!op.includes('constTimeEq(')||!op.includes('authThrottle.fail(')||op.includes('appsThrottle.'))throw Error('/api/otapass must compare old password in constant time and throttle failures');
  const hd=fn('sendHueDescription'),ax=fn('alexaApi');
  if(!hd.includes('if (!hostOk()) { deny(); return; }'))throw Error('sendHueDescription must enforce hostOk()');
  if(!ax.includes('if (!hostOk()) { deny(); return; }')||!ax.includes('!req.startsWith(F("/api"))'))throw Error('alexaApi must enforce hostOk() and /api prefix');
