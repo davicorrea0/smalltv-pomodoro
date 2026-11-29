@@ -1,6 +1,15 @@
 {
   "pt": [
     {
+      "data": "2026-11-29",
+      "titulo": "Versão 1.26.5 em teste: segurança e estabilidade",
+      "texto": "Um envio de arquivo lento demais não trava mais o relógio, o painel avisa quando está sem senha, o clima aguenta quedas curtas do serviço e o álbum usa melhor a memória. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "link": {
+        "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
+        "texto": "Contar como foi o teste"
+      }
+    },
+    {
       "data": "2026-11-28",
       "titulo": "Versão 1.26.4 em teste: o clima volta a carregar e a tela ganha acentos",
       "texto": "Na 1.26.3, a resposta do serviço de clima chegava cortada no relógio e a previsão não aparecia; a 1.26.4 corrige isso. A tela também ganha os acentos das línguas latinas (o francês aparece acentuado, assim como nomes de cidade), mostra \"Clima indisponível\" quando o serviço não responde e o painel avisa na página inicial. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
@@ -29,6 +38,15 @@
     }
   ],
   "en": [
+    {
+      "data": "2026-11-29",
+      "titulo": "Version 1.26.5 in testing: security and stability",
+      "texto": "A too-slow upload no longer freezes the clock, the panel warns when it has no password, the weather survives short service outages and the album uses memory better. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "link": {
+        "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
+        "texto": "Tell us how the test went"
+      }
+    },
     {
       "data": "2026-11-28",
       "titulo": "Version 1.26.4 in testing: the weather loads again and the screen gets accents",
