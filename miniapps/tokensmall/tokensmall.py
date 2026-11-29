@@ -41,7 +41,7 @@ import urllib.request
 JANELAS = {300: "5", 10080: "7"}
 PREFIXO = {"claude": "c", "codex": "x"}
 CAMPO = "tk_"       # prefixo dos campos no relógio (o armazém é dividido com outros miniapps)
-MAX_CAMPOS = 6      # campos deste miniapp (o armazém do relógio tem 18, somados todos os remetentes: casa 12 + este 6)
+MAX_CAMPOS = 6      # campos deste miniapp (o armazém do relógio tem 21, somados todos os remetentes: casa 12 + este 6)
 MAX_VALOR = 15      # bytes por valor (APPDATA_VALUE)
 MAX_NOME = 8        # caracteres do nome do campo (APPDATA_NAME)
 MAX_TELA = 9        # caracteres do valor de 7 dias que a tela comporta ("100% 5h59") sem tocar no rótulo

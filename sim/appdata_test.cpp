@@ -1,5 +1,5 @@
 // Teste dos POST /api/apps/data e /api/apps/show (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
-// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (18 campos no armazém, 8 por
+// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (21 campos no armazém, 10 por
 // envio), ttl por campo, armazém cheio, atomicidade, ttl com a volta do millis() (49,7 dias) e o "ressuscitar" após 24,8 dias, o pacote
 // bento-casa desenhado (valor / "--" / vencido) e a equivalência do redesenho incremental com o quadro cheio, e um fuzz
 // do parser (corpos estragados; o sanitizer aborta em erro de memória e as invariantes do armazém são conferidas).
@@ -108,9 +108,9 @@ static void invalidos() {
   const uint32_t T = 1000;
   CHECK(!put("{\"ttl\":900,\"values\":{\"temp\":22,\"hum\":58,\"porta\":\"FECHADA\"}}", T), "envio valido recusado");
   const char *ruins[] = {
-    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 9 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
+    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 11 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
     "", "{", "[]", "{\"ttl\":5,\"values\":{\"a\":1}}", "{\"ttl\":900}", "{\"ttl\":900,\"values\":{}}",
-    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
+    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10,\"k\":11}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
     "{\"ttl\":900,\"values\":{\"abcdefghijklmnop\":1}}", "{\"ttl\":900,\"values\":{\"a\":\"0123456789abcdef\"}}",
     "{\"ttl\":900,\"values\":{\"a\":[1]}}", "{\"ttl\":900,\"values\":{\"a\":{\"b\":1}}}", "{\"ttl\":900,\"values\":{\"a\":1.5}}",
     // além dos 13
@@ -145,13 +145,25 @@ static void limites() {
   CHECK(!put("{\"ttl\":900,\"values\":{\"a_1\":-2147483647,\"b\":2147483647}}", t), "inteiros extremos");
   CHECK(get("a_1", t) == "-2147483647" && get("b", t) == "2147483647", "inteiros guardados como texto");
   appDataClear();
+  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10}}", t), "10 campos num envio");
+  CHECK(get("a", t) == "1" && get("j", t) == "10", "10 campos guardados");
+  appDataClear();
+  {  // o maior envio válido: 10 campos com nome de 8 caracteres e valor de 15 bytes cabe nos 512 B do corpo
+    std::string g = "{\"ttl\":86400,\"values\":{";
+    for (int k = 0; k < 10; k++) g += std::string(k ? "," : "") + "\"campo_" + char('a' + k) + "x\":\"0123456789abcd" + char('a' + k) + "\"";
+    g += "}}";
+    CHECK(g.size() <= APPDATA_BODY_MAX, "corpo de 10 campos cheios (%d B) passa dos 512 B", (int)g.size());
+    CHECK(!put(g.c_str(), t), "10 campos de 8+15 num envio");
+    CHECK(get("campo_jx", t) == "0123456789abcdj" && get("campo_ax", t) == "0123456789abcda", "10 campos cheios guardados");
+  }
+  appDataClear();
   CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8}}", t), "8 campos num envio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"i\":1,\"j\":2,\"k\":3,\"l\":4,\"m\":5,\"n\":6,\"o\":7,\"p\":8}}", t), "16 no armazem");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2}}", t), "18 no armazem");
-  CHECK(get("a", t) == "1" && get("p", t) == "8" && get("r", t) == "2", "18 campos guardados");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":11,\"r\":88}}", t), "armazem cheio, mas so campos que ja existem");
-  CHECK(put("{\"ttl\":900,\"values\":{\"a\":12,\"s\":1}}", t), "19o campo deveria ser recusado");
-  CHECK(get("a", t) == "11" && get("s", t) == "<nada>", "recusa por armazem cheio aplicou algo");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2,\"s\":3,\"t\":4,\"u\":5}}", t), "21 no armazem");
+  CHECK(get("a", t) == "1" && get("p", t) == "8" && get("u", t) == "5", "21 campos guardados");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":11,\"u\":88}}", t), "armazem cheio, mas so campos que ja existem");
+  CHECK(put("{\"ttl\":900,\"values\":{\"a\":12,\"v\":1}}", t), "22o campo deveria ser recusado");
+  CHECK(get("a", t) == "11" && get("v", t) == "<nada>", "recusa por armazem cheio aplicou algo");
   appDataClear();
   std::string s = "{\"ttl\":900,\"values\":{\"a\":\"";
   s += std::string(APPDATA_BODY_MAX - s.size() - 3, 'z');  // 512 B exatos; o valor passa de 15: recusa pelo valor, não pelo corpo
@@ -188,7 +200,7 @@ static void parcial_e_atomico() {
   appDataClear();
   CHECK(!put("{\"ttl\":10,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8}}", t), "8 curtos");
   CHECK(!put("{\"ttl\":900,\"values\":{\"i\":1,\"j\":2,\"k\":3,\"l\":4,\"m\":5,\"n\":6,\"o\":7,\"p\":8}}", t), "8 longos");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2}}", t), "mais 2 longos (18 no armazem)");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2,\"s\":3,\"t\":4,\"u\":5}}", t), "mais 5 longos (21 no armazem)");
   CHECK(put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 9999), "ainda cheio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 10000), "vencidos liberam lugar");
   CHECK(get("novo", t + 10001) == "1" && get("a", t + 10001) == "<nada>" && get("p", t + 10001) == "8", "lugar reaproveitado");
@@ -202,7 +214,7 @@ static void parcial_e_atomico() {
     vivos++;
     CHECK(left > 0 && left <= 900, "appDataAt: %s com %u s", k, (unsigned)left);
   }
-  CHECK(vivos == 12, "appDataAt: %d vivos (esperado 12)", vivos);
+  CHECK(vivos == 15, "appDataAt: %d vivos (esperado 15)", vivos);
 }
 
 static void volta_do_millis() {
@@ -376,11 +388,11 @@ static void referencias(Tela *tela) {
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"bar\",\"w\":9,\"h\":3,\"value\":\"x.A\"}"), err, sizeof err), "value x.A deveria recusar");
   CHECK(!carregarTexto(pacoteCom(1, rect("x.a")), err, sizeof err) && strstr(err, "format"), "formato 1 com x. deveria pedir o 2: %s", err);
   std::string oito, nove;
-  for (int k = 0; k < 8; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
-  nove = oito + "," + rect("x.c8");
-  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "8 referencias (e as negadas repetidas) deveriam caber: %s", err);
+  for (int k = 0; k < 10; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
+  nove = oito + "," + rect("x.c10");
+  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "10 referencias (e as negadas repetidas) deveriam caber: %s", err);
   facePackUnload();
-  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias deveriam recusar");
+  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "11 referencias deveriam recusar");
   facePackUnload();
   CHECK(carregarTexto(pacoteCom(2, rect("x.a=") + "," + rect("x.abcdefgh=0123456789abcde")), err, sizeof err), "x.a= e limites exatos: %s", err);
   facePackUnload();
@@ -547,17 +559,18 @@ static void exemplos(Tela *tela) {
     facePackUnload();
     caso++;
   }
-  // os três juntos cabem no armazém (12 dos 18 campos)
+  // os três juntos cabem no armazém (12 dos 21 campos)
   appDataClear();
   for (int k = 0; k < 3; k++) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // com o Uso de IA (6 campos) são 18 de 18: o quarto miniapp ainda cabe e um quinto não
+  // com o Uso de IA (6 campos hoje + 3 previstos: tk_ca, tk_c5p, tk_x5p) são 21 de 21: o 22º campo não cabe
   std::vector<std::vector<std::string>> ia;
   if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 1 && !ia[1].empty()) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa (18 de 18)");
-    CHECK(put("{\"ttl\":900,\"values\":{\"extra\":1}}", st.ms), "o 19o campo deveria ser recusado");
+    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa");
+    CHECK(!put("{\"ttl\":900,\"values\":{\"tk_ca\":1,\"tk_c5p\":0,\"tk_x5p\":0}}", st.ms), "os 3 campos extras do Uso de IA nao couberam (21 de 21)");
+    CHECK(put("{\"ttl\":900,\"values\":{\"extra\":1}}", st.ms), "o 22o campo deveria ser recusado");
   } else {
     CHECK(false, "miniapps-estados/tokensmall.json sem estado de dados");
   }

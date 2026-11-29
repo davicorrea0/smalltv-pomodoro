@@ -4,7 +4,7 @@
 #include <string.h>
 #include "appdata.h"
 
-// em vetores separados, sem enchimento entre nome, valor e prazo: 16 × (9 + 16 + 4) = 464 B
+// em vetores separados, sem enchimento entre nome, valor e prazo: 21 × (9 + 16 + 4) = 609 B
 static char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
 static char vl[APPDATA_FIELDS][APPDATA_VALUE + 1];
 static uint32_t until[APPDATA_FIELDS];             // millis() em que o campo vence
