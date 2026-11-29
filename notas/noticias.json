@@ -1,6 +1,15 @@
 {
   "pt": [
     {
+      "data": "2026-11-28",
+      "titulo": "Versão 1.26.4 em teste: o clima volta a carregar e a tela ganha acentos",
+      "texto": "Na 1.26.3, a resposta do serviço de clima chegava cortada no relógio e a previsão não aparecia; a 1.26.4 corrige isso. A tela também ganha os acentos das línguas latinas (o francês aparece acentuado, assim como nomes de cidade), mostra \"Clima indisponível\" quando o serviço não responde e o painel avisa na página inicial. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "link": {
+        "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
+        "texto": "Contar como foi o teste"
+      }
+    },
+    {
       "data": "2026-11-26",
       "titulo": "Versão 1.26.3 em teste: francês, alemão e russo e GIFs melhores",
       "texto": "Para relógios que já estão no layout novo de memória: francês, alemão e russo no painel e na tela, GIFs na velocidade certa, GIF pequeno na tela inteira e sem o ruído de compressão, rodízio com tempo por item e sessões de foco criadas por você. As traduções ainda esperam revisão de quem fala a língua. Só aparece para quem ligar \"Receber versões de teste\" nos Ajustes; faça o backup antes.",
@@ -20,6 +29,15 @@
     }
   ],
   "en": [
+    {
+      "data": "2026-11-28",
+      "titulo": "Version 1.26.4 in testing: the weather loads again and the screen gets accents",
+      "texto": "On 1.26.3 the weather service response reached the clock cut short and the forecast did not show; 1.26.4 fixes it. The screen also gets accents for Latin languages (French shows its accents, and so do city names), shows \"Weather unavailable\" when the service does not answer, and the panel warns on the home page. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "link": {
+        "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
+        "texto": "Tell us how the test went"
+      }
+    },
     {
       "data": "2026-11-26",
       "titulo": "Version 1.26.3 in testing: French, German and Russian, and better GIFs",
