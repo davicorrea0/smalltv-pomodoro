@@ -1,29 +1,199 @@
 #!/bin/bash
 # Publica uma versão do SmallTV Pomodoro na ordem certa, conferindo cada passo:
 #   scripts/publicar.sh [--beta] [--publicar]
+#   scripts/publicar.sh --promover <versão> [--publicar]
 #
 # Sem --publicar é um ensaio: confere, compila, testa e monta o site numa pasta temporária, mostrando o que
 # mudaria, sem enviar nada. Com --publicar: envia o site (gh-pages), cria o release e confere no ar.
 #   estável (padrão): o commit já precisa estar no origin/main; atualiza firmware/latest.json (todos recebem).
 #   --beta: versão de teste; vai para firmware/beta/ e firmware/beta.json (só quem marcou "Receber versões
 #           de teste" no painel) e o release sai como pré-lançamento.
+#   --promover <versão>: a versão de teste <versão> (release v<versão>, pré-lançamento) vira estável SEM recompilar:
+#           os arquivos dela em firmware/beta[/l2]/ do site são conferidos contra o release e copiados byte a byte
+#           para firmware[/l2]/, e o latest.json sai do scripts/ponte.cjs (via scripts/promover.cjs). Ver promover().
 # Notas (3 itens curtos por idioma): notas/<versão>.json = {"pt": [...], "en": [...], "es": [...]}
 # Requer: git, gh (logado), node, arduino-cli; testes em C++ no Linux ou no WSL (g++ com multilib).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BETA=0
 PUB=0
-for a in "$@"; do
-  case "$a" in
+PROMOVER=
+USO="uso: $0 [--beta] [--publicar]  |  $0 --promover <versão> [--publicar]"
+while [ $# -gt 0 ]; do
+  case "$1" in
     --beta) BETA=1 ;;
     --publicar) PUB=1 ;;
-    *) echo "uso: $0 [--beta] [--publicar]"; exit 2 ;;
+    --promover) [ $# -ge 2 ] && [[ "$2" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$USO"; exit 2; }; PROMOVER=$2; shift ;;
+    *) echo "$USO"; exit 2 ;;
   esac
+  shift
 done
+[ -z "$PROMOVER" ] || [ $BETA = 0 ] || { echo "--promover não combina com --beta"; exit 2; }
 REPO=davicorrea0/smalltv-pomodoro
 SITE=https://davicorrea0.github.io/smalltv-pomodoro
 say() { printf '\n== %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
+
+# Procura segredos no que mudou do último release estável até o commit $1 (o que vai ser publicado).
+segredos() {
+  say "segredos no que mudou desde o último release estável"
+  local LAST
+  LAST=$(gh release list -R "$REPO" -L 20 --exclude-pre-releases --json tagName -q '.[0].tagName')
+  [ -n "$LAST" ] || die "último release estável não encontrado em $REPO para conferir segredos no diff"
+  if git diff --unified=0 "$LAST" "$1" -- . ':!*.bin' ':!*.gz' | grep '^+' | grep -v '^+++' | grep -inE 'password\s*[:=]|api[_-]?key\s*[:=]|secret\s*[:=]|token\s*[:=]|BEGIN [A-Z ]*PRIVATE KEY|Bearer [A-Za-z0-9_-]{20,}' |
+    grep -vE 'password=(true|false)|allowed=password|formToken = token|\.token\b|\*\*Optional panel password:\*\*|: !secret [a-z_]+$'; then  # !secret: referência ao secrets.yaml do HA, sem valor
+    die "possível segredo no diff (linhas acima): confira antes de publicar"
+  fi
+  echo "nada encontrado (de $LAST até $(git rev-parse --short "$1"))"
+}
+
+# Cópia do gh-pages numa pasta temporária (worktree destacado), apagada na saída do script. Define W.
+site_temp() {
+  W=$(mktemp -d)/gh-pages
+  git -c core.autocrlf=false worktree add -q --detach "$W" origin/gh-pages
+  trap 'git worktree remove --force "$W" 2>/dev/null || true' EXIT
+}
+
+# --promover <versão>: a versão de teste vira estável com os MESMOS arquivos do beta (recompilar mudaria o .gz).
+# Ensaio (sem --publicar): confere tudo, monta o site numa pasta temporária e mostra o diff do latest.json e a lista
+# de arquivos. Com --publicar: envia o site, marca o release como estável (Latest) e confere no ar.
+# Travas do --publicar: 48 h desde a publicação do beta e, para uma versão que só vai pelo l2 (não cabe na janela
+# antiga), S2_L2_TESTADOS=sim (migração 1.23.x → ponte → 4M2M e uma instalação pelo l2 testadas num relógio).
+promover() {
+  local VER=$PROMOVER TAG=v$PROMOVER T
+  T=$(mktemp -d)
+  say "promover a $VER (teste) a estável$([ $PUB = 1 ] && echo ', PUBLICANDO' || echo ', ensaio: nada será enviado')"
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || die "há mudanças não commitadas"
+  git fetch -q origin
+
+  say "release $TAG"
+  gh release view "$TAG" -R "$REPO" --json isPrerelease,publishedAt,targetCommitish,assets,body > "$T/release.json" 2>/dev/null ||
+    die "o release $TAG não existe (publique antes a versão de teste com --beta --publicar)"
+  local PRE TARGET HORAS
+  read -r PRE TARGET HORAS < <(node -e 'const r=require(process.argv[1]);console.log(r.isPrerelease,r.targetCommitish,Math.floor((Date.now()-Date.parse(r.publishedAt))/36e5))' "$T/release.json")
+  [ "$PRE" = true ] || die "o release $TAG já não é pré-lançamento (já foi promovido?)"
+  git cat-file -e "$TARGET^{commit}" 2>/dev/null || die "o commit do release ($TARGET) não está neste clone"
+  git merge-base --is-ancestor "$TARGET" origin/main || git merge-base --is-ancestor "$TARGET" origin/release/ponte 2>/dev/null ||
+    die "o commit do release ($TARGET) não está no origin/main nem no origin/release/ponte"
+  echo "pré-lançamento do commit $(git rev-parse --short "$TARGET"), publicado há $HORAS h"
+  local TRAVAS=()
+  [ "$HORAS" -ge 48 ] || TRAVAS+=("o beta tem só $HORAS h no ar (mínimo 48 h)")
+
+  segredos "$TARGET"
+
+  say "site (gh-pages)"
+  site_temp
+  local PB PE CABE PONTE_BETA PONTE_EST
+  read -r PB PE CABE PONTE_BETA PONTE_EST < <(node -e '
+const fs=require("fs"),[w,ver,data,out]=process.argv.slice(1),ler=f=>JSON.parse(fs.readFileSync(w+"/firmware/"+f,"utf8"));
+const latest=ler("latest.json"),beta=ler("beta.json");
+const r=require("./scripts/promover.cjs").montarLatest({latest,beta,versao:ver,data});
+fs.writeFileSync(out,JSON.stringify(r.json,null,2)+"\n");
+console.log(r.prefixoBeta,r.prefixoEstavel||"-",r.cabe?1:0,beta.version,latest.version)' "$W" "$VER" "$(date +%F)" "$T/latest.json") ||
+    die "não consegui montar o latest.json (veja acima)"
+  [ "$PE" = - ] && PE=
+  local SRC=firmware/${PB%/} DST=firmware${PE:+/${PE%/}}
+  if [ "$CABE" = 1 ]; then
+    echo "cabe na janela de 1 MB do layout antigo: vira o topo do latest.json (ponte), em $DST/"
+  else
+    echo "não cabe na janela de 1 MB do layout antigo: vai para o l2 do latest.json (só relógios 4M2M), em $DST/; o topo continua a ponte $PONTE_EST"
+    [ "${S2_L2_TESTADOS:-}" = sim ] || TRAVAS+=("estável maior que a janela antiga: falta S2_L2_TESTADOS=sim (testar num relógio a ponte 1.23.x → $PONTE_EST → 4M2M e uma instalação pelo l2)")
+  fi
+
+  say "arquivos do beta ($SRC/) contra o release $TAG"
+  local f a
+  for f in smalltv-pomodoro.bin smalltv-pomodoro.bin.gz smalltv-pomodoro.bin.sig smalltv-pomodoro.bin.gz.sig; do
+    a=${f/smalltv-pomodoro/smalltv-pomodoro-$TAG}
+    [ -f "$W/$SRC/$f" ] || die "falta $SRC/$f no site"
+    node -e 'const fs=require("fs"),c=require("crypto"),[rel,a,f]=process.argv.slice(1),x=require(rel).assets.find(x=>x.name==a);
+if(!x)throw new Error("o release não tem "+a);const b=fs.readFileSync(f),h="sha256:"+c.createHash("sha256").update(b).digest("hex");
+if(b.length!==x.size||h!==x.digest)throw new Error(a+": o arquivo do site ("+b.length+" B, "+h.slice(7,15)+"…) é diferente do release ("+x.size+" B, "+String(x.digest).slice(7,15)+"…)");
+console.log(f.split("/").pop()+": "+b.length+" B, sha256 "+h.slice(7,23)+"… = release")' "$T/release.json" "$a" "$W/$SRC/$f" || die "o beta no site não é o do release $TAG"
+  done
+  # a entrada do JSON tem que descrever esses arquivos (tamanhos e assinaturas)
+  node -e 'const fs=require("fs"),[j,d,ver]=process.argv.slice(1),e=JSON.parse(fs.readFileSync(j,"utf8")),v=[e,e.l2].find(x=>x&&x.version==ver);
+const b=n=>fs.readFileSync(d+"/smalltv-pomodoro."+n);
+if(v.size!==b("bin").length||v.gzsize!==b("bin.gz").length||v.sig!==b("bin.sig").toString("base64")||v.gzsig!==b("bin.gz.sig").toString("base64"))throw new Error("a entrada do JSON não confere com os arquivos (tamanho ou assinatura)")' "$T/latest.json" "$W/$SRC" "$VER" ||
+    die "o beta.json não descreve os arquivos de $SRC/"
+  node scripts/conferir-gz.cjs "$W/$SRC/smalltv-pomodoro.bin" "$W/$SRC/smalltv-pomodoro.bin.gz" || die "o .bin.gz não é seguro para o eboot (veja acima)"
+  node scripts/assinar.cjs verify "$W/$SRC/smalltv-pomodoro.bin" "$W/$SRC/smalltv-pomodoro.bin.gz"
+  local P
+  P=$(node -p 'const j=require(process.argv[1]);[j,j.l2].find(x=>x&&x.version==process.argv[2]).panel' "$T/latest.json" "$VER")
+  [ -f "$W/panel/$P" ] || die "o painel $P não está no site"
+  echo "painel $P no site"
+
+  say "cópia byte a byte $SRC/ → $DST/"
+  mkdir -p "$W/$DST"
+  for f in smalltv-pomodoro.bin smalltv-pomodoro.bin.gz smalltv-pomodoro.bin.sig smalltv-pomodoro.bin.gz.sig; do
+    cp "$W/$SRC/$f" "$W/$DST/$f"
+    cmp -s "$W/$SRC/$f" "$W/$DST/$f" || die "a cópia de $f não ficou idêntica"
+  done
+  echo "4 arquivos copiados e conferidos com cmp"
+
+  say "firmware/latest.json (diff)"
+  cp "$T/latest.json" "$W/firmware/latest.json"
+  git -C "$W" --no-pager diff -- firmware/latest.json
+  node -e 'const j=require(process.argv[1]),s=x=>JSON.stringify({version:x.version,size:x.size,gzsize:x.gzsize,file:x.file,gz:x.gz,panel:x.panel});
+console.log("firmware/latest.json:",s(j),j.ponte?"(ponte)":"");if(j.l2)console.log("  l2 (só relógios 4M2M):",s(j.l2))' "$W/firmware/latest.json"
+  # o beta.json não muda e continua válido (os arquivos para os quais ele aponta existem)
+  git -C "$W" diff --quiet -- firmware/beta.json || die "o beta.json mudou"
+  node -e 'const fs=require("fs"),w=process.argv[1],j=JSON.parse(fs.readFileSync(w+"/firmware/beta.json","utf8"));
+for(const e of [j,j.l2].filter(Boolean))for(const k of ["file","gz"])if(!fs.existsSync(w+"/firmware/"+e[k]))throw new Error("o beta.json aponta para "+e[k]+", que não existe");
+console.log("firmware/beta.json: sem mudança e válido ("+j.version+(j.l2?", l2 "+j.l2.version:"")+")")' "$W" || die "o beta.json do site não é válido"
+  node scripts/noticias-page.cjs "$W" > /dev/null || die "não consegui gerar a página de novidades"
+  node scripts/site-seo.cjs "$W"
+  git -C "$W" add -A
+  say "arquivos que mudam no site"
+  git -C "$W" status --short
+  mkdir -p build/promover && cp "$W/firmware/latest.json" "build/promover/latest-$VER.json"
+  echo "cópia do latest.json novo: build/promover/latest-$VER.json"
+
+  if [ ${#TRAVAS[@]} -gt 0 ]; then
+    say "travas do --publicar"
+    printf ' - %s\n' "${TRAVAS[@]}"
+  fi
+  if [ $PUB = 0 ]; then
+    say "ensaio concluído: nada foi enviado (para publicar: $([ "$CABE" = 1 ] || echo 'S2_L2_TESTADOS=sim ')$0 --promover $VER --publicar)"
+    return 0
+  fi
+  [ ${#TRAVAS[@]} = 0 ] || die "publicação recusada pelas travas acima"
+
+  say "enviando o site"
+  git -C "$W" commit -q -m "Promove firmware $VER a estável"
+  git -C "$W" push -q origin HEAD:gh-pages
+
+  say "release $TAG: estável e Latest"
+  # as notas do release perdem a marca de teste e passam a citar a ponte do estável (a mesma troca do latest.json)
+  node -e 'const r=require(process.argv[1]),[pb,pe]=process.argv.slice(2);process.stdout.write(require("./scripts/promover.cjs").notasEstaveis({pt:[r.body]},{ponteBeta:pb,ponteEstavel:pe}).pt[0])' \
+    "$T/release.json" "$([ "$CABE" = 1 ] || echo "$PONTE_BETA")" "$([ "$CABE" = 1 ] || echo "$PONTE_EST")" > "$T/notas.md"
+  gh release edit "$TAG" -R "$REPO" --prerelease=false --latest --notes-file "$T/notas.md" >/dev/null
+
+  say "página de versões"
+  if node scripts/releases-page.cjs "$W" > /dev/null; then
+    git -C "$W" add -A
+    git -C "$W" diff --cached --quiet || { git -C "$W" commit -q -m "Site: $VER estável em Versões" && git -C "$W" push -q origin HEAD:gh-pages; }
+  else
+    echo "aviso: não consegui gerar a página de versões; refaça com node scripts/releases-page.cjs <cópia do gh-pages>" >&2
+  fi
+
+  say "conferindo no ar"
+  local v="" GZSHA
+  for i in $(seq 1 40); do
+    v=$(curl -s "$SITE/firmware/latest.json?x=$RANDOM" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s),e=process.argv[1]=="1"?j:(j.l2||{});console.log(e.version+" "+e.gz)}catch(e){}})' "$CABE")
+    [ "$v" = "$VER ${PE}smalltv-pomodoro.bin.gz" ] && break
+    sleep 15
+  done
+  [ "$v" = "$VER ${PE}smalltv-pomodoro.bin.gz" ] || die "o latest.json no ar não mostra $VER em ${PE}smalltv-pomodoro.bin.gz (mostra: $v)"
+  echo "latest.json no ar: $v"
+  GZSHA=$(node -p 'require(process.argv[1]).assets.find(x=>x.name==process.argv[2]).digest.slice(7)' "$T/release.json" "smalltv-pomodoro-$TAG.bin.gz")
+  [ "$(curl -s "$SITE/$DST/smalltv-pomodoro.bin.gz?x=$RANDOM" | sha256sum | cut -c1-64)" = "$GZSHA" ] || die "o .bin.gz servido em $DST/ é diferente do release"
+  echo ".bin.gz servido em $DST/: sha256 ${GZSHA:0:16}… = release"
+  [ "$(gh api "repos/$REPO/releases/latest" -q .tag_name)" = "$TAG" ] || die "o release Latest no GitHub não é $TAG"
+  [ "$(gh release view "$TAG" -R "$REPO" --json isPrerelease -q .isPrerelease)" = false ] || die "o release $TAG ainda é pré-lançamento"
+  echo "release $TAG: estável e Latest"
+  say "promovida: $VER (estável) — $SITE/firmware/latest.json"
+}
+[ -z "$PROMOVER" ] || { promover; exit 0; }
 VER=$(grep -m1 -o 'FW_VERSION "[^"]*"' smalltv-pomodoro/app.h | cut -d'"' -f2)
 TAG="v$VER"
 NOTAS="notas/$VER.json"
@@ -42,18 +212,11 @@ fi
 [ -f "$NOTAS" ] || die "faltam as notas da versão: $NOTAS"
 node -e 'const n=require("./'"$NOTAS"'");for(const l of ["pt","en","es"])if(!Array.isArray(n[l])||!n[l].length)throw new Error("notas sem "+l)'
 
-say "segredos no que mudou desde o último release estável"
-LAST=$(gh release list -R "$REPO" -L 20 --exclude-pre-releases --json tagName -q '.[0].tagName')
-[ -n "$LAST" ] || die "último release estável não encontrado em $REPO para conferir segredos no diff"
-if git diff --unified=0 "$LAST" HEAD -- . ':!*.bin' ':!*.gz' | grep '^+' | grep -v '^+++' | grep -inE 'password\s*[:=]|api[_-]?key\s*[:=]|secret\s*[:=]|token\s*[:=]|BEGIN [A-Z ]*PRIVATE KEY|Bearer [A-Za-z0-9_-]{20,}' |
-  grep -vE 'password=(true|false)|allowed=password|formToken = token|\.token\b|\*\*Optional panel password:\*\*|: !secret [a-z_]+$'; then  # !secret: referência ao secrets.yaml do HA, sem valor
-  die "possível segredo no diff (linhas acima): confira antes de publicar"
-fi
-echo "nada encontrado (desde $LAST)"
+segredos HEAD
 
 say "simulador e painel"
 [ -d web/node_modules ] || (cd web && npm install --no-audit --no-fund)
-bash sim/build.sh | grep -E "troca|^pomodoro|painel:|ponte:"
+bash sim/build.sh | grep -E "troca|^pomodoro|painel:|ponte:|promover:"
 git checkout -q -- faces/ docs/ 2>/dev/null || true
 git diff --quiet -- smalltv-pomodoro/web.h || die "o web.h gerado é diferente do commitado: commite o painel gerado"
 
@@ -114,9 +277,7 @@ node scripts/assinar.cjs sign "$BIN" "$GZ"
 node scripts/assinar.cjs verify "$BIN" "$GZ"
 
 say "site (gh-pages)"
-W=$(mktemp -d)/gh-pages
-git -c core.autocrlf=false worktree add -q --detach "$W" origin/gh-pages
-trap 'git worktree remove --force "$W" 2>/dev/null || true' EXIT
+site_temp
 for f in $(node -p 'require("./web/out/panel.json").site.join(" ")'); do
   if [ -f "$W/panel/$f" ]; then
     cmp -s "web/out/$f" "$W/panel/$f" || die "panel/$f já existe no site com outro conteúdo (nunca sobrescrever)"
