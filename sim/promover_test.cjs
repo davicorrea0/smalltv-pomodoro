@@ -11,13 +11,15 @@ const notas = {
   en: ['Version 1.26.5 (test): security', 'older versions first get 1.26.2, which does the switch'],
   es: ['Versión 1.26.5 (prueba): seguridad', 'reciben primero la 1.26.2, que hace el cambio'],
 };
+// as notas do estável (notas/1.26.5.json depois do PR de notas): sem marca de teste, ponte 1.26.1
+const notasEst = { pt: ['Versão 1.26.5: segurança', 'quem está numa versão antiga recebe primeiro a 1.26.1', 'Inclui tudo da 1.26.2:'], en: ['Version 1.26.5: security'], es: ['Versión 1.26.5: seguridad'] };
 const latest = { ...ent('1.26.1', 586560, 433446, '', { pt: ['1.26.1'], en: ['1.26.1'], es: ['1.26.1'] }), ponte: 1 };
 const beta = { ...ent('1.26.2', 596192, 441063, 'beta/', { pt: ['b'], en: ['b'], es: ['b'] }), ponte: 1, l2: ent('1.26.5', 618880, 458169, 'beta/l2/', notas) };
 const congelado = JSON.stringify({ latest, beta });
 
 // 1) o caso real: a 1.26.5 (não cabe na janela antiga) vai para o l2 do latest.json; o topo continua a ponte 1.26.1
 assert(!P.cabeJanela(618880, 458169));
-const r = M.montarLatest({ latest, beta, versao: '1.26.5', data: '2026-12-01' });
+const r = M.montarLatest({ latest, beta, versao: '1.26.5', data: '2026-12-01', notas: notasEst });
 assert.strictEqual(r.cabe, false); assert.strictEqual(r.prefixoBeta, 'beta/l2/'); assert.strictEqual(r.prefixoEstavel, 'l2/');
 const j = r.json;
 assert.strictEqual(j.version, '1.26.1'); assert.strictEqual(j.ponte, 1);
@@ -29,36 +31,41 @@ assert(!JSON.stringify(j).includes('beta/'), 'o latest.json nunca aponta para be
 assert.strictEqual(j.l2.date, '2026-12-01');
 for (const k of ['size', 'gzsize', 'layout', 'panel', 'psri', 'sig', 'gzsig']) assert.strictEqual(j.l2[k], beta.l2[k], k + ' igual ao do beta');
 assert(!j.l2.ponte && !j.l2.l2);
-// notas: sem "(teste)" e com a ponte do estável (1.26.1) no lugar da do beta (1.26.2); o resto intacto
-assert.strictEqual(j.l2.notes.pt[0], 'Versão 1.26.5: segurança');
-assert.strictEqual(j.l2.notes.en[0], 'Version 1.26.5: security');
-assert.strictEqual(j.l2.notes.es[0], 'Versión 1.26.5: seguridad');
-assert(j.l2.notes.pt[1].includes('recebe primeiro a 1.26.1, que faz a troca, e depois a 1.26.5'));
-assert(j.l2.notes.en[1].includes('first get 1.26.1')); assert(j.l2.notes.es[1].includes('primero la 1.26.1'));
-assert.strictEqual(j.l2.notes.pt[2], 'Inclui tudo da 1.26.4:'); assert.strictEqual(j.l2.notes.pt[3], notas.pt[3]);
+// notas: exatamente as de notas/<versão>.json (sem reescrita), e conferidas
+assert.deepStrictEqual(j.l2.notes, notasEst); assert.deepStrictEqual(r.errosNotas, []);
+assert.strictEqual(r.ponteBeta, '1.26.2'); assert.strictEqual(r.ponteEstavel, '1.26.1');
 assert(!/\((teste|test|prueba)\)/i.test(JSON.stringify(j)));
 assert.strictEqual(JSON.stringify({ latest, beta }), congelado, 'não altera os JSON de entrada');
 // o que cada painel instala: o antigo vê a ponte; o novo num relógio 4M2M vê a 1.26.5
 assert.strictEqual(P.ofertaAntigo(j).version, '1.26.1');
 assert.strictEqual(P.ofertaNovo(j, true).version, '1.26.5'); assert.strictEqual(P.ofertaNovo(j, false).version, '1.26.1');
 
-// 2) a troca da ponte só pega a versão inteira (1.26.2 sim; 1.26.20, 11.26.2 e 1.26.2.1 não)
-const n = M.notasEstaveis({ pt: ['a 1.26.2, 1.26.20, 11.26.2, 1.26.2.1 e (1.26.2)'] }, { ponteBeta: '1.26.2', ponteEstavel: '1.26.1' });
-assert.strictEqual(n.pt[0], 'a 1.26.1, 1.26.20, 11.26.2, 1.26.2.1 e (1.26.1)');
+// 2) notas do beta (com "(teste)" e a ponte 1.26.2) são apontadas, não reescritas
+const rb = M.montarLatest({ latest, beta, versao: '1.26.5', data: 'd', notas });
+assert.deepStrictEqual(rb.json.l2.notes, notas);
+const e = rb.errosNotas.join('\n');
+assert(/pt: marca de versão de teste/.test(e) && /en: marca/.test(e) && /es: marca/.test(e), e);
+assert(/pt: cita a ponte do beta \(1\.26\.2; no estável é a 1\.26\.1\)/.test(e) && /en: cita a ponte/.test(e) && /es: cita a ponte/.test(e), e);
+// só a versão inteira conta como a ponte (1.26.2 sim; 1.26.20, 11.26.2 e 1.26.2.1 não)
+const cn = t => M.conferirNotas({ pt: [t], en: ['x'], es: ['y'] }, { ponteBeta: '1.26.2', ponteEstavel: '1.26.1' });
+assert.strictEqual(cn('a 1.26.20, 11.26.2 e 1.26.2.1').length, 0);
+assert.strictEqual(cn('a (1.26.2)').length, 1); assert.strictEqual(cn('Inclui tudo da 1.26.2:').length, 0);
+assert.strictEqual(cn('Inclui tudo da 1.26.2: e a ponte').length, 1); assert.strictEqual(cn('Testes: (testes)').length, 0);
+assert.deepStrictEqual(M.conferirNotas({ pt: ['a'] }), ['notas sem en', 'notas sem es']);
 
 // 3) recusas: versão fora do beta, já promovida, beta apontando para outra pasta, sem ponte no estável
-assert.throws(() => M.montarLatest({ latest, beta, versao: '1.26.4', data: 'd' }), /não está no beta\.json/);
-assert.throws(() => M.montarLatest({ latest: j, beta, versao: '1.26.5', data: 'd' }), /l2 do latest\.json já é a 1\.26\.5/);
-assert.throws(() => M.montarLatest({ latest, beta: { ...beta, l2: { ...beta.l2, gz: 'l2/smalltv-pomodoro.bin.gz' } }, versao: '1.26.5', data: 'd' }), /não aponta para beta\/l2\//);
+assert.throws(() => M.montarLatest({ latest, beta, versao: '1.26.4', data: 'd', notas: notasEst }), /não está no beta\.json/);
+assert.throws(() => M.montarLatest({ latest: j, beta, versao: '1.26.5', data: 'd', notas: notasEst }), /l2 do latest\.json já é a 1\.26\.5/);
+assert.throws(() => M.montarLatest({ latest, beta: { ...beta, l2: { ...beta.l2, gz: 'l2/smalltv-pomodoro.bin.gz' } }, versao: '1.26.5', data: 'd', notas: notasEst }), /não aponta para beta\/l2\//);
 const { ponte: _p, ...semPonte } = latest;
-assert.throws(() => M.montarLatest({ latest: semPonte, beta, versao: '1.26.5', data: 'd' }), /versão-ponte/);
+assert.throws(() => M.montarLatest({ latest: semPonte, beta, versao: '1.26.5', data: 'd', notas: notasEst }), /versão-ponte/);
 
 // 4) uma versão de teste que cabe na janela (topo do beta) vira o topo e a ponte do estável, em firmware/
-const b2 = { ...ent('1.26.2', 596192, 441063, 'beta/', { pt: ['Versão 1.26.2 (teste)'], en: ['x'], es: ['y'] }), ponte: 1, l2: beta.l2 };
-const r2 = M.montarLatest({ latest, beta: b2, versao: '1.26.2', data: '2026-12-01' });
+const b2 = { ...ent('1.26.2', 596192, 441063, 'beta/', { pt: ['b'], en: ['b'], es: ['b'] }), ponte: 1, l2: beta.l2 };
+const r2 = M.montarLatest({ latest, beta: b2, versao: '1.26.2', data: '2026-12-01', notas: { pt: ['Versão 1.26.2'], en: ['x'], es: ['y'] } });
 assert.strictEqual(r2.cabe, true); assert.strictEqual(r2.prefixoEstavel, '');
 assert.strictEqual(r2.json.version, '1.26.2'); assert.strictEqual(r2.json.ponte, 1); assert.strictEqual(r2.json.file, 'smalltv-pomodoro.bin');
-assert.strictEqual(r2.json.notes.pt[0], 'Versão 1.26.2'); assert(!r2.json.l2);
-assert.throws(() => M.montarLatest({ latest: r2.json, beta: b2, versao: '1.26.2', data: 'd' }), /topo do latest\.json já é a 1\.26\.2/);
+assert.strictEqual(r2.json.notes.pt[0], 'Versão 1.26.2'); assert(!r2.json.l2); assert.deepStrictEqual(r2.errosNotas, []);
+assert.throws(() => M.montarLatest({ latest: r2.json, beta: b2, versao: '1.26.2', data: 'd', notas: notasEst }), /topo do latest\.json já é a 1\.26\.2/);
 
-console.log('promover: ok (1.26.5 vai para o l2 do latest.json com a ponte 1.26.1, sem beta/ e sem "(teste)")');
+console.log('promover: ok (1.26.5 vai para o l2 do latest.json com a ponte 1.26.1, sem beta/, notas do repo conferidas)');

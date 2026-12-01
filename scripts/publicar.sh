@@ -47,6 +47,11 @@ segredos() {
   echo "nada encontrado (de $LAST até $(git rev-parse --short "$1"))"
 }
 
+# Corpo do release: notas_release <arquivo de notas> <cabe 0|1> <ponte>. O mesmo modelo na publicação e no --promover.
+notas_release() {
+  node -e 'const n=JSON.parse(require("fs").readFileSync(process.argv[3],"utf8"));console.log(n.pt.map(x=>"- "+x).join("\n")+"\n\n## Como instalar\nPelo painel: \"Atualizar agora\". Pelo `/update`: envie o **`.bin.gz` sem descompactar** junto com o **`.bin.gz.sig`** (a assinatura; sem ela o relógio recusa). Confira os arquivos com `SHA256SUMS.txt`."+(process.argv[1]=="1"?"":"\n\nEsta versão não cabe no layout antigo da flash: relógios na 1.23.x ou anterior (e quem ainda não passou pela "+process.argv[2]+") instalam antes a **"+process.argv[2]+"**, que o painel oferece sozinho; pelo `/update` ou pelo modo de recuperação, use o `.bin.gz` da "+process.argv[2]+". Um arquivo grande demais é recusado sem risco."))' "$2" "$3" "$1"
+}
+
 # Cópia do gh-pages numa pasta temporária (worktree destacado), apagada na saída do script. Define W.
 site_temp() {
   W=$(mktemp -d)/gh-pages
@@ -81,16 +86,23 @@ promover() {
 
   segredos "$TARGET"
 
+  say "notas (fonte única: notas/$VER.json do origin/main, para o latest.json, o release e a página Versões)"
+  git show "origin/main:notas/$VER.json" > "$T/notas.json" 2>/dev/null || die "faltam as notas no origin/main: notas/$VER.json"
+  # a página Versões (releases-page.cjs) lê as notas desta cópia: tem que ser o mesmo texto do main
+  cmp -s "$T/notas.json" "notas/$VER.json" || die "notas/$VER.json daqui é diferente do origin/main (atualize com git pull)"
+  echo "notas/$VER.json do origin/main (último commit nelas: $(git log -1 --format=%h origin/main -- "notas/$VER.json"))"
+
   say "site (gh-pages)"
   site_temp
-  local PB PE CABE PONTE_BETA PONTE_EST
-  read -r PB PE CABE PONTE_BETA PONTE_EST < <(node -e '
-const fs=require("fs"),[w,ver,data,out]=process.argv.slice(1),ler=f=>JSON.parse(fs.readFileSync(w+"/firmware/"+f,"utf8"));
-const latest=ler("latest.json"),beta=ler("beta.json");
-const r=require("./scripts/promover.cjs").montarLatest({latest,beta,versao:ver,data});
-fs.writeFileSync(out,JSON.stringify(r.json,null,2)+"\n");
-console.log(r.prefixoBeta,r.prefixoEstavel||"-",r.cabe?1:0,beta.version,latest.version)' "$W" "$VER" "$(date +%F)" "$T/latest.json") ||
+  local PB PE CABE PONTE_EST
+  read -r PB PE CABE PONTE_EST < <(node -e '
+const fs=require("fs"),[w,ver,data,out,nf]=process.argv.slice(1),ler=f=>JSON.parse(fs.readFileSync(w+"/firmware/"+f,"utf8"));
+const latest=ler("latest.json"),beta=ler("beta.json"),notas=JSON.parse(fs.readFileSync(nf,"utf8"));
+const r=require("./scripts/promover.cjs").montarLatest({latest,beta,versao:ver,data,notas});
+fs.writeFileSync(out,JSON.stringify(r.json,null,2)+"\n");fs.writeFileSync(out+".erros",r.errosNotas.map(e=>e+"\n").join(""));
+console.log(r.prefixoBeta,r.prefixoEstavel||"-",r.cabe?1:0,r.ponteEstavel)' "$W" "$VER" "$(date +%F)" "$T/latest.json" "$T/notas.json") ||
     die "não consegui montar o latest.json (veja acima)"
+  while IFS= read -r l; do TRAVAS+=("notas/$VER.json: $l"); done < "$T/latest.json.erros"
   [ "$PE" = - ] && PE=
   local SRC=firmware/${PB%/} DST=firmware${PE:+/${PE%/}}
   if [ "$CABE" = 1 ]; then
@@ -148,6 +160,9 @@ console.log("firmware/beta.json: sem mudança e válido ("+j.version+(j.l2?", l2
   mkdir -p build/promover && cp "$W/firmware/latest.json" "build/promover/latest-$VER.json"
   echo "cópia do latest.json novo: build/promover/latest-$VER.json"
 
+  say "corpo do release $TAG que será gravado"
+  notas_release "$T/notas.json" "$CABE" "$PONTE_EST" | tee "$T/notas.md"
+
   if [ ${#TRAVAS[@]} -gt 0 ]; then
     say "travas do --publicar"
     printf ' - %s\n' "${TRAVAS[@]}"
@@ -161,12 +176,17 @@ console.log("firmware/beta.json: sem mudança e válido ("+j.version+(j.l2?", l2
   say "enviando o site"
   git -C "$W" commit -q -m "Promove firmware $VER a estável"
   git -C "$W" push -q origin HEAD:gh-pages
+  local SITE_COMMIT ANTERIOR
+  SITE_COMMIT=$(git -C "$W" rev-parse --short HEAD)
+  ANTERIOR=$(gh api "repos/$REPO/releases/latest" -q .tag_name 2>/dev/null || echo '<release estável anterior>')
+  mkdir -p build/promover && cp "$T/notas.md" "build/promover/notas-release-$VER.md"
+  echo "site enviado (gh-pages $SITE_COMMIT). Para desfazer a promoção, se preciso:"
+  echo "  git fetch origin gh-pages; git worktree add --detach <pasta> origin/gh-pages; git -C <pasta> revert --no-edit $SITE_COMMIT; git -C <pasta> push origin HEAD:gh-pages"
+  echo "  gh release edit $TAG -R $REPO --prerelease; gh release edit $ANTERIOR -R $REPO --latest"
 
   say "release $TAG: estável e Latest"
-  # as notas do release perdem a marca de teste e passam a citar a ponte do estável (a mesma troca do latest.json)
-  node -e 'const r=require(process.argv[1]),[pb,pe]=process.argv.slice(2);process.stdout.write(require("./scripts/promover.cjs").notasEstaveis({pt:[r.body]},{ponteBeta:pb,ponteEstavel:pe}).pt[0])' \
-    "$T/release.json" "$([ "$CABE" = 1 ] || echo "$PONTE_BETA")" "$([ "$CABE" = 1 ] || echo "$PONTE_EST")" > "$T/notas.md"
-  gh release edit "$TAG" -R "$REPO" --prerelease=false --latest --notes-file "$T/notas.md" >/dev/null
+  gh release edit "$TAG" -R "$REPO" --prerelease=false --latest --notes-file "$T/notas.md" >/dev/null ||
+    die "o site já foi enviado, mas o release não mudou. Termine à mão: gh release edit $TAG -R $REPO --prerelease=false --latest --notes-file build/promover/notas-release-$VER.md; depois node scripts/releases-page.cjs numa cópia do gh-pages e publique o site"
 
   say "página de versões"
   if node scripts/releases-page.cjs "$W" > /dev/null; then
@@ -327,7 +347,7 @@ cp "$GZ" "$R/smalltv-pomodoro-$TAG.bin.gz"
 cp "$BIN.sig" "$R/smalltv-pomodoro-$TAG.bin.sig"
 cp "$GZ.sig" "$R/smalltv-pomodoro-$TAG.bin.gz.sig"
 (cd "$R" && sha256sum smalltv-pomodoro-"$TAG".bin smalltv-pomodoro-"$TAG".bin.gz | sed 's/ \*/  /' > SHA256SUMS.txt)
-node -e 'const n=require("./'"$NOTAS"'");console.log(n.pt.map(x=>"- "+x).join("\n")+"\n\n## Como instalar\nPelo painel: \"Atualizar agora\". Pelo `/update`: envie o **`.bin.gz` sem descompactar** junto com o **`.bin.gz.sig`** (a assinatura; sem ela o relógio recusa). Confira os arquivos com `SHA256SUMS.txt`."+(process.argv[1]=="1"?"":"\n\nEsta versão não cabe no layout antigo da flash: relógios na 1.23.x ou anterior (e quem ainda não passou pela "+process.argv[2]+") instalam antes a **"+process.argv[2]+"**, que o painel oferece sozinho; pelo `/update` ou pelo modo de recuperação, use o `.bin.gz` da "+process.argv[2]+". Um arquivo grande demais é recusado sem risco."))' "$CABE" "$PONTE" > "$R/notas.md"
+notas_release "$NOTAS" "$CABE" "$PONTE" > "$R/notas.md"
 gh release create "$TAG" -R "$REPO" --target "$TARGET" $([ $BETA = 1 ] && echo --prerelease || echo --latest) \
   --title "Pomodoro $VER" --notes-file "$R/notas.md" "$R"/smalltv-pomodoro-"$TAG".bin "$R"/smalltv-pomodoro-"$TAG".bin.gz "$R"/smalltv-pomodoro-"$TAG".bin.sig "$R"/smalltv-pomodoro-"$TAG".bin.gz.sig "$R"/SHA256SUMS.txt
 
