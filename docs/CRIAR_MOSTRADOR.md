@@ -78,7 +78,7 @@ O `.bin` precisa ficar **abaixo de ~530 KB** para ainda ser possível voltar ao 
 
 - **Texto** (fonte 6×8, só ASCII): `text`, `textC` (centralizado), `textR`, `textW`, `degree`, `tempText`, `tempDesc`, `weatherText`
 - **Dígitos**: `dmDigit` / `drawTime4` (pixel art), `geoDigit` (fonte vetorial de traço, qualquer tamanho)
-- **Clima**: `weatherIcon(cx, cy, escala, s.wx.code, s.wx.day, corDeFundo)`; com `s.ms | 1` no último argumento o ícone anima (redesenhe só a caixa dele fora da tela quando `wxAnimTick(s.ms, 150)` der verdadeiro, como a coluna de ícones de `face_previsao.cpp`)
+- **Clima**: `weatherIcon(cx, cy, escala, s.wx.code, s.wx.day, corDeFundo)`
 - **Mascote e sprites**: `mascot(x, y, escala, FACE_HAPPY…)` e `uiSprite(&SPR_…)` (ver `assets/`)
 - **Formas**: `thickLine`, `mix`, e tudo do Adafruit GFX via `G->` (`fillRoundRect`, `fillCircle`…)
 - **Paleta**: `BG`, `CARD`, `CARD2`, `TEXT`, `MUTED`, `DIM`, `WORK`, `SHORT`, `LONG`, `SUN`, `CLOUD`, `RAIN`
