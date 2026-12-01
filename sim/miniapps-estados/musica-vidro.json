@@ -1,0 +1,8 @@
+{
+ "capa": 1,
+ "estados": [
+  {"n":"Parado","en":"Idle","es":"Detenido","envios":[]},
+  {"n":"Tocando","en":"Playing","es":"Reproduciendo","envios":[{"ttl":60,"values":{"mu_st":"PLAY","mu_tit":"Time","mu_art":"Pink Floyd","mu_pos":142,"mu_dur":413},"live":{"mu_pos":[1,0,413]}}]},
+  {"n":"Pausado","en":"Paused","es":"En pausa","envios":[{"ttl":60,"values":{"mu_st":"PAUSE","mu_tit":"Money","mu_art":"Pink Floyd","mu_pos":85,"mu_dur":382}}]}
+ ]
+}
