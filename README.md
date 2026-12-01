@@ -84,6 +84,8 @@ If the clock freezes or keeps restarting, **unplug it and plug it back in 3 time
 
 See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html), what changed in each [release](https://davicorrea0.github.io/smalltv-pomodoro/en/releases.html), and how to use it all in the [docs](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html). The full list and the technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
+See what’s planned in the [roadmap](docs/ROADMAP.md).
+
 ## How it compares
 
 There is more than one good way to use this clock. Pick what fits you.
