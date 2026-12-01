@@ -202,13 +202,23 @@
       "size": 3083
     },
     {
+      "id": "inverno-classico",
+      "name": "Inverno clássico",
+      "author": "davicorrea0",
+      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
+      "file": "inverno-classico.json",
+      "preview": "inverno-classico.png",
+      "size": 9968
+    },
+    {
       "id": "inverno",
       "name": "Inverno",
       "author": "davicorrea0",
-      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
+      "desc": "Noite de Natal na neve: a árvore com luzes, a cabana aquecida, o boneco de neve e a neve caindo",
       "file": "inverno.json",
       "preview": "inverno.png",
-      "size": 9941
+      "size": 14711,
+      "fw": "1.26.0"
     },
     {
       "id": "janela",
