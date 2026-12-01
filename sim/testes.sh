@@ -116,4 +116,12 @@ for f in gif jpeg; do
   fi
 done
 bash test-gif-qualidade.sh
+# pixel art: o teste do verificador conta; a varredura dos sprites é só aviso (órfãos, jaggies e piscadas
+# podem ser de propósito: neve, fagulhas), e falha de leitura de um arquivo também não interrompe
+python3 pixel_lint_test.py > "$T/pixel_lint_test.log" 2>&1 || { tail -20 "$T/pixel_lint_test.log"; echo "testes: FALHA no pixel_lint_test"; exit 1; }
+if python3 pixel_lint.py ../faces/*.json ../assets/*.txt > "$T/pixel_lint.log" 2>&1; then
+  echo "pixel_lint: $(grep -c ' cores, ' "$T/pixel_lint.log") sprite(s) varridos, avisos em $T/pixel_lint.log (não falha)"
+else
+  echo "pixel_lint: AVISO, algum arquivo não foi lido (ver $T/pixel_lint.log; não falha)"
+fi
 echo "testes: ok (handlers, histórico, cor quente, render dourado, $N casos de fuzzing de mostrador de pacote, de GIF e de JPEG)"
