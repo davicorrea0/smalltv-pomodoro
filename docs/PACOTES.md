@@ -63,14 +63,34 @@ exemplo completo é o [`inverno`](../faces/inverno.json), gerado por `sim/gerar_
 | Assunto | Como fazer |
 |---|---|
 | Tela cheia | Sem faixa de cor em cima nem embaixo e sem cartões: a cena ocupa os 240 × 240 e a hora fica sobre ela. |
-| Grade única | Desenhe numa grade de 80 × 80 e amplie tudo 3×, sem misturar escalas. A exceção é o que está longe (neve ou estrelas miúdas em 2×). |
+| Grade única | Desenhe numa grade de 80 × 80 e amplie tudo 3×, sem misturar escalas. A exceção é o que está longe (neve ou estrelas miúdas em 2×). Ao renovar um mostrador que já existe, use a escala do protagonista (por exemplo, grade de 48 × 48 com ponto de 5 px se o gato é desenhado em 5×). |
+| Renovar o que existe | Mantenha o protagonista do mostrador antigo (o mesmo sprite, tamanho e lugar: o gato, a chama) e melhore só o que está em volta. Só troque o desenho dele se o autor pedir. |
 | Profundidade | Pelo menos três planos: fundo (céu em faixas, morros), meio (árvores, casa, objeto principal) e frente (chão, neve, detalhes). O plano de trás é mais escuro e menos contrastado. |
 | Céu e chão | Céu em retângulos de faixa (um degradê em 6 a 9 passos pequenos; nenhuma faixa pode parecer barra atrás do texto) e chão de uma cor só. O resto vira sprites de até 32 × 32 com transparência onde há céu ou chão liso. |
 | Paleta | Até 15 cores por sprite e uma família de cores na cena inteira. Contorno escuro colorido (azul-noite, marrom), não preto puro. Uma fonte de luz só, com sombra do lado oposto em todos os objetos. |
 | Hora | `outfit` 52 com `"overlay": true` no céu ou numa parede lisa, mais uma cópia escura 2 px abaixo e à direita, também com overlay, como sombra. A data vai logo abaixo, em `pixel` 2. Não ponha detalhe forte atrás da hora e da data. |
 | Focos | `pixel` 2, discreto, numa área lisa do chão, numa cor da própria cena. |
-| Animação calma e rara | Poucas coisas se mexem e devagar: luzes a 1 fps, fumaça ou fogo a 2 ou 3 fps, neve a 5 a 8 px/s, peixe ou satélite cruzando a cada 20 a 60 s, estrela cadente uma vez por minuto. Estrelas e lua ficam paradas. |
-| Custo de desenho | Um sprite que anda redesenha tudo o que está embaixo dele, a cada quadro. Use sprites de `motion` pequenos (até uns 40 px), poucos (6 bastam) e longe da hora, porque passar por trás da hora com overlay obriga a redesenhá-la. Meça com `sim/custo_miniapp.cpp`: fique perto do koi (quadro médio 0,115 e pior quadro 0,328 de um desenho completo). |
+| Animação | Veja [Animação em cenas](#animação-em-cenas) logo abaixo. |
+
+#### Animação em cenas
+
+Calma não quer dizer pouca: a cena deve ter vida em todo canto, desde que nada pisque nem corra. O limite é o custo de
+desenho, não o número de sprites: use o orçamento até chegar perto do koi.
+
+| Assunto | Como fazer |
+|---|---|
+| Custo | Meça com `sim/custo_miniapp.cpp` (o cabeçalho do arquivo mostra como compilar). O alvo é o koi: quadro médio 0,115 e pior quadro 0,328 de um desenho completo. Se a média sobrar, gaste em mais movimento; se o pior quadro passar, tire o que troca junto. |
+| Quadros que trocam juntos | Todo sprite com quadros muda no mesmo instante dos outros de mesmo `fps`. Vários a 1 fps somam um pico a cada segundo, e o pior quadro é o que decide. Misture 1, 2, 3 e 4 fps e use sprites pequenos: o relógio redesenha o retângulo inteiro do sprite, não só os pixels que mudaram. |
+| Vagas de sprite | São só 12. Estrelas, nuvens e objetos parados saem do sprite e viram retângulos ou ficam na cena parada; a vaga vai para o que se mexe. Reuse o mesmo sprite em várias camadas (algas, bolhas, flocos). |
+| Caminhos (`motion`) | De 2 a 6 pontos, com o último em `t` = `period` (de 100 a 60.000 ms). Para o sprite esperar fora da tela, repita a posição de fora; para recomeçar, o salto de volta ao primeiro ponto deve acontecer fora da tela, onde ninguém vê. Um caminho que atravessa a tela ao contrário na volta (peixe de cabeça para a direita andando para a esquerda) é erro comum: confira os pontos. |
+| Sentido | O sprite não gira: um peixe que nada para a esquerda precisa de um desenho próprio, espelhado. Desenhe com a cabeça no sentido do caminho. |
+| Movimento de verdade | Dê a cada coisa o seu ritmo: peixe com cauda de 4 quadros (4 fps) que acelera, para um pouco (a cauda continua batendo) e sobe ou desce; alga que balança só na ponta; fogo com 6 a 8 quadros; planeta girando com uma mancha que atravessa o disco; braço que acena com 8 quadros em vez de 2. Quadros que só alternam entre dois desenhos parecem relógio de parede. |
+| Eventos raros | Cometa, foguete, cardume, satélite: período longo (30 a 60 s), esperando fora da tela quase o tempo todo. Dão surpresa sem custar quadro a quadro. |
+| Brilho que respira | Estrelas, luzes e olhos mudam em quadros defasados (cada ponto em um quadro diferente); nada acende e apaga todo junto, e nenhum ponto troca mais de 1,5 vez por segundo. |
+| Longe da hora | Os sprites que andam passam longe do texto com overlay. Estrelas atrás da hora são retângulos fixos. |
+
+Confira o contraste e os degraus com o verificador de pixel art do projeto (`sim/pixel_lint.py`, quando disponível) e olhe
+o GIF em 3× em câmera lenta antes de abrir o PR.
 
 Para gerar as prévias, rode `sh sim/build.sh`: ele grava a `faces/<id>.png` e a linha `pack-<id> ok`, que precisa dar
 0 pixels diferentes e 0 piscando. Para a animação, faça um GIF de 10 a 12 s a 10 quadros por segundo, desenhando o
