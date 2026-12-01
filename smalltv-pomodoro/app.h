@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.5"
+#define FW_VERSION "2.0.0"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -269,7 +269,6 @@ extern bool inAlbum;
 extern uint32_t viewUntil;
 extern String curFile;
 extern AnimatedGIF * gif;
-extern File packUpload;
 extern String packUploadError;
 extern bool packFaceReady;
 extern int8_t setupQrShown;
@@ -277,8 +276,7 @@ extern ESP8266WebServer server;
 extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
-extern File panelUpload;
-extern DNSServer dns;
+extern DNSServer *dns;
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
 extern uint32_t vcomTestUntil;
@@ -360,8 +358,14 @@ void rotSet(const String &v);
 void rotLoop();
 void rotTimesSet(const String &v);
 void rotTimesLoad();
-bool telaLivre(bool comAlbum = false);
+bool telaLivre(bool comAlbum = false, bool comPausa = false);
 bool screenDark();
+bool notifyActive(uint32_t now);
+bool notifyRateLimited(uint32_t now);
+void notifyStart(const char *text, uint8_t secs, bool pause, uint32_t now);
+void notifyTick(uint32_t now);
+const char *notifyMessage();
+void notifyClear();
 void setupUpdate();
 void setupQrScreen(bool recovery);
 void startRecovery();

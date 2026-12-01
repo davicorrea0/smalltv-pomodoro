@@ -26,6 +26,7 @@
 #include "modulos/weather.cpp"
 #include "modulos/storage_stats.cpp"
 #include "modulos/album.cpp"
+#include "modulos/notify.cpp"
 #include "modulos/ota_update.cpp"
 #include "modulos/web_portal.cpp"
 
@@ -318,6 +319,8 @@ static void renderPomodoro() {
   }
 }
 
+static void renderNotify() { uiRenderNotify(makeState(), notifyMessage()); }
+
 static void renderAlert() {
   // pisca a tela alternando a inversão de cores
   bool flash = (millis() / 250) % 2 == 0;
@@ -440,7 +443,7 @@ void loop() {
     return;
   }
   if (portalMode) {
-    dns.processNextRequest();
+    if (dns) dns->processNextRequest();
     server.handleClient();
     setupQrScreen(false);
     // sem configuração em 5 min (ex.: roteador estava desligado): reinicia e tenta a rede salva de novo
@@ -456,6 +459,7 @@ void loop() {
   weatherLoop();
   rotLoop();
   hookLoop();
+  notifyTick(millis());  // vence ou sai se outra tela tomou o lugar
 
   uint32_t now = millis();
   if (warmPreviewUntil && (int32_t)(now - warmPreviewUntil) >= 0) {  // fim da prévia: volta ao que vale agora
@@ -528,6 +532,8 @@ void loop() {
   }
   if (previewActive()) {
     if (inAlbum) stopAlbum();
+  } else if (notifyActive(now)) {
+    if (inAlbum) stopAlbum();
   } else if (phase == IDLE) {
     scheduleView();
     albumLoop();  // quadros de GIF precisam rodar fora do limite de 100 ms
@@ -543,7 +549,10 @@ void loop() {
     if ((int32_t)(now - alertUntil) < 0) renderAlert();
     else { alertUntil = 0; tft.invertDisplay(cfg.invert); }  // volta ao ajuste do painel
   }
-  if (phase != IDLE) renderPomodoro();
+  if (notifyActive(now)) {
+    pomoShown = false;
+    renderNotify();
+  } else if (phase != IDLE) renderPomodoro();
   else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();

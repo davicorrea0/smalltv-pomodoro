@@ -1,5 +1,5 @@
 // appdata.h — dados empurrados de fora (Home Assistant, scripts) para os pacotes de mostrador: POST /api/apps/data.
-// Armazém estático de 18 campos, só na RAM (nada na flash, nada no backup; religar zera). Os pacotes leem com {x.campo}.
+// Armazém estático de 21 campos, só na RAM (nada na flash, nada no backup; religar zera). Os pacotes leem com {x.campo}.
 // Contrato e receita do Home Assistant: docs/HOME-ASSISTANT.md.
 #pragma once
 #include <stddef.h>
@@ -7,8 +7,9 @@
 
 static const size_t APPDATA_BODY_MAX = 512;  // corpo do POST
 static const size_t APPSHOW_BODY_MAX = 64;   // corpo do POST /api/apps/show
-static const int APPDATA_FIELDS = 18;        // campos no armazém (somados todos os remetentes)
-static const int APPDATA_PUT_MAX = 8;        // campos por envio
+static const size_t NOTIFY_BODY_MAX = 128;   // corpo do POST /api/notify
+static const int APPDATA_FIELDS = 21;        // campos no armazém (somados todos os remetentes)
+static const int APPDATA_PUT_MAX = 10;       // campos por envio
 static const int APPDATA_NAME = 8;           // caracteres do nome, [a-z0-9_]
 static const int APPDATA_VALUE = 15;         // bytes do valor (texto, ou inteiro guardado como texto)
 
@@ -21,6 +22,10 @@ const char *appDataPut(const char *body, size_t len, uint32_t now);
 // sem sinal, zeros à esquerda ou fração, vai de 5 a 60 s. Só preenche as saídas depois de validar tudo.
 // Devolve nullptr se aceitou, ou uma mensagem curta (PROGMEM) com o motivo da recusa.
 const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap, uint8_t *secs);
+
+// Valida {"text":"...","s":10,"pause":1} sem ArduinoJson. text tem 1..48 bytes de UTF-8 válido;
+// s e pause são opcionais. Só preenche as saídas depois de validar tudo.
+const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause);
 
 // Valor do campo (nome sem o "x."), ou nullptr se nunca chegou, venceu, ou o campo não foi enviado.
 const char *appDataGet(const char *name, uint32_t now);

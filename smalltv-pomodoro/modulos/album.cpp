@@ -486,8 +486,6 @@ void packEnsureLoaded() {
   if (!loadPack(cfg.facePkg)) { packRetryAt = millis() + 2000; packRetryWait = true; }
 }
 
-File packUpload;
-
 String packUploadError;
 
 static UploadGate packGate;
@@ -498,7 +496,7 @@ bool packFaceReady = false;
 void handlePackUpload() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    if (packUpload) packUpload.close();
+    if (uploadFile) uploadFile.close();
     packGate.begin(false, 0);
     if (up.name == "face") { packUploadError = ""; packFaceReady = false; }
     if (!panelOk() || !uploadAuthed()) {
@@ -514,16 +512,16 @@ void handlePackUpload() {
     }
     if (!LittleFS.exists("/faces")) LittleFS.mkdir("/faces");
     if (up.name == "face") { LittleFS.remove("/faces/_novo.json"); LittleFS.remove("/faces/_novo.png"); }
-    packUpload = LittleFS.open(up.name == "preview" ? "/faces/_novo.png" : "/faces/_novo.json", "w");
-    if (!packUpload) { packUploadError = F("Falha ao criar arquivo"); return; }
+    uploadFile = LittleFS.open(up.name == "preview" ? "/faces/_novo.png" : "/faces/_novo.json", "w");
+    if (!uploadFile) { packUploadError = F("Falha ao criar arquivo"); return; }
     packGate.begin(true, up.name == "face" ? 24576 : 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!packGate.active) return;
     if (!packGate.take(up.currentSize)) packUploadError = F("Arquivo grande demais");
-    else if (packUpload.write(up.buf, up.currentSize) != up.currentSize) packUploadError = F("Memoria cheia");
-    if (packUploadError.length()) { packUpload.close(); packGate.stop(); }
+    else if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) packUploadError = F("Memoria cheia");
+    if (packUploadError.length()) { uploadFile.close(); packGate.stop(); }
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
-    if (packUpload) packUpload.close();
+    if (uploadFile) uploadFile.close();
     if (up.status == UPLOAD_FILE_ABORTED) packUploadError = F("Envio interrompido");
     if (packGate.active && !packUploadError.length() && up.name == "face") packFaceReady = true;
     packGate.stop();
@@ -531,9 +529,10 @@ void handlePackUpload() {
   }
 }
 
-bool telaLivre(bool comAlbum) {
+bool telaLivre(bool comAlbum, bool comPausa) {
   uint32_t now = millis();
-  return phase == IDLE && !previewActive() && (comAlbum || !inAlbum) && !vcomTestUntil && !colorTestRequested && !colorTestUntil &&
+  bool faseLivre = phase == IDLE || (comPausa && (phase == SHORT_BREAK || phase == LONG_BREAK));
+  return faseLivre && !previewActive() && (comAlbum || !inAlbum) && !vcomTestUntil && !colorTestRequested && !colorTestUntil &&
          !(bootHoldUntil && (int32_t)(now - bootHoldUntil) < 0) && !(alertUntil && (int32_t)(now - alertUntil) < 0) &&
          !recoveryMode && !portalMode && !screenDark();
 }

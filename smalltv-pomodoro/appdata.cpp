@@ -4,7 +4,7 @@
 #include <string.h>
 #include "appdata.h"
 
-// em vetores separados, sem enchimento entre nome, valor e prazo: 16 × (9 + 16 + 4) = 464 B
+// em vetores separados, sem enchimento entre nome, valor e prazo: 21 × (9 + 16 + 4) = 609 B
 static char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
 static char vl[APPDATA_FIELDS][APPDATA_VALUE + 1];
 static uint32_t until[APPDATA_FIELDS];             // millis() em que o campo vence
@@ -55,6 +55,98 @@ static bool nameOk(const char *k) {
 
 static void showSpace(const char *&p, const char *end) {
   while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+}
+
+static bool notifyUtf8Ok(const char *s, size_t n) {
+  const uint8_t *p = (const uint8_t *)s, *end = p + n;
+  while (p < end) {
+    uint8_t c = *p++;
+    if (c < 0x80) continue;
+    if (c >= 0xC2 && c <= 0xDF) {
+      if (p == end || (*p & 0xC0) != 0x80) return false;
+      p++;
+    } else if (c >= 0xE0 && c <= 0xEF) {
+      if (end - p < 2 || (p[1] & 0xC0) != 0x80) return false;
+      if ((c == 0xE0 && (p[0] < 0xA0 || p[0] > 0xBF)) ||
+          (c == 0xED && (p[0] < 0x80 || p[0] > 0x9F)) ||
+          (c != 0xE0 && c != 0xED && (p[0] & 0xC0) != 0x80)) return false;
+      p += 2;
+    } else if (c >= 0xF0 && c <= 0xF4) {
+      if (end - p < 3 || (p[1] & 0xC0) != 0x80 || (p[2] & 0xC0) != 0x80) return false;
+      if ((c == 0xF0 && (p[0] < 0x90 || p[0] > 0xBF)) ||
+          (c == 0xF4 && (p[0] < 0x80 || p[0] > 0x8F)) ||
+          (c != 0xF0 && c != 0xF4 && (p[0] & 0xC0) != 0x80)) return false;
+      p += 3;
+    } else return false;
+  }
+  return true;
+}
+
+const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause) {
+  if (len > NOTIFY_BODY_MAX) return PSTR("corpo grande demais");
+  const char *p = body, *end = body + len;
+  bool gotText = false, gotSecs = false, gotPause = false;
+  char parsedText[49];
+  size_t textLen = 0;
+  uint8_t parsedSecs = 10, parsedPause = 0;
+
+  showSpace(p, end);
+  if (p == end || *p++ != '{') return PSTR("JSON invalido");
+  for (;;) {
+    showSpace(p, end);
+    if (p == end || *p != '"') return PSTR("JSON invalido");
+    const char *key = ++p;
+    while (p < end && *p != '"' && *p != '\\' && (uint8_t)*p >= 0x20) p++;
+    if (p == end || *p != '"') return PSTR("JSON invalido");
+    size_t keyLen = (size_t)(p - key);
+    p++;
+    showSpace(p, end);
+    if (p == end || *p++ != ':') return PSTR("JSON invalido");
+    showSpace(p, end);
+
+    if (keyLen == 4 && !memcmp(key, "text", 4)) {
+      if (gotText) return PSTR("JSON invalido");
+      gotText = true;
+      if (p == end || *p++ != '"') return PSTR("text invalido");
+      const char *begin = p;
+      while (p < end && *p != '"' && *p != '\\' && (uint8_t)*p >= 0x20) p++;
+      textLen = (size_t)(p - begin);
+      if (p == end || *p++ != '"' || textLen < 1 || textLen > 48 || !notifyUtf8Ok(begin, textLen))
+        return PSTR("text invalido");
+      memcpy(parsedText, begin, textLen);
+      parsedText[textLen] = 0;
+    } else if (keyLen == 1 && *key == 's') {
+      if (gotSecs) return PSTR("JSON invalido");
+      gotSecs = true;
+      if (p == end || *p < '1' || *p > '9') return PSTR("s fora de 3 a 30");
+      unsigned v = 0;
+      do {
+        v = v * 10 + (unsigned)(*p++ - '0');
+        if (v > 30) return PSTR("s fora de 3 a 30");
+      } while (p < end && *p >= '0' && *p <= '9');
+      if (v < 3) return PSTR("s fora de 3 a 30");
+      parsedSecs = (uint8_t)v;
+    } else if (keyLen == 5 && !memcmp(key, "pause", 5)) {
+      if (gotPause) return PSTR("JSON invalido");
+      gotPause = true;
+      if (p == end || (*p != '0' && *p != '1')) return PSTR("pause deve ser 0 ou 1");
+      parsedPause = (uint8_t)(*p++ - '0');
+    } else return PSTR("JSON invalido");
+
+    showSpace(p, end);
+    if (p == end) return PSTR("JSON invalido");
+    if (*p == ',') { p++; continue; }
+    if (*p++ == '}') break;
+    return PSTR("JSON invalido");
+  }
+  showSpace(p, end);
+  if (p != end) return PSTR("JSON invalido");
+  if (!gotText) return PSTR("text obrigatorio");
+  if (!text || textCap <= textLen || !secs || !pause) return PSTR("text invalido");
+  memcpy(text, parsedText, textLen + 1);
+  *secs = parsedSecs;
+  *pause = parsedPause;
+  return nullptr;
 }
 
 const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap, uint8_t *secs) {

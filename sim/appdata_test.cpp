@@ -1,5 +1,5 @@
-// Teste dos POST /api/apps/data e /api/apps/show (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
-// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (18 campos no armazém, 8 por
+// Teste dos POST /api/apps/data, /api/apps/show e /api/notify (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
+// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (21 campos no armazém, 10 por
 // envio), ttl por campo, armazém cheio, atomicidade, ttl com a volta do millis() (49,7 dias) e o "ressuscitar" após 24,8 dias, o pacote
 // bento-casa desenhado (valor / "--" / vencido) e a equivalência do redesenho incremental com o quadro cheio, e um fuzz
 // do parser (corpos estragados; o sanitizer aborta em erro de memória e as invariantes do armazém são conferidas).
@@ -103,14 +103,77 @@ static void show_parser_fuzz(long casos) {
   printf("appdata_test: fuzz do parser de show: %ld casos, %ld aceitos\n", casos, aceitos);
 }
 
+static const char *notifyParseTest(const std::string &s, char *text, size_t cap, uint8_t *secs, uint8_t *pause) {
+  return notifyParse(s.data(), s.size(), text, cap, secs, pause);
+}
+
+static void notify_parser_basico() {
+  char text[49] = {};
+  uint8_t secs = 0, pause = 0;
+  CHECK(!notifyParseTest("{\"text\":\"Porta aberta\"}", text, sizeof text, &secs, &pause) &&
+        !strcmp(text, "Porta aberta") && secs == 10 && pause == 0, "notify valido com padroes");
+  CHECK(!notifyParseTest(" { \"pause\" : 1, \"text\" : \"Ação Привет\", \"s\" : 30 } ", text, sizeof text, &secs, &pause) &&
+        !strcmp(text, "Ação Привет") && secs == 30 && pause == 1, "notify valido UTF-8 e ordem livre");
+  std::string maximo = "{\"text\":\"" + std::string(48, 'x') + "\",\"s\":3,\"pause\":0}";
+  CHECK(!notifyParseTest(maximo, text, sizeof text, &secs, &pause) && strlen(text) == 48 && secs == 3, "notify text de 48 B");
+
+  const std::string ruins[] = {
+    "", "{}", "{", "{\"text\":\"\"}", "{\"text\":\"" + std::string(49, 'x') + "\"}",
+    std::string("{\"text\":\"") + (char)0xC3 + "(\"}",
+    "{\"text\":\"oi\",\"s\":2}", "{\"text\":\"oi\",\"s\":31}", "{\"text\":\"oi\",\"s\":03}",
+    "{\"text\":\"oi\",\"pause\":2}", "{\"text\":\"oi\",\"pause\":true}",
+    "{\"text\":\"oi\"", "{\"text\":\"oi\",\"extra\":1}", "{\"text\":\"oi\",\"text\":\"x\"}",
+    "{\"text\":\"oi\\nla\"}", "{\"text\":1}", "[]",
+  };
+  for (const std::string &r : ruins) CHECK(notifyParseTest(r, text, sizeof text, &secs, &pause), "notify deveria recusar: %s", r.c_str());
+
+  std::string limite = "{\"text\":\"ok\"}";
+  limite.append(NOTIFY_BODY_MAX - limite.size(), ' ');
+  CHECK(!notifyParseTest(limite, text, sizeof text, &secs, &pause), "notify de 128 B valido");
+  limite.push_back(' ');
+  CHECK(notifyParseTest(limite, text, sizeof text, &secs, &pause), "notify acima de 128 B");
+  CHECK(notifyParseTest("{\"text\":\"12345678\"}", text, 8, &secs, &pause), "notify buffer curto");
+}
+
+static void notify_parser_fuzz(long casos) {
+  static const char *const PARTES_NOTIFY[] = {"text", "s", "pause", "recado", "10", "0", "1", "null", "[]", "{}", "\\", "\""};
+  long aceitos = 0;
+  for (long c = 0; c < casos; c++) {
+    std::string s = "{\"text\":\"Porta aberta\",\"s\":10,\"pause\":0}";
+    for (int k = 1 + rnd(4); k-- && !s.empty();) {
+      size_t a = rnd(s.size());
+      switch (rnd(6)) {
+        case 0: s.resize(a); break;
+        case 1: s[a] = "{}[]\",:0123456789-.az_ #\\u"[rnd(26)]; break;
+        case 2: s.erase(a, 1 + rnd(6)); break;
+        case 3: s.insert(a, PARTES_NOTIFY[rnd(sizeof PARTES_NOTIFY / sizeof *PARTES_NOTIFY)]); break;
+        case 4: s.insert(a, s.substr(rnd(s.size()), 1 + rnd(60))); break;
+        default: s[a] = (char)rnd(256); break;
+      }
+    }
+    if (rnd(30) == 0) s.append(NOTIFY_BODY_MAX + rnd(32), ' ');
+    struct { uint8_t antes; char text[49]; uint8_t depois; } out = {0xA5, {}, 0x5A};
+    uint8_t secs = 77, pause = 77;
+    const char *e = notifyParseTest(s, out.text, sizeof out.text, &secs, &pause);
+    CHECK(out.antes == 0xA5 && out.depois == 0x5A, "notify fuzz alterou guardas");
+    if (!e) {
+      aceitos++;
+      CHECK(s.size() <= NOTIFY_BODY_MAX, "notify aceitou corpo de %zu B", s.size());
+      CHECK(strlen(out.text) >= 1 && strlen(out.text) <= 48, "notify aceitou text com tamanho invalido");
+      CHECK(secs >= 3 && secs <= 30 && pause <= 1, "notify aceitou opcoes invalidas");
+    } else CHECK(*e, "notify recusa sem motivo");
+  }
+  printf("appdata_test: fuzz do parser de notify: %ld casos, %ld aceitos\n", casos, aceitos);
+}
+
 static void invalidos() {
   appDataClear();
   const uint32_t T = 1000;
   CHECK(!put("{\"ttl\":900,\"values\":{\"temp\":22,\"hum\":58,\"porta\":\"FECHADA\"}}", T), "envio valido recusado");
   const char *ruins[] = {
-    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 9 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
+    // os 13 do plano: vazio, "{", [], ttl 5, sem values, values vazio, 11 campos num envio, nome com maiúscula, nome de 16, valor de 16 B, array, objeto, float
     "", "{", "[]", "{\"ttl\":5,\"values\":{\"a\":1}}", "{\"ttl\":900}", "{\"ttl\":900,\"values\":{}}",
-    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
+    "{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10,\"k\":11}}", "{\"ttl\":900,\"values\":{\"Temp\":1}}",
     "{\"ttl\":900,\"values\":{\"abcdefghijklmnop\":1}}", "{\"ttl\":900,\"values\":{\"a\":\"0123456789abcdef\"}}",
     "{\"ttl\":900,\"values\":{\"a\":[1]}}", "{\"ttl\":900,\"values\":{\"a\":{\"b\":1}}}", "{\"ttl\":900,\"values\":{\"a\":1.5}}",
     // além dos 13
@@ -145,13 +208,25 @@ static void limites() {
   CHECK(!put("{\"ttl\":900,\"values\":{\"a_1\":-2147483647,\"b\":2147483647}}", t), "inteiros extremos");
   CHECK(get("a_1", t) == "-2147483647" && get("b", t) == "2147483647", "inteiros guardados como texto");
   appDataClear();
+  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10}}", t), "10 campos num envio");
+  CHECK(get("a", t) == "1" && get("j", t) == "10", "10 campos guardados");
+  appDataClear();
+  {  // o maior envio válido: 10 campos com nome de 8 caracteres e valor de 15 bytes cabe nos 512 B do corpo
+    std::string g = "{\"ttl\":86400,\"values\":{";
+    for (int k = 0; k < 10; k++) g += std::string(k ? "," : "") + "\"campo_" + char('a' + k) + "x\":\"0123456789abcd" + char('a' + k) + "\"";
+    g += "}}";
+    CHECK(g.size() <= APPDATA_BODY_MAX, "corpo de 10 campos cheios (%d B) passa dos 512 B", (int)g.size());
+    CHECK(!put(g.c_str(), t), "10 campos de 8+15 num envio");
+    CHECK(get("campo_jx", t) == "0123456789abcdj" && get("campo_ax", t) == "0123456789abcda", "10 campos cheios guardados");
+  }
+  appDataClear();
   CHECK(!put("{\"ttl\":900,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8}}", t), "8 campos num envio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"i\":1,\"j\":2,\"k\":3,\"l\":4,\"m\":5,\"n\":6,\"o\":7,\"p\":8}}", t), "16 no armazem");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2}}", t), "18 no armazem");
-  CHECK(get("a", t) == "1" && get("p", t) == "8" && get("r", t) == "2", "18 campos guardados");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":11,\"r\":88}}", t), "armazem cheio, mas so campos que ja existem");
-  CHECK(put("{\"ttl\":900,\"values\":{\"a\":12,\"s\":1}}", t), "19o campo deveria ser recusado");
-  CHECK(get("a", t) == "11" && get("s", t) == "<nada>", "recusa por armazem cheio aplicou algo");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2,\"s\":3,\"t\":4,\"u\":5}}", t), "21 no armazem");
+  CHECK(get("a", t) == "1" && get("p", t) == "8" && get("u", t) == "5", "21 campos guardados");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"a\":11,\"u\":88}}", t), "armazem cheio, mas so campos que ja existem");
+  CHECK(put("{\"ttl\":900,\"values\":{\"a\":12,\"v\":1}}", t), "22o campo deveria ser recusado");
+  CHECK(get("a", t) == "11" && get("v", t) == "<nada>", "recusa por armazem cheio aplicou algo");
   appDataClear();
   std::string s = "{\"ttl\":900,\"values\":{\"a\":\"";
   s += std::string(APPDATA_BODY_MAX - s.size() - 3, 'z');  // 512 B exatos; o valor passa de 15: recusa pelo valor, não pelo corpo
@@ -188,7 +263,7 @@ static void parcial_e_atomico() {
   appDataClear();
   CHECK(!put("{\"ttl\":10,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8}}", t), "8 curtos");
   CHECK(!put("{\"ttl\":900,\"values\":{\"i\":1,\"j\":2,\"k\":3,\"l\":4,\"m\":5,\"n\":6,\"o\":7,\"p\":8}}", t), "8 longos");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2}}", t), "mais 2 longos (18 no armazem)");
+  CHECK(!put("{\"ttl\":900,\"values\":{\"q\":1,\"r\":2,\"s\":3,\"t\":4,\"u\":5}}", t), "mais 5 longos (21 no armazem)");
   CHECK(put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 9999), "ainda cheio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 10000), "vencidos liberam lugar");
   CHECK(get("novo", t + 10001) == "1" && get("a", t + 10001) == "<nada>" && get("p", t + 10001) == "8", "lugar reaproveitado");
@@ -202,7 +277,7 @@ static void parcial_e_atomico() {
     vivos++;
     CHECK(left > 0 && left <= 900, "appDataAt: %s com %u s", k, (unsigned)left);
   }
-  CHECK(vivos == 12, "appDataAt: %d vivos (esperado 12)", vivos);
+  CHECK(vivos == 15, "appDataAt: %d vivos (esperado 15)", vivos);
 }
 
 static void volta_do_millis() {
@@ -362,7 +437,7 @@ static void referencias(Tela *tela) {
         "vencido: deveria voltar ao sem dados");
   facePackUnload();
 
-  // carga: referências inválidas recusam o pacote; 8 diferentes cabem (repetidas não contam); formato 1 recusa
+  // carga: referências inválidas recusam o pacote; 9 diferentes cabem (repetidas não contam); formato 1 recusa
   auto pacoteCom = [](int fmt, const std::string &camadas) {
     return "{\"format\":" + std::to_string(fmt) + ",\"id\":\"r\",\"layers\":[" + camadas + "]}";
   };
@@ -376,11 +451,11 @@ static void referencias(Tela *tela) {
   CHECK(!carregarTexto(pacoteCom(2, "{\"type\":\"bar\",\"w\":9,\"h\":3,\"value\":\"x.A\"}"), err, sizeof err), "value x.A deveria recusar");
   CHECK(!carregarTexto(pacoteCom(1, rect("x.a")), err, sizeof err) && strstr(err, "format"), "formato 1 com x. deveria pedir o 2: %s", err);
   std::string oito, nove;
-  for (int k = 0; k < 8; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
-  nove = oito + "," + rect("x.c8");
-  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "8 referencias (e as negadas repetidas) deveriam caber: %s", err);
+  for (int k = 0; k < 10; k++) oito += (k ? "," : "") + rect("x.c" + std::to_string(k)) + "," + rect("!x.c" + std::to_string(k));
+  nove = oito + "," + rect("x.c10");
+  CHECK(carregarTexto(pacoteCom(2, oito), err, sizeof err), "10 referencias (e as negadas repetidas) deveriam caber: %s", err);
   facePackUnload();
-  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "9 referencias deveriam recusar");
+  CHECK(!carregarTexto(pacoteCom(2, nove), err, sizeof err), "11 referencias deveriam recusar");
   facePackUnload();
   CHECK(carregarTexto(pacoteCom(2, rect("x.a=") + "," + rect("x.abcdefgh=0123456789abcde")), err, sizeof err), "x.a= e limites exatos: %s", err);
   facePackUnload();
@@ -547,19 +622,28 @@ static void exemplos(Tela *tela) {
     facePackUnload();
     caso++;
   }
-  // os três juntos cabem no armazém (12 dos 18 campos)
+  // os três juntos cabem no armazém (12 dos 21 campos)
   appDataClear();
   for (int k = 0; k < 3; k++) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // com o Uso de IA (6 campos) são 18 de 18: o quarto miniapp ainda cabe e um quinto não
+  // o Uso de IA usa 9 campos: 8 de uso e ritmo (um envio) e tk_ale, dos hooks do Claude Code. Junto dos 3 exemplos da casa (12)
+  // são 21: com os 21 campos da 2.0 fecha 21 de 21; no armazém de 18 o envio de uso (20) já não cabe. O envio recusado é
+  // recusado inteiro, e o que já estava gravado fica como está.
   std::vector<std::vector<std::string>> ia;
-  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 1 && !ia[1].empty()) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa (18 de 18)");
-    CHECK(put("{\"ttl\":900,\"values\":{\"extra\":1}}", st.ms), "o 19o campo deveria ser recusado");
+  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 7 && ia[1].size() == 1 && ia[7].size() == 2) {
+    const bool cabeUso = 12 + 8 <= APPDATA_FIELDS, cabeAlerta = 12 + 9 <= APPDATA_FIELDS;
+    const char *uso = put(ia[1][0], st.ms);
+    CHECK((uso == nullptr) == cabeUso, "tokensmall (8 campos) junto com a casa: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeUso ? "caber" : "recusar");
+    if (uso == nullptr) {
+      const char *alerta = put(ia[7][1], st.ms);
+      CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
+    }
+    appDataClear();
+    CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
   } else {
-    CHECK(false, "miniapps-estados/tokensmall.json sem estado de dados");
+    CHECK(false, "miniapps-estados/tokensmall.json sem os estados de dados e de alerta");
   }
 }
 
@@ -609,6 +693,7 @@ int main(int argc, char **argv) {
   Tela *tela = new Tela();
   uiBegin(tela);
   show_parser_basico();
+  notify_parser_basico();
   invalidos();
   limites();
   parcial_e_atomico();
@@ -620,6 +705,7 @@ int main(int argc, char **argv) {
   exemplos(tela);
   fuzz(casos);
   show_parser_fuzz(casos);
+  notify_parser_fuzz(casos);
   delete tela;
   if (falhas) { printf("appdata_test: %d falha(s)\n", falhas); return 1; }
   printf("appdata_test: ok\n");

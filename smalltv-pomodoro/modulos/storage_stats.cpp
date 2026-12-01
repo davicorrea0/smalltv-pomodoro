@@ -333,7 +333,7 @@ bool fsRemoveAll(const String &p, int depth) {
 }
 
 bool fsWriterBusy() {
-  return uploadFile || packUpload || panelUpload;
+  return uploadFile;
 }
 
 void statsFlush() {
