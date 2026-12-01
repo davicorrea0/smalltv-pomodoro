@@ -1,9 +1,9 @@
 {
   "pt": [
     {
-      "data": "2026-11-29",
-      "titulo": "Versão 2.0.0 em teste: o relógio que reage",
-      "texto": "Mensagens curtas na tela vindas do Home Assistant ou de scripts, aviso quando o Claude Code precisa de você (pelo tokensmall), régua de ritmo no Uso de IA, miniapps com 21 campos e cerca de 1 KB a mais de memória livre. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "data": "2026-12-01",
+      "titulo": "Versão 1.27.0 em teste: o relógio que reage",
+      "texto": "Mensagens curtas na tela vindas do Home Assistant ou de scripts, aviso quando o Claude Code precisa de você (pelo tokensmall), mascotes e régua de ritmo no Uso de IA, miniapps de música com a capa do álbum e armazém de 30 campos. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
       "link": {
         "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
         "texto": "Contar como foi o teste"
@@ -48,9 +48,9 @@
   ],
   "en": [
     {
-      "data": "2026-11-29",
-      "titulo": "Version 2.0.0 in testing: the clock that reacts",
-      "texto": "Short messages on screen from Home Assistant or scripts, an alert when Claude Code needs you (through tokensmall), a pace marker in AI usage, miniapps with 21 fields and about 1 KB more free memory. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "data": "2026-12-01",
+      "titulo": "Version 1.27.0 in testing: the clock that reacts",
+      "texto": "Short messages on screen from Home Assistant or scripts, an alert when Claude Code needs you (through tokensmall), mascots and a pace marker in AI usage, music miniapps with the album cover and a 30-field data store. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
       "link": {
         "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
         "texto": "Tell us how the test went"
