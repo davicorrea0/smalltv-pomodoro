@@ -317,7 +317,7 @@ redesenhado aqui numa grade de 18 x 16: o original tem um gradiente suave que n�
 ("zero G", como no mockup 110), balança as pernas e pisca. Os campos dele são `tk_a5`, `tk_a5r` e `tk_a7`, no mesmo
 formato dos do Claude e do Codex; o trio usa os dois primeiros. O companheiro manda `tk_a5` e `tk_a5r` depois da
 primeira leitura do Antigravity (`tk_a7` não vai); antes disso o Antigravity aparece dormindo, com `--`, e isso é o
-esperado. Na 1.26.x (18 campos) eles não cabem junto com os 12 dos exemplos da casa; na 1.27 o armazém tem 30.
+esperado. Na 1.26.x (18 campos) eles não cabem junto com os 12 dos exemplos da casa; na 1.27 o armazém tem 36.
 
 Limites usados:
 
@@ -338,9 +338,9 @@ acima vale também aqui, e o Antigravity é marca do Google.
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
-- Orçamento de campos: o relógio guarda os campos somados entre todos os remetentes (30 na 1.27, 18 na 1.26.x). O
+- Orçamento de campos: o relógio guarda os campos somados entre todos os remetentes (36 na 1.27, 18 na 1.26.x). O
   tokensmall usa até **11** (`tk_`: 8 de uso e ritmo de Claude e Codex, 2 do Antigravity e `tk_ale`, dos hooks). Com os
-  três exemplos da casa (12) e a música (5) são 28 de 30. No armazém de 18 da 1.26.x o envio de uso já não cabe junto com
+  três exemplos da casa (12), a música (5) e o tomate (4) são 32 de 36. No armazém de 18 da 1.26.x o envio de uso já não cabe junto com
   os três exemplos.
 - O pacote `tokensmall.json` desta pasta só desenha Claude e Codex; os campos do Antigravity servem ao pacote do trio.
 - O pacote do Uso de IA com a régua precisa do firmware que aceita mais de 8 referências a dados de fora (a 1.27):

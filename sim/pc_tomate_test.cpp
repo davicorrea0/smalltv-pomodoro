@@ -1,5 +1,5 @@
 // Teste do pacote pc-tomate (sim/apps-seeds/pc-tomate.json) com os 9 estados do PC + sem dados,
-// animacao dos sprites, expiracao do TTL, 3 idiomas, e convivencia no armazem (27 de 30 campos).
+// animacao dos sprites, expiracao do TTL, 3 idiomas, e convivencia no armazem (32 de 36 campos no pior caso).
 // Uso: pc_tomate_test [pacote pc-tomate.json]
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +146,8 @@ int main(int argc, char **argv) {
   uiSetLang(0);
   facePackUnload();
 
-  // convivencia no armazem de 30 campos: 4 exemplos (17) + tokensmall (6) + pc-tomate (4) = 27 de 30
+  // convivencia no armazem de 36 campos: 4 exemplos (17) + tokensmall (8 de uso e ritmo) + pc-tomate (4) = 29; com o
+  // alerta dos hooks (tk_ale) e o Antigravity (tk_a5, tk_a5r), o pior caso: 32 de 36
   appDataClear();
   st.ms = 10000;
   const char *vizinhos[] = {
@@ -170,9 +171,10 @@ int main(int argc, char **argv) {
     CHECK(!e, "vizinho %s recusado: %s", v, e ? e : "");
   }
   const char *ePc = put(corpos[2].c_str(), st.ms);
-  CHECK(!ePc, "pc-tomate nao coube com vizinhos (esperado 27 de 30): %s", ePc ? ePc : "");
-  CHECK(!put("{\"ttl\":120,\"values\":{\"x1\":1,\"x2\":2,\"x3\":3}}", st.ms), "3 campos extras fecham 30");
-  CHECK(put("{\"ttl\":120,\"values\":{\"x4\":4}}", st.ms), "31o campo deveria ser recusado");
+  CHECK(!ePc, "pc-tomate nao coube com vizinhos (esperado 29 de 36): %s", ePc ? ePc : "");
+  CHECK(!put("{\"ttl\":120,\"values\":{\"tk_ale\":\"0\",\"tk_a5\":\"40\",\"tk_a5r\":\"2h\"}}", st.ms), "alerta e Antigravity: 32 de 36");
+  CHECK(!put("{\"ttl\":120,\"values\":{\"x1\":1,\"x2\":2,\"x3\":3,\"x4\":4}}", st.ms), "4 campos extras fecham 36");
+  CHECK(put("{\"ttl\":120,\"values\":{\"x5\":5}}", st.ms), "37o campo deveria ser recusado");
 
   delete tela;
   if (falhas) { printf("pc_tomate_test: %d falha(s)\n", falhas); return 1; }
