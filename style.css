@@ -382,6 +382,16 @@ footer a:hover { color: var(--text); }
 .tabs.styles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a0705; }
 section[data-kind].first { border-top: 0; padding-top: 16px; }
 .face .req { margin: 0; font-size: 12px; color: var(--muted); }
+/* miniapps da loja: de onde vêm os dados, campos lidos, crédito da arte e aviso de marca; quebra de texto equilibrada */
+.face.app .dados { margin: 0; font-size: 13px; color: var(--text); text-wrap: pretty; }
+.face.app .req { text-wrap: pretty; }
+.face.app .req code { font-size: 11px; overflow-wrap: anywhere; }
+.face.app .credito { margin: 0; font-size: 12px; color: var(--muted); text-wrap: pretty; }
+.face.app .credito a { color: inherit; }
+.face.app .actions { flex-wrap: wrap; }
+#miniapps h2, #mini-apps h2, #como-instalar-miniapp h2, #how-to-install-mini-app h2, .face.app h3 { text-wrap: balance; }
+#miniapps .section-lead, #mini-apps .section-lead, #como-instalar-miniapp p, #how-to-install-mini-app p { text-wrap: pretty; }
+.aviso-marca { color: var(--muted); font-size: 13px; margin-top: 14px; max-width: 42em; text-wrap: pretty; }
 
 /* Página do jogo */
 .game-card { margin: 0 auto; max-width: 300px; text-align: center; }
