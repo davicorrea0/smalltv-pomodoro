@@ -577,11 +577,11 @@ function achips(){const c=$('achips'),A=[...$('apps').children],on=b=>b.dataset.
 // O .json e a capa vêm do GitHub (raw); localStorage.raw troca a origem (testes)
 let RAW='https://raw.githubusercontent.com/davicorrea0/smalltv-pomodoro/main/';try{if(localStorage.raw)RAW=localStorage.raw}catch(e){}
 const EXA=['docs/exemplos/casa-lavadora','docs/exemplos/casa-luzes','docs/exemplos/casa-tomadas','sim/apps-seeds/tokensmall'];let EXJ=null;
-function exaLoad(){if(EXJ)return;EXJ=[];Promise.all(EXA.map(p=>fetch(RAW+p+'.json').then(r=>r.ok?r.text():null).then(x=>{const e=JSON.parse(x);e.p=p;e.x=[...new Set([...x.matchAll(/x\.(\w+)/g)].map(m=>m[1]))].join(',');e.size=x.length;return e}).catch(()=>null)))
+function exaLoad(){if(EXJ)return;EXJ=[];Promise.all(EXA.map(p=>fetch(RAW+p+'.json').then(r=>r.ok?r.text():null).then(x=>{const e=JSON.parse(x);e.p=p;e.x=[...new Set([...x.matchAll(/x\.(\w+)/g)].map(m=>m[1]))].join(',');return e}).catch(()=>null)))
  .then(l=>{EXJ=l.filter(Boolean);exaDraw();if(!EXJ.length)EXJ=null})}
 function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));
   b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
-function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)+' · '+appReads(e.x)+' · '+kb(e.size)),appStrip(e.id));
+function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads(e.x)),appStrip(e.id));
  const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const j=await (await fetch(RAW+e.p+'.json')).blob();let p=null;try{const r=await fetch(RAW+e.p+'.png');if(r.ok)p=await r.blob()}catch(x){}
   await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);$('sheet').classList.add('v')}
 const rotKeys=()=>st&&st.cfg.rot?st.cfg.rot.split(',').filter(Boolean):[];
@@ -610,7 +610,7 @@ function rotEdit(){const c=$('sheetc'),known=FACES.map(fkey),old=st&&st.cfg.rott
  r.append(a,b);c.append(g,r);$('sheet').classList.add('v')}
 function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter(x=>x!=k):l.concat(k);if(!on&&rotOver(n))return;save(on?{rot:n.join(','),rott:rotTimeStr(rotTimes(),n)}:{rot:n.join(',')}).then(()=>{closeSheet();toast(t(on?'Fora do rodízio':'Incluído no rodízio'))})}
 function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
- c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')+(isApp(f)?' · '+appReads(f.x):'')));if(isApp(f))c.appendChild(appStrip(f.pkg));
+ c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
  const r=el('div','row'),a=el('button','btn',t('Ver no relógio (15 s)'));
  a.onclick=()=>{post('/api/cmd',new URLSearchParams(f.pkg?{c:'preview',pkg:f.pkg}:{c:'preview',t:f.t})).then(r=>r.json()).then(load);toast(t('Prévia no relógio por 15 s'))};
