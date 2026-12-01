@@ -7,6 +7,7 @@
   "bg": "#2b1d16",
   "sprites": {
     "xicara": {
+      "fps": 2,
       "pal": {
         "o": "#3a2a20",
         "w": "#f5f5f5",
@@ -14,23 +15,61 @@
         "c": "#6f4e37",
         "v": "#e8e8e8"
       },
-      "px": [
-        "....v...v.......",
-        "...v...v........",
-        "....v...v.......",
-        "................",
-        ".oooooooooooo...",
-        ".occcccccccco...",
-        ".owwwwwwwwwwooo.",
-        ".owwwwwwwwwwo.o.",
-        ".owwwwwwwwwwo.o.",
-        ".owwwwwwwwwwooo.",
-        ".owwwwwwwwwso...",
-        "..owwwwwwwso....",
-        "...oooooooo.....",
-        "oooooooooooooo..",
-        ".osssssssssso...",
-        "..oooooooooo...."
+      "frames": [
+        [
+          "....v...v.......",
+          "...v...v........",
+          "....v...v.......",
+          "................",
+          ".oooooooooooo...",
+          ".occcccccccco...",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwso...",
+          "..owwwwwwwso....",
+          "...oooooooo.....",
+          "oooooooooooooo..",
+          ".osssssssssso...",
+          "..oooooooooo...."
+        ],
+        [
+          "...v...v........",
+          "....v...v.......",
+          "...v...v........",
+          "................",
+          ".oooooooooooo...",
+          ".occcccccccco...",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwso...",
+          "..owwwwwwwso....",
+          "...oooooooo.....",
+          "oooooooooooooo..",
+          ".osssssssssso...",
+          "..oooooooooo...."
+        ],
+        [
+          "................",
+          "....v...v.......",
+          "...v...v........",
+          "................",
+          ".oooooooooooo...",
+          ".occcccccccco...",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwo.o.",
+          ".owwwwwwwwwwooo.",
+          ".owwwwwwwwwso...",
+          "..owwwwwwwso....",
+          "...oooooooo.....",
+          "oooooooooooooo..",
+          ".osssssssssso...",
+          "..oooooooooo...."
+        ]
       ]
     }
   },

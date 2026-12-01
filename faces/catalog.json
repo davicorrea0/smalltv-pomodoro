@@ -44,7 +44,7 @@
       "desc": "Astronauta em pixel art flutuando perto de um planeta",
       "file": "astronauta.json",
       "preview": "astronauta.png",
-      "size": 3524
+      "size": 5216
     },
     {
       "id": "aurora",
@@ -98,7 +98,7 @@
       "desc": "Uma mesa de café em pixel art: janela que muda com o dia e o tomate com humor do clima",
       "file": "cafe-pixel.json",
       "preview": "cafe-pixel.png",
-      "size": 2694
+      "size": 3766
     },
     {
       "id": "cena-espacial",
@@ -126,7 +126,7 @@
       "desc": "Sol e lua sobre dunas em tons de terracota.",
       "file": "duna.json",
       "preview": "duna.png",
-      "size": 2166
+      "size": 2474
     },
     {
       "id": "duo",
@@ -226,7 +226,7 @@
       "desc": "Uma pequena estufa; a planta cresce com sua sequência.",
       "file": "jardim.json",
       "preview": "jardim.png",
-      "size": 2091
+      "size": 3043
     },
     {
       "id": "koi-classico",
@@ -263,7 +263,7 @@
       "desc": "Farol em pixel art, mar em faixas e focos na areia.",
       "file": "mare.json",
       "preview": "mare.png",
-      "size": 2661
+      "size": 4714
     },
     {
       "id": "memphis",

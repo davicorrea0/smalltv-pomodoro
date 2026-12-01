@@ -9,6 +9,7 @@
   "bg": "#0b1026",
   "sprites": {
     "astro": {
+      "fps": 1,
       "pal": {
         "k": "#1b1e2e",
         "w": "#f1f1f1",
@@ -18,23 +19,83 @@
         "o": "#f4a261",
         "d": "#4a4e69"
       },
-      "px": [
-        ".....kkkkkk.....",
-        "....kwwwwwwk....",
-        "...kwwvvvvwwk...",
-        "..kgwvhhvvvwgk..",
-        "..kgwvhvvvvwgk..",
-        "..kgwvvvvvvwgk..",
-        "...kwwvvvvwwk...",
-        "....kwwwwwwk....",
-        "..kkkwwwwwwkkk..",
-        ".kwwkwwoowwkwwk.",
-        ".kwwkwwddwwkwwk.",
-        ".kggkwwwwwwkggk.",
-        "..kk.kwwwwk.kk..",
-        ".....kwkkwk.....",
-        "....kgwk.kwgk...",
-        "....kkkk.kkkk..."
+      "frames": [
+        [
+          "................",
+          ".....kkkkkk.....",
+          "....kwwwwwwk....",
+          "...kwwvvvvwwk...",
+          "..kgwvhhvvvwgk..",
+          "..kgwvhvvvvwgk..",
+          "..kgwvvvvvvwgk..",
+          "...kwwvvvvwwk...",
+          "....kwwwwwwk....",
+          "..kkkwwwwwwkkk..",
+          ".kwwkwwoowwkwwk.",
+          ".kwwkwwddwwkwwk.",
+          ".kggkwwwwwwkggk.",
+          "..kk.kwwwwk.kk..",
+          ".....kwkkwk.....",
+          "....kgwk.kwgk...",
+          "....kkkk.kkkk..."
+        ],
+        [
+          "................",
+          ".....kkkkkk.....",
+          "....kwwwwwwk....",
+          "...kwwvvvvwwk...",
+          "..kgwvhhvvvwgk..",
+          "..kgwvhvvvvwgk..",
+          "..kgwvvvvvvwgk..",
+          "...kwwvvvvwwk...",
+          "....kwwwwwwk....",
+          "..kkkwwwwwwkkk..",
+          ".kwwkwwoowwkwwk.",
+          ".kwwkwwddwwkwwk.",
+          ".kggkwwwwwwkggk.",
+          "..kk.kwwwwk.kk..",
+          ".....kwkkwk.....",
+          "....kgwk.kwgk...",
+          "....kkkk.kkkk..."
+        ],
+        [
+          ".....kkkkkk.....",
+          "....kwwwwwwk....",
+          "...kwwvvvvwwk...",
+          "..kgwvhhvvvwgk..",
+          "..kgwvhvvvvwgk..",
+          "..kgwvvvvvvwgk..",
+          "...kwwvvvvwwk...",
+          "....kwwwwwwk....",
+          "..kkkwwwwwwkkk..",
+          ".kwwkwwoowwkwwk.",
+          ".kwwkwwddwwkwwk.",
+          ".kggkwwwwwwkggk.",
+          "..kk.kwwwwk.kk..",
+          ".....kwkkwk.....",
+          "....kgwk.kwgk...",
+          "....kkkk.kkkk...",
+          "................"
+        ],
+        [
+          ".....kkkkkk.....",
+          "....kwwwwwwk....",
+          "...kwwvvvvwwk...",
+          "..kgwvvvhhvwgk..",
+          "..kgwvvvhvvwgk..",
+          "..kgwvvvvvvwgk..",
+          "...kwwvvvvwwk...",
+          "....kwwwwwwk....",
+          "..kkkwwwwwwkkk..",
+          ".kwwkwwoowwkwwk.",
+          ".kwwkwwddwwkwwk.",
+          ".kggkwwwwwwkggk.",
+          "..kk.kwwwwk.kk..",
+          ".....kwkkwk.....",
+          "....kgwk.kwgk...",
+          "....kkkk.kkkk...",
+          "................"
+        ]
       ]
     }
   },
@@ -170,7 +231,7 @@
     {
       "type": "sprite",
       "x": 18,
-      "y": 116,
+      "y": 111,
       "sprite": "astro",
       "size": 5
     },

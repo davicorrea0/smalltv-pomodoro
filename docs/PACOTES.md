@@ -46,7 +46,7 @@ Vale para qualquer mostrador, em qualquer formato. Os números de limite (camada
 | À noite | O relógio pode tingir a tela de âmbar: **o vermelho fica e o azul perde até 45 %** (azul e brancos frios viram âmbar, cinzas esquentam). Texto azul puro perde brilho e pode quase sumir; prefira acentos quentes ou a cor `accent`. Teste com o tingimento ligado. |
 | Brilho baixo | À noite a luz de fundo fica bem baixa. Cinzas médios-escuros (`dim`, `card`) somem; deixe a hora bem mais clara que o fundo. |
 | Verde LCD | O verde de LCD antigo é um estilo dos mostradores retrô embutidos, aplicado só neles. Não conte com ele num pacote; se quiser esse visual, escolha as cores no próprio `.json`. |
-| Animação calma | No máximo **10 fps** (o relógio desenha 10 vezes por segundo). Movimento pequeno e lento. **Nunca piscar nem fazer strobe.** Camadas com `{SS}` ou ponteiro de segundos são redesenhadas a cada segundo: mantenha-as pequenas. |
+| Animação calma | No máximo **10 fps** (o relógio desenha 10 vezes por segundo). Movimento pequeno e lento. **Nada de tela ou área grande piscando, nem nada acima de ~2 Hz**; alternar até ~1,5 Hz numa área pequena (ícone, estrela, farol) pode. Camadas com `{SS}` ou ponteiro de segundos são redesenhadas a cada segundo: mantenha-as pequenas. |
 | Timer do foco | O timer do Pomodoro é o coração do projeto. Não desenhe por cima dele; deixe o meio livre durante o foco ou esconda camadas cheias com `"when"`. |
 | Miniapps | Todo miniapp mostra a hora, nem que seja pequena (o relógio fica no rodízio com os outros mostradores). |
 | Identidade própria | Faça do seu jeito. Pixel art é muito bem-vinda. |
@@ -74,7 +74,7 @@ Para miniapps (telas com dados de fora, `{x.campo}`), veja também a [diretriz d
 3. Fundo escuro, ou conferido à noite se for claro.
 4. Fica bom com o tingimento âmbar e com brilho baixo.
 5. Nenhum par de cores que o RGB565 funda; sem faixas de degradê indesejadas.
-6. Animação calma: 10 fps no máximo, nada piscando.
+6. Animação calma: 10 fps no máximo, sem área grande piscando (até ~1,5 Hz só em área pequena).
 7. Não cobre o timer do foco.
 8. Sem logos, marcas ou personagens que não são seus; remix com crédito.
 9. Instala sem erro, funciona sem Wi-Fi e cabe nos [limites](#limites).
