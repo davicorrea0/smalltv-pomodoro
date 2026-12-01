@@ -1,16 +1,17 @@
 // appdata.h — dados empurrados de fora (Home Assistant, scripts) para os pacotes de mostrador: POST /api/apps/data.
-// Armazém estático de 18 campos, só na RAM (nada na flash, nada no backup; religar zera). Os pacotes leem com {x.campo}.
+// Armazém estático de 30 campos, só na RAM (nada na flash, nada no backup; religar zera). Os pacotes leem com {x.campo}.
 // Contrato e receita do Home Assistant: docs/HOME-ASSISTANT.md.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 
-static const size_t APPDATA_BODY_MAX = 512;  // corpo do POST
+static const size_t APPDATA_BODY_MAX = 768;  // corpo do POST
 static const size_t APPSHOW_BODY_MAX = 64;   // corpo do POST /api/apps/show
-static const int APPDATA_FIELDS = 18;        // campos no armazém (somados todos os remetentes)
-static const int APPDATA_PUT_MAX = 8;        // campos por envio
+static const int APPDATA_FIELDS = 30;        // campos no armazém (somados todos os remetentes)
+static const int APPDATA_PUT_MAX = 10;       // campos por envio
 static const int APPDATA_NAME = 8;           // caracteres do nome, [a-z0-9_]
-static const int APPDATA_VALUE = 15;         // bytes do valor (texto, ou inteiro guardado como texto)
+static const int APPDATA_VALUE = 24;         // bytes do valor (texto, ou inteiro guardado como texto)
+static const int APPDATA_LIVE_MAX = 4;       // contadores vivos que avançam sozinhos por segundo
 
 // Valida o corpo inteiro e só então aplica (atômico). Os campos do envio são gravados com o ttl dele e os outros ficam
 // como estão (cada campo vence no seu prazo); se não houver lugar para os campos novos, o envio é recusado sem mudar nada.
