@@ -16,7 +16,7 @@ h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
 .tab{display:none}.tab.on{display:block;animation:fade .2s}
 /* Relógio no celular: a coluna da esquerda (.col1) some e a ordem fica prévia, mostradores, Aparência */
-#t0.on{display:flex;flex-direction:column}#t0 .col1{display:contents}#t0 #pvbar{order:0}#t0 .side{order:1}#t0 .body{order:2}#t0 .side2{order:3}@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+#t0.on,#t4.on{display:flex;flex-direction:column}.col1{display:contents}#pvbar{order:0}.col1 .side{order:1}.col1~.body{order:2}.col1 .side2{order:3}@keyframes fade{from{opacity:0;transform:translateY(4px)}}
 button{font:inherit;border:0;cursor:pointer;color:var(--fg);background:none}
 button:active{transform:scale(.97)}
 .ic:active,#go:active,nav button:active{transform:none;opacity:.7}
@@ -31,7 +31,7 @@ small{color:var(--mut)}.face .ast{display:block;padding:2px 4px 0;font-size:12px
 .wxerr:not([hidden]){display:block;margin-top:6px;color:#f0b37a}
 .faces{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .face{text-align:left;padding:0}.face .scr{border-width:5px}.face span{display:block;padding:8px 4px 0;font-weight:600}
-#apps{grid-template-columns:minmax(0,1fr)}.face.app{width:100%;min-width:0}.appmain{display:flex;gap:12px}.appmain .scr{width:120px;flex:0 0 120px}.appi{min-width:0}.face.app span{padding:4px 0 0}.face.app .reads{display:block;padding-top:6px;font-size:11px;color:var(--mut)}.face.app .ast{padding:4px 0 0}.states{overflow-x:auto;margin-top:10px}.states img{display:block;width:auto;max-width:none;height:84px}
+small a{color:#8fb4ff}.hero p,#sheet p{text-wrap:pretty}#havals{margin-bottom:6px}.side2 .row .btn{padding:12px 4px;font-size:14px}.reads{display:block;font-size:12px;color:var(--mut);overflow-wrap:anywhere}.hero .ast{padding:2px 0 0}.states{overflow-x:auto;margin:0 0 14px}.states img{display:block;width:auto;max-width:none;height:84px}
 .face.cur .scr{border-color:var(--ac)}.face.rot span::before{content:'↻ ';color:var(--mut)}.face.cur span::after{content:var(--inuse,' · em uso');color:var(--ac);font-weight:400;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.chip{padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-size:13px}.chip.on{background:var(--ac);border-color:transparent;color:#fff;font-weight:600}
 .noimg{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
@@ -131,10 +131,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  nav button{flex:none;padding:12px 0;margin:0 10px;border-radius:14px;font-size:12px}
  nav button:hover{background:var(--card2);color:var(--fg)}nav button.on{background:var(--card2)}
  .tab.on{display:grid;column-gap:28px;align-items:start}
- #t0.on{display:grid;grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto 1fr}
- #t0 #pvbar{grid-column:1/-1}
- #t0 .col1{display:block;grid-column:1;grid-row:2;position:sticky;top:76px;align-self:start}#t0 .side{margin-top:22px}#t0 .body{grid-column:2;grid-row:2}
- #t0 .side2 select{width:150px}#t0 .side2 label{white-space:nowrap}
+ #t0.on,#t4.on{display:grid;grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto 1fr}
+ #pvbar{grid-column:1/-1}
+ .col1{display:block;grid-column:1;grid-row:2;position:sticky;top:76px;align-self:start}.col1 .side{margin-top:22px}.col1~.body{grid-column:2;grid-row:2}
+ .side2 select{width:150px}.side2 label{white-space:nowrap}.side2 label.stk{white-space:normal}
  .hero{flex-direction:column;align-items:stretch;text-align:center}.hero .scr{width:100%}
  .faces{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
  .face:hover .scr{border-color:#4a4a52}.face.cur:hover .scr{border-color:var(--ac)}
@@ -359,22 +359,40 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  </div>
 </section>
 <section class="tab" id="t4">
- <div class="grp">
- <h2>Miniapps</h2>
- <div class="faces" id="apps"></div>
- <small id="appsnone">Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.</small>
- <div class="card" style="margin-top:16px">
-  <label>Instalar miniapp de um arquivo<input id="apf" type="file" multiple></label>
-  <small>Escolha o .json do miniapp. Toque num miniapp para usar agora ou pôr no rodízio, que é o mesmo dos mostradores.</small>
+ <div class="col1">
+ <div class="side">
+ <div class="card hero" id="apphero"><div class="scr" id="appscr"></div><div><small id="apphl">Miniapp na tela</small><b id="appname">—</b><p id="appdesc"></p><small class="reads" id="appreads"></small><small class="ast" id="appast"></small></div></div>
  </div>
- </div>
- <div class="grp">
+ <div class="side2">
  <h2>Home Assistant</h2>
  <div class="card">
-  <span class="alx" id="hast"></span>
+  <span class="alx" id="hast"></span><div class="diag" id="havals"></div>
   <label class="stk">Chave de escrita<input id="hakey" type="text" readonly spellcheck="false" placeholder="(sem chave)"></label>
   <div class="row" style="margin:6px 0 10px"><button class="btn" id="hanew" onclick="appsKey('new')">Criar chave</button><button class="btn" onclick="appsCopy()">Copiar</button><button class="btn" onclick="appsKey('off')">Desligar</button></div>
   <small>Para o Home Assistant (ou um script) mandar valores aos mostradores, como a temperatura da sala ou o estado da lavadora. A chave envia dados, mostra mensagens e também pode trocar a tela por até 60 s (mostrar agora); ela não abre o painel nem muda ajustes. Ela não vai no backup; ao restaurar em outro relógio, crie outra. <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener">Como configurar</a></small>
+ </div>
+ <h2>Rodízio</h2>
+ <div class="card">
+  <label>Trocar de mostrador<select data-k="rotmin"><option value="0">Nunca</option><option value="1">A cada 1 min</option><option value="5">A cada 5 min</option><option value="15">A cada 15 min</option><option value="30">A cada 30 min</option><option value="60">A cada 1 h</option></select></label>
+  <small id="rotapps"></small>
+  <p style="margin-bottom:0"><button class="btn" onclick="rotEdit()">Editar rodízio</button></p>
+ </div>
+ </div>
+ </div>
+ <div class="body">
+ <div class="chips" id="achips"></div>
+ <h2 id="happs">Instalados</h2>
+ <div class="faces" id="apps"></div>
+ <small id="appsnone">Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.</small>
+ <small id="anone" hidden>Nenhum miniapp neste filtro.</small>
+ <h2>Exemplos</h2>
+ <div class="faces" id="exa"></div>
+ <small id="exanone" hidden>Sem internet no navegador</small>
+ <h2>Mais miniapps</h2>
+ <div class="card">
+  <label>Instalar miniapp de um arquivo<input id="apf" type="file" multiple></label>
+  <small>Escolha o .json do miniapp. Toque num miniapp para usar agora ou pôr no rodízio, que é o mesmo dos mostradores.</small>
+  <p style="margin-bottom:0"><small>Para criar o seu: <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/DESIGN-MINIAPPS.md" target="_blank" rel="noopener">guia de design dos miniapps</a> · <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/exemplos/README.md" target="_blank" rel="noopener">receitas dos exemplos</a></small></p>
  </div>
  </div>
 </section>
@@ -539,9 +557,32 @@ function fchips(){const k=fcur(),c=$('fchips');c.innerHTML='';
 const isApp=f=>!!f.x;
 const faceImgs=f=>f.src||!f.pkg?[faceSrc(f),null]:[faceSrc(f),...(isApp(f)?[SITE+'miniapps/'+encodeURIComponent(f.pkg)+'.png']:[]),CATALOG+encodeURIComponent(f.pkg)+'.png',null];
 function buildFaces(){FACES.forEach(f=>{const b=f.pkg==null&&LG&&(LG>=3?(BUILTINX[LG][f.t]||BUILTIN[f.t]&&BUILTIN[f.t][0]):BUILTIN[f.t]&&BUILTIN[f.t][LG-1]);f.n=b?b[0]:f.n0;f.d=b?b[1]:f.d0});const g=$('faces'),d=$('dl'),a=$('apps');g.innerHTML='';d.innerHTML='';a.innerHTML='';FACES.forEach(f=>{const b=el('button','face'),s=el('div','scr');b.dataset.k=fkey(f);b.dataset.f=ftok(f);s.appendChild(img(f));
- if(isApp(f)){b.classList.add('app');const m=el('div','appmain'),i=el('div','appi'),e=el('small','ast'),w=el('div','states'),si=new Image();e.dataset.x=f.x;i.append(el('span',null,f.n),el('small','reads',t('Lê')+': '+f.x.split(',').join(' · ')),e);m.append(s,i);si.loading='lazy';si.decoding='async';si.alt='';si.onerror=()=>w.remove();si.src=SITE+'miniapps/'+encodeURIComponent(f.pkg)+'-estados.png';w.appendChild(si);b.append(m,w)}else b.append(s,el('span',null,f.n));b.onclick=()=>faceSheet(f);
+ b.append(s,el('span',null,f.n));if(isApp(f)){const e=el('small','ast');e.dataset.x=f.x;b.append(e)}b.onclick=()=>faceSheet(f);
  (isApp(f)?a:f.pkg?d:g).appendChild(b)});
- $('appsnone').hidden=a.children.length>0;appsState();fchips()}
+ $('appsnone').hidden=a.children.length>0;appsState();fchips();if(st)appHero(st);exaDraw()}
+// tira com os estados do miniapp (publicada no site junto da capa); some inteira se não existir
+function appStrip(id){const w=el('div','states'),si=new Image();si.loading='lazy';si.decoding='async';si.alt='';si.onerror=()=>w.remove();si.src=SITE+'miniapps/'+encodeURIComponent(id)+'-estados.png';w.appendChild(si);return w}
+const appReads=x=>t('Lê')+': '+x.split(',').join(' · ');
+// cartão de cima da página Miniapps: o miniapp na tela; fora dela, o último que esteve (guardado neste navegador) ou o primeiro instalado
+function appHero(s){const ck=curKey(s),L=FACES.filter(isApp),cur=L.find(f=>fkey(f)==ck);let last='';try{if(cur)localStorage.lastapp=ck;last=localStorage.lastapp||''}catch(e){}
+ const f=cur||L.find(f=>fkey(f)==last)||L[0],h=$('appscr'),k=f?fkey(f):'';$('apphl').textContent=t(cur||!f?'Miniapp na tela':f&&fkey(f)==last?'Último miniapp na tela':'Fora da tela agora');
+ if(h.dataset.k!==k+LG){h.dataset.k=k+LG;h.textContent='';h.appendChild(f?img(f):el('div','noimg','—'));$('appname').textContent=f?f.n:t('Nenhum miniapp ainda');$('appdesc').textContent=f?f.d:t('Instale um dos exemplos com um toque.');$('appreads').textContent=f?appReads(f.x):'';$('appast').dataset.x=f?f.x:'';$('apphero').onclick=f?()=>faceSheet(f):null}
+ $('apphero').style.cursor=f?'pointer':'';appsState()}
+// filtro dos miniapps: com dados agora (algum campo guardado no relógio) ou sem
+let AFLT='all';
+function achips(){const c=$('achips'),A=[...$('apps').children],on=b=>b.dataset.d=='1';c.innerHTML='';c.hidden=A.length<2||APPD==null;
+ [['all','Todos'],['ok','Com dados'],['no','Sem dados']].forEach(([v,n])=>{const b=el('button','chip'+(v==AFLT?' on':''),t(n));b.setAttribute('aria-pressed',v==AFLT);b.onclick=()=>{AFLT=v;achips()};c.appendChild(b)});
+ A.forEach(b=>b.hidden=!c.hidden&&AFLT!='all'&&on(b)!=(AFLT=='ok'));$('anone').hidden=!A.length||A.some(b=>!b.hidden)}
+// Exemplos: os miniapps prontos de docs/exemplos, instalados com um toque como a galeria. O .json e a capa vêm do GitHub
+// (raw do main) enquanto não há cópia no site; só entram aqui exemplos que rodam na versão estável
+const RAW='https://raw.githubusercontent.com/davicorrea0/smalltv-pomodoro/main/',EXA=['docs/exemplos/casa-lavadora','docs/exemplos/casa-luzes','docs/exemplos/casa-tomadas'];let EXJ=null;
+function exaLoad(){if(EXJ)return;EXJ=[];Promise.all(EXA.map(p=>fetch(RAW+p+'.json').then(r=>r.ok?r.text():null).then(x=>{const e=JSON.parse(x);e.p=p;e.x=[...new Set([...x.matchAll(/x\.(\w+)/g)].map(m=>m[1]))].join(',');return e}).catch(()=>null)))
+ .then(l=>{EXJ=l.filter(Boolean);exaDraw();if(!EXJ.length)EXJ=null})}
+function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));
+  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
+function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads(e.x)),appStrip(e.id));
+ const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(RAW+e.p+'.json');if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(RAW+e.p+'.png');if(r.ok)p=await r.blob()}catch(x){}
+  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);$('sheet').classList.add('v')}
 const rotKeys=()=>st&&st.cfg.rot?st.cfg.rot.split(',').filter(Boolean):[];
 const rotTimes=()=>{const m={};(st&&st.cfg.rott||'').split(',').forEach(x=>{const p=x.lastIndexOf('=');if(p>0)m[x.slice(0,p)]=+x.slice(p+1)});return m};
 const ROTMAX=300;  // teto do rotSet (album.cpp): acima disso o relógio cortaria a lista em silêncio
@@ -568,7 +609,7 @@ function rotEdit(){const c=$('sheetc'),known=FACES.map(fkey),old=st&&st.cfg.rott
  r.append(a,b);c.append(g,r);$('sheet').classList.add('v')}
 function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter(x=>x!=k):l.concat(k);if(!on&&rotOver(n))return;save(on?{rot:n.join(','),rott:rotTimeStr(rotTimes(),n)}:{rot:n.join(',')}).then(()=>{closeSheet();toast(t(on?'Fora do rodízio':'Incluído no rodízio'))})}
 function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
- c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));
+ c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
  const r=el('div','row'),a=el('button','btn',t('Ver no relógio (15 s)'));
  a.onclick=()=>{post('/api/cmd',new URLSearchParams(f.pkg?{c:'preview',pkg:f.pkg}:{c:'preview',t:f.t})).then(r=>r.json()).then(load);toast(t('Prévia no relógio por 15 s'))};
@@ -730,13 +771,14 @@ $('rbk').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!f
 let HAKEY='';
 // estado de cada miniapp: "recebendo" se algum dos seus campos está guardado agora (GET /api/apps/data)
 let APPD=null;
-function appsState(){document.querySelectorAll('#apps .ast').forEach(e=>{const on=APPD&&e.dataset.x.split(',').some(k=>APPD.includes(k));
- e.textContent=t(APPD==null?'':on?'recebendo dados':'sem dados agora');e.classList.toggle('ok',!!on)})}
+function appsState(){document.querySelectorAll('#apps .ast,#appast').forEach(e=>{const on=APPD&&e.dataset.x.split(',').some(k=>APPD.includes(k));
+ e.textContent=t(APPD==null||!e.dataset.x?'':on?'recebendo dados':'sem dados agora');e.classList.toggle('ok',!!on);e.parentNode.dataset.d=on?1:0});achips()}
 function appsShow(k){HAKEY=k;$('hakey').value=k;$('hanew').textContent=t(k?'Trocar chave':'Criar chave')}
-async function appsLoad(){const r=await post('/api/appskey',new URLSearchParams({c:'show'})).catch(()=>null);if(r&&r.ok)appsShow((await r.json()).key);
+async function appsLoad(){exaLoad();const r=await post('/api/appskey',new URLSearchParams({c:'show'})).catch(()=>null);if(r&&r.ok)appsShow((await r.json()).key);
  const d=await fetch('/api/apps/data').then(r=>r.ok?r.json():null).catch(()=>null),e=$('hast');e.textContent='';if(!d)return;
  const f=d.f||[],m=s=>s<120?t('{0} s',s):t('{0} min',Math.round(s/60));APPD=(d.f||[]).map(x=>x[0]);appsState();e.className='alx'+(d.on?' ok':'');e.append(document.createElement('i'));
- e.append(!d.on?t('Desligado: sem chave, o relógio recusa os dados.'):f.length?t('Ligado · {0} valores recebidos:',f.length)+' '+f.map(x=>x[0]+' = '+x[1]+' ('+t('vale mais {0}',m(x[2]))+')').join(' · '):t('Ligado · nenhum valor recebido ainda'))}
+ e.append(!d.on?t('Desligado: sem chave, o relógio recusa os dados.'):f.length?t('Ligado · {0} valores recebidos:',f.length):t('Ligado · nenhum valor recebido ainda'));
+ const v=$('havals');v.innerHTML='';f.forEach(x=>{const r=el('div');r.append(el('b',null,x[0]),el('span',null,x[1]+' · '+t('vale mais {0}',m(x[2]))));v.appendChild(r)})}
 async function appsKey(c){if(c=='new'&&HAKEY&&!confirm(t('Trocar a chave? O Home Assistant para de enviar até você colar a nova.')))return;
  if(c=='off'&&!confirm(t('Desligar? A chave é apagada, os valores recebidos somem e o relógio passa a recusar os dados.')))return;
  const r=await post('/api/appskey',new URLSearchParams({c})).catch(()=>null);if(!r||!r.ok)return toast(t('Falha: ')+(r?r.status:''));appsShow((await r.json()).key);appsLoad()}
@@ -855,13 +897,14 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  const ck=curKey(s),cf=FACES.find(f=>fkey(f)==ck);
  if(cf&&$('curimg').dataset.k!=ck){$('curimg').dataset.k=ck;$('curimg').onerror=cf.pkg?()=>{$('curimg').onerror=null;$('curimg').src=CATALOG+encodeURIComponent(cf.pkg)+'.png'}:null;$('curimg').src=faceSrc(cf);$('curname').textContent=cf.n;$('curdesc').textContent=cf.d}
  $('lcdgrow').style.display=cf&&cf.pkg==null&&(cf.n0=='LCD retrô'||cf.n0=='Previsão LCD'||cf.n0=='Mundo'||cf.n0=='Mundo relógio')?'':'none';
- const rk=rotKeys();document.querySelectorAll('#faces .face,#dl .face').forEach(b=>{b.classList.toggle('cur',b.dataset.k==ck);b.classList.toggle('rot',rk.includes(b.dataset.k))});
+ const rk=rotKeys();appHero(s);document.querySelectorAll('#faces .face,#dl .face,#apps .face').forEach(b=>{b.classList.toggle('cur',b.dataset.k==ck);b.classList.toggle('rot',rk.includes(b.dataset.k))});
  // Alexa: há quanto tempo um Echo falou com o relógio e o último comando
  const ax=s.alexa||{ago:-1},ago=ax.ago,seen=s.cfg.alexa&&ago>=0;$('alx').classList.toggle('v',!!(seen&&ago<86400));
  const when=ago<60?t('agora'):ago<3600?t('há {0} min',ago/60|0):t('há {0} h',ago/3600|0),cmdT=[0,t('começar o foco'),t('pausar'),t('foco de {0} min',ax.min),t('encerrar'),t('pausa curta'),t('pausa longa'),t('voltar ao foco'),t('pausa de {0} min',ax.min)][ax.last];
  $('alxst').style.display=s.cfg.alexa?'':'none';$('alxst').className='alx'+(seen?' ok':'');$('alxst').innerHTML='<i></i>';
  $('alxst').append(seen?t('Conectado à Alexa ({0}) · último contato {1}',ax.ip,when)+(cmdT?' · '+t('último comando: {0}',cmdT):''):t('Aguardando a Alexa: diga "Alexa, descobrir dispositivos".'));
  $('rotclr').hidden=!rk.length;$('rotinfo').textContent=rk.length?t('No rodízio: {0}. Toque num mostrador para incluir ou tirar.',rk.map(k=>(FACES.find(f=>fkey(f)==k)||{n:k}).n).join(', ')):t('Toque num mostrador e escolha "Incluir no rodízio" (2 ou mais).');
+ {const ra=rk.map(k=>FACES.find(f=>fkey(f)==k&&isApp(f))).filter(Boolean);$('rotapps').textContent=ra.length?t('Miniapps no rodízio: {0}. O rodízio é o mesmo dos mostradores.',ra.map(f=>f.n).join(', ')):t('Nenhum miniapp no rodízio. Toque num miniapp e escolha "Incluir no rodízio".')}
  // noite pelo sol: horários do Open-Meteo; o horário fixo some quando o sol vale
  const hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),sun=s.wx&&s.wx.rise>=0&&s.wx.set>s.wx.rise;
  $('suninfo').textContent=s.cfg.nsun?(sun?t('Pôr do sol {0} · nascer {1} em {2}',hm(s.wx.set),hm(s.wx.rise),s.cfg.city):t('Escolha a cidade em Clima para saber os horários do sol; até lá vale o horário fixo.')):'';
