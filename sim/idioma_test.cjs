@@ -9,7 +9,7 @@ function between(a, b) {
   return source.slice(i, j);
 }
 const strukt = between('struct Settings {', '\n};') + '\n};';
-const consts = source.match(/const uint32_t SETTINGS_MAGIC(_V3)? = 0x[0-9A-F]+;/g).join('\n');
+const consts = source.match(/const uint32_t (SETTINGS_MAGIC(_V3)?|ALBUM_SHUFFLE_ON) = 0x[0-9A-F]+;/g).join('\n');
 const defaults = between('void defaultSettings() {', '\n}\n') + '\n}\n';
 const load = between('void loadSettings() {', '\nvoid saveSettings()');
 const out = process.argv[2];
@@ -21,6 +21,7 @@ fs.writeFileSync(out, `#include <cstdint>
 #include <cstdlib>
 #include <cassert>
 #include <cstdio>
+#include <cstddef>
 enum { THEME_MATRIX, THEME_TOMATO, THEME_ANALOG, THEME_WEATHER, THEME_PACK, THEME_COUNT };
 enum { ACT_READ, ACT_COUNT = 5 };
 const uint8_t UI_VCOM_DEFAULT = 0x20;
@@ -56,6 +57,12 @@ int main() {
     defaultSettings(); cfg.magic = SETTINGS_MAGIC_V3; cfg.lang = 0xFF; cfg.work = 30; EEPROM.put(0, cfg);
     assert(langAfterBoot() == 0 && cfg.work == 30 && cfg.magic == SETTINGS_MAGIC);
   }
+  for (uint8_t resto : {0xFF, 0x00, 0x53}) {  // vindo da 1.26.5 (192 B gravados): o que houver depois não liga a ordem aleatória
+    defaultSettings(); cfg.lang = 2; EEPROM.put(0, cfg); memset(mem + offsetof(Settings, albumShuffle), resto, 4);
+    assert(langAfterBoot() == 2 && cfg.albumShuffle == 0);
+  }
+  defaultSettings(); cfg.albumShuffle = ALBUM_SHUFFLE_ON; EEPROM.put(0, cfg);
+  assert(langAfterBoot() == 1 && cfg.albumShuffle == ALBUM_SHUFFLE_ON);
   puts("idioma: ajustes do zero em inglês; relógios com idioma gravado (pt, en, es, de, ru, fr) não mudam e lixo vira português");
 }
 `);

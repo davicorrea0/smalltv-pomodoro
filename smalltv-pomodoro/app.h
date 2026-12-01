@@ -82,7 +82,9 @@ struct Settings {
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
+  uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
 };
+const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
 // ---------- recuperação: 3 inicializações curtas seguidas ----------
