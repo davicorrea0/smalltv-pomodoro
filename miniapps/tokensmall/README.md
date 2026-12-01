@@ -17,7 +17,7 @@ quando o Claude Code está esperando por você.
                                          │
                 tokensmall.py enviar ────┘   POST /api/apps/data   {"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13",...}}
                                          ▼
-                      relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7}
+                      relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7} (e {x.tk_a5}, {x.tk_a5r})
                                e o ritmo da semana, tk_c7p e tk_x7p (régua nas barras de 7 dias)
 
  Claude Code ── hooks (Notification, Stop, UserPromptSubmit) ─► tokensmall.py hook ─► POST /api/apps/data {"values":{"tk_ale":"1"}}
@@ -33,11 +33,12 @@ quando o Claude Code está esperando por você.
 | `tk_x5`, `tk_x5r` | Codex, 5 h: percentual e tempo até reiniciar | `93`, `38m` |
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 | `tk_c7p`, `tk_x7p` | Ritmo da semana: quanto da janela de 7 dias já passou, inteiro de 1 a 100 (3 caracteres no máximo) | `57` |
+| `tk_a5`, `tk_a5r` | Antigravity, 5 h: percentual e tempo até reiniciar (só vão depois da primeira leitura do Antigravity) | `91`, `1h10` |
 | `tk_ale` | Só dos hooks: `1` = o Claude Code precisa de você, `0` = normal | `1` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
-7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 10 campos (8 na 1.26.x);
-8 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
+7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 10 campos
+(8 na 1.26.x): 8 do Claude e do Codex e, depois que o Antigravity aparece uma vez, mais 2 (`tk_a5`, `tk_a5r`). Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
 como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra "SEM DADOS" nessa linha; a de **7 dias**
 vai como `--` (e o ritmo dela, vazio). O companheiro manda sempre os 8 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
 então um campo que simplesmente deixasse de ser enviado continuaria na tela até vencer. Sem leitura em nenhuma janela,
@@ -49,8 +50,11 @@ nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 |---|---|
 | Lê o JSON que o Claude Code entrega ao `statusLine` e guarda só `rate_limits` (percentual e horário) | Abrir `auth.json`, `.credentials.json`, Keychain ou cookies |
 | Lê só as linhas `rate_limits` das sessões recentes do Codex em `~/.codex/sessions` | Chamar API de assinatura (nem `api.anthropic.com`, nem `chatgpt.com`) |
-| Envia até 9 textos curtos (números, ritmo e um aviso `0`/`1`) a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
+| Envia até 10 textos curtos (números, ritmo e um aviso `0`/`1`) a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
 | Nos hooks, lê só o nome do evento e o `notification_type` | Ler a mensagem, o caminho do projeto, a transcrição ou qualquer texto da conversa que o Claude Code entrega ao hook |
+| Só com `--consultar-cli` (desligado por padrão): sem leitura recente nas sessões, pergunta ao **CLI oficial** do Codex (`codex app-server`, método `account/rateLimits/read`), no máximo a cada 5 min | Abrir o arquivo de login do Codex: quem fala com a conta é o próprio CLI, o Python só lê a resposta com os percentuais |
+| Lê o `statusLine` do Antigravity CLI (campo `quota`) ou, só com `--consultar-cli`, a saída de `agy -p /usage`, no máximo a cada 5 min | Ler `~/.gemini` além do que o `statusLine` entrega |
+| Sem `statusLine` do Claude Code (Claude Desktop no Windows), lê só os percentuais de `plan-usage-history.json` em `%LOCALAPPDATA%\Claude-Data\*\` | Ler outros arquivos dessa pasta (organização, sessão, cookies) |
 | Usa a **chave de escrita do relógio** (32 hex, criada por você no painel) da variável `SMALLTV_CHAVE`, em `Authorization: Bearer`, só para o IP local | Gravar ou imprimir essa chave; usar a senha do painel; mandar a chave a algo que não seja o relógio |
 
 A chave de escrita só deixa gravar dados nos campos: não abre o painel nem a atualização do firmware. Ela vive em dois
@@ -78,7 +82,14 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
    O comando imprime `5h 42% · 7d 71%` na barra do Claude Code. Se você já tem um `statusLine`, chame o tokensmall no
    seu script com o mesmo JSON de entrada e sem imprimir: `echo "$entrada" | python tokensmall.py statusline --silencioso`.
    O Claude Code só informa os limites a assinantes Pro/Max e só depois da primeira resposta de cada sessão.
-4. **Enviar:** com o IP do relógio (o que aparece na tela dele):
+   Sem `statusLine` (Claude Desktop no Windows), o companheiro usa os percentuais que o próprio app guarda em
+   `plan-usage-history.json`; nesse caso o tempo até reiniciar não vem, e a tela mostra `--` no lugar dele.
+4. **Codex (opcional):** nada a configurar: o companheiro lê as sessões recentes. Com `--consultar-cli` (ou
+   `TOKENSMALL_CONSULTAR_CLI=1`), sem leitura nas sessões, ele pergunta ao `codex` do PATH: o CLI consulta a sua conta.
+5. **Antigravity (opcional):** o mesmo comando serve de `statusLine` do Antigravity CLI
+   (`python "C:/caminho/miniapps/tokensmall/tokensmall.py" statusline`). Sem ele, só com `--consultar-cli` o companheiro
+   roda `agy -p /usage` (se o `agy` estiver no PATH), no máximo a cada 5 min.
+6. **Enviar:** com o IP do relógio (o que aparece na tela dele):
    ```bash
    python miniapps/tokensmall/tokensmall.py ver                      # mostra o que seria enviado, sem rede
    python miniapps/tokensmall/tokensmall.py enviar --relogio 192.168.1.50
@@ -304,10 +315,9 @@ mascote de "sem dados" e que `""` e campo ausente desenham igual.
 **Antigravity e o orçamento de campos.** O mascote é o "A" de arco-íris do TokenTV (`pixel/antigravity-pixel.png`, MIT),
 redesenhado aqui numa grade de 18 x 16: o original tem um gradiente suave que não cabe em 15 cores. Ele flutua devagar
 ("zero G", como no mockup 110), balança as pernas e pisca. Os campos dele são `tk_a5`, `tk_a5r` e `tk_a7`, no mesmo
-formato dos do Claude e do Codex; o trio usa os dois primeiros. Mas **o companheiro ainda não manda esses campos**: até lá o Antigravity aparece dormindo, com
-`--`, e isso é o esperado. Mandar os 3 depende de subir `APPDATA_FIELDS` de 18 para 21 no relógio: hoje os 18 estão
-ocupados pelos 6 `tk_` do tokensmall mais os 12 dos exemplos da casa. Se o campo de atividade (`tk_ca`, `tk_xa`) também
-entrar, a conta passa de 21.
+formato dos do Claude e do Codex; o trio usa os dois primeiros. O companheiro manda `tk_a5` e `tk_a5r` depois da
+primeira leitura do Antigravity (`tk_a7` não vai); antes disso o Antigravity aparece dormindo, com `--`, e isso é o
+esperado. Na 1.26.x (18 campos) eles não cabem junto com os 12 dos exemplos da casa; na 1.27 o armazém tem 30.
 
 Limites usados:
 
@@ -328,11 +338,19 @@ acima vale também aqui, e o Antigravity é marca do Google.
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
-- Dois assistentes (Claude e Codex): o relógio guarda os campos somados entre todos os remetentes e o tokensmall usa **9** (`tk_`: 8 de uso e ritmo, num só envio, e `tk_ale`, dos hooks). Com os três exemplos da casa (12) são 21: cabe exatamente no armazém de 21 campos da 2.0. No armazém de 18 de hoje o envio de uso (8) já não cabe junto com os três exemplos. Mais provedores pediriam mudar a rota de dados.
-- O pacote do Uso de IA com a régua precisa do firmware que aceita 9 referências a dados de fora (a 2.0): firmware anterior recusa o pacote na instalação.
+- Orçamento de campos: o relógio guarda os campos somados entre todos os remetentes (30 na 1.27, 18 na 1.26.x). O
+  tokensmall usa até **11** (`tk_`: 8 de uso e ritmo de Claude e Codex, 2 do Antigravity e `tk_ale`, dos hooks). Com os
+  três exemplos da casa (12) e a música (5) são 28 de 30. No armazém de 18 da 1.26.x o envio de uso já não cabe junto com
+  os três exemplos.
+- O pacote `tokensmall.json` desta pasta só desenha Claude e Codex; os campos do Antigravity servem ao pacote do trio.
+- O pacote do Uso de IA com a régua precisa do firmware que aceita mais de 8 referências a dados de fora (a 1.27):
+  firmware anterior recusa o pacote na instalação.
 - O hook só sabe o que o Claude Code avisa: aprovar uma permissão, sozinho, não apaga a faixa (veja acima). O Codex não tem hooks aqui.
-- O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
-  Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
+- O Claude aparece depois de uma sessão com `statusLine` ativo (ou com o Claude Desktop aberto no Windows); o Codex
+  depois de uma sessão que já gravou limites (ou com `--consultar-cli` e o `codex` no PATH); o Antigravity com `statusLine`
+  (ou com `--consultar-cli` e o `agy` no PATH).
+  Os arquivos de sessão do Codex, o `plan-usage-history.json` do Claude Desktop e a saída de `agy -p /usage` não são
+  formatos públicos: conferidos em 30/11/2026 neste PC, podem mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.
 
 ## Testes
