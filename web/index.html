@@ -363,7 +363,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <h2>Miniapps</h2>
  <div class="faces" id="apps"></div>
  <small id="appsnone">Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.</small>
- <div class="card" style="margin-top:16px">
+ <h2>Loja de miniapps</h2>
+ <div class="card">
+  <p style="margin-top:0"><button class="btn p" onclick="appsCatalog()">Ver loja de miniapps</button></p>
+  <div class="faces" id="appcat"></div>
   <label>Instalar miniapp de um arquivo<input id="apf" type="file" multiple></label>
   <small>Escolha o .json do miniapp. Toque num miniapp para usar agora ou pôr no rodízio, que é o mesmo dos mostradores.</small>
  </div>
@@ -441,7 +444,7 @@ function loadI18n(){if(!LG)return;const warn=()=>{if(LG>=3&&!i18Fail){i18Fail=tr
  if(I18N._v!=I18V)get('i18n',I18V,I18I,'i18n.json',d=>{Object.assign(I18N,d.dict,{_v:I18V});BUILTIN=d.builtin;refresh()},warn);
  if(LG>=3){const l=LG,V=I18XV[l];if(I18X[l]._v!=V)get('i18n_'+LANGS[l],V,I18XI[l],'i18n-'+LANGS[l]+'.json',d=>{Object.assign(I18X[l],d.dict,{_v:V});BUILTINX[l]=d.builtin;refresh()},warn)}}
 // chamado por load() antes de desenhar o estado: não chama load de novo
-function setLang(l){if(l==LG)return;LG=l;try{localStorage.lang=l}catch(e){}loadI18n();i18n();buildFaces();drawGame();if($('upd').classList.contains('v')&&!updating)showUpdate();$('curimg').dataset.k='';if(curTab==2)files();if($('cat').children.length)catalog()}
+function setLang(l){if(l==LG)return;LG=l;try{localStorage.lang=l}catch(e){}loadI18n();i18n();buildFaces();drawGame();if($('upd').classList.contains('v')&&!updating)showUpdate();$('curimg').dataset.k='';if(curTab==2)files();if($('cat').children.length)catalog();if($('appcat').children.length)appsCatalog()}
 
 let FACES=[];  // vem do firmware (/api/faces): embutidos (faces_list.h) + pacotes instalados
 // catálogo da galeria online (faces/ do repositório); localStorage.catalog troca a origem (testes)
@@ -449,6 +452,7 @@ let FACES=[];  // vem do firmware (/api/faces): embutidos (faces_list.h) + pacot
 // site do projeto: catálogo, prévias dos mostradores embutidos e firmware novo (localStorage.site/catalog trocam a origem em testes)
 let SITE='https://davicorrea0.github.io/smalltv-pomodoro/';try{if(localStorage.site)SITE=localStorage.site}catch(e){}
 let CATALOG=SITE+'catalog/';try{if(localStorage.catalog)CATALOG=localStorage.catalog}catch(e){}
+let APPSCAT=SITE+'miniapps/';try{if(localStorage.appscat)APPSCAT=localStorage.appscat}catch(e){}
 let st=null,at=0,holding=false,holdRem=0,waitSeq=0,fp=0,filled=false,lastPhase=null,actx=null,curTab=0;
 // pedidos ao próprio relógio levam X-SmallTV: sem ele o relógio recusa ações (proteção contra outros sites)
 const _fetch=window.fetch;window.fetch=(u,o={})=>_fetch(u,/^https?:/.test(u)?o:{...o,headers:{...o.headers,'X-SmallTV':'1'}});
@@ -570,17 +574,19 @@ function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter
 function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
  c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
+ if(st&&st.cfg.mode==1)c.appendChild(el('p',null,t('O relógio está em Álbum de fotos: ao escolher este mostrador ele muda para Só o relógio.')));
+ if(isApp(f)&&(!APPD||!f.x.split(',').some(k=>APPD.includes(k))))c.appendChild(el('p',null,t('Sem dados recebidos agora: inicie o Home Assistant ou o script no PC usando a chave desta aba.')));
  const r=el('div','row'),a=el('button','btn',t('Ver no relógio (15 s)'));
  a.onclick=()=>{post('/api/cmd',new URLSearchParams(f.pkg?{c:'preview',pkg:f.pkg}:{c:'preview',t:f.t})).then(r=>r.json()).then(load);toast(t('Prévia no relógio por 15 s'))};
- const u=el('button','btn p',st&&curKey(st)==fkey(f)?t('Em uso'):t('Usar este'));
- u.onclick=()=>save(f.pkg?{pkg:f.pkg}:{theme:f.t}).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
+ const u=el('button','btn p',st&&curKey(st)==fkey(f)&&st.cfg.mode!=1?t('Em uso'):t('Usar este'));
+ u.onclick=()=>save(Object.assign(f.pkg?{pkg:f.pkg}:{theme:f.t},st&&st.cfg.mode==1?{mode:0}:{})).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
  const rb=el('button','btn',t(rotKeys().includes(fkey(f))?'Tirar do rodízio':'Incluir no rodízio'));rb.style.marginTop='8px';rb.onclick=()=>rotToggle(f);c.appendChild(rb);
  if(f.pkg){const d=el('button','btn',t('Remover do relógio'));d.style.marginTop='8px';
   d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
 function install(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
- return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save({pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
+ return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
@@ -592,12 +598,25 @@ function catalog(){toast(t('Carregando a galeria...'));fetch(CATALOG+'index.json
  (c.faces||[]).forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));
   b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.dataset.f='cat '+mtok([(e.tags||[]).join(' '),e.anim]);b.onclick=()=>catSheet(e,inst);g.appendChild(b)});
  if(!g.children.length)g.textContent=t('A galeria ainda está vazia.');setMeta(c)}).catch(()=>toast(t('Sem internet no navegador')))}
+const installFrom=(base,e,after)=>async()=>{try{toast(t('Baixando...'));const j=await (await fetch(base+e.file)).blob();let p=null;try{const r=await fetch(base+e.preview);if(r.ok)p=await r.blob()}catch(x){}
+ await install(j,p);closeSheet();after()}catch(x){toast(t('Falha ao baixar'))}};
 function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('por')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);$('sheet').classList.add('v');return}
- const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));
- b.onclick=async()=>{try{toast(t('Baixando...'));const j=await (await fetch(CATALOG+e.file)).blob();let p=null;try{const r=await fetch(CATALOG+e.preview);if(r.ok)p=await r.blob()}catch(x){}
-  await install(j,p);closeSheet();catalog()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);$('sheet').classList.add('v')}
+ const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=installFrom(CATALOG,e,catalog);c.appendChild(b);$('sheet').classList.add('v')}
+function appsCatalog(){toast(t('Carregando a loja...'));fetch(APPSCAT+'index.json',{cache:'no-store'}).then(r=>{if(r.status==404)return {apps:[]};if(!r.ok)throw Error(r.status);return r.json()}).then(c=>{const g=$('appcat');g.innerHTML='';
+ (c.apps||[]).forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));
+  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.onclick=()=>appCatSheet(e,inst);g.appendChild(b)});
+ if(!g.children.length)g.textContent=t('A loja ainda está vazia.')}).catch(()=>toast(t('Sem internet no navegador')))}
+function appCatSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));c.appendChild(s);
+ if(e.states){const w=el('div','states'),si=new Image();si.alt='';si.onerror=()=>w.remove();si.src=APPSCAT+e.states;w.appendChild(si);c.appendChild(w)}
+ c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('por')+' '+e.author:'')+' · '+kb(e.size||0)));
+ if(e.fields&&e.fields.length)c.append(el('p',null,t('Lê')+': '+e.fields.join(' · ')));
+ if(e.credit)c.append(el('p',null,LG==1||LG>=3?e.credit_en||e.credit:LG==2?e.credit_es||e.credit:e.credit));
+ if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);$('sheet').classList.add('v');return}
+ const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=installFrom(APPSCAT,e,()=>{appsCatalog();appsLoad()});c.appendChild(b);
+ if(e.doc){const d=el('a','btn',t('Como configurar no PC'));d.href=e.doc;d.target='_blank';d.rel='noopener';d.style.display='block';d.style.textAlign='center';d.style.textDecoration='none';d.style.marginTop='8px';c.appendChild(d)}
+ $('sheet').classList.add('v')}
 // Editor de mostrador (web/editor.js): fica no site e só é baixado ao abrir, como o cartão de compartilhar.
 // O build troca __EDV__ pelo código do arquivo; sem ele (painel de teste), vem de /editor.js.
 const EDV='__EDV__',EDI='__EDI__';
@@ -904,7 +923,7 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);const q=$('q').value.trim();if(q.len
 // ---------- armazenamento: tudo o que ocupa a memória de arquivos (/api/storage) ----------
 // Agrupa por tipo; "Outros" é o que o Pomodoro não usa (em relógios vindos do firmware original, os arquivos dele).
 // O relógio marca com k o que precisa para funcionar (sem botão de apagar).
-const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
+const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')||p=='/live.jpg'],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
 function storage(){fetch('/api/storage').then(r=>r.json()).then(j=>{const c=$('sheetc');c.innerHTML='';c.appendChild(el('h3',null,t('Memória de arquivos')));
  const fl=j.files.filter(x=>!x.d),sum=fl.reduce((a,x)=>a+x.s,0);c.appendChild(el('p',null,t('{0} usados de {1}',kb(j.used),kb(j.total))));
  const box=el('div','stg'),known=new Set(),mine=['/image','/gif','/faces','/www'];

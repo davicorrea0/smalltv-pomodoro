@@ -9,7 +9,16 @@ const MINIAPPS = [
   ['../docs/exemplos/casa-lavadora.json', 'miniapps-estados/casa-lavadora.json'],
   ['../docs/exemplos/casa-luzes.json', 'miniapps-estados/casa-luzes.json'],
   ['../docs/exemplos/casa-tomadas.json', 'miniapps-estados/casa-tomadas.json'],
+  ['../docs/exemplos/musica-vidro.json', 'miniapps-estados/musica-vidro.json'],
+  ['../docs/exemplos/musica-player.json', 'miniapps-estados/musica-player.json'],
+  ['../docs/exemplos/musica-mini.json', 'miniapps-estados/musica-mini.json'],
   ['apps-seeds/tokensmall.json', 'miniapps-estados/tokensmall.json'],
+  ['apps-seeds/tokensmall-trio.json', 'miniapps-estados/tokensmall-trio.json'],
+  ['apps-seeds/tokensmall-arcade.json', 'miniapps-estados/tokensmall-arcade.json'],
+  ['apps-seeds/tokensmall-clawd-rosto.json', 'miniapps-estados/tokensmall-clawd-rosto.json'],
+  ['apps-seeds/tokensmall-clawd.json', 'miniapps-estados/tokensmall-clawd.json'],
+  ['apps-seeds/tokensmall-codex.json', 'miniapps-estados/tokensmall-codex.json'],
+  ['apps-seeds/tokensmall-clawd-mesa.json', 'miniapps-estados/tokensmall-clawd-mesa.json'],
 ];
 
 const T = [];
@@ -48,6 +57,124 @@ function tira(quadros) {
   return saida;
 }
 
+// Uso de IA com mascotes (miniapps/tokensmall): arte MIT de terceiros e marcas de terceiros. O crédito e o aviso vão
+// para o catálogo e aparecem na loja do painel e no site (as licenças ficam em sim/apps-seeds/LICENSE-*.txt).
+const DOC_IA = 'https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md';
+const CREDITO_IA = {
+  pt: 'Arte: Clawd Quest (MIT, © 2026 ImTBY) e TokenTV (MIT, © 2026 click6067-ship-it). Não oficial: Claude é marca da Anthropic, Codex da OpenAI e Antigravity do Google.',
+  en: 'Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google.',
+  es: 'Arte: Clawd Quest (MIT, © 2026 ImTBY) y TokenTV (MIT, © 2026 click6067-ship-it). No oficial: Claude es marca de Anthropic, Codex de OpenAI y Antigravity de Google.',
+};
+const LOJA_OFICIAL = [
+  {
+    rel: '../docs/exemplos/musica-vidro.json',
+    fw: '1.27.0',
+    group: 'musica',
+    doc: 'https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md',
+  },
+  {
+    rel: '../docs/exemplos/musica-player.json',
+    fw: '1.27.0',
+    group: 'musica',
+    doc: 'https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md',
+  },
+  {
+    rel: '../docs/exemplos/musica-mini.json',
+    fw: '1.27.0',
+    group: 'musica',
+    doc: 'https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md',
+  },
+  {
+    rel: 'apps-seeds/tokensmall-trio.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+  {
+    rel: 'apps-seeds/tokensmall-arcade.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+  {
+    rel: 'apps-seeds/tokensmall-clawd-rosto.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+  {
+    rel: 'apps-seeds/tokensmall-clawd.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+  {
+    rel: 'apps-seeds/tokensmall-codex.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+  {
+    rel: 'apps-seeds/tokensmall-clawd-mesa.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
+  },
+];
+
+function camposDoPacote(pacoteJson) {
+  const seen = new Set();
+  const push = s => {
+    if (typeof s !== 'string') return;
+    for (const m of s.matchAll(/\{[xt]\.([a-z0-9_]+)\}/g)) seen.add(m[1]);
+    const m2 = s.match(/^!?[xt]\.([a-z0-9_]+)/);
+    if (m2) seen.add(m2[1]);
+  };
+  for (const l of pacoteJson.layers || []) {
+    push(l.when); push(l.value); push(l.max);
+    if (typeof l.text === 'string') push(l.text);
+    else if (l.text && typeof l.text === 'object') Object.values(l.text).forEach(push);
+  }
+  return [...seen];
+}
+
+function gerarCatalogoLoja() {
+  return JSON.stringify({
+    format: 1,
+    apps: LOJA_OFICIAL.map(item => {
+      const abs = path.resolve(raiz, item.rel);
+      const txt = fs.readFileSync(abs, 'utf8');
+      const j = JSON.parse(txt);
+      const id = j.id;
+      return {
+        id,
+        name: j.name || id,
+        name_en: j.name_en || j.name || id,
+        name_es: j.name_es || j.name || id,
+        desc: j.desc || '',
+        desc_en: j.desc_en || j.desc || '',
+        desc_es: j.desc_es || j.desc || '',
+        author: j.author || '',
+        file: `${id}.json`,
+        preview: `${id}.png`,
+        states: `${id}-estados.png`,
+        size: Buffer.byteLength(txt),
+        fw: item.fw,
+        fields: camposDoPacote(j),
+        group: item.group,
+        doc: item.doc,
+        ...(item.credit ? { credit: item.credit.pt, credit_en: item.credit.en, credit_es: item.credit.es } : {}),
+      };
+    }),
+  }, null, 2) + '\n';
+}
+
 const modo = process.argv[2] || '';
 if (modo && modo !== '--gravar' && modo !== '--conferir') { console.error('Uso: node sim/previas_miniapps.js [--gravar|--conferir]'); process.exit(1); }
 const raiz = __dirname, saida = path.join(raiz, 'out', 'miniapps');
@@ -63,10 +190,16 @@ for (const [pacoteRel, estadosRel] of MINIAPPS) {
   if (!Number.isInteger(estados.capa) || !quadros[estados.capa]) { console.error(`capa invalida em ${estadosRel}`); process.exit(1); }
   fs.writeFileSync(path.join(saida, `${id}.png`), png(quadros[estados.capa], 240));
   fs.writeFileSync(path.join(saida, `${id}-estados.png`), png(tira(quadros), quadros.length * 240));
-  if (modo === '--gravar' && id.startsWith('casa-')) for (const sufixo of ['', '-estados']) fs.copyFileSync(path.join(saida, `${id}${sufixo}.png`), path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`));
+  if (modo === '--gravar' && pacoteRel.includes('../docs/exemplos/')) for (const sufixo of ['', '-estados']) fs.copyFileSync(path.join(saida, `${id}${sufixo}.png`), path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`));
 }
+const lojaJson = gerarCatalogoLoja(), lojaDest = path.resolve(raiz, '../docs/exemplos/index.json');
+if (modo === '--gravar') fs.writeFileSync(lojaDest, lojaJson);
 if (modo === '--conferir') {
-  for (const [pacoteRel] of MINIAPPS.filter(([p]) => p.includes('/casa-'))) {
+  if (!fs.existsSync(lojaDest) || fs.readFileSync(lojaDest, 'utf8') !== lojaJson) {
+    console.error('docs/exemplos/index.json difere; rode node sim/previas_miniapps.js --gravar');
+    process.exit(1);
+  }
+  for (const [pacoteRel] of MINIAPPS.filter(([p]) => p.includes('../docs/exemplos/'))) {
     const id = JSON.parse(fs.readFileSync(path.resolve(raiz, pacoteRel), 'utf8')).id;
     for (const sufixo of ['', '-estados']) {
       const atual = path.join(saida, `${id}${sufixo}.png`), salvo = path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`);
@@ -75,5 +208,5 @@ if (modo === '--conferir') {
       if (a.largura !== b.largura || a.altura !== b.altura || !a.pixels.equals(b.pixels)) { console.error(`${path.basename(salvo)} difere; rode node sim/previas_miniapps.js --gravar`); process.exit(1); }
     }
   }
-  console.log('previas_miniapps: PNGs dos exemplos conferem por pixels');
+  console.log('previas_miniapps: PNGs dos exemplos e catalogo da loja conferem');
 }

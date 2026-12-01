@@ -353,5 +353,17 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(apf.indexOf("CATALOG+id+'.png'") < apf.indexOf("SITE+'miniapps/'+id+'.png'"), 'instalação só com JSON: catálogo antes da capa do miniapp');
   const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
   assert.deepStrictEqual(dict['Lê'], ['Reads', 'Lee']);
+  assert(html.includes('APPSCAT='), 'APPSCAT definida');
+  assert(html.includes('id="appcat"'), 'grade da loja de miniapps');
+  assert(html.includes('onclick="appsCatalog()"'), 'botao para abrir loja de miniapps');
+  assert(html.includes('function appsCatalog()'), 'funcao appsCatalog');
+  assert(html.includes('function appCatSheet('), 'funcao appCatSheet');
+  for (const k of [
+    'Loja de miniapps',
+    'Ver loja de miniapps',
+    'Carregando a loja...',
+    'A loja ainda está vazia.',
+    'Como configurar no PC',
+  ]) assert(Array.isArray(dict[k]) && dict[k].length === 2, 'chave loja traduzida: ' + k);
   console.log('painel: miniapp reserva capa no site antes do catálogo, mostrador comum não; tira some no erro e "Lê" está traduzido');
 }
