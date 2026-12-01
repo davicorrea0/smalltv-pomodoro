@@ -1,0 +1,20 @@
+# Bronca: distraido em site ou app fora do foco.
+paleta tomate
+cor Y #ffc428   # ponto de atencao
+
+......gGGg.....Y
+....gGGGGGGg...Y
+...rRRgGGgRRr..Y
+..rRRRRggRRRRr..
+.rRhhRRRRRRRRRrY
+.rRhRRRRRRRRRRr.
+rRRRkRRRRRRkRRRr
+rRRRRkkRRkkRRRRr
+rRRRRkRRRRkRRRRr
+rRRRRkRRRRkRRRRr
+rRRRRRRRRRRRRRRr
+.rRRRRRkkRRRRRr.
+.rRRRRkmmkRRRRr.
+..rrRRRRRRRRrr..
+....rrrrrrrr....
+................

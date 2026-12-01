@@ -19,6 +19,7 @@ PGM_P uiFaceDesc(uint8_t t);  // descrição curta (na flash, idem)
 enum UiPhase : uint8_t { PH_IDLE = 0, PH_WORK, PH_SHORT, PH_LONG };
 // O que a pessoa faz durante o foco: muda o desenho ao lado do tomate e o título da tela.
 enum UiActivity : uint8_t { ACT_READ = 0, ACT_STUDY, ACT_CODE, ACT_TASKS, ACT_DRAW, ACT_COUNT };
+enum UiPcState : uint8_t { PC_NONE = 0, PC_OK, PC_FOCO, PC_DISTR, PC_AFK, PC_MUSICA, PC_CALL, PC_IA, PC_FESTA, PC_QUENTE };
 
 // Um dia da previsão (hoje é o primeiro)
 struct UiDay {
@@ -69,6 +70,9 @@ struct UiState {
   int32_t utcOff;        // hora local - UTC agora, em segundos
   int16_t lat10, lon10;  // local da cidade do clima, em décimos de grau
   bool hasLoc;           // há cidade salva (lat/lon valem)
+  // estado vindo do companheiro do PC (POST /api/apps/data: pc_st / pc_tit)
+  uint8_t pcMood;        // UiPcState (0 = sem dado do PC)
+  const char *pcHint;    // texto curto ASCII (pc_tit), opcional
 };
 
 constexpr uint16_t uiRgb(uint8_t r, uint8_t g, uint8_t b) {

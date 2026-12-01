@@ -1729,6 +1729,92 @@ static int testTraducoes() {
 }
 #include "out/tint_test.inc"
 
+// Reacao do Pomodoro e do mostrador Tomate aos estados do PC (ui.cpp e face_tomate.cpp):
+// verifica que cada transicao incremental bate pixel a pixel com um desenho limpo do zero
+// e que a pausa ignora distracao (PC_DISTR).
+static int checkPomodoroPc(const UiState &basePomo) {
+  int fails = 0;
+  struct Passo { uint8_t phase; bool running; uint8_t mood; const char *hint; };
+  const Passo passos[] = {
+    {PH_WORK, true, PC_NONE, nullptr},
+    {PH_WORK, true, PC_DISTR, "YOUTUBE"},
+    {PH_WORK, true, PC_CALL, "GOOGLE MEET"},
+    {PH_WORK, true, PC_IA, "CLAUDE CODE"},
+    {PH_WORK, true, PC_FESTA, "BUILD OK"},
+    {PH_WORK, true, PC_QUENTE, "CPU 94%"},
+    {PH_WORK, true, PC_AFK, "AUSENTE 3M"},
+    {PH_WORK, true, PC_MUSICA, "LO-FI BEATS"},
+    {PH_WORK, true, PC_NONE, nullptr},
+    {PH_SHORT, true, PC_DISTR, "YOUTUBE"},
+    {PH_SHORT, true, PC_NONE, nullptr},
+    {PH_WORK, false, PC_CALL, "GOOGLE MEET"},
+    {PH_WORK, false, PC_NONE, nullptr},
+  };
+  const int N = sizeof passos / sizeof passos[0];
+  std::vector<UiState> estados;
+  std::vector<std::vector<uint16_t>> incFrames(N, std::vector<uint16_t>(240 * 240));
+  Frame *inc = new Frame();
+  Frame *fresh = new Frame();
+  uiBegin(inc);
+  for (int i = 0; i < N; i++) {
+    UiState s = basePomo;
+    s.phase = passos[i].phase;
+    s.running = passos[i].running;
+    s.pcMood = passos[i].mood;
+    s.pcHint = passos[i].hint;
+    s.ms += (uint32_t)(i + 1) * 100;
+    estados.push_back(s);
+    uiRenderPomodoro(s);
+    memcpy(incFrames[i].data(), inc->px, sizeof inc->px);
+  }
+  for (int i = 0; i < N; i++) {
+    uiBegin(fresh);
+    uiRenderPomodoro(estados[i]);
+    int diff = 0;
+    for (int p = 0; p < 240 * 240; p++) diff += incFrames[i][p] != fresh->px[p];
+    if (diff) {
+      printf("pomodoro-pc passo %d (mood=%u): %d pixels diferentes\n", i, (unsigned)estados[i].pcMood, diff);
+      fails++;
+    }
+  }
+  // Na pausa, PC_DISTR deve renderizar identico a PC_NONE
+  int distrPausaDiff = 0;
+  for (int p = 0; p < 240 * 240; p++) distrPausaDiff += incFrames[9][p] != incFrames[10][p];
+  if (distrPausaDiff) {
+    printf("pomodoro-pc: pausa nao ignorou PC_DISTR (%d pixels)\n", distrPausaDiff);
+    fails++;
+  }
+
+  // Mostrador Tomate reativo ao PC
+  const uint8_t tomMoods[] = {PC_NONE, PC_DISTR, PC_CALL, PC_IA, PC_FESTA, PC_QUENTE, PC_AFK, PC_MUSICA, PC_NONE};
+  const int M = sizeof tomMoods / sizeof tomMoods[0];
+  std::vector<std::vector<uint16_t>> tomFrames(M, std::vector<uint16_t>(240 * 240));
+  std::vector<UiState> tomEstados;
+  uiBegin(inc);
+  for (int i = 0; i < M; i++) {
+    UiState s = base(14, 37, 25);
+    s.theme = THEME_TOMATO;
+    s.pcMood = tomMoods[i];
+    tomEstados.push_back(s);
+    uiRenderClock(s);
+    memcpy(tomFrames[i].data(), inc->px, sizeof inc->px);
+  }
+  for (int i = 0; i < M; i++) {
+    uiBegin(fresh);
+    uiRenderClock(tomEstados[i]);
+    int diff = 0;
+    for (int p = 0; p < 240 * 240; p++) diff += tomFrames[i][p] != fresh->px[p];
+    if (diff) {
+      printf("tomate-pc passo %d (mood=%u): %d pixels diferentes\n", i, (unsigned)tomMoods[i], diff);
+      fails++;
+    }
+  }
+  if (!fails) printf("pomodoro-pc e tomate-pc: ok (%d + %d transicoes)\n", N, M);
+  delete inc;
+  delete fresh;
+  return fails;
+}
+
 int main() {
   if (const char *l = getenv("SIM_LANG")) uiSetLang(atoi(l));  // 1 inglês, 2 espanhol, 3 alemão, 4 russo
   // ---- relógio: temas ----
@@ -1818,6 +1904,9 @@ int main() {
     snprintf(n, sizeof n, "11c_pomo_atividade_%d", a);
     shot(n, t, true);
   }
+  { UiState t = p; t.pcMood = PC_DISTR; t.pcHint = "YOUTUBE"; shot("11d_pomo_pc_distr", t, true); }
+  { UiState t = p; t.pcMood = PC_CALL; t.pcHint = "GOOGLE MEET"; shot("11e_pomo_pc_call", t, true); }
+  { UiState t = p; t.pcMood = PC_MUSICA; t.pcHint = "LO-FI BEATS"; shot("11f_pomo_pc_musica", t, true); }
 
   // ---- telas avulsas ----
   { Frame *f = new Frame(); uiBegin(f); uiMessage("Configure o Wi-Fi", "SmallTV-Pomodoro", "Conecte nessa rede e abra", "http://192.168.4.1"); save(*f, "12_portal"); delete f; }
@@ -1867,6 +1956,7 @@ int main() {
     uiSetLang(idiomaInicial);
   }
   fails += checkIncremental("pomodoro", p, true) != 0;
+  fails += checkPomodoroPc(p);
   fails += checkTransitions(p);
   fails += checkSlide();
   fails += checkRodizioPacotes();

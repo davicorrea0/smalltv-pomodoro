@@ -282,8 +282,9 @@ Cache cStatL, cStatR, cA, cB, cC;
 int8_t lastDig[4], lastColon;
 uint16_t lastDigCol;
 int lastSecW, lastMin, lastHour, lastToday, lastGoal, lastRing, lastDots, lastWxOn;
-int8_t lastFace;
+int16_t lastFace;
 uint16_t lastWx;
+static uint16_t lastStatusCol = 0, lastRingCol = 0;
 
 static void resetCaches() {
   cStatL.s[0] = cStatR.s[0] = cA.s[0] = cB.s[0] = cC.s[0] = 1;  // valor impossível
@@ -294,6 +295,8 @@ static void resetCaches() {
   lastSecW = lastMin = lastHour = lastToday = lastGoal = lastRing = lastDots = lastWxOn = -1;
   lastFace = -1;
   lastWx = 0xFFFF;
+  lastStatusCol = 0;
+  lastRingCol = 0;
 }
 
 uint32_t uiEnters = 0;  // quantas vezes a tela inteira foi trocada (main.cpp mede o tempo desse desenho)
@@ -486,10 +489,15 @@ uint8_t uiSpriteFrame(const UiSprite *sp, uint32_t ms) {
 }
 
 // Mascote: tomate 16x16 com uma expressão por asset.
-static const UiSprite *const FACES[] PROGMEM = {&SPR_TOMATE_FELIZ, &SPR_TOMATE_DORMINDO, &SPR_TOMATE_FOCADO, &SPR_TOMATE_RELAX,
-                                        &SPR_TOMATE_COMEMORANDO, &SPR_TOMATE_GUARDA_CHUVA, &SPR_TOMATE_CACHECOL, &SPR_TOMATE_OCULOS};
+static const UiSprite *const FACES[] PROGMEM = {
+    &SPR_TOMATE_FELIZ, &SPR_TOMATE_DORMINDO, &SPR_TOMATE_FOCADO, &SPR_TOMATE_RELAX,
+    &SPR_TOMATE_COMEMORANDO, &SPR_TOMATE_GUARDA_CHUVA, &SPR_TOMATE_CACHECOL, &SPR_TOMATE_OCULOS,
+    &SPR_TOMATE_BRONCA, &SPR_TOMATE_FONE, &SPR_TOMATE_CALL, &SPR_TOMATE_ALERTA, &SPR_TOMATE_SUANDO};
 
-void mascot(int x, int y, int sc, uint8_t face, int32_t bg) { uiSprite((const UiSprite *)pgm_read_ptr(&FACES[face]), x, y, sc, 0, bg); }
+void mascot(int x, int y, int sc, uint8_t face, int32_t bg) {
+  if (face >= sizeof FACES / sizeof FACES[0]) face = FACE_HAPPY;
+  uiSprite((const UiSprite *)pgm_read_ptr(&FACES[face]), x, y, sc, 0, bg);
+}
 
 const UiSprite *plantSprite(uint16_t streak) {
   static const UiSprite *const STAGE[8] PROGMEM = {&SPR_PLANTA_SEMENTE, &SPR_PLANTA_BROTO, &SPR_PLANTA_FLOR, &SPR_PLANTA_FLOR,
@@ -1071,9 +1079,10 @@ void uiRenderPomodoro(const UiState &s) {
   uint16_t col = phaseColor(s.phase);
   // anel: trilho apagado + progresso na cor da fase, desenhado só no trecho novo (totalMs <= 99 min cabe em 32 bits x 360)
   int target = (s.totalMs && s.remainingMs < s.totalMs) ? (int)((uint32_t)(s.totalMs - s.remainingMs) * 360u / s.totalMs) : 0;
-  if (full || target < lastRing) {
+  if (full || target < lastRing || col != lastRingCol) {
     for (int d = 0; d < 360; d += 1) ringDot(d, DIM);
     lastRing = 0;
+    lastRingCol = col;
     ringDot(0, col);
   }
   for (int d = lastRing + 1; d <= target; d++) ringDot(d, col);
@@ -1106,13 +1115,33 @@ void uiRenderPomodoro(const UiState &s) {
     lastGoal = total;
   }
 
-  // tomate + objeto da atividade (foco) ou café (pausa); quando uma fase termina, a animação de fim
-  int8_t key;  // rosto * 8 + objeto (0..ACT_COUNT-1 = atividade, 7 = café); 64+ = quadro da animação
-  if (s.celebrate) key = 64 + uiSpriteFrame(&SPR_TOMATE_FIM, s.ms);
-  else key = (!s.running ? FACE_SLEEP : s.phase == PH_WORK ? FACE_FOCUS : FACE_RELAX) * 8 + (s.phase == PH_WORK ? act : 7);
+  // tomate + objeto da atividade (foco) ou café (pausa); reage ao estado do PC e, ao fim da fase, anima
+  uint8_t face;
+  if (!s.running) face = s.pcMood == PC_CALL ? FACE_CALL : FACE_SLEEP;
+  else if (s.phase == PH_WORK) {
+    face = s.pcMood == PC_DISTR ? FACE_SCOLD
+         : s.pcMood == PC_CALL ? FACE_CALL
+         : s.pcMood == PC_IA ? FACE_ALERT
+         : s.pcMood == PC_FESTA ? FACE_CHEER
+         : s.pcMood == PC_QUENTE ? FACE_SWEAT
+         : s.pcMood == PC_AFK ? FACE_SLEEP
+         : s.pcMood == PC_MUSICA ? FACE_HEADPHONES
+         : FACE_FOCUS;
+  } else {
+    face = s.pcMood == PC_CALL ? FACE_CALL
+         : s.pcMood == PC_IA ? FACE_ALERT
+         : s.pcMood == PC_FESTA ? FACE_CHEER
+         : s.pcMood == PC_QUENTE ? FACE_SWEAT
+         : s.pcMood == PC_AFK ? FACE_SLEEP
+         : s.pcMood == PC_MUSICA ? FACE_HEADPHONES
+         : FACE_RELAX;
+  }
+  int16_t key;  // rosto * 8 + objeto (0..ACT_COUNT-1 = atividade, 7 = café); 0x100+ = quadro da animação
+  if (s.celebrate) key = 0x100 + uiSpriteFrame(&SPR_TOMATE_FIM, s.ms);
+  else key = (int16_t)face * 8 + (s.phase == PH_WORK ? act : 7);
   if (key != lastFace) {
-    if ((key >= 64) != (lastFace >= 64)) G->fillRect(84, 136, 72, 44, BG);  // troca de layout
-    if (key >= 64) uiSprite(&SPR_TOMATE_FIM, 104, 138, 2, key - 64, BG);    // bg repinta o quadro anterior
+    if ((key >= 0x100) != (lastFace >= 0x100)) G->fillRect(84, 136, 72, 44, BG);  // troca de layout
+    if (key >= 0x100) uiSprite(&SPR_TOMATE_FIM, 104, 138, 2, key - 0x100, BG);    // bg repinta o quadro anterior
     else {
       mascot(86, 144, 2, key / 8, BG);
       uiSprite(key % 8 == 7 ? &SPR_CAFE : (const UiSprite *)pgm_read_ptr(&ACTIVITY_SPRITE[key % 8]), 122, 144, 2, 0, BG);
@@ -1121,16 +1150,26 @@ void uiRenderPomodoro(const UiState &s) {
   }
 
   char st[24];
+  uint16_t stCol = s.running ? MUTED : TEXT;
   if (!s.running) snprintf(st, sizeof st, "%s", tr("PAUSADO", "PAUSED", "PAUSADO"));
-  else if (s.timeOk) {
+  else if (s.pcHint && s.pcHint[0] &&
+           ((s.phase == PH_WORK && s.pcMood == PC_DISTR) || s.pcMood == PC_CALL || s.pcMood == PC_IA ||
+            s.pcMood == PC_FESTA || s.pcMood == PC_QUENTE || s.pcMood == PC_AFK)) {
+    snprintf(st, sizeof st, "%.18s", s.pcHint);
+    stCol = (s.pcMood == PC_DISTR || s.pcMood == PC_CALL) ? WORK
+          : (s.pcMood == PC_IA || s.pcMood == PC_QUENTE) ? SUN
+          : s.pcMood == PC_FESTA ? SHORT
+          : TEXT;
+  } else if (s.timeOk) {
     struct tm t = s.now, e;
     time_t end = mktime(&t) + secs;
     localtime_r(&end, &e);
     snprintf(st, sizeof st, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
   } else st[0] = 0;
-  if (changed(cB, st)) {
+  if (changed(cB, st) || stCol != lastStatusCol) {
     G->fillRect(50, 184, 140, 10, BG);
-    textC(120, 186, 1, s.running ? MUTED : TEXT, st);
+    textC(120, 186, 1, stCol, st);
+    lastStatusCol = stCol;
   }
 }
 

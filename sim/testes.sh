@@ -120,6 +120,9 @@ g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSO
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd-rosto.json miniapps-estados/tokensmall-clawd-rosto.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
 # trio (Claude, Codex e Antigravity): os campos tk_a* dependem de APPDATA_FIELDS 18 -> 21
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-trio.json miniapps-estados/tokensmall-trio.json tk_a5,tk_a5r,tk_c5,tk_c5r,tk_x5,tk_x5r tk_g5 "c:8,8,74,60;x:8,85,74,60"
+# pacote pc-tomate (miniapps/tomatepc): 9 estados do PC + sem dados, animacao, expiracao e convivencia 27/30
+g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSON_USE_DOUBLE=0 -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0 -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 -Ishim -I"$GFX" -I"$JSON" pc_tomate_test.cpp "$FW/facepack.cpp" "$FW/appdata.cpp" "$FW/ui.cpp" "$FW"/face_*.cpp "$FW/fonts.cpp" "$FW/src/qrcodegen/qrcodegen.cpp" "$GFX/Adafruit_GFX.cpp" -o "$T/pc_tomate_test"
+"$T/pc_tomate_test" apps-seeds/pc-tomate.json
 # saída completa em arquivo; um erro em qualquer um interrompe tudo (set -e) e mostra o fim do log
 for f in gif jpeg; do
   if ! bash "test-$f.sh" "$f-seeds" "$N" > "$T/$f.log" 2>&1; then

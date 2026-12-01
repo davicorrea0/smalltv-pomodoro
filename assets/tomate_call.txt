@@ -1,0 +1,22 @@
+# Call: em reuniao com microfone ou camera ativos.
+paleta tomate
+cor D #2a3142   # fone e espuma do microfone
+cor s #9aa4b8   # haste metalica do headset
+cor A #ff3b30   # indicador de microfone no ar
+
+....DDDDDDDD..A.
+..DDgGGGGGGg.AwA
+.D.rRRgGGgRRr.A.
+.DrRRRRggRRRRr..
+DrRhhRRRRRRRRRr.
+sDRhRRRRRRRRRRr.
+sDRRRRRRRRRRRRRr
+sDRRRRRRRRRRRRRr
+sDRRRkRRRRkRRRRr
+sDRRRkRRRRkRRRRr
+.sRpRRRRRRRRpRRr
+.ssRRRkRRkRRRRr.
+.rRsssDDkRRRRRr.
+..rrRRRRRRRRrr..
+....rrrrrrrr....
+................

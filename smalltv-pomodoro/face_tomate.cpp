@@ -40,8 +40,17 @@ static void skyRect(int x, int y, int w, int h, int hour) {
     }
 }
 
-// Expressão do tomate na cena: dorme à noite; de dia reage à chuva, à meta e à temperatura.
+// Expressão do tomate na cena: reage primeiro ao estado vindo do PC; senão dorme à noite e reage à chuva, à meta e à temperatura.
 static uint8_t sceneFace(const UiState &s, bool night, bool rain, bool snow) {
+  switch (s.pcMood) {
+    case PC_DISTR: return FACE_SCOLD;
+    case PC_CALL: return FACE_CALL;
+    case PC_IA: return FACE_ALERT;
+    case PC_FESTA: return FACE_CHEER;
+    case PC_QUENTE: return FACE_SWEAT;
+    case PC_MUSICA: return FACE_HEADPHONES;
+    case PC_AFK: return FACE_SLEEP;
+  }
   bool show = s.weatherOn && s.wx.ok;
   if (night) return FACE_SLEEP;
   if (rain || (show && s.wx.rainIn)) return FACE_UMBRELLA;  // chovendo ou chuva chegando: já abre o guarda-chuva
@@ -85,9 +94,10 @@ static void tomatoScene(const UiState &s) {
   G->fillRect(0, GROUND_Y + 10, 240, 240 - GROUND_Y - 10, uiRgb(92, 60, 42));
   for (int i = 0; i < 12; i++) G->fillRect((i * 53 + 21) % 230, GROUND_Y - 4, 2, 4, uiRgb(76, 175, 80));  // tufos
   // mascote em pé na grama e, à esquerda, a planta que cresce com a sequência de dias com a meta batida
-  mascot(88, GROUND_Y + 8 - 64, 4, sceneFace(s, night, rain, snow));
+  uint8_t face = sceneFace(s, night, rain, snow);
+  mascot(88, GROUND_Y + 8 - 64, 4, face);
   uiSprite(plantSprite(s.streak), 18, GROUND_Y + 6 - 48, 3);
-  if (night) {
+  if (face == FACE_SLEEP) {
     text(150, GROUND_Y - 58, 2, uiRgb(220, 220, 255), "z");
     text(164, GROUND_Y - 72, 1, uiRgb(220, 220, 255), "z");
   }
@@ -156,7 +166,8 @@ void themeTomato(const UiState &s, bool full) {
   int minute = s.timeOk ? s.now.tm_min : -1;
   int goalDone = s.dailyGoal && s.today >= s.dailyGoal;  // o tomate comemora a meta batida
   static uint16_t lastStreak = 0xFFFF;
-  bool scene = full || hour != lastHour || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || goalDone != lastGoal || s.streak != lastStreak;
+  static uint8_t lastPcMood = 0xFF;
+  bool scene = full || hour != lastHour || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || goalDone != lastGoal || s.streak != lastStreak || s.pcMood != lastPcMood;
   if (scene) {
     uiPaint(full, 0, 0, 240, 240, paintAll, (void *)&s);
     lastMin = minute;
@@ -166,6 +177,7 @@ void themeTomato(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
     lastGoal = goalDone;
     lastStreak = s.streak;
+    lastPcMood = s.pcMood;
   }
   if (minute != lastMin) {
     uiPaint(false, 10, 2, 222, 92, paintClock, (void *)&s);
