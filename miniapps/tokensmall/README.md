@@ -4,9 +4,7 @@ O SmallTV Pomodoro mostrando os limites de **5 horas e de 7 dias** do Claude e d
 subir imagem, sem escrever na flash). Um programa pequeno no PC lê os números e empurra para o relógio; o relógio só
 recebe percentuais e tempo até reiniciar.
 
-> **Rascunho.** Depende da rota de dados de fora (`POST /api/apps/data`, PRs #110 e #111), que ainda não está numa
-> versão publicada. Por isso o pacote fica em [`sim/apps-seeds/tokensmall.json`](../../sim/apps-seeds/tokensmall.json),
-> fora de `faces/` e do catálogo da galeria, e só sobe para lá quando a rota estiver numa versão.
+> **Rascunho.** Depende da rota de dados de fora (`POST /api/apps/data`). Os mostradores de mascote ficam em `sim/apps-seeds/` (`tokensmall-trio.json`, `tokensmall-arcade.json`, `tokensmall-clawd-rosto.json`), fora de `faces/` e do catálogo da galeria, e só sobem para lá quando entrarem numa versão.
 
 ## Como funciona
 
@@ -16,7 +14,7 @@ recebe percentuais e tempo até reiniciar.
                                          │
                 tokensmall.py enviar ────┘   POST /api/apps/data   {"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13",...}}
                                          ▼
-                      relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7}
+                      relógio: os pacotes leem {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7} (e {x.tk_a5}/{x.tk_a5r} no trio)
 ```
 
 | Campo | O que é | Exemplo |
@@ -26,14 +24,15 @@ recebe percentuais e tempo até reiniciar.
 | `tk_c7` | Claude, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 | `tk_x5`, `tk_x5r` | Codex, 5 h: percentual e tempo até reiniciar | `93`, `38m` |
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
+| `tk_a5`, `tk_a5r` | Antigravity, 5 h: percentual e tempo até reiniciar (usados no `tokensmall-trio.json`) | `91`, `1h10` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
-7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 8 campos;
-6 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
-como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra "SEM DADOS" nessa linha; a de **7 dias**
-vai como `--`. O companheiro manda sempre os 6 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
-então um campo que simplesmente deixasse de ser enviado continuaria na tela até vencer. Sem leitura em nenhuma janela,
-nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
+7 dias continua num texto só (`71% 3d`, até 9 caracteres). Sem leitura de uma janela (sem dado, velha demais ou reinício que
+já passou), nunca vai `0`: a de **5 h** vai como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra
+sem dados / dormindo; a de **7 dias** vai como `--`. O companheiro manda sempre os 6 campos do Claude/Codex: o relógio
+guarda cada campo com a validade do envio que o trouxe, então um campo que simplesmente deixasse de ser enviado
+continuaria na tela até vencer. Sem leitura em nenhuma janela, nada é enviado. Se o PC parar de enviar por 15 minutos
+(`ttl`), a tela volta ao estado sem dados.
 
 ## Regra da K13: credencial não sai da máquina
 
@@ -60,8 +59,10 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
 
 1. **Chave:** no painel do relógio, *Ajustes → Home Assistant*, crie a chave de escrita. No terminal onde vai rodar o
    companheiro, defina `SMALLTV_CHAVE` com ela (não ponha em arquivo, commit nem script compartilhado).
-2. **Pacote:** no painel, *Relógio → Mais mostradores → Instalar de um arquivo*, escolha
-   [`sim/apps-seeds/tokensmall.json`](../../sim/apps-seeds/tokensmall.json).
+2. **Pacote (escolha um ou mais):** no painel, *Relógio → Mais mostradores → Instalar de um arquivo*, instale:
+   - [`sim/apps-seeds/tokensmall-trio.json`](../../sim/apps-seeds/tokensmall-trio.json) (Claude + Codex + Antigravity juntos),
+   - [`sim/apps-seeds/tokensmall-arcade.json`](../../sim/apps-seeds/tokensmall-arcade.json) (dois quartos arcade: Claude + Codex, com 5 h e 7 d), ou
+   - [`sim/apps-seeds/tokensmall-clawd-rosto.json`](../../sim/apps-seeds/tokensmall-clawd-rosto.json) (close animado no rosto do Clawd, para Claude).
 3. **Claude Code:** peça os limites no `statusLine`. Em `~/.claude/settings.json` (você mesmo edita):
    ```json
    { "statusLine": { "type": "command", "command": "python \"C:/caminho/miniapps/tokensmall/tokensmall.py\" statusline" } }
@@ -76,9 +77,27 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
    ```
    `--uma-vez` envia uma vez e sai; sem ele o programa fica rodando (lê a cada 60 s e reenvia quando algo muda, em geral a cada minuto, porque o tempo até reiniciar anda).
 
-## O que a tela mostra
+## Mostradores com mascotes animados
 
-Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas destaca o percentual **usado** em número grande (`42`, de `tk_?5`) e, ao lado, o tempo até reiniciar (`2h13`, de `tk_?5r`); sem leitura de 5 horas (`tk_?5r` vazio ou ausente), a linha mostra "SEM DADOS". A linha de 7 dias mostra o percentual e o tempo no mesmo texto (`71% 3d`, ou `--` sem leitura). Uma barra enche com o uso e muda de cor pela faixa (clara até 70 %, amarela de 70 a 90 %, vermelha de 90 a 100 %). A linguagem visual é inspirada no [TokenTV](https://github.com/click6067-ship-it/token-tv) (MIT; nenhum código, fonte ou imagem foi copiado). Quando nada chega há 15 minutos, as duas linhas voltam a "SEM DADOS" (isso inclui o PC ligado e sem uso do Claude e do Codex há mais de 1 ou 12 horas: sem leitura recente, o companheiro não envia nada).
+Todos os humores reagem ao limite de 5 h sem precisar mudar o firmware (`motion`, sprites compactados e comparações exatas):
+
+| Pacote | O que mostra | Campos lidos | Prévias |
+|---|---|---|---|
+| **Trio** ([`tokensmall-trio.json`](../../sim/apps-seeds/tokensmall-trio.json)) | Claude, Codex e Antigravity ao mesmo tempo: um cartão por assistente com mascote animado, percentual de 5 h, tempo até zerar e barra (gota de suor em 90 %+) | `tk_c5`, `tk_c5r`, `tk_x5`, `tk_x5r`, `tk_a5`, `tk_a5r` | [`tokensmall-trio.png`](../../sim/apps-seeds/tokensmall-trio.png), [`-estados`](../../sim/apps-seeds/tokensmall-trio-estados.png), [`.gif`](../../sim/apps-seeds/tokensmall-trio.gif) |
+| **Arcade** ([`tokensmall-arcade.json`](../../sim/apps-seeds/tokensmall-arcade.json)) | Dois quartos no estilo Clawd Quest (Claude de boné + nuvem do Codex), monitor com código rolando, percentual em destaque, `5H` e `7D`, e 5 humores por assistente | `tk_c5`, `tk_c5r`, `tk_c7`, `tk_x5`, `tk_x5r`, `tk_x7` | [`tokensmall-arcade.png`](../../sim/apps-seeds/tokensmall-arcade.png), [`-estados`](../../sim/apps-seeds/tokensmall-arcade-estados.png), [`claude.gif`](../../sim/apps-seeds/tokensmall-arcade-claude.gif), [`codex.gif`](../../sim/apps-seeds/tokensmall-arcade-codex.gif) |
+| **Rosto do Clawd** ([`tokensmall-clawd-rosto.json`](../../sim/apps-seeds/tokensmall-clawd-rosto.json)) | Close no rosto do Clawd: olhos grandes (`144 × 48 px`) olham, piscam concentrados, viram X no limite (100 %), `^ ^` descansado (0 %) ou dormem sem dados | `tk_c5`, `tk_c5r`, `tk_c7` | [`tokensmall-clawd-rosto.png`](../../sim/apps-seeds/tokensmall-clawd-rosto.png), [`-estados`](../../sim/apps-seeds/tokensmall-clawd-rosto-estados.png), [`.gif`](../../sim/apps-seeds/tokensmall-clawd-rosto.gif) |
+
+| Humor | Quando (`when` exato) | Reação |
+|---|---|---|
+| **Trabalhando** | leitura de 1 a 99 % | balança, digita e pisca |
+| **Perto do limite** | 90 % ou mais | o mesmo, com gota de suor |
+| **Limite atingido** | `100` | vermelho / alerta, olhos X (Clawd/Trio/Arcade) |
+| **Descansado** | `0` (janela zerou) | comemora com olhos `^ ^` e bochechas (Trio compartilha o humor dormindo entre `--` e `0` por orçamento de referências, diferenciando pelo texto) |
+| **Sem dados** | `!x.tk_?5r` | dorme com Z subindo e mostra sem dados / `--` |
+
+> **Sobre o Trio (Claude + Codex + Antigravity):** `tokensmall.py` envia os 8 campos dos três assistentes (`tk_c*`, `tk_x*` e `tk_a5`/`tk_a5r`). O Antigravity lê o `statusLine` em `~/.gemini/antigravity-cli/settings.json` ou consulta oficialmente `agy -p /usage`.
+
+### Comportamento do companheiro
 
 - **Leitura velha vira "sem leitura".** O companheiro só reenvia uma leitura se ela for recente: até 1 hora para a janela de 5 h e até 12 horas para a de 7 dias (o Claude pela hora em que o `statusLine` gravou; o Codex pela hora do arquivo de sessão). Sem isso, um número de horas atrás continuaria na tela com cara de atual (por exemplo se você gastou o limite no claude.ai ou em outro PC).
 - **Chave recusada não trava o painel.** Se o relógio responde 401, 403, 404, 429 ou redirecionamento, o companheiro espera 10 minutos antes de tentar de novo (o relógio usa o mesmo limitador de senha errada para a rota de dados e para o painel, então insistir a cada minuto bloquearia o painel aberto neste PC). Erro de rede, como o Wi-Fi ainda subindo, tenta a cada volta.
@@ -86,22 +105,22 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 
 ## Limites desta versão
 
-- Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram). A barra não muda de cor perto do limite: o pacote só compara valores por igualdade exata.
-- Dois assistentes (Claude e Codex): o relógio guarda 18 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), fecha 18 de 18. Mais provedores pediriam mudar a rota de dados.
-- O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
-  Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
-- O relógio não guarda nada: religar mostra `--` até o próximo envio.
+- Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
+- `tokensmall.py` envia os 8 campos de Claude, Codex e Antigravity (`tk_c*`, `tk_x*` e `tk_a5`/`tk_a5r`).
+- O Claude Code CLI envia `statusLine` completo (`5h`, `7d` e reset); sem ele no Windows/Desktop, entra a reserva local em `plan-usage-history.json` (só percentuais, então o tempo de 5 h fica `--`).
+- O Codex lê sessões recentes (`~/.codex/sessions`) ou consulta localmente `codex app-server --stdio` (`account/rateLimits/read`), sem abrir arquivos de login nem chamar API pelo Python.
+- O Antigravity lê o `statusLine` em `~/.gemini/antigravity-cli/settings.json` ou o comando oficial `agy -p /usage`.
+- O relógio guarda os valores apenas na RAM (`APPDATA_FIELDS`): religar mostra sem dados / `--` até o próximo envio.
 
 ## Testes
 
 ```bash
 python -I miniapps/tokensmall/test_tokensmall.py     # companheiro (relógio de mentira em 127.0.0.1)
-bash sim/testes.sh                                    # inclui tokensmall_test: o pacote desenhado com e sem dados, incremental x cheio
+bash sim/testes.sh                                    # inclui tokensmall_arcade_test e tokensmall_grande_test (trio e clawd-rosto): humores, campos por assistente, incremental x cheio
 ```
 
-## Crédito
+## Créditos e licenças
 
-A ideia de mostrar os limites de uso de IA num relógio de mesa é do [TokenTV](https://github.com/click6067-ship-it/token-tv)
-(MIT, click6067-ship-it), que faz isso no firmware de fábrica enviando imagens. Este miniapp usa outro caminho (dados
-no firmware próprio, sem ler login) e **nenhum código do TokenTV foi copiado**. TokenTV e este firmware não rodam no
-mesmo relógio ao mesmo tempo.
+- **Clawd** (caranguejo do Claude), boné, coroa de festa, olhos e poses: baseados no [Clawd Quest](https://github.com/ImTBY/clawd-quest) (MIT, © 2026 ImTBY; licença em [`sim/apps-seeds/LICENSE-clawd-quest.txt`](../../sim/apps-seeds/LICENSE-clawd-quest.txt)).
+- **Nuvem do Codex**, **Antigravity** e a ideia dos mascotes reagindo ao uso de IA no SmallTV: baseados no [TokenTV](https://github.com/click6067-ship-it/token-tv) (MIT, © 2026 click6067-ship-it; licença em [`sim/apps-seeds/LICENSE-token-tv.txt`](../../sim/apps-seeds/LICENSE-token-tv.txt)).
+- Os geradores ficam em [`sim/gerar_tokensmall_arcade.py`](../../sim/gerar_tokensmall_arcade.py) e [`sim/gerar_tokensmall_variacoes.py`](../../sim/gerar_tokensmall_variacoes.py). Este miniapp é não oficial: não tem afiliação, patrocínio nem aprovação da Anthropic, da OpenAI, do Google ou dos autores do Clawd Quest e do TokenTV; nenhum código do TokenTV foi copiado.

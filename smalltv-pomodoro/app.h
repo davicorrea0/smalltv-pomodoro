@@ -82,6 +82,8 @@ struct Settings {
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
+  uint8_t albumClock;   // overlay nas fotos/GIFs: 0 off, 1..4 cantos, 5 barra embaixo, 6 barra em cima, 7 variar; lixo vira 0
+  uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
 };
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
@@ -278,6 +280,10 @@ extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
 extern File panelUpload;
+extern File liveUpload;
+uint32_t liveImageVersion();
+void liveImageSet();
+void liveImageClear();
 extern DNSServer dns;
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
@@ -349,6 +355,8 @@ bool validGif(const String &path);
 void stopAlbum();
 bool showAlbumItem(const String &f);
 void albumLoop();
+void albumClockTick();
+void albumClockRefresh(bool full = false);
 void scheduleView();
 bool idOk(const String &id);
 bool loadPackFile(const String &path, String &msg);

@@ -273,7 +273,7 @@ uint32_t fsInfoAt = 0;  // quando o espaço livre foi medido para o painel (0 = 
 // o relógio precisa para funcionar (fsKeep).
 bool fsKeep(const String &p) {
   if (p == "/stats.bin" || p == "/hooks.txt" || p == "/rotation.txt" || p == "/rotime.txt" || p == "/apps.key" ||
-      p == "/sessoes.txt" || p == "/sessoes.tmp" || p == "/www" || p.startsWith("/www/")) return true;
+      p == "/sessoes.txt" || p == "/sessoes.tmp" || p == "/live.tmp" || p == "/www" || p.startsWith("/www/")) return true;
   if (p == "/image" || p == "/gif" || p == "/faces") return true;  // as pastas ficam; o que está dentro pode sair
   return cfg.theme == THEME_PACK && p.startsWith(String("/faces/") + cfg.facePkg + ".");  // mostrador em uso
 }
@@ -333,7 +333,7 @@ bool fsRemoveAll(const String &p, int depth) {
 }
 
 bool fsWriterBusy() {
-  return uploadFile || packUpload || panelUpload;
+  return uploadFile || packUpload || panelUpload || liveUpload;
 }
 
 void statsFlush() {

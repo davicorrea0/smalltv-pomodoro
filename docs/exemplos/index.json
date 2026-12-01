@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "apps": [
+    {
+      "id": "musica-vidro",
+      "name": "Musica Vidro",
+      "name_en": "Now playing (Glass)",
+      "name_es": "Musica Cristal",
+      "desc": "Capa em tela cheia com desfoque sutil de baixo para cima e texto direto por cima, sem caixas",
+      "desc_en": "Full-bleed cover with subtle bottom-up blur gradient and borderless overlay text",
+      "desc_es": "Portada completa con desenfoque sutil inferior y texto directo sin cajas",
+      "author": "davicorrea0",
+      "file": "musica-vidro.json",
+      "preview": "musica-vidro.png",
+      "states": "musica-vidro-estados.png",
+      "size": 3182,
+      "fw": "1.26.5",
+      "fields": [
+        "mu_st",
+        "mu_tit",
+        "mu_art",
+        "mu_pos",
+        "mu_dur"
+      ],
+      "group": "musica",
+      "doc": "https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md"
+    },
+    {
+      "id": "musica-player",
+      "name": "Musica",
+      "name_en": "Now playing",
+      "name_es": "Musica",
+      "desc": "Capa do album ao vivo com barra inferior, progresso na divisoria e relogio",
+      "desc_en": "Live album cover with bottom player bar, divider progress and clock overlay",
+      "desc_es": "Portada en vivo con barra inferior, progreso en el divisor y reloj",
+      "author": "davicorrea0",
+      "file": "musica-player.json",
+      "preview": "musica-player.png",
+      "states": "musica-player-estados.png",
+      "size": 3122,
+      "fw": "1.26.5",
+      "fields": [
+        "mu_st",
+        "mu_pos",
+        "mu_dur",
+        "mu_tit",
+        "mu_art"
+      ],
+      "group": "musica",
+      "doc": "https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md"
+    },
+    {
+      "id": "musica-mini",
+      "name": "Musica Miniplayer",
+      "name_en": "Now playing (Mini)",
+      "name_es": "Musica Mini",
+      "desc": "Estilo miniplayer do Spotify: capa com cantos arredondados, botao play/pause lateral e linha discreta de progresso",
+      "desc_en": "Spotify miniplayer card style: rounded cover, side play/pause button and discreet progress line",
+      "desc_es": "Estilo miniplayer de Spotify: portada redondeada, boton play/pause lateral y linea discreta",
+      "author": "davicorrea0",
+      "file": "musica-mini.json",
+      "preview": "musica-mini.png",
+      "states": "musica-mini-estados.png",
+      "size": 5430,
+      "fw": "1.26.5",
+      "fields": [
+        "mu_st",
+        "mu_tit",
+        "mu_art",
+        "mu_pos",
+        "mu_dur"
+      ],
+      "group": "musica",
+      "doc": "https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md"
+    }
+  ]
+}

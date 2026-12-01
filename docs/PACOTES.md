@@ -115,17 +115,19 @@ somem nelas. Como configurar o Home Assistant e o contrato completo: [HOME-ASSIS
 
 Toda camada aceita `"when"` para aparecer só em certas condições: `day`, `night`, `rain`, `dry`, `weather` (clima disponível), `noweather`, `goal` (meta do dia batida), `nogoal`, `streak` (sequência de pelo menos 1 dia).
 
-**Condições com valores de fora** (formato 2, beta 1.27.0+; ver [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
+**Condições e formatos com valores de fora** (formato 2, ver [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
 
-| `when` | Aparece quando |
+| Expressão | Resultado |
 |---|---|
-| `"x.porta"` | o valor chegou, está no prazo e não é `""` nem `"0"` |
-| `"x.porta=ABERTA"` | o valor é exatamente `ABERTA` (`"x.porta="` = chegou vazio) |
-| `"!x.porta=ABERTA"`, `"!x.porta"` | o contrário (inclusive quando o valor não chegou ou venceu) |
+| `"when": "x.porta"` | aparece quando o valor chegou, está no prazo e não é `""` nem `"0"` |
+| `"when": "x.porta=ABERTA"` | aparece quando o valor é exatamente `ABERTA` (`"x.porta="` = chegou vazio) |
+| `"when": "x.temp>=28"`, `>N`, `<N`, `<=N` | comparação numérica inteira (valor não numérico ou ausente dá falso) |
+| `"when": "!..."` | nega qualquer uma das condições acima (inclusive quando o valor não chegou ou venceu) |
+| `{t.campo}` em `text` | formata segundos inteiros positivos como `M:SS` ou `H:MM:SS` (`--:--` se ausente/inválido) |
 
 Assim um ícone, uma cor ou um texto troca conforme o estado: por exemplo, uma camada com `"when": "x.lv_est=LAVANDO"` e
-outra com `"when": "x.lv_est=PRONTA"` no mesmo lugar. Para "sem dados", use `"!x.campo"`. Até **8** referências
-diferentes por pacote (a mesma usada em várias camadas, com ou sem `!`, conta uma vez).
+outra com `"when": "x.lv_est=PRONTA"` no mesmo lugar. Para "sem dados", use `"!x.campo"`. Até **12** referências
+diferentes por pacote em `when`/`value`/`max` (a mesma usada em várias camadas, com ou sem `!`, conta uma vez).
 
 | `type` | Campos |
 |---|---|
@@ -134,13 +136,13 @@ diferentes por pacote (a mesma usada em várias camadas, com ou sem `!`, conta u
 | `line` | `x`, `y`, `x2`, `y2`, `size` (espessura), `color` |
 | `text` | `x`, `y`, `text`, `font`, `size`, `align` (`left`/`center`/`right`; `x` é o ponto de alinhamento), `color`, e conforme a fonte `off` ou `bg`; opcionais `glow`, `pulse`, `spread`, `base` (veja "Brilho pulsante") |
 | `sprite` | `x`, `y`, `sprite` (nome em `sprites`), `size` (ampliação inteira) |
-| `mascot` | o tomate do projeto: `x`, `y`, `size`, `mood`: `auto` (dorme à noite, guarda-chuva na chuva, comemora a meta, cachecol no frio, óculos no calor), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos` |
+| `mascot` | o tomate do projeto: `x`, `y`, `size`, `mood`: `auto` (dorme à noite, guarda-chuva na chuva, comemora a meta, cachecol no frio, óculos no calor), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos`, `bronca`, `fone`, `call`, `alerta`, `suando` |
 | `plant` | a planta do tomate, que cresce com a sequência (semente, broto, flor, tomate verde, maduro, dourado com 7+ dias): `x`, `y`, `size` (ampliação do desenho de 16×16) (requer firmware 1.8.0+) |
 | `weather` | ícone do clima: `x`, `y` (centro), `size` (10 = ~40 px) |
-| `bar` | `x`, `y`, `w`, `h`, `r`, `value` (`sec`, `min`, `hour`, `focos`, `hum`, ou `x.campo` no formato 2: o número do começo do valor, de 0 para cima; `max` padrão 100), `max` (opcional), `color`, `track` |
+| `bar` | `x`, `y`, `w`, `h`, `r`, `value` (`sec`, `min`, `hour`, `focos`, `hum`, ou `x.campo` no formato 2: o número do começo do valor, de 0 para cima), `max` (inteiro opcional padrão 100, ou `"x.campo"` no formato 2), `color`, `track` |
 | `hand` | ponteiro: `x`, `y` (centro), `value` (`hour`, `min`, `sec`), `len`, `tail`, `size` (espessura), `color` |
-| `image` | JPEG em `/faces/` no relógio: `x`, `y`, `w`, `h`, `file` |
-| `arc` | anel de progresso com pontas redondas, do topo no sentido horário: `x`, `y` (centro), `r` (raio externo), `size` (espessura), `value` (como no `bar`, inclusive `x.campo`), `max` (opcional), `color`, `track` (requer firmware 1.6.6+) |
+| `image` | JPEG em `/faces/` no relógio (ou `"$live"` para a foto enviada por `POST /api/apps/image`, reduzida automaticamente se maior que 240×240): `x`, `y`, `w`, `h`, `file` |
+| `arc` | anel de progresso com pontas redondas, do topo no sentido horário: `x`, `y` (centro), `r` (raio externo), `size` (espessura), `value` (como no `bar`, inclusive `x.campo`), `max` (inteiro opcional ou `"x.campo"`), `color`, `track` (requer firmware 1.6.6+) |
 | `ticks` | marcações de mostrador analógico: `x`, `y` (centro), `r` (raio externo), `len`, `count` (12 = horas, 60 = minutos), `size`, `color` (requer firmware 1.6.6+) |
 
 ### Fontes (`text`)

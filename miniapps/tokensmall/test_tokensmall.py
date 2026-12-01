@@ -249,6 +249,145 @@ class Claude(unittest.TestCase):
                     else:
                         os.environ[nome] = valor
 
+    def test_claude_desktop_plan_usage_history(self):
+        with tempfile.TemporaryDirectory() as desk_dir:
+            sub = os.path.join(desk_dir, "org1")
+            os.makedirs(sub)
+            with open(os.path.join(sub, "plan-usage-history.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "version": 2,
+                    "samples": [
+                        {"t": (AGORA - 3600) * 1000, "org": SEGREDO, "u": {"fh": 10, "sd": 20}},
+                        {"t": (AGORA - 600) * 1000, "org": SEGREDO, "u": {"fh": 14, "sd": 58}},
+                    ],
+                }, f)
+            lido = ts.ler_claude_desktop(desk_dir, AGORA)
+            self.assertEqual(lido, {"5": (14.0, ts.SEM_RESET), "7": (58.0, ts.SEM_RESET)})
+            vals = ts.valores({"claude": lido, "codex": {}}, AGORA)
+            self.assertEqual(vals, {"tk_c5": "14", "tk_c5r": "--", "tk_c7": "58%"})
+
+            # Apos 6 h a janela de 5 h do Desktop caduca, enquanto a de 7 d continua ate 12 h
+            lido_tarde = ts.ler_claude_desktop(desk_dir, AGORA + 6 * 3600)
+            self.assertEqual(lido_tarde, {"7": (58.0, ts.SEM_RESET)})
+
+            # Em ler_claude(): com TOKENSMALL_DIR definido nao usa Desktop; sem ele usa Desktop e prioriza claude.json
+            orig_dir = os.environ.get("TOKENSMALL_DIR")
+            orig_desk = ts.ler_claude_desktop
+            orig_pasta = ts.pasta_estado
+            try:
+                with tempfile.TemporaryDirectory() as st_dir:
+                    os.environ["TOKENSMALL_DIR"] = st_dir
+                    chamadas = [0]
+
+                    def fake_desk(base=None, agora=None):
+                        chamadas[0] += 1
+                        return {"5": (14.0, ts.SEM_RESET), "7": (58.0, ts.SEM_RESET)}
+
+                    ts.ler_claude_desktop = fake_desk
+                    ts.pasta_estado = lambda: st_dir
+                    self.assertEqual(ts.ler_claude(None, AGORA), {})
+                    self.assertEqual(chamadas[0], 0)
+
+                    os.environ.pop("TOKENSMALL_DIR", None)
+                    self.assertEqual(ts.ler_claude(None, AGORA)["5"], (14.0, ts.SEM_RESET))
+                    self.assertEqual(chamadas[0], 1)
+
+                    # claude.json do statusLine prevalece sobre Desktop na janela presente
+                    ts.gravar_claude({"5": {"pct": 33.0, "reset": AGORA + 7200}}, AGORA, st_dir)
+                    combinado = ts.ler_claude(None, AGORA)
+                    self.assertEqual(combinado["5"], (33.0, AGORA + 7200))
+                    self.assertEqual(combinado["7"], (58.0, ts.SEM_RESET))
+            finally:
+                ts.ler_claude_desktop = orig_desk
+                ts.pasta_estado = orig_pasta
+                if orig_dir is None:
+                    os.environ.pop("TOKENSMALL_DIR", None)
+                else:
+                    os.environ["TOKENSMALL_DIR"] = orig_dir
+
+
+class Antigravity(unittest.TestCase):
+    def test_limites_do_agy_usage(self):
+        # AGORA = 1_794_700_000 -> +13800 s = +3h50
+        import datetime
+        alvo_iso = datetime.datetime.fromtimestamp(AGORA + 13800, tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        semanal_iso = datetime.datetime.fromtimestamp(AGORA + 300000, tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        saida = "\n".join([
+            "Gemini Models\tWeekly Limit Remaining\t15%\t" + semanal_iso,
+            "Gemini Models\tFive Hour Limit Remaining\t53%\t" + alvo_iso,
+            "Claude and GPT models\tWeekly Limit Remaining\t50%\t" + semanal_iso,
+            "Claude and GPT models\tFive Hour Limit Remaining\t100%\t1970-01-01T00:00:00Z",
+        ])
+        lido = ts._limites_do_agy_usage(saida)
+        self.assertEqual(lido, {"5": (47.0, AGORA + 13800)})
+        vals = ts.completar(ts.valores({"claude": {}, "codex": {}, "antigravity": lido}, AGORA))
+        self.assertEqual(vals["tk_a5"], "47")
+        self.assertEqual(vals["tk_a5r"], "3h50")
+
+    def test_statusline_antigravity_grava_e_isola(self):
+        import contextlib
+        import io
+        payload = json.dumps({
+            "cwd": "C:/clientes/" + SEGREDO,
+            "email": SEGREDO + "@example.com",
+            "product": "antigravity",
+            "quota": {
+                "gemini-5h": {"remaining_fraction": 0.35, "reset_in_seconds": 3600},
+                "gemini-weekly": {"remaining_fraction": 0.90, "reset_in_seconds": 500000},
+            },
+        })
+        orig_dir = os.environ.get("TOKENSMALL_DIR")
+        orig_stdin = ts.sys.stdin
+        orig_time = ts.time.time
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                os.environ["TOKENSMALL_DIR"] = d
+                ts.time.time = lambda: AGORA
+                ts.sys.stdin = io.StringIO(payload)
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    self.assertEqual(ts.principal(["statusline"]), 0)
+                self.assertEqual(buf.getvalue().strip(), "agy 65%")
+                with open(os.path.join(d, "antigravity.json"), encoding="utf-8") as f:
+                    raw = f.read()
+                self.assertNotIn(SEGREDO, raw)
+                self.assertEqual(ts.ler_antigravity(d, AGORA), {"5": (65.0, AGORA + 3600)})
+        finally:
+            ts.sys.stdin = orig_stdin
+            ts.time.time = orig_time
+            if orig_dir is None:
+                os.environ.pop("TOKENSMALL_DIR", None)
+            else:
+                os.environ["TOKENSMALL_DIR"] = orig_dir
+
+    def test_ler_antigravity_nao_chama_cli_em_isolamento(self):
+        orig_cli = ts._ler_agy_usage
+        orig_dir = os.environ.get("TOKENSMALL_DIR")
+        orig_cache = dict(ts._AGY_USAGE_CACHE)
+        try:
+            chamadas = [0]
+
+            def fake_cli():
+                chamadas[0] += 1
+                return {"5": (47.0, AGORA + 7200)}
+
+            ts._ler_agy_usage = fake_cli
+            ts._AGY_USAGE_CACHE.update({"t": -1, "dados": {}})
+            with tempfile.TemporaryDirectory() as d:
+                os.environ.pop("TOKENSMALL_DIR", None)
+                self.assertEqual(ts.ler_antigravity(d, AGORA), {})
+                self.assertEqual(chamadas[0], 0)
+                os.environ["TOKENSMALL_DIR"] = d
+                self.assertEqual(ts.ler_antigravity(None, AGORA), {})
+                self.assertEqual(chamadas[0], 0)
+        finally:
+            ts._ler_agy_usage = orig_cli
+            ts._AGY_USAGE_CACHE.update(orig_cache)
+            if orig_dir is None:
+                os.environ.pop("TOKENSMALL_DIR", None)
+            else:
+                os.environ["TOKENSMALL_DIR"] = orig_dir
+
 
 class Codex(unittest.TestCase):
     def montar(self, raiz, dia, nome, linhas):
@@ -323,6 +462,68 @@ class Codex(unittest.TestCase):
             self.assertEqual(ts.ler_codex(raiz, AGORA), {})
             os.utime(novo, (AGORA - 59 * 60, AGORA - 59 * 60))
             self.assertEqual(ts.ler_codex(raiz, AGORA)["5"], (2.0, AGORA + 5000))
+
+    def test_pula_subagentes_com_rate_limits_nulo(self):
+        with tempfile.TemporaryDirectory() as raiz:
+            self.montar(raiz, "16", "rollout-2026-11-16T09-00-00-pai.jsonl",
+                        [linha_codex({"used_percent": 15.0, "window_minutes": 300, "resets_at": AGORA + 5000},
+                                     {"used_percent": 40.0, "window_minutes": 10080, "resets_at": AGORA + 90000})])
+            for i in range(10):
+                self.montar(raiz, "16", "rollout-2026-11-16T10-00-%02d-sub.jsonl" % i,
+                            [json.dumps({"payload": {"type": "token_count", "rate_limits": None}})])
+            lido = ts.ler_codex(raiz)
+            self.assertEqual(lido["5"], (15.0, AGORA + 5000))
+            self.assertEqual(lido["7"], (40.0, AGORA + 90000))
+
+    def test_app_server_camelcase_e_fallback_sem_codex_home(self):
+        rl = {
+            "limitId": "codex",
+            "primary": {"usedPercent": 12, "windowDurationMins": 300, "resetsAt": AGORA + 5000},
+            "secondary": {"usedPercent": 53, "windowDurationMins": 10080, "resetsAt": AGORA + 90000},
+            "credits": {"balance": SEGREDO},
+        }
+        parsed = ts._limites_de_objeto(rl)
+        self.assertEqual(parsed, {"5": (12.0, AGORA + 5000), "7": (53.0, AGORA + 90000)})
+
+        chamadas = [0]
+        orig_app, orig_env, orig_cache = ts._ler_codex_app_server, os.environ.get("CODEX_HOME"), dict(ts._CODEX_APP_CACHE)
+        orig_recentes = ts.sessoes_recentes
+        try:
+            def fake_app():
+                chamadas[0] += 1
+                return {"5": (0.0, AGORA + 4000), "7": (53.0, AGORA + 90000)}
+
+            ts._ler_codex_app_server = fake_app
+            with tempfile.TemporaryDirectory() as raiz:
+                ts._CODEX_APP_CACHE.update({"t": -1, "dados": {}})
+                # Com home explicito, nunca chama app-server
+                os.environ.pop("CODEX_HOME", None)
+                self.assertEqual(ts.ler_codex(raiz, AGORA), {})
+                self.assertEqual(chamadas[0], 0)
+
+                # Com CODEX_HOME definido, tambem nao chama app-server
+                os.environ["CODEX_HOME"] = raiz
+                self.assertEqual(ts.ler_codex(None, AGORA), {})
+                self.assertEqual(chamadas[0], 0)
+
+                # Sem home nem CODEX_HOME e sem sessao recente: usa app-server e preserva rollout quando parcial
+                os.environ.pop("CODEX_HOME", None)
+                sess = self.montar(raiz, "16", "rollout-parcial.jsonl",
+                                   [linha_codex({"used_percent": 7.0, "window_minutes": 300, "resets_at": AGORA + 6000}, None)])
+                os.utime(sess, (AGORA, AGORA))
+                ts.sessoes_recentes = lambda *_: [sess]
+                lido = ts.ler_codex(None, AGORA)
+                self.assertEqual(chamadas[0], 1)
+                self.assertEqual(lido["5"], (7.0, AGORA + 6000))
+                self.assertEqual(lido["7"], (53.0, AGORA + 90000))
+        finally:
+            ts._ler_codex_app_server = orig_app
+            ts.sessoes_recentes = orig_recentes
+            ts._CODEX_APP_CACHE.update(orig_cache)
+            if orig_env is None:
+                os.environ.pop("CODEX_HOME", None)
+            else:
+                os.environ["CODEX_HOME"] = orig_env
 
 
 class Destino(unittest.TestCase):

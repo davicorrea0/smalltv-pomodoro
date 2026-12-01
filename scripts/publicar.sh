@@ -143,6 +143,13 @@ console.log(json+":",s(out),out.ponte?"(ponte)":"");if(out.l2)console.log("  l2 
   die "a ponte não permite publicar esta versão (veja acima)"
 PONTE=$(node -p 'require(process.argv[1]).version' "$W/$JSON")
 # versão, contagens, galeria estática, SEO do <head> e sitemap.xml: tudo derivado dos JSON acima, do catalog/ e de faces_list.h
+mkdir -p "$W/miniapps"
+if [ -f docs/exemplos/index.json ]; then
+  cp docs/exemplos/index.json "$W/miniapps/index.json"
+  for f in $(node -e 'const j=require("./docs/exemplos/index.json");console.log((j.apps||[]).flatMap(a=>[a.file,a.preview,a.states].filter(Boolean)).join(" "))'); do
+    [ -f "docs/exemplos/$f" ] && cp "docs/exemplos/$f" "$W/miniapps/$f"
+  done
+fi
 node scripts/noticias-page.cjs "$W" > /dev/null || die "não consegui gerar a página de novidades"  # antes do SEO: ele confere novidades.html
 node scripts/site-seo.cjs "$W"
 git -C "$W" add -A
