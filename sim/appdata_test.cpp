@@ -1,5 +1,5 @@
 // Teste dos POST /api/apps/data, /api/apps/show e /api/notify (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
-// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (21 campos no armazém, 10 por
+// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (30 campos no armazém, 10 por
 // envio), ttl por campo, armazém cheio, atomicidade, ttl com a volta do millis() (49,7 dias) e o "ressuscitar" após 24,8 dias, o pacote
 // bento-casa desenhado (valor / "--" / vencido) e a equivalência do redesenho incremental com o quadro cheio, e um fuzz
 // do parser (corpos estragados; o sanitizer aborta em erro de memória e as invariantes do armazém são conferidas).

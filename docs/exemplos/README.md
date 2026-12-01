@@ -19,9 +19,10 @@ Antes, siga a [receita do Home Assistant](../HOME-ASSISTANT.md): crie a chave no
 3. No painel do relógio, vá na página Miniapps → **Instalar miniapp de um arquivo** e escolha os dois juntos. O relógio guarda a miniatura; sem o `.png`, o painel tenta pegar a do site (publicada junto com o painel novo).
 4. Cole a automação correspondente abaixo no Home Assistant, trocando os nomes das entidades.
 
-Os três juntos usam 12 dos 21 campos do relógio (18 na 1.26.x, que tem menos lugar). Cada um usa um prefixo próprio (`lv_`, `lz_`, `tm_`) para não pisar
-no outro. O miniapp de uso de IA ([tokensmall](../../miniapps/tokensmall/README.md), prefixo `tk_`) usa 6:
-com ele os campos ficam em 18 de 21 (18 de 18 na 1.26.x; se passar do limite, o envio é recusado sem mudar nada).
+Os três juntos usam 12 dos 30 campos do relógio (18 na 1.26.x, que tem menos lugar). Cada um usa um prefixo próprio (`lv_`, `lz_`, `tm_`) para não pisar
+no outro. A música ([musica](../../miniapps/musica/README.md), prefixo `mu_`) usa 5 e o miniapp de uso de IA
+([tokensmall](../../miniapps/tokensmall/README.md), prefixo `tk_`) até 11: com todos, os campos ficam em 28 de 30. Na
+1.26.x a casa e o tokensmall já não cabem juntos; se passar do limite, o envio é recusado sem mudar nada.
 
 ## Luzes (`casa-luzes.json`)
 
