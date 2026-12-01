@@ -13,6 +13,7 @@ const MINIAPPS = [
   ['../docs/exemplos/musica-player.json', 'miniapps-estados/musica-player.json'],
   ['../docs/exemplos/musica-mini.json', 'miniapps-estados/musica-mini.json'],
   ['apps-seeds/tokensmall.json', 'miniapps-estados/tokensmall.json'],
+  ['apps-seeds/pc-tomate.json', 'miniapps-estados/pc-tomate.json'],
 ];
 
 const T = [];

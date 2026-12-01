@@ -136,7 +136,7 @@ diferentes por pacote em `when`/`value`/`max` (a mesma usada em várias camadas,
 | `line` | `x`, `y`, `x2`, `y2`, `size` (espessura), `color` |
 | `text` | `x`, `y`, `text`, `font`, `size`, `align` (`left`/`center`/`right`; `x` é o ponto de alinhamento), `color`, e conforme a fonte `off` ou `bg`; opcionais `glow`, `pulse`, `spread`, `base` (veja "Brilho pulsante") |
 | `sprite` | `x`, `y`, `sprite` (nome em `sprites`), `size` (ampliação inteira) |
-| `mascot` | o tomate do projeto: `x`, `y`, `size`, `mood`: `auto` (dorme à noite, guarda-chuva na chuva, comemora a meta, cachecol no frio, óculos no calor), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos` |
+| `mascot` | o tomate do projeto: `x`, `y`, `size`, `mood`: `auto` (dorme à noite, guarda-chuva na chuva, comemora a meta, cachecol no frio, óculos no calor), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos`, `bronca`, `fone`, `call`, `alerta`, `suando` (os 5 últimos a partir da versão com o tomate reativo) |
 | `plant` | a planta do tomate, que cresce com a sequência (semente, broto, flor, tomate verde, maduro, dourado com 7+ dias): `x`, `y`, `size` (ampliação do desenho de 16×16) (requer firmware 1.8.0+) |
 | `weather` | ícone do clima: `x`, `y` (centro), `size` (10 = ~40 px) |
 | `bar` | `x`, `y`, `w`, `h`, `r`, `value` (`sec`, `min`, `hour`, `focos`, `hum`, ou `x.campo` no formato 2: o número do começo do valor, de 0 para cima), `max` (inteiro opcional padrão 100, ou `"x.campo"` no formato 2), `color`, `track` |
