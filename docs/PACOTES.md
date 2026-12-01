@@ -55,6 +55,28 @@ Vale para qualquer mostrador, em qualquer formato. Os números de limite (camada
 
 Para miniapps (telas com dados de fora, `{x.campo}`), veja também a [diretriz de design dos miniapps](DESIGN-MINIAPPS.md): cor em bloco, um ponto focal, "sem dados", falha e a hora sempre visível.
 
+### Cena em tela cheia
+
+Para mostradores que são uma cena (paisagem, quarto, fundo do mar…), no [formato 2](#formato-2-firmware-1260). O
+exemplo completo é o [`inverno`](../faces/inverno.json), gerado por `sim/gerar_inverno.cjs`.
+
+| Assunto | Como fazer |
+|---|---|
+| Tela cheia | Sem faixa de cor em cima nem embaixo e sem cartões: a cena ocupa os 240 × 240 e a hora fica sobre ela. |
+| Grade única | Desenhe numa grade de 80 × 80 e amplie tudo 3×, sem misturar escalas. A exceção é o que está longe (neve ou estrelas miúdas em 2×). |
+| Profundidade | Pelo menos três planos: fundo (céu em faixas, morros), meio (árvores, casa, objeto principal) e frente (chão, neve, detalhes). O plano de trás é mais escuro e menos contrastado. |
+| Céu e chão | Céu em retângulos de faixa (um degradê em 6 a 9 passos pequenos; nenhuma faixa pode parecer barra atrás do texto) e chão de uma cor só. O resto vira sprites de até 32 × 32 com transparência onde há céu ou chão liso. |
+| Paleta | Até 15 cores por sprite e uma família de cores na cena inteira. Contorno escuro colorido (azul-noite, marrom), não preto puro. Uma fonte de luz só, com sombra do lado oposto em todos os objetos. |
+| Hora | `outfit` 52 com `"overlay": true` no céu ou numa parede lisa, mais uma cópia escura 2 px abaixo e à direita, também com overlay, como sombra. A data vai logo abaixo, em `pixel` 2. Não ponha detalhe forte atrás da hora e da data. |
+| Focos | `pixel` 2, discreto, numa área lisa do chão, numa cor da própria cena. |
+| Animação calma e rara | Poucas coisas se mexem e devagar: luzes a 1 fps, fumaça ou fogo a 2 ou 3 fps, neve a 5 a 8 px/s, peixe ou satélite cruzando a cada 20 a 60 s, estrela cadente uma vez por minuto. Estrelas e lua ficam paradas. |
+| Custo de desenho | Um sprite que anda redesenha tudo o que está embaixo dele, a cada quadro. Use sprites de `motion` pequenos (até uns 40 px), poucos (6 bastam) e longe da hora, porque passar por trás da hora com overlay obriga a redesenhá-la. Meça com `sim/custo_miniapp.cpp`: fique perto do koi (quadro médio 0,115 e pior quadro 0,328 de um desenho completo). |
+
+Para gerar as prévias, rode `sh sim/build.sh`: ele grava a `faces/<id>.png` e a linha `pack-<id> ok`, que precisa dar
+0 pixels diferentes e 0 piscando. Para a animação, faça um GIF de 10 a 12 s a 10 quadros por segundo, desenhando o
+pacote no simulador com o `ms` avançando 100 por quadro. Confira o GIF ampliado 3× antes de publicar: é nele que se vê
+se algo pisca ou anda rápido demais.
+
 ### Testar
 
 1. **Prévia no PC:** coloque o `.json` em [`faces/`](../faces) e rode `sh sim/build.sh` (veja [TECHNICAL.md](TECHNICAL.md#building)). Sai `faces/<id>.png` e a linha `pack-<id>  ok`, que confirma que o redesenho não deixa sobras.
