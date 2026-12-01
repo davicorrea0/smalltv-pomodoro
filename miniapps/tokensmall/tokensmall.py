@@ -60,6 +60,11 @@ IDADE_MAX = {"5": 3600, "7": 43200}
 IDADE_MAX_DESKTOP = IDADE_MAX  # sem horário de reinício, uma leitura de 5 h com mais de 1 hora pode ser de uma janela já zerada
 ESPERA_RECUSA = 600
 _AGY_USAGE_CACHE = {"t": -1, "dados": {}}
+# Fontes ativas: rodar o CLI oficial (codex app-server, agy -p /usage), que por sua vez consulta a conta. Desligadas por
+# padrão; ligam com --consultar-cli ou TOKENSMALL_CONSULTAR_CLI=1. Sem elas, só leituras passivas (statusLine, sessões,
+# plan-usage-history.json).
+CONSULTAR_CLI = os.environ.get("TOKENSMALL_CONSULTAR_CLI") == "1"
+INTERVALO_CLI = 300  # s: no máximo uma consulta a cada 5 min por CLI
 
 
 def pasta_estado():
@@ -349,7 +354,7 @@ def _ler_agy_usage(timeout=12):
     return _limites_do_agy_usage(res.stdout)
 
 
-def _ler_agy_usage_cached(agora=None, ttl=120):
+def _ler_agy_usage_cached(agora=None, ttl=INTERVALO_CLI):
     now = int(time.time()) if agora is None else agora
     if _AGY_USAGE_CACHE["t"] >= 0 and 0 <= now - _AGY_USAGE_CACHE["t"] < ttl:
         return dict(_AGY_USAGE_CACHE["dados"])
@@ -371,7 +376,7 @@ def ler_antigravity(pasta=None, agora=None):
                   and (agora is None or _idade_aceita(j, momento, agora))}
     except (OSError, ValueError, AttributeError):
         achado = {}
-    if pasta is None and not os.environ.get("TOKENSMALL_DIR") and "5" not in achado:
+    if CONSULTAR_CLI and pasta is None and not os.environ.get("TOKENSMALL_DIR") and "5" not in achado:
         return _ler_agy_usage_cached(agora)
     return achado
 
@@ -491,7 +496,7 @@ def _ler_codex_app_server(timeout=6):
     return {}
 
 
-def _ler_codex_app_server_cached(agora=None, ttl=120):
+def _ler_codex_app_server_cached(agora=None, ttl=INTERVALO_CLI):
     now = int(time.time()) if agora is None else agora
     if _CODEX_APP_CACHE["t"] >= 0 and 0 <= now - _CODEX_APP_CACHE["t"] < ttl:
         return dict(_CODEX_APP_CACHE["dados"])
@@ -525,7 +530,7 @@ def ler_codex(home=None, agora=None):
                 break
         if lido:
             break
-    if home is None and not os.environ.get("CODEX_HOME") and ("5" not in achado or "7" not in achado):
+    if CONSULTAR_CLI and home is None and not os.environ.get("CODEX_HOME") and ("5" not in achado or "7" not in achado):
         app = _ler_codex_app_server_cached(agora)
         for j in ("5", "7"):
             if j not in achado and j in app:
@@ -791,14 +796,19 @@ def principal(argv=None):
     s.set_defaults(f=cmd_statusline)
     v = sub.add_parser("ver", help="mostra o que seria enviado, sem rede")
     v.add_argument("--ttl", type=int, default=TTL_PADRAO)
+    v.add_argument("--consultar-cli", action="store_true", help="também pergunta ao codex app-server e ao agy -p /usage (o CLI consulta a conta; no máximo a cada 5 min)")
     v.set_defaults(f=cmd_ver)
     e = sub.add_parser("enviar", help="empurra os limites para o relógio")
     e.add_argument("--relogio", help="IP do relógio (ou variável SMALLTV_IP)")
     e.add_argument("--intervalo", type=int, default=60, help="segundos entre leituras (padrão 60)")
     e.add_argument("--ttl", type=int, default=TTL_PADRAO, help="segundos de validade no relógio (10 a 86400)")
     e.add_argument("--uma-vez", action="store_true", help="envia uma vez e sai")
+    e.add_argument("--consultar-cli", action="store_true", help="também pergunta ao codex app-server e ao agy -p /usage (o CLI consulta a conta; no máximo a cada 5 min)")
     e.set_defaults(f=cmd_enviar)
     args = p.parse_args(argv)
+    global CONSULTAR_CLI
+    if getattr(args, "consultar_cli", False):
+        CONSULTAR_CLI = True
     if getattr(args, "ttl", 900) < 10 or getattr(args, "ttl", 900) > 86400:
         p.error("--ttl vai de 10 a 86400")
     if getattr(args, "intervalo", 60) < 5:

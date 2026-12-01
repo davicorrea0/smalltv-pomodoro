@@ -380,7 +380,21 @@ class Antigravity(unittest.TestCase):
                 os.environ["TOKENSMALL_DIR"] = d
                 self.assertEqual(ts.ler_antigravity(None, AGORA), {})
                 self.assertEqual(chamadas[0], 0)
+                # sem isolamento: desligado por padrao nao roda o agy; ligado, roda uma vez a cada 5 min
+                os.environ.pop("TOKENSMALL_DIR", None)
+                orig_pasta = ts.pasta_estado
+                ts.pasta_estado = lambda: d
+                try:
+                    self.assertEqual(ts.ler_antigravity(None, AGORA), {})
+                    self.assertEqual(chamadas[0], 0)
+                    ts.CONSULTAR_CLI = True
+                    self.assertEqual(ts.ler_antigravity(None, AGORA), {"5": (47.0, AGORA + 7200)})
+                    self.assertEqual(ts.ler_antigravity(None, AGORA + 299), {"5": (47.0, AGORA + 7200)})
+                    self.assertEqual(chamadas[0], 1)
+                finally:
+                    ts.pasta_estado = orig_pasta
         finally:
+            ts.CONSULTAR_CLI = False
             ts._ler_agy_usage = orig_cli
             ts._AGY_USAGE_CACHE.update(orig_cache)
             if orig_dir is None:
@@ -506,17 +520,23 @@ class Codex(unittest.TestCase):
                 self.assertEqual(ts.ler_codex(None, AGORA), {})
                 self.assertEqual(chamadas[0], 0)
 
-                # Sem home nem CODEX_HOME e sem sessao recente: usa app-server e preserva rollout quando parcial
+                # Sem home nem CODEX_HOME e sem sessao recente: so com CONSULTAR_CLI usa o app-server (e preserva o
+                # rollout quando parcial); desligado por padrao, nao roda o CLI
                 os.environ.pop("CODEX_HOME", None)
                 sess = self.montar(raiz, "16", "rollout-parcial.jsonl",
                                    [linha_codex({"used_percent": 7.0, "window_minutes": 300, "resets_at": AGORA + 6000}, None)])
                 os.utime(sess, (AGORA, AGORA))
                 ts.sessoes_recentes = lambda *_: [sess]
+                self.assertFalse(ts.CONSULTAR_CLI)
+                self.assertEqual(ts.ler_codex(None, AGORA), {"5": (7.0, AGORA + 6000)})
+                self.assertEqual(chamadas[0], 0)
+                ts.CONSULTAR_CLI = True
                 lido = ts.ler_codex(None, AGORA)
                 self.assertEqual(chamadas[0], 1)
                 self.assertEqual(lido["5"], (7.0, AGORA + 6000))
                 self.assertEqual(lido["7"], (53.0, AGORA + 90000))
         finally:
+            ts.CONSULTAR_CLI = False
             ts._ler_codex_app_server = orig_app
             ts.sessoes_recentes = orig_recentes
             ts._CODEX_APP_CACHE.update(orig_cache)

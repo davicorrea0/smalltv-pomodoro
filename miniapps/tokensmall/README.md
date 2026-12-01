@@ -42,8 +42,8 @@ nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 |---|---|
 | Lê o JSON que o Claude Code entrega ao `statusLine` e guarda só `rate_limits` (percentual e horário) | Abrir `auth.json`, `.credentials.json`, Keychain ou cookies |
 | Lê só as linhas `rate_limits` das sessões recentes do Codex em `~/.codex/sessions` | Chamar API de assinatura (nem `api.anthropic.com`, nem `chatgpt.com`) |
-| Sem leitura recente nas sessões, pergunta ao **CLI oficial** do Codex (`codex app-server`, método `account/rateLimits/read`), no máximo a cada 2 min | Abrir o arquivo de login do Codex: quem fala com a conta é o próprio CLI, o Python só lê a resposta com os percentuais |
-| Lê o `statusLine` do Antigravity CLI (campo `quota`) ou, sem ele, a saída de `agy -p /usage`, no máximo a cada 2 min | Ler `~/.gemini` além do que o `statusLine` entrega |
+| Só com `--consultar-cli` (desligado por padrão): sem leitura recente nas sessões, pergunta ao **CLI oficial** do Codex (`codex app-server`, método `account/rateLimits/read`), no máximo a cada 5 min | Abrir o arquivo de login do Codex: quem fala com a conta é o próprio CLI, o Python só lê a resposta com os percentuais |
+| Lê o `statusLine` do Antigravity CLI (campo `quota`) ou, só com `--consultar-cli`, a saída de `agy -p /usage`, no máximo a cada 5 min | Ler `~/.gemini` além do que o `statusLine` entrega |
 | Sem `statusLine` do Claude Code (Claude Desktop no Windows), lê só os percentuais de `plan-usage-history.json` em `%LOCALAPPDATA%\Claude-Data\*\` | Ler outros arquivos dessa pasta (organização, sessão, cookies) |
 | Envia até 8 textos curtos a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
 | Usa a **chave de escrita do relógio** (32 hex, criada por você no painel) da variável `SMALLTV_CHAVE`, em `Authorization: Bearer`, só para o IP local | Gravar ou imprimir essa chave; usar a senha do painel; mandar a chave a algo que não seja o relógio |
@@ -75,10 +75,11 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
    O Claude Code só informa os limites a assinantes Pro/Max e só depois da primeira resposta de cada sessão.
    Sem `statusLine` (Claude Desktop no Windows), o companheiro usa os percentuais que o próprio app guarda em
    `plan-usage-history.json`; nesse caso o tempo até reiniciar não vem, e a tela mostra `--` no lugar dele.
-4. **Codex (opcional):** nada a configurar. O companheiro lê as sessões recentes e, sem elas, pergunta ao `codex` do PATH.
+4. **Codex (opcional):** nada a configurar: o companheiro lê as sessões recentes. Com `--consultar-cli` (ou
+   `TOKENSMALL_CONSULTAR_CLI=1`), sem leitura nas sessões, ele pergunta ao `codex` do PATH: o CLI consulta a sua conta.
 5. **Antigravity (opcional):** o mesmo comando serve de `statusLine` do Antigravity CLI
-   (`python "C:/caminho/miniapps/tokensmall/tokensmall.py" statusline`); sem ele, o companheiro roda `agy -p /usage`
-   se o `agy` estiver no PATH.
+   (`python "C:/caminho/miniapps/tokensmall/tokensmall.py" statusline`). Sem ele, só com `--consultar-cli` o companheiro
+   roda `agy -p /usage` (se o `agy` estiver no PATH), no máximo a cada 5 min.
 6. **Enviar:** com o IP do relógio (o que aparece na tela dele):
    ```bash
    python miniapps/tokensmall/tokensmall.py ver                      # mostra o que seria enviado, sem rede
@@ -103,7 +104,8 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 - O pacote `tokensmall.json` desta pasta só desenha Claude e Codex; os campos do Antigravity servem aos pacotes com
   mascotes (branch `feat/tokensmall-mascotes`).
 - O Claude aparece depois de uma sessão com `statusLine` ativo (ou com o Claude Desktop aberto no Windows); o Codex
-  depois de uma sessão que já gravou limites ou com o `codex` no PATH; o Antigravity com `statusLine` ou `agy` no PATH.
+  depois de uma sessão que já gravou limites (ou com `--consultar-cli` e o `codex` no PATH); o Antigravity com `statusLine`
+  (ou com `--consultar-cli` e o `agy` no PATH).
   Os arquivos de sessão do Codex, o `plan-usage-history.json` do Claude Desktop e a saída de `agy -p /usage` não são
   formatos públicos: conferidos em 30/11/2026 neste PC, podem mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.
