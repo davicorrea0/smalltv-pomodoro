@@ -229,21 +229,45 @@ def meta():
 
 
 def chuva():
-    """18x16; canonico em (1,0). 0 parado, 1 e 2 a cupula balanca 1 celula, 3 pisca."""
-    c, cores = canonico("tomate_guarda_chuva")
-    corpo = [l[:] for l in c]
+    """22x25: o tomate do TAMANHO NORMAL (TOMATE_BASE 16x15) segurando o guarda-chuva pelo cabo ao lado, com a cupula
+    por cima. E a composicao do Tomatinho aprovado no #234 (guarda_chuva + tomate_chuva), juntada num sprite so.
+    O sprite parado tomate_guarda_chuva.txt tem um tomate menor: aqui ele nao encolhe ao abrir o guarda-chuva.
+    0 parado, 1 e 2 a cupula balanca 1 celula (cabo e tomate parados), 3 pisca. Respingos alternam na cupula."""
+    cores = ["cor Y #ffc428   # guarda-chuva", "cor y #c8780c   # contorno do guarda-chuva",
+             "cor c #5a3a2a   # cabo", "cor C #c4ecff   # respingos"]
 
-    def cupula(dx):
+    def cupula(g, dx, resp):
+        g.r(11 + dx, 1, 2, 1, "y")  # ponteira
+        g.r(7 + dx, 2, 10, 1, "y")
+        g.r(4 + dx, 3, 16, 1, "Y"); g.r(4 + dx, 3, 2, 1, "y"); g.r(18 + dx, 3, 2, 1, "y"); g.p(7 + dx, 3, "w")
+        g.r(2 + dx, 4, 19, 1, "Y"); g.p(2 + dx, 4, "y"); g.p(20 + dx, 4, "y"); g.p(5 + dx, 4, "w")
+        g.r(1 + dx, 5, 20, 1, "Y"); g.p(1 + dx, 5, "y"); g.p(20 + dx, 5, "y"); g.p(4 + dx, 5, "w")
+        g.r(1 + dx, 6, 20, 1, "y")
+        if resp == 0:
+            g.p(5 + dx, 0, "C"); g.p(16 + dx, 0, "C"); g.p(2 + dx, 2, "C")
+        else:
+            g.p(3 + dx, 1, "C"); g.p(18 + dx, 1, "C"); g.p(20 + dx, 2, "C")
+
+    def tomate(g, pisca):
+        x0, y0 = 1, 9  # tomate_chuva do #234 (20x16) logo abaixo da cupula
+        g.carimba(x0 + 1, y0 + 1, TOMATE_BASE)
+        if pisca:
+            g.r(x0 + 5, y0 + 10, 2, 1, "k"); g.r(x0 + 11, y0 + 10, 2, 1, "k")
+        else:  # olhando para a chuva
+            g.r(x0 + 6, y0 + 9, 1, 2, "k"); g.r(x0 + 11, y0 + 9, 1, 2, "k")
+        g.p(x0 + 4, y0 + 11, "p"); g.p(x0 + 13, y0 + 11, "p")
+        g.p(x0 + 7, y0 + 12, "k"); g.p(x0 + 10, y0 + 12, "k"); g.r(x0 + 8, y0 + 13, 2, 1, "k")
+        for yy in range(-2, 14):  # cabo (coluna 18 da caixa) do fim da cupula ate o gancho J
+            g.p(x0 + 17, y0 + yy, "c")
+        g.p(x0 + 18, y0 + 14, "c"); g.p(x0 + 17, y0 + 14, "c"); g.p(x0 + 18, y0 + 13, "c")
+        g.p(x0 + 16, y0 + 10, "r"); g.p(x0 + 17, y0 + 10, "R"); g.p(x0 + 17, y0 + 11, "r")  # maozinha
+
+    def q(dx, resp, pisca):
         def f(g):
-            g.carimba(1, 6, corpo[6:])
-            g.carimba(1 + dx, 0, corpo[:6])
+            tomate(g, pisca)
+            cupula(g, dx, resp)
         return f
-
-    def pisca(g):
-        g.carimba(1, 0, corpo)
-        for x in (3, 7):  # olhos de 2 linhas (10 e 11): fica so a de baixo
-            g.p(1 + x, 10, "R")
-    return quadros(18, 16, [carimbo(c, 1, 0), cupula(-1), cupula(1), pisca]), cores
+    return quadros(22, 25, [q(0, 0, False), q(-1, 1, False), q(1, 0, False), q(0, 1, True)]), cores
 
 
 def frio():
@@ -286,7 +310,7 @@ ESTADOS = [
     ("dia", dia, "Dia: respira (stretch), amassa de leve (squish) e pisca."),
     ("noite", noite, "Noite: dormindo, respiracao lenta (squish)."),
     ("meta", meta, "Meta batida: agacha (squash) e pula com os bracinhos (stretch); a altura do pulo e do codigo."),
-    ("chuva", chuva, "Chuva ou chuva chegando: a cupula do guarda-chuva balanca e o tomate pisca."),
+    ("chuva", chuva, "Chuva ou chuva chegando: tomate do tamanho normal com o guarda-chuva; a cupula balanca e ele pisca."),
     ("frio", frio, "Frio ou neve: a ponta do cachecol balanca e o tomate aperta os olhos; o tremor e do codigo."),
     ("calor", calor, "Calor: respira e um reflexo varre os oculos escuros."),
 ]
@@ -295,7 +319,7 @@ ESTADOS = [
 def escrever():
     for nome, fn, desc in ESTADOS:
         qs, cores = fn()
-        txt = [f"# {desc}", "# GERADO por sim/gerar_tomate_anim.py: mude o gerador, nao este arquivo.", "# Quadro 0 = o sprite parado canonico (assets/tomate_*.txt); ordem e tempo em face_tomate.cpp.", "paleta tomate"]
+        txt = [f"# {desc}", "# GERADO por sim/gerar_tomate_anim.py: mude o gerador, nao este arquivo.", "# Ordem e tempo dos quadros em face_tomate.cpp.", "paleta tomate"]
         txt += cores
         txt.append("ms 100")  # so para o gerar.js e a folha de previa; o firmware usa a tabela ANIM
         for q in qs:
