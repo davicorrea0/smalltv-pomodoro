@@ -412,6 +412,16 @@
       "size": 4522
     },
     {
+      "id": "tomatinho",
+      "name": "Tomatinho",
+      "author": "davicorrea0",
+      "desc": "Tomatinho animado: dia, chuva, meta de focos e sono à noite",
+      "file": "tomatinho.json",
+      "preview": "tomatinho.png",
+      "size": 18279,
+      "fw": "1.26.0"
+    },
+    {
       "id": "vinil",
       "name": "Vinil",
       "author": "davicorrea0",
