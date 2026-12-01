@@ -102,14 +102,42 @@ Num pacote do **formato 2** (ver [PACOTES.md](PACOTES.md)), `{x.campo}` no texto
 Instale pelo painel, na página Miniapps → **Instalar miniapp de um arquivo**, e escolha o mostrador como de
 costume (ou ponha no rodízio).
 
-Mostradores prontos para lavadora, luzes e tomadas, com a automação de cada um: [exemplos/](exemplos/README.md).
+Mostradores prontos para lavadora, luzes, tomadas e player de música/Spotify, com a automação de cada um: [exemplos/](exemplos/README.md).
 
-- **Estados e barras:** `"when": "x.porta=ABERTA"` mostra uma camada só nesse estado, `"!x.campo"` mostra outra
-  quando o valor não chegou, e `bar`/`arc` com `"value": "x.pct"` desenham o número (0 a `max`, padrão 100). Detalhes
-  em [PACOTES.md](PACOTES.md).
-- **Números:** use a fonte `pixel` ou mande inteiros. As fontes grandes (`outfit`, `bebas`, `righteous`) só têm
-  dígitos: `21.5` vira `21 5`, e `--` e `%` somem.
+- **Estados, comparações, tempos e barras:** `"when": "x.porta=ABERTA"` (ou `>`, `>=`, `<`, `<=`) escolhe camadas, `"!x.campo"` mostra o estado sem dados, `{t.campo}` formata segundos em `M:SS` / `H:MM:SS`, e `bar`/`arc` aceitam `"value": "x.pos"` com `"max": "x.dur"` (ou inteiro). Detalhes em [PACOTES.md](PACOTES.md).
+- **Números:** use a fonte `pixel` ou mande inteiros. As fontes grandes (`outfit`, `bebas`, `righteous`) só têm dígitos: `21.5` vira `21 5`, e `--` e `%` somem.
 - Os acentos viram a letra sem acento na fonte do relógio; na fonte `pixel` de pacotes `ä ö ü ß Ä Ö Ü` aparecem como são.
+
+### Exemplo: Spotify / player com capa ao vivo e relógio
+
+O mostrador [`exemplos/musica-player.json`](exemplos/musica-player.json) exibe a capa enviada para `/api/apps/image` por baixo (`$live`), pílulas `PLAY`/`PAUSE` e `{HH}:{MM}` no topo, e uma barra inferior opaca que avança os minutos da faixa sozinha na tela via `"live"`, sem reenviar toda hora:
+
+```yaml
+rest_command:
+  smalltv_imagem:
+    url: http://smalltv.local/api/apps/image
+    method: POST
+    headers:
+      X-SmallTV: "1"
+      Authorization: !secret smalltv_chave
+    # para apagar a capa sem arquivo, chame POST http://smalltv.local/api/apps/image?clear=1
+```
+
+Envie os metadados ao trocar de faixa ou pausar:
+
+```json
+{
+  "ttl": 900,
+  "values": {"mu_st": "PLAY", "mu_tit": "Time", "mu_art": "Pink Floyd", "mu_pos": 142, "mu_dur": 413},
+  "live": {"mu_pos": [1, 0, 413]}
+}
+```
+
+Se enviar a imagem por script/curl (redimensione antes para 240×240 JPEG, <= 64 KB):
+
+```bash
+curl -i -H "X-SmallTV: 1" -H "Authorization: Bearer SUA_CHAVE" -F "file=@capa240.jpg" http://smalltv.local/api/apps/image
+```
 
 ## Contrato
 
@@ -122,14 +150,20 @@ Mostradores prontos para lavadora, luzes e tomadas, com a automação de cada um
 | Item | Regra |
 |---|---|
 | Cabeçalhos | `X-SmallTV: 1`, `Authorization: Bearer <chave>` e `Content-Type: application/json`. O Host tem de ser o IP do relógio ou o nome `.local` dele |
-| Corpo | Até 512 B; só as chaves `ttl` e `values`; JSON com no máximo 2 níveis |
+| Corpo | Até 768 B (**512 na 1.26.x**); chaves `ttl`, `values` e opcional `live`; JSON com no máximo 3 níveis |
 | `ttl` | Obrigatório: inteiro de 10 a 86.400 s. Vale para os campos deste envio |
-| `values` | 1 a 10 campos por envio (**1 a 8 na 1.26.x**). Nome com 1 a 8 caracteres `a-z`, `0-9` e `_`. Valor: texto de até 15 bytes ou inteiro de 32 bits. Recusa número com vírgula, `true`/`false`, `null`, lista e objeto |
-| Armazém | 21 campos no total (**18 na 1.26.x**), **somados todos os remetentes** (Home Assistant, scripts, outros mostradores). Cada envio grava só os seus campos, e os outros ficam como estão até vencerem |
-| Cheio | Se não houver lugar para um campo novo, o envio inteiro é recusado e nada muda. Espere campos vencerem ou use menos nomes |
+| `values` | 1 a 10 campos por envio (**1 a 8 na 1.26.x**). Nome com 1 a 8 caracteres `a-z`, `0-9` e `_`. Valor: texto de até 24 bytes (**15 na 1.26.x**) ou inteiro de 32 bits. Recusa número com vírgula, `true`/`false`, `null`, lista e objeto |
+| `live` | Opcional: até 4 contadores ativos no total; cada chave precisa existir como inteiro em `values` com `[passo, min, max]`, onde `passo` é `-1`, `0` ou `1` por segundo e `min <= max`. Um novo envio para o mesmo campo sem `live` pausa/desliga o contador |
+| Armazém | 30 campos no total (**18 na 1.26.x**), **somados todos os remetentes** (Home Assistant, scripts, outros mostradores). Cada envio grava só os seus campos, e os outros ficam como estão até vencerem |
+| Cheio | Se não houver lugar para um campo novo (ou exceder 4 contadores `live`), o envio inteiro é recusado e nada muda |
 | Atômico | O envio é conferido inteiro antes de gravar: um campo ruim recusa todos |
 | Memória | Os valores ficam só na RAM: nada é gravado na memória do relógio, nada vai no backup, e religar apaga tudo |
-| Nomes | Use um prefixo por remetente (`casa_`, `tk_`...) para dois remetentes não escreverem no mesmo campo |
+| Nomes | Use um prefixo por remetente (`casa_`, `mu_`, `tk_`...) para dois remetentes não escreverem no mesmo campo |
+
+`POST /api/apps/image`
+
+- Envio multipart JPEG (máximo **64 KB**) com os mesmos cabeçalhos `X-SmallTV: 1` e `Authorization: Bearer <chave>`. Valida a imagem e grava atomicamente em `/live.jpg` para camadas `"file": "$live"`.
+- Com `?clear=1` (sem arquivo), apaga `/live.jpg`. Apagar a chave de escrita ou desligar/reformatar também limpa a imagem ao vivo.
 
 | Resposta | Quando |
 |---|---|
@@ -263,10 +297,11 @@ installed format-2 face draws them with `{x.field}`.
 2. Use the `rest_command` and automation above. Put `Bearer <key>` in `secrets.yaml`, use `smalltv.local`
    (or the clock's IP address if your Home Assistant does not resolve `.local` names), and send the header
    `X-SmallTV: 1`.
-3. Body: `{"ttl": 10..86400, "values": {...}}`, 1 to 10 fields per request (1 to 8 on 1.26.x), names `[a-z0-9_]{1,8}`, values text up to
-   15 bytes or a 32-bit integer, 512 bytes max. The clock keeps 21 fields in RAM (18 on 1.26.x), shared by all senders. Each field
-   expires after its `ttl` and then shows `--`. Use a prefix per sender.
-4. Send on state change and every 5 minutes, not every few seconds.
+3. Body: `{"ttl": 10..86400, "values": {...}, "live": {...}}`, 1 to 10 fields per request (1 to 8 on 1.26.x), names `[a-z0-9_]{1,8}`, values text up to
+   24 bytes (15 on 1.26.x) or a 32-bit integer, optional `live` (`[step, min, max]` with `step` `-1|0|1` on up to 4 active fields), 768 bytes max (512 on 1.26.x).
+   The clock keeps 30 fields in RAM (18 on 1.26.x), shared by all senders. Each field expires after its `ttl` and then shows `--`.
+4. `POST /api/apps/image` uploads a JPEG (<= 64 KB multipart, or `?clear=1` to remove) to `/live.jpg` for `"$live"` image layers.
+5. Send on state change and every 5 minutes, not every few seconds.
 
 `POST /api/apps/show` accepts only `{"pkg":"installed-id","s":5..60}` and temporarily shows that package; busy
 requests are rejected without a queue, and the same write key authorizes the screen change.

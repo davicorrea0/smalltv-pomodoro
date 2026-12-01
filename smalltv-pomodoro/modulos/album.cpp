@@ -34,6 +34,22 @@ uint32_t viewUntil = 0;
 
 String curFile;
 
+static uint32_t liveImageVer = 0;
+
+uint32_t liveImageVersion() { return liveImageVer; }
+
+void liveImageSet() {
+  if (++liveImageVer == 0) liveImageVer = 1;
+}
+
+void liveImageClear() {
+  liveImageVer = 0;
+  if (fsOk) {
+    LittleFS.remove(F("/live.jpg"));
+    LittleFS.remove(F("/live.tmp"));
+  }
+}
+
 AnimatedGIF *gif = nullptr;
 
 static File mediaFile;
@@ -143,6 +159,8 @@ static int jpgDraw(JPEGDRAW *p) {
     tftBitmapBE(p->x, p->y, p->pPixels, p->iWidth, p->iHeight);
     return 1;
   }
+  if (p->y >= 240 || p->y >= uiClip.y1) return 0;
+  if (p->y + p->iHeight <= uiClip.y0 || p->x + p->iWidth <= uiClip.x0 || p->x >= uiClip.x1) return 1;
   blit(p->x, p->y, p->pPixels, p->iWidth, p->iHeight);  // recorta para a área suja; fora da tela, cai na faixa
   return 1;
 }
@@ -171,9 +189,8 @@ JpgResult validJpg(const String &path) {
   bool opened = jpg->open(path.c_str(), mediaOpen, mediaClose, jpgRead, jpgSeek, jpgCheckDraw);
   bool ok = false;
   if (opened && jpgDimensionsOk(jpg)) {
-    int sc = 1;
-    while (sc < 8 && (jpg->getWidth() / sc > 240 || jpg->getHeight() / sc > 240)) sc *= 2;
-    int opt = sc == 2 ? JPEG_SCALE_HALF : sc == 4 ? JPEG_SCALE_QUARTER : sc == 8 ? JPEG_SCALE_EIGHTH : 0;
+    // 1/8 acelera a checagem do fluxo (~4x) mantendo a deteccao de truncamento/erro de memoria.
+    int opt = (jpg->getWidth() >= 16 && jpg->getHeight() >= 16) ? JPEG_SCALE_EIGHTH : 0;
     jpg->setPixelType(RGB565_LITTLE_ENDIAN);
     ok = jpg->decode(0, 0, opt);
   }
@@ -183,16 +200,27 @@ JpgResult validJpg(const String &path) {
   return ok ? JPG_OK : noMem ? JPG_NOMEM : JPG_BAD;
 }
 
-// Camada "image" dos pacotes: JPEG em /faces/<arquivo>, no ponto (x, y), sem escala.
+// Camada "image" dos pacotes: JPEG em /faces/<arquivo> (ou /live.jpg para "$live"), no ponto (x, y).
 bool drawJpgAt(const char *file, int x, int y) {
-  String path = String("/faces/") + file;
-  if (strstr(file, "..") || !LittleFS.exists(path)) return false;
+  bool isLive = !strcmp(file, "$live");
+  String path = isLive ? String(F("/live.jpg")) : String("/faces/") + file;
+  if (isLive) {
+    if (!liveImageVer || !fsOk || !LittleFS.exists(path)) return false;
+  } else if (strstr(file, "..") || !fsOk || !LittleFS.exists(path)) {
+    return false;
+  }
   JPEGDEC *jpg = jpgAlloc();
   if (!jpg) return false;
   bool ok = false;
   if (jpg->open(path.c_str(), mediaOpen, mediaClose, jpgRead, jpgSeek, jpgDraw) && jpgDimensionsOk(jpg)) {
+    int opt = 0;
+    if (isLive) {
+      int w = jpg->getWidth(), h = jpg->getHeight(), sc = 1;
+      while (sc < 8 && (w / sc > 240 || h / sc > 240)) sc *= 2;
+      opt = sc == 2 ? JPEG_SCALE_HALF : sc == 4 ? JPEG_SCALE_QUARTER : sc == 8 ? JPEG_SCALE_EIGHTH : 0;
+    }
     jpg->setPixelType(uiClip.on ? RGB565_LITTLE_ENDIAN : RGB565_BIG_ENDIAN);
-    ok = jpg->decode(x, y, 0);
+    ok = jpg->decode(x, y, opt);
   }
   jpg->close();
   delete jpg;

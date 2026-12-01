@@ -4,23 +4,43 @@
 #include <string.h>
 #include "appdata.h"
 
-// em vetores separados, sem enchimento entre nome, valor e prazo: 21 × (9 + 16 + 4) = 609 B
+// em vetores separados, sem enchimento entre nome, valor e prazo: 30 × (9 + 25 + 4) = 1140 B
 static char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
 static char vl[APPDATA_FIELDS][APPDATA_VALUE + 1];
 static uint32_t until[APPDATA_FIELDS];             // millis() em que o campo vence
 
+struct LiveEntry { uint8_t slot; int8_t step; int32_t base, lo, hi; uint32_t t0; };
+static LiveEntry live[APPDATA_LIVE_MAX] = {{0xFF}, {0xFF}, {0xFF}, {0xFF}};
+static char liveBuf[16];
+
 // vale enquanto até o vencimento falta mais que zero, em aritmética com sinal: sobrevive à volta do millis() (49,7 dias)
 static bool alive(int i, uint32_t now) { return nm[i][0] && (int32_t)(until[i] - now) > 0; }
+
+static const char *slotVal(int i, uint32_t now) {
+  for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
+    if (live[m].slot != (uint8_t)i) continue;
+    const LiveEntry &L = live[m];
+    uint32_t dtSec = (uint32_t)(now - L.t0) / 1000u;
+    int64_t raw = (int64_t)L.base + (L.step > 0 ? (int64_t)dtSec : -(int64_t)dtSec);
+    int32_t cur = raw < L.lo ? L.lo : raw > L.hi ? L.hi : (int32_t)raw;
+    snprintf_P(liveBuf, sizeof liveBuf, PSTR("%ld"), (long)cur);
+    return liveBuf;
+  }
+  return vl[i];
+}
 
 void appDataClear() {
   memset(nm, 0, sizeof nm);
   memset(vl, 0, sizeof vl);
   memset(until, 0, sizeof until);
+  for (int m = 0; m < APPDATA_LIVE_MAX; m++) live[m].slot = 0xFF;
 }
 
 void appDataExpire(uint32_t now) {
   for (int i = 0; i < APPDATA_FIELDS; i++)
     if (nm[i][0] && !alive(i, now)) nm[i][0] = vl[i][0] = 0;
+  for (int m = 0; m < APPDATA_LIVE_MAX; m++)
+    if (live[m].slot < APPDATA_FIELDS && !alive(live[m].slot, now)) live[m].slot = 0xFF;
 }
 
 static int find(const char *name, uint32_t now) {
@@ -31,14 +51,14 @@ static int find(const char *name, uint32_t now) {
 
 const char *appDataGet(const char *name, uint32_t now) {
   int i = find(name, now);
-  return i < 0 ? nullptr : vl[i];
+  return i < 0 ? nullptr : slotVal(i, now);
 }
 
 bool appDataAt(int k, uint32_t now, const char **name, const char **value, uint32_t *leftS) {
   for (int i = 0; i < APPDATA_FIELDS; i++)
     if (alive(i, now) && k-- == 0) {
       *name = nm[i];
-      *value = vl[i];
+      *value = slotVal(i, now);
       *leftS = (until[i] - now + 999) / 1000;
       return true;
     }
@@ -218,13 +238,18 @@ const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap,
 
 const char *appDataPut(const char *body, size_t len, uint32_t now) {
   if (len > APPDATA_BODY_MAX) return PSTR("corpo grande demais");
-  // no máximo 2 níveis: a raiz e "values" (um array ou objeto dentro de um valor passa do limite)
+  // no máximo 3 níveis: raiz -> values/live -> vetor [passo, min, max] de "live"
   JsonDocument doc;
-  if (deserializeJson(doc, body, len, DeserializationOption::NestingLimit(2))) return PSTR("JSON invalido");
+  if (deserializeJson(doc, body, len, DeserializationOption::NestingLimit(3))) return PSTR("JSON invalido");
   if (!doc.is<JsonObject>()) return PSTR("esperado objeto");
   JsonObject root = doc.as<JsonObject>();
-  for (JsonPair p : root)
-    if (strcmp(p.key().c_str(), "ttl") && strcmp(p.key().c_str(), "values")) return PSTR("chave desconhecida");
+  bool hasLive = false;
+  for (JsonPair p : root) {
+    const char *rk = p.key().c_str();
+    if (!strcmp(rk, "ttl") || !strcmp(rk, "values")) continue;
+    if (!strcmp(rk, "live")) { hasLive = true; continue; }
+    return PSTR("chave desconhecida");
+  }
   JsonVariantConst t = root["ttl"];
   if (!t.is<int32_t>()) return PSTR("ttl invalido");
   int32_t ttl = t.as<int32_t>();
@@ -237,6 +262,8 @@ const char *appDataPut(const char *body, size_t len, uint32_t now) {
 
   // valida tudo antes de mudar qualquer coisa
   char name[APPDATA_PUT_MAX][APPDATA_NAME + 1], val[APPDATA_PUT_MAX][APPDATA_VALUE + 1];
+  bool isInt[APPDATA_PUT_MAX] = {};
+  int32_t intVal[APPDATA_PUT_MAX] = {};
   int n = 0;
   for (JsonPairConst p : vals) {
     const char *k = p.key().c_str();
@@ -249,10 +276,41 @@ const char *appDataPut(const char *body, size_t len, uint32_t now) {
       if (strlen(s) > (size_t)APPDATA_VALUE) return PSTR("valor grande demais");
       strcpy(val[n], s);
     } else if (v.is<int32_t>()) {
-      snprintf_P(val[n], sizeof val[n], PSTR("%ld"), (long)v.as<int32_t>());
+      isInt[n] = true;
+      intVal[n] = v.as<int32_t>();
+      snprintf_P(val[n], sizeof val[n], PSTR("%ld"), (long)intVal[n]);
     } else return PSTR("valor deve ser texto ou inteiro");
     strcpy(name[n], k);
     n++;
+  }
+
+  struct PendingLive { int valIdx; int8_t step; int32_t lo, hi; };
+  PendingLive pendLive[APPDATA_LIVE_MAX];
+  int nLive = 0, newActiveLive = 0;
+  if (hasLive) {
+    JsonVariantConst lvv = root["live"];
+    if (!lvv.is<JsonObjectConst>()) return PSTR("live invalido");
+    JsonObjectConst lives = lvv.as<JsonObjectConst>();
+    if (lives.size() > (size_t)APPDATA_LIVE_MAX) return PSTR("live demais no envio");
+    for (JsonPairConst p : lives) {
+      const char *k = p.key().c_str();
+      if (!nameOk(k)) return PSTR("nome de campo invalido");
+      int vi = -1;
+      for (int j = 0; j < n; j++)
+        if (!strcmp(name[j], k)) { vi = j; break; }
+      if (vi < 0 || !isInt[vi]) return PSTR("live exige inteiro em values");
+      for (int j = 0; j < nLive; j++)
+        if (pendLive[j].valIdx == vi) return PSTR("campo repetido em live");
+      JsonVariantConst av = p.value();
+      if (!av.is<JsonArrayConst>()) return PSTR("live deve ser [passo,min,max]");
+      JsonArrayConst arr = av.as<JsonArrayConst>();
+      if (arr.size() != 3 || !arr[0].is<int32_t>() || !arr[1].is<int32_t>() || !arr[2].is<int32_t>())
+        return PSTR("live deve ser [passo,min,max]");
+      int32_t stp = arr[0].as<int32_t>(), lo = arr[1].as<int32_t>(), hi = arr[2].as<int32_t>();
+      if (stp < -1 || stp > 1 || lo > hi) return PSTR("live fora da faixa");
+      pendLive[nLive++] = {vi, (int8_t)stp, lo, hi};
+      if (stp != 0) newActiveLive++;
+    }
   }
 
   // lugar para todos? (um campo que já existe reusa o seu; os novos precisam de um livre ou vencido)
@@ -268,12 +326,39 @@ const char *appDataPut(const char *body, size_t len, uint32_t now) {
     usado[i++] = true;
   }
 
+  // os slots de contadores vivos que ficam ocupados (outros campos vivos não tocados neste envio) + os novos != 0 cabem?
+  int keptLive = 0;
+  for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
+    uint8_t s = live[m].slot;
+    if (s >= APPDATA_FIELDS || !alive(s, now)) continue;
+    bool touched = false;
+    for (int j = 0; j < n; j++)
+      if (slot[j] == s) { touched = true; break; }
+    if (!touched) keptLive++;
+  }
+  if (keptLive + newActiveLive > APPDATA_LIVE_MAX) return PSTR("live cheio");
+
   // aplica: só os campos do envio, todos com o ttl dele
   uint32_t fim = now + (uint32_t)ttl * 1000u;
   for (int j = 0; j < n; j++) {
     strcpy(nm[slot[j]], name[j]);
     strcpy(vl[slot[j]], val[j]);
     until[slot[j]] = fim;
+  }
+  for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
+    uint8_t s = live[m].slot;
+    if (s >= APPDATA_FIELDS || !alive(s, now)) { live[m].slot = 0xFF; continue; }
+    for (int j = 0; j < n; j++)
+      if (slot[j] == s) { live[m].slot = 0xFF; break; }
+  }
+  for (int k = 0; k < nLive; k++) {
+    if (pendLive[k].step == 0) continue;
+    for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
+      if (live[m].slot < APPDATA_FIELDS) continue;
+      int vi = pendLive[k].valIdx;
+      live[m] = {(uint8_t)slot[vi], pendLive[k].step, intVal[vi], pendLive[k].lo, pendLive[k].hi, now};
+      break;
+    }
   }
   return nullptr;
 }

@@ -353,6 +353,17 @@ static uint32_t cfgVersion() {
   return h;
 }
 
+// Cache compartilhado de espaco livre: evita varrer o LittleFS (~100 ms) em cada pedido de /api/state ou capa ao vivo.
+static FSInfo fsInfoCache = {};
+static const FSInfo &fsInfoCached(bool forceLow = false) {
+  if (fsOk && (!fsInfoAt || millis() - fsInfoAt > 60000 ||
+               (forceLow && fsInfoCache.totalBytes - fsInfoCache.usedBytes < 81920))) {
+    LittleFS.info(fsInfoCache);
+    fsInfoAt = millis() | 1;
+  }
+  return fsInfoCache;
+}
+
 static void sendState() {
   if (!readOk()) return;
   const bool withCfg = server.method() != HTTP_GET || server.arg("cfg") != "0";
@@ -360,14 +371,7 @@ static void sendState() {
   String clock = localNow(t) ? hhmm(t) : "--:--";
   char color[8];
   snprintf_P(color, sizeof(color), PSTR("#%02x%02x%02x"), cfg.colR, cfg.colG, cfg.colB);
-  // LittleFS.info() percorre o sistema de arquivos inteiro (~100 ms com 1,5 MB de fotos) e o painel
-  // pede o estado a cada segundo: isso travava os GIFs. Guarda o resultado; recalcula quando os
-  // arquivos mudam (fsInfoAt = 0) ou depois de 1 minuto.
-  static FSInfo fi = {};
-  if (fsOk && (!fsInfoAt || millis() - fsInfoAt > 60000)) {
-    LittleFS.info(fi);
-    fsInfoAt = millis() | 1;
-  }
+  const FSInfo &fi = fsInfoCached();
   String j;
   j.reserve(736);
   server.sendHeader("Cache-Control", F("no-store"));  // cidade, rede e ajustes: o navegador não guarda
@@ -865,6 +869,93 @@ static bool appsWriteAuth() {
   return true;
 }
 
+static uint16_t appsUploadAuth() {
+  if (!panelOk()) { deny(); return 403; }
+  uint32_t ip = requestIp(), wait = 0;
+  if (appsThrottle.blocked(ip, millis(), &wait)) return 429;
+  char key[33];
+  if (!appsKeyLoad(key)) return 403;
+  const String &h = server.header(F("Authorization"));
+  bool ok = appsBearerOk(h.c_str(), h.length(), key);
+  memset(key, 0, sizeof key);
+  if (!ok) {
+    appsThrottle.fail(ip, millis());
+    return 401;
+  }
+  appsThrottle.success(ip);
+  return 0;
+}
+
+static UploadGate liveGate;
+static String liveUploadErr;
+static uint16_t liveUploadErrCode = 0;
+static bool liveUploadSeen = false, liveUploadAuthed = false;
+
+static void handleLiveImageUpload() {
+  HTTPUpload &up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    if (uploadFile) uploadFile.close();
+    liveGate.begin(false, 0);
+    liveUploadErr = "";
+    liveUploadErrCode = 0;
+    liveUploadSeen = true;
+    liveUploadAuthed = false;
+    uint16_t ac = appsUploadAuth();
+    if (ac) {
+      liveUploadErrCode = ac;
+      liveUploadErr = ac == 429 ? F("Tente novamente em alguns segundos")
+                    : ac == 403 ? F("desligado: crie a chave no painel")
+                                : F("chave invalida");
+      server.client().stop();
+      return;
+    }
+    liveUploadAuthed = true;
+    if (!fsOk) {
+      liveUploadErrCode = 500;
+      liveUploadErr = F("Sistema de arquivos indisponivel");
+      return;
+    }
+    const FSInfo &fi = fsInfoCached(true);
+    if (fi.totalBytes - fi.usedBytes < 16384) {
+      liveUploadErrCode = 507;
+      liveUploadErr = F("Memoria cheia");
+      return;
+    }
+    uploadFile = LittleFS.open(F("/live.tmp"), "w");
+    if (!uploadFile) {
+      liveUploadErrCode = 500;
+      liveUploadErr = F("Falha ao criar arquivo");
+    } else {
+      liveGate.begin(true, 65536);
+    }
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!liveGate.active) return;
+    if (!liveGate.take(up.currentSize)) {
+      liveUploadErrCode = 413;
+      liveUploadErr = F("Arquivo grande demais");
+    } else if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
+      liveUploadErrCode = 507;
+      liveUploadErr = F("Memoria cheia");
+    }
+    if (liveUploadErr.length()) {
+      liveGate.stop();
+      uploadFile.close();
+      LittleFS.remove(F("/live.tmp"));
+    }
+  } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
+    bool ok = liveGate.active && up.status == UPLOAD_FILE_END && liveGate.bytes > 0;
+    liveGate.stop();
+    if (uploadFile) uploadFile.close();
+    if (!ok) {
+      LittleFS.remove(F("/live.tmp"));
+      if (!liveUploadErr.length()) {
+        liveUploadErrCode = 400;
+        liveUploadErr = F("Envio incompleto");
+      }
+    }
+  }
+}
+
 static uint32_t showFim;
 static bool showVisto;
 
@@ -1207,7 +1298,8 @@ void setupWeb() {
     if (server.arg("c") == "preview") {
       int t = server.arg("t").toInt();
       bool ok = t >= 0 && t < THEME_COUNT;
-      if (server.hasArg("pkg")) {  // prévia de pacote: carrega no motor até a prévia acabar
+      if (server.hasArg("pkg")) {  // prévia de pacote: libera álbum antes para caber no heap até a prévia acabar
+        if (inAlbum) stopAlbum();
         ok = loadPack(server.arg("pkg"));
         t = THEME_PACK;
       }
@@ -1291,6 +1383,52 @@ void setupWeb() {
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
     server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
+  // Foto ao vivo para camadas "$live" dos miniapps (ex.: capa do álbum no player): só com a chave de escrita.
+  server.on(F("/api/apps/image"), HTTP_POST, [] {
+    const bool seen = liveUploadSeen, authed = liveUploadAuthed;
+    const uint16_t errCode = liveUploadErrCode;
+    const String err = liveUploadErr;
+    liveUploadSeen = liveUploadAuthed = false;
+    liveUploadErrCode = 0;
+    liveUploadErr = "";
+    if (!seen) {
+      if (!appsWriteAuth()) return;
+      if (server.arg("clear") == "1") {
+        liveImageClear();
+        server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true,\"cleared\":true}"));
+      } else {
+        server.send_P(400, PSTR("text/plain"), PSTR("Envie um arquivo JPEG ou clear=1"));
+      }
+      return;
+    }
+    if (!authed) {
+      if (!panelOk()) { deny(); return; }
+      server.send(errCode ? errCode : 401, "text/plain", err);
+      return;
+    }
+    if (err.length()) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send(errCode ? errCode : 400, "text/plain", err);
+      return;
+    }
+    JpgResult r = validJpg(F("/live.tmp"));
+    if (r != JPG_OK) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send_P(r == JPG_NOMEM ? 503 : 400, PSTR("text/plain"),
+                    r == JPG_NOMEM ? PSTR("Sem memoria") : PSTR("JPG invalido"));
+      return;
+    }
+    LittleFS.remove(F("/live.jpg"));
+    if (!LittleFS.rename(F("/live.tmp"), F("/live.jpg"))) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send_P(500, PSTR("text/plain"), PSTR("Falha ao salvar"));
+      return;
+    }
+    liveImageSet();
+    alignas(4) char reply[32];
+    snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"ver\":%lu}"), (unsigned long)liveImageVersion());
+    server.send_P(200, PSTR("application/json"), reply, strlen(reply));
+  }, handleLiveImageUpload);
   // valores guardados agora (painel e depuração): {"on":1,"f":[["temp","22",840],...]}, o último número em segundos
   server.on(F("/api/apps/data"), HTTP_GET, [] {
     if (!readOk()) return;
@@ -1332,6 +1470,7 @@ void setupWeb() {
       LittleFS.remove(F("/apps.key"));
       appsKeyInvalidate();
       appDataClear();
+      liveImageClear();
     }
     char key[33];
     String j = F("{\"key\":\"");
@@ -1356,9 +1495,12 @@ void setupWeb() {
       cfg.theme = argRange("theme", cfg.theme, 0, THEME_COUNT - 1);
       facePackUnload();
     }
-    if (server.hasArg("pkg") && loadPack(server.arg("pkg"))) {
-      cfg.theme = THEME_PACK;
-      strlcpy(cfg.facePkg, server.arg("pkg").c_str(), sizeof cfg.facePkg);
+    if (server.hasArg("pkg")) {
+      if (inAlbum) stopAlbum();  // GIFs do álbum ocupam ~24 KB de heap: libera antes de carregar o pacote
+      if (loadPack(server.arg("pkg"))) {
+        cfg.theme = THEME_PACK;
+        strlcpy(cfg.facePkg, server.arg("pkg").c_str(), sizeof cfg.facePkg);
+      }
     }
     uint8_t goal = argRange("goal", cfg.dailyGoal, 1, 30);
     if (goal != cfg.dailyGoal) {  // a sequência é contada com a meta atual
@@ -1556,6 +1698,7 @@ void setupWeb() {
     bool dir = h && h.isDirectory();
     if (h) h.close();
     bool ok = dir ? fsRemoveAll(f, 0) : LittleFS.remove(f);
+    if (ok && f == "/live.jpg") liveImageClear();
     fsInfoAt = 0;  // o uso da memória mudou
     rebuildAlbum();
     server.send_P(ok ? 200 : 500, PSTR("text/plain"), ok ? PSTR("ok") : PSTR("Nao foi possivel apagar"));
@@ -1586,6 +1729,7 @@ void setupWeb() {
   server.on(F("/api/format"), HTTP_POST, [] {
     if (!guard()) return;
     stopAlbum();
+    liveImageClear();
     LittleFS.end();
     fsOk = LittleFS.format() && LittleFS.begin();
     if (fsOk) LittleFS.mkdir("/image");

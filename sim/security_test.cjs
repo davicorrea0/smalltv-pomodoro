@@ -11,7 +11,7 @@ if(!source.includes('int cut = s.lastIndexOf(',', 300);')||!source.includes('s =
 for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!fn(name).includes('uploadAuthed()'))throw Error(`${name} bypasses upload throttle`);
 { // toda POST do painel começa com guard(); exceções fechadas: handler com nome, chave própria ou upload
- const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/notify','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
+ const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/notify','/api/apps/image','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
  for(const m of web.matchAll(re))if(!sem.includes(m[1])&&m[2]!=='if (!guard()) return;')throw Error(`${m[1]}: POST must start with if (!guard()) return;`);
  for(const r of sem)if(!web.includes(`server.on(F("${r}"), HTTP_POST`))throw Error(`${r}: exception list is stale`);
  for(const r of ['/api/settings','/api/format','/api/otapass'])  // risco alto: registradas uma vez, só POST
@@ -62,6 +62,15 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(k<0||!kb.includes('if (!guard()) return;'))throw Error('/api/appskey must be a guarded POST');
  if(source.includes('server.on(F("/api/appskey"), HTTP_GET'))throw Error('the key must not leave in a GET');
  const st=fn('sendState');if(st.includes('apps.key')||st.includes('appsKeyLoad'))throw Error('the key must stay out of /api/state (backup)');
+ const ii=source.indexOf('server.on(F("/api/apps/image"), HTTP_POST'),img=source.slice(ii,source.indexOf(', handleLiveImageUpload);',ii)),up=fn('handleLiveImageUpload');
+ if(ii<0||!up.includes('appsUploadAuth()')||!up.includes('/live.tmp')||!up.includes('liveGate.begin(true, 65536)')||up.includes('guard(')||up.includes('authed(')||up.includes('passOk')||up.includes('uploadAuthed('))
+  throw Error('/api/apps/image upload must use appsUploadAuth(), /live.tmp capped at 65536 B and never accept panel password');
+ const mv=img.indexOf('liveUploadSeen'),vj=img.indexOf('validJpg(F("/live.tmp"))'),rn=img.indexOf('LittleFS.rename(F("/live.tmp"), F("/live.jpg"))'),lv=img.indexOf('liveImageSet()');
+ if(!(mv>=0&&img.includes('appsWriteAuth()')&&vj>0&&rn>vj&&lv>rn)||img.includes('guard(')||img.includes('authed(')||img.includes('passOk'))
+  throw Error('/api/apps/image must validate auth, validJpg(/live.tmp), atomic rename and liveImageSet in order');
+ if(!kb.includes('liveImageClear();'))throw Error('/api/appskey off must clear /live.jpg');
+ if(!source.slice(source.indexOf('bool fsWriterBusy('),source.indexOf('\n}',source.indexOf('bool fsWriterBusy('))).includes('uploadFile')||!up.includes('uploadFile = LittleFS.open(F("/live.tmp"), "w")'))
+  throw Error('a capa grava no arquivo de envio único (uploadFile), que fsWriterBusy confere');
 }
 { // /api/crash (Limpar da última queda) é ação: POST com guard(), e a gravação só acontece em reinício anormal
  const i=source.indexOf('server.on(F("/api/crash"), HTTP_POST'),blk=source.slice(i,source.indexOf('});',i));

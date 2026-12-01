@@ -408,6 +408,7 @@ void setup() {
   }
   diagFlashBoot();  // boot normal: uma leitura só, fora da recuperação, do loop e do caminho de atualização
   uiDrawImage = drawJpgAt;
+  uiLiveImageVer = liveImageVersion;
   if (cfg.theme == THEME_PACK) restoreActivePack();  // pacote ausente/inválido: volta ao Matriz
   rebuildAlbum();
 

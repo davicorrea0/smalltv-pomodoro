@@ -9,6 +9,9 @@ const MINIAPPS = [
   ['../docs/exemplos/casa-lavadora.json', 'miniapps-estados/casa-lavadora.json'],
   ['../docs/exemplos/casa-luzes.json', 'miniapps-estados/casa-luzes.json'],
   ['../docs/exemplos/casa-tomadas.json', 'miniapps-estados/casa-tomadas.json'],
+  ['../docs/exemplos/musica-vidro.json', 'miniapps-estados/musica-vidro.json'],
+  ['../docs/exemplos/musica-player.json', 'miniapps-estados/musica-player.json'],
+  ['../docs/exemplos/musica-mini.json', 'miniapps-estados/musica-mini.json'],
   ['apps-seeds/tokensmall.json', 'miniapps-estados/tokensmall.json'],
   ['apps-seeds/tokensmall-arcade.json', 'miniapps-estados/tokensmall-arcade.json'],
   ['apps-seeds/tokensmall-clawd.json', 'miniapps-estados/tokensmall-clawd.json'],
@@ -69,10 +72,10 @@ for (const [pacoteRel, estadosRel] of MINIAPPS) {
   if (!Number.isInteger(estados.capa) || !quadros[estados.capa]) { console.error(`capa invalida em ${estadosRel}`); process.exit(1); }
   fs.writeFileSync(path.join(saida, `${id}.png`), png(quadros[estados.capa], 240));
   fs.writeFileSync(path.join(saida, `${id}-estados.png`), png(tira(quadros), quadros.length * 240));
-  if (modo === '--gravar' && id.startsWith('casa-')) for (const sufixo of ['', '-estados']) fs.copyFileSync(path.join(saida, `${id}${sufixo}.png`), path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`));
+  if (modo === '--gravar' && pacoteRel.includes('../docs/exemplos/')) for (const sufixo of ['', '-estados']) fs.copyFileSync(path.join(saida, `${id}${sufixo}.png`), path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`));
 }
 if (modo === '--conferir') {
-  for (const [pacoteRel] of MINIAPPS.filter(([p]) => p.includes('/casa-'))) {
+  for (const [pacoteRel] of MINIAPPS.filter(([p]) => p.includes('../docs/exemplos/'))) {
     const id = JSON.parse(fs.readFileSync(path.resolve(raiz, pacoteRel), 'utf8')).id;
     for (const sufixo of ['', '-estados']) {
       const atual = path.join(saida, `${id}${sufixo}.png`), salvo = path.resolve(raiz, '../docs/exemplos', `${id}${sufixo}.png`);
