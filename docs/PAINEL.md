@@ -24,7 +24,7 @@ Escolha o que aparece na tela do relógio.
 
 ## Miniapps
 
-Miniapps são telas que mostram dados de fora, como a lavadora, as luzes ou o uso de IA. Quem manda os dados é o Home
+Miniapps são telas que mostram dados de fora, como a lavadora, as luzes ou as tomadas. Quem manda os dados é o Home
 Assistant (ou um programa seu). A aba segue o mesmo desenho da aba Relógio.
 
 | Computador | Celular |
@@ -40,8 +40,8 @@ Assistant (ou um programa seu). A aba segue o mesmo desenho da aba Relógio.
 - **Filtros**: todos, com dados e sem dados (aparecem com dois ou mais miniapps).
 - **Instalados**: blocos como os dos mostradores. Toque para ver no relógio, usar, pôr no rodízio ou remover; a folha
   mostra também os estados do miniapp (pronta, erro, sem dados...).
-- **Exemplos**: lavadora, luzes, tomadas e uso de IA, prontos para instalar com um toque (o painel baixa o `.json` e a
-  capa do GitHub). As receitas do Home Assistant de cada um estão em [exemplos/](exemplos/README.md).
+- **Exemplos**: lavadora, luzes e tomadas, prontos para instalar com um toque (o painel baixa o `.json` e a capa do
+  GitHub). As receitas do Home Assistant de cada um estão em [exemplos/](exemplos/README.md).
 - **Mais miniapps**: instalar de um arquivo e o [guia de design dos miniapps](DESIGN-MINIAPPS.md).
 
 | Sem nenhum miniapp | Detalhes de um exemplo |
