@@ -495,7 +495,7 @@ def pacote_tomatinho():
     return meta, sprites, L
 
 
-def escrever(nome, meta, sprites, layers):
+def escrever(nome, meta, sprites, layers, pasta="faces"):
     assert len(layers) <= 48, len(layers)
     nm = sum(1 for l in layers if "motion" in l)
     assert nm <= 12, nm
@@ -503,7 +503,7 @@ def escrever(nome, meta, sprites, layers):
     c = cru(sprites)
     assert c <= 8192, c
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    destino = os.path.join(raiz, "faces", nome)
+    destino = os.path.join(raiz, pasta, nome)
 
     def compacto(o):
         return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
