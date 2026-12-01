@@ -40,6 +40,15 @@ static void skyRect(int x, int y, int w, int h, int hour) {
     }
 }
 
+static bool isRain(const UiState &s) {
+  int c = s.wx.code;
+  return s.weatherOn && s.wx.ok && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95);
+}
+static bool isSnow(const UiState &s) {
+  int c = s.wx.code;
+  return s.weatherOn && s.wx.ok && ((c >= 71 && c <= 77) || c == 85 || c == 86);
+}
+
 // Expressão do tomate na cena: dorme à noite; de dia reage à chuva, à meta e à temperatura.
 static uint8_t sceneFace(const UiState &s, bool night, bool rain, bool snow) {
   bool show = s.weatherOn && s.wx.ok;
@@ -49,6 +58,86 @@ static uint8_t sceneFace(const UiState &s, bool night, bool rain, bool snow) {
   if (snow || (show && uiTempC(s, s.wx.t) <= 12)) return FACE_SCARF;
   if (show && uiTempC(s, s.wx.t) >= 30) return FACE_SHADES;
   return FACE_HAPPY;
+}
+static uint8_t tomatoFace(const UiState &s) {
+  int hour = s.timeOk ? s.now.tm_hour : 12;
+  return sceneFace(s, isNight(hour), isRain(s), isSnow(s));
+}
+
+// ---------- Tomatinho animado ----------
+// Um sprite por estado (assets/tomate_anim_*.txt, gerado por sim/gerar_tomate_anim.py). O quadro 0 é o sprite
+// parado canônico, no mesmo lugar de antes (88, 140 em escala 4); os outros só mudam o corpo por squash-and-stretch.
+// Cada passo da sequência é um byte: quadro (4 bits de baixo) e um deslocamento -8..7 (4 bits de cima, +8),
+// em kx/ky pixels: o pulo da meta (ky = 4) e o tremor do frio (kx = 1).
+#define P(q, d) (uint8_t)((((d) + 8) << 4) | (q))
+static const uint8_t SEQ_DIA[] PROGMEM = {P(0, 0), P(0, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0), P(0, 0), P(1, 0),
+                                          P(1, 0), P(0, 0), P(0, 0), P(3, 0), P(0, 0), P(0, 0), P(1, 0), P(1, 0),
+                                          P(0, 0), P(0, 0), P(2, 0), P(0, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0)};
+static const uint8_t SEQ_NOITE[] PROGMEM = {P(0, 0), P(0, 0), P(1, 0), P(1, 0)};
+static const uint8_t SEQ_META[] PROGMEM = {P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0),
+                                           P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(1, 0),
+                                           P(1, 0), P(2, -2), P(2, -4), P(2, -5), P(2, -5), P(2, -4), P(2, -2), P(1, 0)};
+static const uint8_t SEQ_CHUVA[] PROGMEM = {P(0, 0), P(1, 0), P(1, 0), P(0, 0), P(2, 0), P(2, 0), P(0, 0), P(1, 0),
+                                            P(1, 0), P(0, 0), P(2, 0), P(2, 0), P(0, 0), P(3, 0), P(0, 0), P(0, 0)};
+static const uint8_t SEQ_FRIO[] PROGMEM = {P(0, 0), P(0, 1), P(2, -1), P(2, 1), P(2, -1), P(0, 1), P(0, -1), P(0, 0),
+                                           P(0, 0), P(0, 0), P(1, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0), P(0, 0),
+                                           P(1, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0), P(0, 0)};
+static const uint8_t SEQ_CALOR[] PROGMEM = {P(0, 0), P(0, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0), P(0, 0), P(2, 0),
+                                            P(3, 0), P(0, 0), P(0, 0), P(1, 0), P(1, 0), P(0, 0), P(0, 0), P(0, 0)};
+#undef P
+struct TomAnim {
+  const UiSprite *spr;
+  const uint8_t *seq;
+  uint8_t n, step10;  // passos; duração de cada passo em centésimos de segundo
+  uint8_t x, y;       // canto da caixa do sprite na tela (escala 4)
+  uint8_t kx, ky;     // pixels por unidade de deslocamento
+};
+static const TomAnim ANIM[] PROGMEM = {
+    {&SPR_TOMATE_ANIM_DIA, SEQ_DIA, sizeof SEQ_DIA, 25, 84, 136, 0, 0},           // FACE_HAPPY
+    {&SPR_TOMATE_ANIM_NOITE, SEQ_NOITE, sizeof SEQ_NOITE, 60, 84, 136, 0, 0},     // FACE_SLEEP
+    {nullptr, nullptr, 0, 0, 0, 0, 0, 0},                                         // FACE_FOCUS (a cena não usa)
+    {nullptr, nullptr, 0, 0, 0, 0, 0, 0},                                         // FACE_RELAX (a cena não usa)
+    {&SPR_TOMATE_ANIM_META, SEQ_META, sizeof SEQ_META, 10, 80, 136, 0, 4},        // FACE_CHEER
+    {&SPR_TOMATE_ANIM_CHUVA, SEQ_CHUVA, sizeof SEQ_CHUVA, 30, 84, 140, 0, 0},     // FACE_UMBRELLA
+    {&SPR_TOMATE_ANIM_FRIO, SEQ_FRIO, sizeof SEQ_FRIO, 10, 84, 140, 1, 0},        // FACE_SCARF
+    {&SPR_TOMATE_ANIM_CALOR, SEQ_CALOR, sizeof SEQ_CALOR, 20, 84, 136, 0, 0},     // FACE_SHADES
+};
+
+// Passo da sequência no instante ms (0xFF = sem animação: o sprite parado de sempre).
+static uint8_t tomatoPose(uint8_t face, uint32_t ms) {
+  TomAnim a;
+  memcpy_P(&a, &ANIM[face], sizeof a);
+  if (!a.spr) return 0xFF;
+  return pgm_read_byte(a.seq + ms / (a.step10 * 10u) % a.n);
+}
+
+static void drawTomato(uint8_t face, uint8_t pose) {
+  TomAnim a;
+  memcpy_P(&a, &ANIM[face], sizeof a);
+  if (!a.spr || pose == 0xFF) {
+    mascot(88, GROUND_Y + 8 - 64, 4, face);
+    return;
+  }
+  int d = (pose >> 4) - 8;
+  uiSprite(a.spr, a.x + d * a.kx, a.y + d * a.ky, 4, pose & 15);
+}
+
+// Área que cobre todos os passos do estado (caixa do sprite mais o maior deslocamento): é só ela que se redesenha.
+static void tomatoArea(uint8_t face, int &x, int &y, int &w, int &h) {
+  TomAnim a;
+  memcpy_P(&a, &ANIM[face], sizeof a);
+  UiSprite sp;
+  memcpy_P(&sp, a.spr, sizeof sp);
+  int lo = 0, hi = 0;
+  for (int i = 0; i < a.n; i++) {
+    int d = (pgm_read_byte(a.seq + i) >> 4) - 8;
+    if (d < lo) lo = d;
+    if (d > hi) hi = d;
+  }
+  x = a.x + lo * a.kx;
+  y = a.y + lo * a.ky;
+  w = sp.w * 4 + (hi - lo) * a.kx;
+  h = sp.h * 4 + (hi - lo) * a.ky;
 }
 
 static void tomatoScene(const UiState &s) {
@@ -66,8 +155,7 @@ static void tomatoScene(const UiState &s) {
   int c = s.wx.code;
   bool show = s.weatherOn && s.wx.ok;
   bool cloudy = show && c >= 2 && c != 45 && c != 48;
-  bool rain = show && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95);
-  bool snow = show && ((c >= 71 && c <= 77) || c == 85 || c == 86);
+  bool rain = isRain(s), snow = isSnow(s);
   if (cloudy) {
     const UiSprite *cl = rain ? &SPR_NUVEM_CHUVA : &SPR_NUVEM;
     uiSprite(cl, 16, 100, 3);
@@ -85,7 +173,8 @@ static void tomatoScene(const UiState &s) {
   G->fillRect(0, GROUND_Y + 10, 240, 240 - GROUND_Y - 10, uiRgb(92, 60, 42));
   for (int i = 0; i < 12; i++) G->fillRect((i * 53 + 21) % 230, GROUND_Y - 4, 2, 4, uiRgb(76, 175, 80));  // tufos
   // mascote em pé na grama e, à esquerda, a planta que cresce com a sequência de dias com a meta batida
-  mascot(88, GROUND_Y + 8 - 64, 4, sceneFace(s, night, rain, snow));
+  uint8_t face = sceneFace(s, night, rain, snow);
+  drawTomato(face, tomatoPose(face, s.ms));
   uiSprite(plantSprite(s.streak), 18, GROUND_Y + 6 - 48, 3);
   if (night) {
     text(150, GROUND_Y - 58, 2, uiRgb(220, 220, 255), "z");
@@ -150,12 +239,15 @@ static void paintAll(void *c) {
 }
 static void paintClock(void *c) { tomatoClock(*(const UiState *)c); }
 static void paintBottom(void *c) { tomatoBottom(*(const UiState *)c); }
+static void paintScene(void *c) { tomatoScene(*(const UiState *)c); }  // recortada para a área do tomate
 
 void themeTomato(const UiState &s, bool full) {
   int hour = s.timeOk ? s.now.tm_hour : -1;
   int minute = s.timeOk ? s.now.tm_min : -1;
   int goalDone = s.dailyGoal && s.today >= s.dailyGoal;  // o tomate comemora a meta batida
   static uint16_t lastStreak = 0xFFFF;
+  static uint8_t lastPose = 0xFF;  // passo do Tomatinho já na tela
+  uint8_t face = tomatoFace(s), pose = tomatoPose(face, s.ms);
   bool scene = full || hour != lastHour || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || goalDone != lastGoal || s.streak != lastStreak;
   if (scene) {
     uiPaint(full, 0, 0, 240, 240, paintAll, (void *)&s);
@@ -166,6 +258,14 @@ void themeTomato(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
     lastGoal = goalDone;
     lastStreak = s.streak;
+    lastPose = pose;
+  }
+  // Tomatinho: só a área dele, fora da tela (sem piscar), e nada com a tela apagada. Sem memória para a faixa, fica
+  // para o próximo passo (desenhar direto na tela apagaria o resto da cena).
+  if (pose != lastPose && !s.dark) {
+    int x, y, w, h;
+    tomatoArea(face, x, y, w, h);
+    if (uiOffscreen(x, y, w, h, paintScene, (void *)&s)) lastPose = pose;
   }
   if (minute != lastMin) {
     uiPaint(false, 10, 2, 222, 92, paintClock, (void *)&s);

@@ -414,7 +414,7 @@ static int checkIncremental(const char *name, UiState s, bool pomo) {
       if (step == 90) s.running = !s.running;
       if (step == 100) { s.cycleDone++; }          // ciclo avança
     } else {
-      if (s.theme == THEME_PACK) s.ms += 100;  // sprites animados dos pacotes andam com o relógio em ms
+      if (s.theme == THEME_PACK || s.theme == THEME_TOMATO) s.ms += 100;  // sprites animados (pacotes, Tomatinho) andam com o relógio em ms
       if (++s.now.tm_sec >= 60) { s.now.tm_sec = 0; if (++s.now.tm_min >= 60) { s.now.tm_min = 0; s.now.tm_hour = (s.now.tm_hour + 1) % 24; } }
       if (step == 50) { s.wx.t = 9.6f; s.wx.code = 63; s.wx.tmin = 7; s.wx.tmax = 12; s.wx.version++; }
       if (step == 80) s.today++;
@@ -1669,6 +1669,92 @@ static int testTraducoes() {
 }
 #include "out/tint_test.inc"
 
+// Tomatinho animado no mostrador Tomate (face_tomate.cpp): em cada estado, um ciclo em passos de 100 ms. Cada quadro
+// incremental tem de ser igual ao desenho do zero no mesmo instante, sem piscar, e nada pode ser escrito fora da
+// área do tomate (TOM_X0..TOM_X1, TOM_Y0..TOM_Y1). Com a tela apagada (s.dark) nada é escrito. Os quadros vão
+// para out/tomate_anim/<estado>_NN.raw (sim/gif_tomate_anim.py faz os GIFs).
+static int checkTomateAnim() {
+  const int TOM_X0 = 80, TOM_X1 = 160, TOM_Y0 = 116, TOM_Y1 = 204;
+  struct Caso { const char *nome; UiState s; int n; };  // n passos de 100 ms: um ciclo inteiro (ou dois) do estado
+  std::vector<Caso> casos;
+  { UiState t = base(13, 15, 0); t.wx.code = 1; casos.push_back({"dia", t, 60}); }
+  { UiState t = base(23, 41, 0); t.wx.code = 0; t.wx.day = false; t.wx.t = 17; casos.push_back({"noite", t, 48}); }
+  { UiState t = base(15, 40, 0); t.wx.code = 1; t.today = 8; casos.push_back({"meta", t, 48}); }
+  { UiState t = base(17, 52, 0); t.wx.code = 63; t.wx.t = 19; casos.push_back({"chuva", t, 48}); }
+  { UiState t = base(16, 20, 0); t.wx.code = 3; t.wx.rainIn = 30; casos.push_back({"chuva_chegando", t, 48}); }
+  { UiState t = base(10, 9, 0); t.wx.code = 71; t.wx.t = -2; casos.push_back({"neve", t, 48}); }
+  { UiState t = base(13, 15, 0); t.wx.code = 0; t.wx.t = 33; casos.push_back({"calor", t, 64}); }
+  int fails = 0;
+  Frame *inc = new Frame(), *fresh = new Frame();
+  std::vector<uint32_t> log;
+  std::vector<uint16_t> before(240 * 240), first(240 * 240);
+  uiBlit = nullptr;
+  for (Caso &c : casos) {
+    UiState s = c.s;
+    const int N = c.n;
+    s.theme = THEME_TOMATO;
+    s.ms = 0;
+    uiBegin(inc);
+    uiRenderClock(s);
+    memcpy(first.data(), inc->px, sizeof inc->px);
+    int diff = 0, fora = 0, mudou = 0, flicker = 0, escuro = 0;
+    int bx0 = 240, by0 = 240, bx1 = -1, by1 = -1;
+    char n[64];
+    std::vector<std::vector<uint16_t>> quadros;
+    for (int k = 0; k < N; k++) {
+      s.ms = k * 100;
+      memcpy(before.data(), inc->px, sizeof inc->px);
+      log.clear();
+      inc->log = &log;
+      uiRenderClock(s);
+      inc->log = nullptr;
+      std::set<uint32_t> flash;
+      for (uint32_t e : log) {
+        uint32_t i = e >> 16;
+        int x = i % 240, y = i / 240;
+        if (x < TOM_X0 || x >= TOM_X1 || y < TOM_Y0 || y >= TOM_Y1) fora++;
+        if (x < bx0) bx0 = x; if (y < by0) by0 = y; if (x > bx1) bx1 = x; if (y > by1) by1 = y;
+        if ((e & 0xFFFF) != before[i] && (e & 0xFFFF) != inc->px[i]) flash.insert(i);
+      }
+      flicker += flash.size();
+      mudou += memcmp(before.data(), inc->px, sizeof inc->px) != 0;
+      for (int i = 0; i < 240 * 240; i++) {
+        int x = i % 240, y = i / 240;
+        if ((x < TOM_X0 || x >= TOM_X1 || y < TOM_Y0 || y >= TOM_Y1) && inc->px[i] != first[i]) fora++;
+      }
+      quadros.emplace_back(inc->px, inc->px + 240 * 240);
+      snprintf(n, sizeof n, "tomate_anim/%s_%02d", c.nome, k);
+      save(*inc, n);
+    }
+    // tela apagada: o tempo anda e nada é escrito
+    s.dark = true;
+    log.clear();
+    inc->log = &log;
+    for (int k = N; k < 2 * N; k++) {
+      s.ms = k * 100;
+      uiRenderClock(s);
+    }
+    inc->log = nullptr;
+    escuro = log.size();
+    // cada quadro incremental igual ao desenho do zero no mesmo instante
+    for (int k = 0; k < N; k++) {
+      UiState z = c.s;
+      z.theme = THEME_TOMATO;
+      z.ms = k * 100;
+      uiBegin(fresh);
+      uiRenderClock(z);
+      diff += memcmp(quadros[k].data(), fresh->px, sizeof fresh->px) != 0;
+    }
+    bool ok = !diff && !fora && !flicker && !escuro && mudou;
+    printf("tomate animado %-15s %s (%d de %d passos mudaram a tela, area escrita x %d-%d y %d-%d; %d diferentes do zero, %d pixels fora da area, %d piscando, %d escritos com a tela apagada)\n",
+           c.nome, ok ? "ok" : "FALHOU", mudou, N, bx0, bx1, by0, by1, diff, fora, flicker, escuro);
+    fails += !ok;
+  }
+  delete inc;
+  delete fresh;
+  return fails;
+}
+
 int main() {
   if (const char *l = getenv("SIM_LANG")) uiSetLang(atoi(l));  // 1 inglês, 2 espanhol, 3 alemão, 4 russo
   // ---- relógio: temas ----
@@ -1810,6 +1896,7 @@ int main() {
   fails += checkTransitions(p);
   fails += checkSlide();
   fails += checkRodizioPacotes();
+  fails += checkTomateAnim();
   fails += checkLcdCurtain();
   checkWorldCost();
   fails += testPackages(p);
