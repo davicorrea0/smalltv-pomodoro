@@ -35,29 +35,11 @@ static int picFor(int c) {
   return 2;
 }
 
-// Com phase > 0 os segmentos acendem e apagam como num LCD animado de verdade (ideia do fork
-// FPV-dB/WeatherClock, GPL-3.0). phase = 0: todos acesos.
-static bool pictoOn(int p, int r, int c, uint32_t phase) {
-  if (!phase) return true;
-  switch (p) {
-    case 0:  // sol: raios retos e diagonais se alternam; o miolo fica aceso
-      if (r >= 2 && r <= 6 && c >= 3 && c <= 8) return true;
-      return (phase & 1) == (r == 1 || r == 7);
-    case 1: return r > 2 || c > 3 || (phase & 1);              // poucas nuvens: os raios piscam
-    case 3: return r < 6 || r - 6 == (int)(phase % 3);         // chuva: uma fileira de gotas por vez, descendo
-    case 4: return r < 5 || phase % 4 < 2;                     // tempestade: o raio pisca
-    case 5: return r < 6 || (r == 6) == !(phase & 1);          // neve: flocos alternam de altura
-    case 6: return !(r == 3 || r == 7) || (phase & 1);         // neblina: as faixas curtas piscam
-  }
-  return true;  // nublado: parado
-}
-
-// pictograma: acesos em LCD_ON e apagados em fantasma, como os ícones fixos de um LCD real. Cada célula é
-// pintada com a cor final (aceso ou fantasma), então trocar o quadro direto na tela não pisca.
-static void picto(int x, int y, int p, uint32_t phase = 0) {
+// pictograma: acesos em LCD_ON e apagados em fantasma, como os ícones fixos de um LCD real
+static void picto(int x, int y, int p) {
   for (int r = 0; r < 10; r++)
     for (int c = 0; c < 12; c++)
-      G->fillRect(x + c * 2, y + r * 2, 2, 2, pgm_read_byte(&PIC[p][r][c]) == '#' && pictoOn(p, r, c, phase) ? LCD_ON : LCD_GHOST);
+      G->fillRect(x + c * 2, y + r * 2, 2, 2, pgm_read_byte(&PIC[p][r][c]) == '#' ? LCD_ON : LCD_GHOST);
 }
 
 // número de 2 dígitos em DSEG7 e grau; negativo leva o "-" na casa da dezena, como num LCD real
@@ -94,7 +76,7 @@ static void paintRows(void *c) {
       G->fillRect(16, cy - 10, 40, 20, LCD_ON);
       textC(36, cy - 7, 2, LCD_BG, name);
     } else textC(36, cy - 7, 2, LCD_ON, name);
-    picto(62, cy - 10, picFor(d.code), s.ms / 400 + 1);
+    picto(62, cy - 10, picFor(d.code));
     dsegTemp(104, cy - 12, 24, d.tmax);
     dsegTemp(152, cy - 6, 14, d.tmin);
     if (d.rain != 255) {
@@ -150,14 +132,7 @@ void themeForecastLcd(const UiState &s, bool full) {
   }
   char key[24];
   snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) {
-    if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 400))
-      for (int i = 0; i < 4 && i < s.wx.nd; i++) {
-        const int p = picFor(s.wx.d[i].code);
-        if (p != 2) picto(62, ROW_Y + i * ROW_H + ROW_H / 2 - 12, p, s.ms / 400 + 1);
-      }
-    return;
-  }
+  if (!changed(cA, key) && !full) return;
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(14, ROW_Y - 4, 212, 4 * ROW_H + 2, LCD_BG);
     textC(120, 120, 2, LCD_ON, !s.weatherOn ? tr("SEM CLIMA", "NO WEATHER", "SIN CLIMA")
