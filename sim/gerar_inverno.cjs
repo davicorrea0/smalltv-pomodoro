@@ -1,6 +1,6 @@
 // Gera faces/inverno.json: noite de Natal em tela cheia, desenhada numa grade lógica de 80x80 (cada ponto = 3x3 px).
-// A cena parada é fatiada em sprites de até 32x32 (céu e chão liso ficam por conta dos retângulos); as luzes da árvore,
-// a fumaça e as estrelas são quadros; a neve cai em 12 camadas com "motion" (formato 2, firmware 1.26.0+).
+// A cena parada é fatiada em sprites de até 32x32 (céu e chão liso ficam por conta dos retângulos); as luzes da árvore
+// e a fumaça são quadros; a neve cai em 6 camadas com "motion", só abaixo da hora (formato 2, firmware 1.26.0+).
 // Uso: node sim/gerar_inverno.cjs   (depois sh sim/build.sh para a prévia faces/inverno.png e o catálogo)
 const fs = require('fs');
 const N = 80, S = 3;
@@ -177,7 +177,7 @@ for (const [y0, y1] of rows) for (const [x0, x1] of cols) {
     g[sy][sx] = 'W';
     frames.push(g.map(r => r.join('')));
   }
-  sprites.luzes = { fps: 2, pal: { W: '#fff6d8', Y: '#ffd86a', y: '#c99238', R: '#ff6a5c', r: '#a33a3a', C: '#9fe6ff', c: '#4f86a8' }, frames };
+  sprites.luzes = { fps: 1, pal: { W: '#fff6d8', Y: '#ffd86a', y: '#c99238', R: '#ff6a5c', r: '#a33a3a', C: '#9fe6ff', c: '#4f86a8' }, frames };
   layout.luzes = { x: x0 * S, y: y0 * S };
 }
 { // fumaça: 4 lufadas que sobem, crescem e somem no céu (8 quadros)
@@ -209,27 +209,30 @@ for (const [y0, y1] of rows) for (const [x0, x1] of cols) {
     st.forEach(([x, y], i) => { const on = (i + f) % 4 === 0; g[y][x] = i % 3 === 0 ? 'a' : 'b'; if (on && i % 2 === 0) g[y][x] = 'a'; else if (!on && i % 3 === 2) g[y][x] = 'c'; });
     frames.push(g.map(r => r.join('')));
   }
-  sprites.estrelas = { fps: 1, pal: { a: '#f4f1df', b: '#a9b4d8', c: '#56648f' }, frames };
+  // paradas: trocar de quadro junto com as luzes dobraria a área redesenhada a cada segundo
+  sprites.estrelas = { pal: { a: '#f4f1df', b: '#a9b4d8', c: '#56648f' }, px: frames[1] };
 }
-{ // neve: longe (miúda, escala 2) e perto (escala 3)
-  const far = Array.from({ length: 32 }, () => Array(32).fill('.')), near = Array.from({ length: 16 }, () => Array(16).fill('.'));
-  [[3, 4, 'a'], [17, 9, 'b'], [27, 2, 'a'], [9, 19, 'b'], [22, 23, 'a'], [5, 29, 'b'], [29, 16, 'b'], [14, 28, 'a']].forEach(([x, y, c]) => far[y][x] = c);
-  [[3, 3, 'w'], [11, 10, 'w'], [6, 14, 'v']].forEach(([x, y, c]) => near[y][x] = c);
+{ // neve: longe (miúda, escala 2) e perto (escala 3), em quadros pequenos para pouca área redesenhada
+  const far = Array.from({ length: 13 }, () => Array(13).fill('.')), near = Array.from({ length: 10 }, () => Array(10).fill('.'));
+  [[1, 1, 'a'], [10, 4, 'b'], [5, 8, 'b'], [11, 12, 'a']].forEach(([x, y, c]) => far[y][x] = c);
+  [[1, 1, 'w'], [8, 4, 'v'], [4, 8, 'w']].forEach(([x, y, c]) => near[y][x] = c);
   sprites.neve_longe = { pal: { a: '#c9d5f2', b: '#8494c2' }, px: far.map(r => r.join('')) };
   sprites.neve_perto = { pal: { w: '#f4f7ff', v: '#c9d5f2' }, px: near.map(r => r.join('')) };
 }
-const snowLayers = [];
+// A neve cai só abaixo da hora (y >= 70): um floco por cima do texto com overlay obrigaria a redesenhar a hora e a
+// sombra a cada quadro. Devagar (5 a 8 px/s), cada camada só se move a cada 1 ou 2 quadros.
+const snowLayers = [], SNOW_TOP = 70;
 function fall(sprite, size, x, period, phase, dx) {
-  const h = (sprite === 'neve_longe' ? 32 : 16) * size, y0 = -h, y1 = 240, total = y1 - y0;
+  const h = (sprite === 'neve_longe' ? 13 : 10) * size, y0 = SNOW_TOP, y1 = 240, total = y1 - y0;
   const yp = Math.round(y0 + total * phase), ta = Math.round(period * (1 - phase));
   const xAt = t => Math.round(x + dx * Math.sin(t / period * Math.PI * 2));
   const keys = [{ t: 0, x: xAt(0), y: yp }];
-  if (ta > 0 && ta < period - 1) keys.push({ t: ta, x: xAt(ta), y: y1 }, { t: ta + 1, x: xAt(ta + 1), y: y0 });
-  keys.push({ t: period, x: xAt(0), y: yp });
+  if (phase === 0) keys.push({ t: period, x: xAt(0), y: y1 });
+  else keys.push({ t: ta, x: xAt(ta), y: y1 }, { t: ta + 1, x: xAt(ta + 1), y: y0 }, { t: period, x: xAt(0), y: yp });
   snowLayers.push({ type: 'sprite', sprite, size, x: 0, y: 0, motion: { period, keys } });
 }
-[[8, 30000, 0.1], [72, 34000, 0.55], [140, 31000, 0.8], [196, 36000, 0.3], [40, 33000, 0.7], [170, 29000, 0.05]].forEach(([x, p, ph]) => fall('neve_longe', 2, x, p, ph, 6));
-[[20, 19000, 0.4], [110, 21000, 0.0], [180, 20000, 0.65], [64, 23000, 0.85], [212, 22000, 0.2], [150, 18000, 0.5]].forEach(([x, p, ph]) => fall('neve_perto', 3, x, p, ph, 9));
+[[30, 34000, 0.15], [118, 36000, 0.6], [196, 32000, 0.35]].forEach(([x, p, ph]) => fall('neve_longe', 2, x, p, ph, 3));
+[[70, 22000, 0.45], [160, 21000, 0.8], [8, 23000, 0.1]].forEach(([x, p, ph]) => fall('neve_perto', 3, x, p, ph, 4));
 
 // ---------- camadas ----------
 const L = [];
