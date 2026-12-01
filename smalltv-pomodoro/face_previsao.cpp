@@ -2,9 +2,13 @@
 // mínima a máxima na mesma escala para todos os dias (dá para comparar de relance).
 // Registrado em faces_list.h; usa o kit de desenho de ui_kit.h.
 #include "ui_kit.h"
+#include "assets.h"
 
 static const int ROW_Y = 46, ROW_H = 38;     // primeira linha e altura de cada dia
 static const int BAR_X = 156, BAR_W = 44;    // barra de temperatura
+// coluna dos ícones (x 72-99, entre o nome do dia e a chance de chuva), redesenhada fora da tela a cada passo
+// da animação; o nome do dia e as linhas entre os dias vão por cima, recortados pela faixa
+static const int ICON_X = 72, ICON_W = 28;
 
 // cor da temperatura: azul no frio, verde ameno, amarelo quente, vermelho no calor
 static uint16_t tempColor(int t) {
@@ -14,6 +18,65 @@ static uint16_t tempColor(int t) {
   if (t <= 34) return mix(SUN, WORK, (t - 26) / 8.0f);
   return WORK;
 }
+
+// Ícone do dia em pixel art de 24 x 24 (1x, sprites em assets/clima_*.txt), na caixa (x, y). step anda a cada
+// 150 ms e já vem defasado por linha, para as cinco linhas não se mexerem juntas. Movimentos de 1 px: os raios
+// do sol respiram, a nuvem desliza, gotas e flocos caem em ciclo e o raio aparece raramente. Tudo fica dentro
+// de x - 1 a x + 23 e de y a y + 23.
+static void dayIcon(int x, int y, int c, uint16_t step) {
+  const bool rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), snow = (c >= 71 && c <= 77) || c == 85 || c == 86;
+  const bool storm = c >= 95, fog = c == 45 || c == 48, drizzle = c >= 51 && c <= 57;
+  static const int8_t DRIFT[8] PROGMEM = {0, 0, 1, 1, 0, 0, -1, -1};  // nuvem: 1 px para cada lado, devagar
+  const int dx = (int8_t)pgm_read_byte(&DRIFT[step / 4 % 8]);
+  const uint8_t sunF = step / 2 % 4;
+  if (c == 0) {
+    uiSprite(&SPR_CLIMA_SOL, x, y, 1, sunF);
+    return;
+  }
+  if (c <= 2) {  // poucas nuvens: sol atrás, nuvem na frente
+    uiSprite(&SPR_CLIMA_SOL_P, x, y, 1, sunF);
+    uiSprite(&SPR_CLIMA_NUVEM, x + 3 + dx, y + 12, 1);
+    return;
+  }
+  if (fog) {  // nuvem clara e três faixas de neblina indo e vindo, cada uma no seu tempo
+    uiSprite(&SPR_CLIMA_NUVEM, x + 2, y + 1, 1);
+    for (int k = 0; k < 3; k++) {
+      const int o = (int8_t)pgm_read_byte(&DRIFT[(step / 3 + k * 3) % 8]) * (k == 1 ? -2 : 2);
+      const int bx = x + 1 + k * 2 + o, w = 20 - k * 3;
+      G->drawFastHLine(bx + 1, y + 14 + k * 4, w - 2, CLOUD);
+      G->drawFastHLine(bx, y + 15 + k * 4, w, DCLOUD);
+    }
+    return;
+  }
+  if (!rain && !snow && !storm) {  // nublado: nuvem carregada atrás, clara na frente, deslizando ao contrário
+    uiSprite(&SPR_CLIMA_NUVEM_ESCURA, x + 4 - dx, y + 3, 1);
+    uiSprite(&SPR_CLIMA_NUVEM, x + dx, y + 10, 1);
+    return;
+  }
+  // chuva, garoa, neve e tempestade: gotas ou flocos nascem sob a nuvem e caem 10 px em ciclo
+  const int top = y + 9;
+  if (rain || storm) {
+    const int n = drizzle ? 3 : 4;
+    for (int k = 0; k < n; k++) {
+      const int col = x + 4 + k * (drizzle ? 6 : 5), fall = (step + k * 3) % 10;
+      const int len = drizzle ? 2 : 3, yy = top + fall;
+      if (storm && k == 2) continue;  // lugar do raio
+      G->drawFastVLine(col - fall / 3, yy, len, RAIN);
+      G->drawPixel(col - fall / 3, yy + len, uiRgb(170, 214, 255));  // ponta mais clara
+    }
+  }
+  if (snow)
+    for (int k = 0; k < 3; k++) {
+      const int fall = (step / 2 + k * 4) % 11, fx = x + 5 + k * 6 + (((step / 4 + k) & 2) ? 1 : 0), fy = top + 1 + fall;
+      G->drawFastHLine(fx - 1, fy, 3, TEXT);
+      G->drawFastVLine(fx, fy - 1, 3, TEXT);
+    }
+  uiSprite(snow ? &SPR_CLIMA_NUVEM : &SPR_CLIMA_NUVEM_ESCURA, x + 2 + dx, y, 1);
+  if (storm && step % 24 < 3) uiSprite(&SPR_CLIMA_RAIO, x + 12, y + 13, 1);  // ~0,45 s a cada 3,6 s
+}
+
+// passo da animação: 150 ms, defasado por linha
+static uint16_t iconStep(const UiState &s, int i) { return (uint16_t)(s.ms / 150 + i * 7); }
 
 static void paintDays(void *c) {
   const UiState &s = *(const UiState *)c;
@@ -31,7 +94,7 @@ static void paintDays(void *c) {
     if (i) G->drawFastHLine(10, y - 1, 220, CARD);
     const char *name = i ? WD[(s.now.tm_wday + i) % 7] : tr("HOJE", "TODAY", "HOY");
     text(10, cy - 7, 2, i ? TEXT : s.accent, name);
-    weatherIcon(84, cy - 2, 0.42f, d.code, true, BG, s.ms | 1);
+    dayIcon(ICON_X + 1, cy - 12, d.code, iconStep(s, i));
     if (d.rain != 255 && d.rain >= 10) {
       char r[6];
       snprintf(r, sizeof r, "%d%%", d.rain);
@@ -62,9 +125,6 @@ static void paintDays(void *c) {
   }
 }
 
-// Coluna dos ícones (x 72-97), redesenhada fora da tela a cada passo da animação. O nome do dia e as linhas
-// entre os dias são redesenhados por cima e recortados pela faixa (um nome comprido pode entrar na coluna).
-static const int ICON_X = 72, ICON_W = 26;
 static void paintIcons(void *c) {
   const UiState &s = *(const UiState *)c;
   G->fillRect(ICON_X, ROW_Y, ICON_W, s.wx.nd * ROW_H - 1, BG);
@@ -72,7 +132,7 @@ static void paintIcons(void *c) {
     const int y = ROW_Y + i * ROW_H, cy = y + ROW_H / 2 - 1;
     if (i) G->drawFastHLine(ICON_X, y - 1, ICON_W, CARD);
     text(10, cy - 7, 2, i ? TEXT : s.accent, i ? WD[(s.now.tm_wday + i) % 7] : tr("HOJE", "TODAY", "HOY"));
-    weatherIcon(84, cy - 2, 0.42f, s.wx.d[i].code, true, BG, s.ms | 1);
+    dayIcon(ICON_X + 1, cy - 12, s.wx.d[i].code, iconStep(s, i));
   }
 }
 

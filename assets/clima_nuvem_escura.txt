@@ -1,0 +1,18 @@
+# Nuvem carregada da lista do mostrador Previsão (19 x 11, 1x): chuva, garoa e tempestade.
+cor o #3c4250   # contorno
+cor H #b6bcca   # luz em cima
+cor w #8c93a3   # nuvem
+cor S #646b7c   # sombra embaixo
+fundo #000000
+
+........oooo.......
+......ooHHHHoo.....
+.....oHHwwwwwHo....
+...oooHwwwwwwwHooo.
+..oHHHwwwwwwwwwHHHo
+.oHwwwwwwwwwwwwwwwo
+oHwwwwwwwwwwwwwwwwo
+owwwwwwwwwwwwwwwwSo
+oSwwwwwwwwwwwwwwSSo
+.oSSSSSSSSSSSSSSSo.
+..ooooooooooooooo..
