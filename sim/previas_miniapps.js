@@ -13,6 +13,12 @@ const MINIAPPS = [
   ['../docs/exemplos/musica-player.json', 'miniapps-estados/musica-player.json'],
   ['../docs/exemplos/musica-mini.json', 'miniapps-estados/musica-mini.json'],
   ['apps-seeds/tokensmall.json', 'miniapps-estados/tokensmall.json'],
+  ['apps-seeds/tokensmall-arcade.json', 'miniapps-estados/tokensmall-arcade.json'],
+  ['apps-seeds/tokensmall-clawd.json', 'miniapps-estados/tokensmall-clawd.json'],
+  ['apps-seeds/tokensmall-codex.json', 'miniapps-estados/tokensmall-codex.json'],
+  ['apps-seeds/tokensmall-clawd-mesa.json', 'miniapps-estados/tokensmall-clawd-mesa.json'],
+  ['apps-seeds/tokensmall-clawd-rosto.json', 'miniapps-estados/tokensmall-clawd-rosto.json'],
+  ['apps-seeds/tokensmall-trio.json', 'miniapps-estados/tokensmall-trio.json'],
 ];
 
 const T = [];
