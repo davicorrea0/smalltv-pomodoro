@@ -358,8 +358,9 @@ static void calendarioPacote(Tela *tela) {
   UiState st = {};
   st.timeOk = st.weatherOn = st.wx.ok = true;
   st.now = dataCivil(2026, 12, 24);
-  const std::string calendar = start + layer + "{WK}/{time.week}/{time.moon}" + second + "{time.illum}" + end;
-  const std::string literal = start + layer + "52/52/4" + second + "100" + end;
+  st.wx.press = 1013;
+  const std::string calendar = start + layer + "{WK}/{time.week}/{time.moon}" + second + "{time.illum}/{PRESS}/{wx.press}" + end;
+  const std::string literal = start + layer + "52/52/4" + second + "100/1013/1013" + end;
   if (!carregarTexto(literal, err, sizeof err)) {
     CHECK(false, "pacote de referência: %s", err);
     return;
@@ -373,16 +374,17 @@ static void calendarioPacote(Tela *tela) {
   facePackRender(st, true);
   CHECK(std::equal(expected.begin(), expected.end(), tela->px) && tela->px[0] == 0xf800, "texto e camada de lua cheia");
   st.now = dataCivil(2026, 12, 9);
+  st.wx.press = 0;
   facePackRender(st, false);
   CHECK(tela->px[0] == 0x001f, "sprite da Lua nova substitui o da Lua cheia na mudança de data");
   const std::vector<uint16_t> incremental(std::begin(tela->px), std::end(tela->px));
-  const std::string moonNew = start + layer + "50/50/0" + second + "0" + end;
+  const std::string moonNew = start + layer + "50/50/0" + second + "0/--/--" + end;
   if (!carregarTexto(moonNew, err, sizeof err)) {
     CHECK(false, "pacote de referência da Lua nova: %s", err);
     return;
   }
   facePackRender(st, true);
-  CHECK(std::equal(incremental.begin(), incremental.end(), tela->px), "Lua nova no redesenho incremental");
+  CHECK(std::equal(incremental.begin(), incremental.end(), tela->px), "Lua nova e pressão ausente no redesenho incremental");
   st.timeOk = false;
   facePackRender(st, false);
   CHECK(tela->px[0] == 0, "camadas da Lua somem sem hora válida");

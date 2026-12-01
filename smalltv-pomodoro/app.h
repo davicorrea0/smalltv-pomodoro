@@ -153,6 +153,7 @@ struct Weather {
   int32_t utcOff = 0;     // deslocamento desse fuso agora, em segundos (o painel compara com o do relógio)
   uint32_t okAt = 0;      // millis() da última busca que deu certo
   int16_t err = 0;        // motivo da última busca que falhou (0 = deu certo); os códigos estão em fetchWeather (weather.cpp)
+  uint16_t press = 0;     // pressão à superfície em hPa, 0 = sem dado
 };
 const uint32_t WX_STALE_MS = 3600000UL;  // com o serviço fora, a última leitura continua na tela por até 1 h
 // GET em HTTP/1.0 (resposta sem "chunked", fecha no fim) no lugar do HTTPClient (~4 KB).
