@@ -145,7 +145,7 @@ se algo pisca ou anda rápido demais.
 | `{HUM}` umidade | `{WX}` descrição do clima | `{CITY}` cidade | `{IP}` |
 | `{FOCOS}` focos de hoje | `{META}` meta diária | `{STREAK}` dias seguidos na meta | `{BEST}` recorde de dias seguidos |
 | `{UNIT}` `C` ou `F` (1.19.0+) | `{RAIN}` `chuva 15 min` / `chuva logo`, vazio sem chuva na próxima hora (1.19.0+) | | |
-| `{WK}` ou `{time.week}` semana ISO (1–53) (1.27.0+) | `{time.moon}` fase da Lua (0–7) (1.27.0+) | `{time.illum}` iluminação da Lua (0–100) (1.27.0+) | |
+| `{WK}` ou `{time.week}` semana ISO (1–53) (1.27.0+) | `{time.moon}` fase da Lua (0–7) (1.27.0+) | `{time.illum}` iluminação da Lua (0–100) (1.27.0+) | `{PRESS}` ou `{wx.press}` pressão à superfície (hPa) (1.27.0+) |
 
 `{TEMP}`, `{TMIN}` e `{TMAX}` já vêm na unidade escolhida no painel (°C ou °F).
 
@@ -156,6 +156,9 @@ A fase e a iluminação são estimadas sem rede para o meio-dia da data local. A
 0 nova, 1 crescente, 2 quarto crescente, 3 gibosa crescente, 4 cheia, 5 gibosa minguante,
 6 quarto minguante e 7 minguante. Exemplo de texto: `"{time.illum}%"`.
 As variáveis de data mostram `--` enquanto o relógio estiver sem hora válida.
+
+A pressão vem da leitura atual do Open-Meteo, arredondada ao hPa mais próximo. Use `"{PRESS} hPa"`.
+Sem leitura de pressão válida, o pacote mostra `--`.
 
 **Valores de fora** (formato 2, firmware 1.26.2+): `{x.campo}` mostra um valor que o Home Assistant ou um script mandou
 ao relógio (`POST /api/apps/data`), por exemplo `"{x.temp}°"`. Mostra `--` quando o valor nunca chegou, venceu (cada

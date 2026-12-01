@@ -38,6 +38,7 @@ struct UiWeather {
   UiDay d[UI_DAYS];
   uint8_t rainIn;    // chuva começando na próxima hora: minutos até ela (5 = em instantes, 15, 30, 45); 0 = não
   bool fail;         // o serviço do clima não respondeu nas últimas 3 tentativas (com a cidade definida)
+  uint16_t press;     // pressão à superfície em hPa, 0 = sem dado
 };
 
 struct UiState {
