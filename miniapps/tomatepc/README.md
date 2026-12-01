@@ -11,7 +11,7 @@ Faz o **Tomate do SmallTV Pomodoro** reagir em tempo real ao que acontece no seu
    - **Ausente / AFK (`AFK`):** 3 minutos sem teclado/mouse ou tela bloqueada (`Win+L`) -> Tomate dorme e, se configurado, pausa o foco automaticamente.
    - **Carga alta (`QUENTE`):** CPU >= 85% ou GPU >= 90% por 6 s -> Tomate suando.
    - **Agente de IA / Build / Tarefa (`IA` / `FESTA`):** gatilhos instantaneos via hook do Claude Code, scripts ou atalho no teclado -> Tomate atento com brilho ambar (`IA`) ou pulando com confete (`FESTA`).
-2. **Miniapp dedicado `pc-tomate.json`:** mostra o Tomate animado em 80×80 px com cartao de cor por estado, titulo, subtitulo, barra zonada e relogio no rodape.
+2. **Miniapp dedicado `pc-tomate.json`:** o Tomatinho canônico no mesmo palco do mostrador Tomatinho, com uma cena animada por estado (fone, notebook, suor, bocejo, chama; dormindo sem dados), título e subtítulo do PC no topo, barra do `pc_pct`, estado colorido e relógio no rodapé. Gerado por `sim/gerar_tomatinho_pc.py`; prévia em [`docs/img/tomatinho/pc-tomate.gif`](../../docs/img/tomatinho/pc-tomate.gif).
 
 ## Privacidade e seguranca (regra K13)
 

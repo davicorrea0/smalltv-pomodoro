@@ -77,6 +77,27 @@ sh sim/build.sh
 
 > **Nota no Windows:** se o Git Bash retornar `./sim.exe: Permission denied` logo após o link pelo `zig c++`, execute `.\sim.exe` e `node catalog.js` diretamente no PowerShell dentro de `sim/`.
 
+## Variante reativa ao PC (`sim/apps-seeds/pc-tomate.json`)
+
+O miniapp do [tomate reativo](../miniapps/tomatepc/README.md) usa o mesmo Tomatinho e o mesmo palco. Ele é gerado por [`sim/gerar_tomatinho_pc.py`](../sim/gerar_tomatinho_pc.py), que reaproveita as formas deste gerador. Os estados vêm do `when` em `x.pc_st`. Os valores são exclusivos entre si, então cada estado tem as próprias camadas, sem retângulo de cobertura. Precisa do firmware 1.27 (dados `x.*`) e fica fora de `faces/` e do catálogo.
+
+| `pc_st` | Cena | Rótulo (pt) |
+|---|---|---|
+| sem dados | dormindo, respirando | `PC OFF` (e a data no topo) |
+| `OK` | o dia deste mostrador (pulinho e 16 expressões) | `PC OK` |
+| `FOCO` | concentrado (`tomate_focado`) com o notebook rolando código, respirando | `FOCO` |
+| `CALL` | a mesma cena, parada | `CALL` |
+| `DISTR` | ofegante, tremendo, com gota de suor | `VOLTA!` |
+| `QUENTE` | ofegante com gota de suor, respirando | `QUENTE` |
+| `AFK` | bocejo | `AUSENTE` |
+| `MUSICA` | fone com arco fino (as folhas aparecem), balanço no compasso, notas subindo | `MUSICA` |
+| `IA` | determinado ao lado da chama | `IA` |
+| `FESTA` | pulando ao lado da chama | `FEITO!` |
+
+No topo ficam `{x.pc_tit}` e `{x.pc_sub}`. No rodapé ficam a barra de `x.pc_pct`, a hora, o rótulo do estado na cor dele e `{FOCOS}/{META}`. Orçamento: 37 de 48 camadas, 12 de 12 sprites, 7.086 de 8.192 B crus, 12 de 12 `motion`, 11 de 12 referências `x.`, 23.685 de 24.576 B.
+
+![Tomatinho reagindo ao PC: os 10 estados](img/tomatinho/pc-tomate-estados.png)
+
 ## Novos estados prototipados (catálogo para expansão)
 
 Em `sim/out/` (fora do git), foram prototipados e renderizados pelo motor real `facepack.cpp` 8 novos estados em pacotes independentes (`sim/out/gerar_estados_preview.py` → `sim/out/tom_estados/*.json`), todos validados em 24 quadros com 0 divergências entre renderização incremental e quadro cheio:
