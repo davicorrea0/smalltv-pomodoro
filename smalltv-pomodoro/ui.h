@@ -65,6 +65,7 @@ struct UiState {
   const char *ip;
   uint32_t ms;     // millis(): anda as animações
   bool celebrate;  // uma fase do Pomodoro acabou de terminar: toca a animação de fim
+  bool dark;       // tela apagada (brilho noturno 0): os mostradores não animam
   // local e fuso (mostrador Mundo)
   int32_t utcOff;        // hora local - UTC agora, em segundos
   int16_t lat10, lon10;  // local da cidade do clima, em décimos de grau
