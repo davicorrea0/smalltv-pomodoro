@@ -1,6 +1,6 @@
 # Frio ou neve: a ponta do cachecol balanca e o tomate aperta os olhos; o tremor e do codigo.
 # GERADO por sim/gerar_tomate_anim.py: mude o gerador, nao este arquivo.
-# Quadro 0 = o sprite parado canonico (assets/tomate_*.txt); ordem e tempo em face_tomate.cpp.
+# Ordem e tempo dos quadros em face_tomate.cpp.
 paleta tomate
 cor S #4f8dff   # cachecol
 cor L #9cc0ff   # listras

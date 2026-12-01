@@ -1,6 +1,6 @@
 # Meta batida: agacha (squash) e pula com os bracinhos (stretch); a altura do pulo e do codigo.
 # GERADO por sim/gerar_tomate_anim.py: mude o gerador, nao este arquivo.
-# Quadro 0 = o sprite parado canonico (assets/tomate_*.txt); ordem e tempo em face_tomate.cpp.
+# Ordem e tempo dos quadros em face_tomate.cpp.
 paleta tomate
 cor Y #ffc428   # confete
 cor B #4f8dff   # confete

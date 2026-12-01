@@ -1674,7 +1674,7 @@ static int testTraducoes() {
 // área do tomate (TOM_X0..TOM_X1, TOM_Y0..TOM_Y1). Com a tela apagada (s.dark) nada é escrito. Os quadros vão
 // para out/tomate_anim/<estado>_NN.raw (sim/gif_tomate_anim.py faz os GIFs).
 static int checkTomateAnim() {
-  const int TOM_X0 = 80, TOM_X1 = 160, TOM_Y0 = 116, TOM_Y1 = 204;
+  const int TOM_X0 = 80, TOM_X1 = 168, TOM_Y0 = 100, TOM_Y1 = 204;
   struct Caso { const char *nome; UiState s; int n; };  // n passos de 100 ms: um ciclo inteiro (ou dois) do estado
   std::vector<Caso> casos;
   { UiState t = base(13, 15, 0); t.wx.code = 1; casos.push_back({"dia", t, 60}); }

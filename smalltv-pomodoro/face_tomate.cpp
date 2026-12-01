@@ -67,6 +67,7 @@ static uint8_t tomatoFace(const UiState &s) {
 // ---------- Tomatinho animado ----------
 // Um sprite por estado (assets/tomate_anim_*.txt, gerado por sim/gerar_tomate_anim.py). O quadro 0 é o sprite
 // parado canônico, no mesmo lugar de antes (88, 140 em escala 4); os outros só mudam o corpo por squash-and-stretch.
+// Exceção: na chuva o tomate fica do tamanho normal segurando o guarda-chuva (o sprite parado tem um tomate menor).
 // Cada passo da sequência é um byte: quadro (4 bits de baixo) e um deslocamento -8..7 (4 bits de cima, +8),
 // em kx/ky pixels: o pulo da meta (ky = 4) e o tremor do frio (kx = 1).
 #define P(q, d) (uint8_t)((((d) + 8) << 4) | (q))
@@ -98,7 +99,7 @@ static const TomAnim ANIM[] PROGMEM = {
     {nullptr, nullptr, 0, 0, 0, 0, 0, 0},                                         // FACE_FOCUS (a cena não usa)
     {nullptr, nullptr, 0, 0, 0, 0, 0, 0},                                         // FACE_RELAX (a cena não usa)
     {&SPR_TOMATE_ANIM_META, SEQ_META, sizeof SEQ_META, 10, 80, 136, 0, 4},        // FACE_CHEER
-    {&SPR_TOMATE_ANIM_CHUVA, SEQ_CHUVA, sizeof SEQ_CHUVA, 30, 84, 140, 0, 0},     // FACE_UMBRELLA
+    {&SPR_TOMATE_ANIM_CHUVA, SEQ_CHUVA, sizeof SEQ_CHUVA, 30, 80, 100, 0, 0},    // FACE_UMBRELLA (tamanho normal + guarda-chuva)
     {&SPR_TOMATE_ANIM_FRIO, SEQ_FRIO, sizeof SEQ_FRIO, 10, 84, 140, 1, 0},        // FACE_SCARF
     {&SPR_TOMATE_ANIM_CALOR, SEQ_CALOR, sizeof SEQ_CALOR, 20, 84, 136, 0, 0},     // FACE_SHADES
 };
@@ -161,8 +162,13 @@ static void tomatoScene(const UiState &s) {
     uiSprite(cl, 16, 100, 3);
     uiSprite(cl, 172, 106, 3);
   }
+  uint8_t face = sceneFace(s, night, rain, snow);
   if (rain)
-    for (int i = 0; i < 16; i++) G->fillRect((i * 37 + 20) % 220 + 10, 126 + (i * 23) % 60, 2, 6, RAIN);
+    for (int i = 0; i < 16; i++) {
+      int x = (i * 37 + 20) % 220 + 10;
+      if (face == FACE_UMBRELLA && x >= 82 && x < 164) continue;  // embaixo da cúpula não chove
+      G->fillRect(x, 126 + (i * 23) % 60, 2, 6, RAIN);
+    }
   if (snow)
     for (int i = 0; i < 18; i++) G->fillRect((i * 41 + 9) % 228 + 6, 124 + (i * 29) % 64, 3, 3, TEXT);
   if (show && (c == 45 || c == 48))
@@ -173,7 +179,6 @@ static void tomatoScene(const UiState &s) {
   G->fillRect(0, GROUND_Y + 10, 240, 240 - GROUND_Y - 10, uiRgb(92, 60, 42));
   for (int i = 0; i < 12; i++) G->fillRect((i * 53 + 21) % 230, GROUND_Y - 4, 2, 4, uiRgb(76, 175, 80));  // tufos
   // mascote em pé na grama e, à esquerda, a planta que cresce com a sequência de dias com a meta batida
-  uint8_t face = sceneFace(s, night, rain, snow);
   drawTomato(face, tomatoPose(face, s.ms));
   uiSprite(plantSprite(s.streak), 18, GROUND_Y + 6 - 48, 3);
   if (night) {
