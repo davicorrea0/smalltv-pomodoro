@@ -250,13 +250,17 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     assert(pg.includes(s), 'página Miniapps sem ' + s);
   assert(pg.indexOf('id="apps"') < pg.indexOf('id="exa"') && pg.indexOf('id="exa"') < pg.indexOf('id="apf"'), 'ordem: instalados, exemplos, mais miniapps');
   assert(html.includes("async function appsLoad(){exaLoad();"), 'os exemplos carregam ao abrir a aba');
-  const EXA = html.match(/\bEXA=(\[[^\]]*\])/)[1];
-  assert(!EXA.includes('tokensmall') && !html.includes('localStorage.raw'), 'exemplos: só os que rodam na estável, origem fixa (sem gancho de teste)');
-  assert(/const r=await fetch\(RAW\+e\.p\+'\.json'\);if\(!r\.ok\)throw/.test(html), 'exemplo: resposta de erro (404) não pode virar pacote');
-  for (const p of eval(EXA)) for (const ext of ['.json', '.png']) assert(fs.existsSync(path.join(__dirname, '..', p + ext)), 'exemplo sem arquivo: ' + p + ext);
+  // loja: catálogo do site (docs/exemplos/index.json copiado pelo publicar.sh), origem fixa, sem gancho de teste
+  assert(html.includes("const APPSCAT=SITE+'miniapps/'") && !html.includes('localStorage.raw') && !html.includes('localStorage.appscat'), 'loja: origem fixa no site');
+  assert(/const r=await fetch\(APPSCAT\+e\.file\);if\(!r\.ok\)throw/.test(html), 'loja: resposta de erro (404) não pode virar pacote');
+  assert(/if\(old\(e\)\)\{/.test(html.slice(html.indexOf('function exaSheet('))), 'loja: firmware antigo não instala, pede atualização');
+  const loja = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/exemplos/index.json'), 'utf8')).apps;
+  assert(loja.length >= 3, 'loja vazia');
+  for (const e of loja) for (const k of ['id', 'name', 'file', 'preview', 'fw', 'fields', 'doc']) assert(e[k], 'loja: ' + e.id + ' sem ' + k);
+  for (const e of loja.filter(e => e.group === 'ia')) assert(e.credit && /MIT/.test(e.credit) && /marca/.test(e.credit), 'loja: ' + e.id + ' sem crédito MIT e aviso de marca');
   const extra = ['de', 'ru', 'fr'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
   for (const k of ['Miniapp na tela', 'Último miniapp na tela', 'Fora da tela agora', 'Nenhum miniapp ainda', 'Instale um dos exemplos com um toque.', 'Rodízio', 'Instalados',
-    'Exemplos', 'Mais miniapps', 'Com dados', 'Sem dados', 'Nenhum miniapp neste filtro.', 'Para criar o seu:', 'guia de design dos miniapps', 'receitas dos exemplos',
+    'Loja de miniapps', 'Como configurar no PC', 'Mais miniapps', 'Com dados', 'Sem dados', 'Nenhum miniapp neste filtro.', 'Para criar o seu:', 'guia de design dos miniapps', 'receitas dos exemplos',
     'Miniapps no rodízio: {0}. O rodízio é o mesmo dos mostradores.', 'Nenhum miniapp no rodízio. Toque num miniapp e escolha "Incluir no rodízio".'])
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x) && extra.every(d => d[k]), 'sem tradução em todos os idiomas: ' + k);
   console.log('painel: página Miniapps abaixo de Relógio, com o cartão do Home Assistant; Relógio sem miniapps; rodízio com selo');
