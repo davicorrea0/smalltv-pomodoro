@@ -657,7 +657,10 @@ _ABRIR = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SemRedire
 def chave_do_ambiente():
     """A chave de escrita do relógio (32 hex, criada no painel em Ajustes -> Home Assistant), de SMALLTV_CHAVE.
     Recusa qualquer outra coisa (por exemplo a senha do painel) antes de abrir uma conexão, sem repetir o valor."""
-    chave = os.environ.get("SMALLTV_CHAVE") or ""
+    return validar_chave(os.environ.get("SMALLTV_CHAVE") or "")
+
+
+def validar_chave(chave):
     if not re.fullmatch(r"[0-9a-fA-F]{32}", chave):
         raise ValueError("defina SMALLTV_CHAVE com a chave de escrita do relógio (32 caracteres hex, criada no painel em "
                          "Ajustes -> Home Assistant); a senha do painel não serve")
@@ -1036,33 +1039,52 @@ def cmd_ver(args):
     return 0
 
 
+def estado_envio():
+    return {"ultimo": None, "ultimo_envio": 0, "proxima_tentativa": 0, "enviou_antigravity": False}
+
+
+def sincronizar_passo(host, chave, estado, agora, ttl=TTL_PADRAO, *, coletor=None, pode_enviar=None):
+    """Consulta e, quando necessário, envia. Devolve (valores, erro, enviou)."""
+    bruto = valores((coletor or coletar)(agora), agora)
+    if "tk_a5" in bruto or "tk_a5r" in bruto:
+        estado["enviou_antigravity"] = True
+    v = completar(bruto, incluir_antigravity=estado["enviou_antigravity"])
+    if not v or agora < estado["proxima_tentativa"]:
+        return v, None, False
+    if v == estado["ultimo"] and agora - estado["ultimo_envio"] < ttl // 3:
+        return v, None, False
+    if pode_enviar is not None and not pode_enviar():
+        return v, None, False
+    erro = enviar(host, montar(v, ttl), chave)
+    if getattr(erro, "definitiva", False):
+        estado["proxima_tentativa"] = agora + ESPERA_RECUSA
+    if not erro:
+        estado.update(ultimo=v, ultimo_envio=agora)
+    return v, erro, not erro
+
+
 def cmd_enviar(args, agora=time.time, dormir=time.sleep):
     host = destino_seguro(args.relogio or os.environ.get("SMALLTV_IP"))
     chave = chave_do_ambiente()
-    ultimo, ultimo_envio, avisou, proxima_tentativa = None, 0, False, 0
-    enviou_antigravity = False
+    estado = estado_envio()
+    avisou = False
     while True:
         instante_atual = int(agora())
         try:
-            bruto = valores(coletar(instante_atual), instante_atual)
-            if "tk_a5" in bruto or "tk_a5r" in bruto:
-                enviou_antigravity = True
-            v = completar(bruto, incluir_antigravity=enviou_antigravity)
+            v, erro, enviou = sincronizar_passo(host, chave, estado, instante_atual, args.ttl)
             if not v:
                 gravar_ultimo("sem leitura", instante_atual)
                 if not avisou:
                     print("sem leitura de limites ainda; o relógio mostra '--'", flush=True)
                     avisou = True
-            elif instante_atual >= proxima_tentativa and (v != ultimo or instante_atual - ultimo_envio >= args.ttl // 3):
-                erro = enviar(host, montar(v, args.ttl), chave)
+            elif erro or enviou:
                 mensagem = ("erro: " + erro) if erro else "enviado " + ", ".join(sorted(v))
                 if erro and getattr(erro, "definitiva", False):
-                    proxima_tentativa = instante_atual + ESPERA_RECUSA
                     mensagem += "; nova tentativa em 10 min"
                 print(time.strftime("%H:%M:%S", time.localtime(instante_atual)), mensagem, flush=True)
                 gravar_ultimo(("erro: " + erro) if erro else "enviado " + _campos_enviados(montar(v, args.ttl)), instante_atual)
-                if not erro:
-                    ultimo, ultimo_envio, avisou = v, instante_atual, False
+                if enviou:
+                    avisou = False
             if args.uma_vez:
                 return 0 if v else 1
         except Exception as err:

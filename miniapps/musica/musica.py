@@ -27,6 +27,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -512,16 +513,21 @@ class LeitorWindows:
         self.filtro_app = ",".join(_tokens_app(filtro_app))
         self.ignorar_app = ",".join(_tokens_app(ignorar_app))
         self.proc = None
+        self._controle = threading.Lock()
+        self._interrompido = False
 
     def _iniciar(self):
         if os.name != "nt":
             raise RuntimeError("LeitorWindows funciona somente no Windows 10/11")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        self.proc = subprocess.Popen(
-            ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", _PS_LEITOR],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", errors="replace", bufsize=1, creationflags=flags,
-        )
+        with self._controle:
+            if self._interrompido:
+                raise RuntimeError("leitor GSMTC encerrado")
+            self.proc = subprocess.Popen(
+                ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", _PS_LEITOR],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace", bufsize=1, creationflags=flags,
+            )
         banner = self.proc.stdout.readline()
         if not banner or '"ready":true' not in banner:
             err = self.proc.stderr.read().strip() if self.proc.stderr else ""
@@ -565,9 +571,20 @@ class LeitorWindows:
         s = dados.get("sessoes") or []
         return [s] if isinstance(s, dict) else list(s)
 
+    def interromper(self):
+        """Desbloqueia a leitura e impede novos subprocessos durante o encerramento."""
+        with self._controle:
+            self._interrompido = True
+            if self.proc is not None:
+                try:
+                    self.proc.terminate()
+                except OSError:
+                    pass
+
     def close(self):
-        p = self.proc
-        self.proc = None
+        with self._controle:
+            p = self.proc
+            self.proc = None
         if p is not None:
             try:
                 if p.stdin and not p.stdin.closed:
@@ -593,8 +610,12 @@ class LeitorWindows:
 
 # ---------- laco de sincronizacao e CLI ----------
 
+def estado_envio():
+    return {"faixa": object(), "tem_capa": False, "capa_hash": None, "ultimo": None, "proxima_tentativa": 0, "mostrou": False}
+
+
 def sincronizar_passo(leitor, host, chave, estado_sync, agora, ttl=TTL_PADRAO, sem_capa=False, mostrar=False,
-                      estilo="vidro", pacote="musica-vidro"):
+                      estilo="vidro", pacote="musica-vidro", *, pode_enviar=None):
     """Executa uma iteracao de leitura e envio. Retorna (ok_ou_none, enviou_algo)."""
     estado_sync.setdefault("capa_hash", None)
     synced_key = estado_sync["faixa"] if isinstance(estado_sync["faixa"], str) else ""
@@ -607,7 +628,7 @@ def sincronizar_passo(leitor, host, chave, estado_sync, agora, ttl=TTL_PADRAO, s
     precisa_trocar_capa = (not sem_capa) and (faixa != estado_sync["faixa"])
     enviou_algo = False
 
-    if agora < estado_sync["proxima_tentativa"]:
+    if agora < estado_sync["proxima_tentativa"] or (pode_enviar is not None and not pode_enviar()):
         return None, False
 
     if precisa_trocar_capa:
@@ -715,7 +736,7 @@ def cmd_ver(args):
 def cmd_enviar(args, agora=time.time, dormir=time.sleep):
     host = destino_seguro(args.relogio or os.environ.get("SMALLTV_IP"))
     chave = chave_do_ambiente()
-    estado_sync = {"faixa": object(), "tem_capa": False, "capa_hash": None, "ultimo": None, "proxima_tentativa": 0, "mostrou": False}
+    estado_sync = estado_envio()
     with LeitorWindows(args.app, args.ignorar) as leitor:
         while True:
             t0 = int(agora())
