@@ -5,8 +5,11 @@
 //  - cada humor (sem dados, trabalhando, perto do limite, no limite, descansado) muda o mascote;
 //  - um campo que o pacote não lê (o do outro assistente) não muda a tela;
 //  - com os sprites andando (100 ms por passo, vários ciclos, na volta do millis) o redesenho incremental dá o mesmo
-//    quadro que o quadro cheio, em cada estado, nas trocas de estado e nos 3 idiomas.
+//    quadro que o quadro cheio, em cada estado, nas trocas de estado e nos 3 idiomas;
+//  - 0 % é dado (janela que acabou de zerar), não "sem dados": com tk_?5 = "0" o mascote de cada região dada não é o
+//    mesmo de tk_?5 = "" (nem de campo ausente), e "" e ausente desenham igual.
 // Uso: tokensmall_grande_test <pacote> <estados> <campos em ordem alfabética> <campo que o pacote não lê>
+//        [regiões do mascote: "c:x,y,w,h;x:x,y,w,h" (letra do assistente: c Claude, x Codex, a Antigravity)]
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,7 +63,7 @@ static UiState estado() {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 5) { printf("uso: tokensmall_grande_test <pacote> <estados> <campos> <campo do outro>\n"); return 1; }
+  if (argc < 5) { printf("uso: tokensmall_grande_test <pacote> <estados> <campos> <campo do outro> [regioes]\n"); return 1; }
   std::string pacote, estadosTxt;
   if (!ler(argv[1], pacote) || !ler(argv[2], estadosTxt)) return 1;
   JsonDocument doc;
@@ -122,6 +125,39 @@ int main(int argc, char **argv) {
     appDataPut(alterado.c_str(), alterado.size(), base);
     facePackRender(st, true);
     CHECK(hash(tela->px) == antes, "estado %d: a tela mudou quando so %s mudou", e, argv[4]);
+  }
+
+  // 0 % e dado: o mascote de cada regiao a 0 % difere do "sem dados" ("" e ausente, que desenham igual)
+  if (argc > 5) {
+    std::string regioes = argv[5];
+    for (size_t p = 0; p < regioes.size();) {
+      size_t q = regioes.find(';', p);
+      std::string item = regioes.substr(p, q == std::string::npos ? std::string::npos : q - p);
+      p = q == std::string::npos ? regioes.size() : q + 1;
+      char pre = 0;
+      int rx, ry, rw, rh;
+      if (sscanf(item.c_str(), "%c:%d,%d,%d,%d", &pre, &rx, &ry, &rw, &rh) != 5) { CHECK(false, "regiao invalida: %s", item.c_str()); continue; }
+      std::string k5 = std::string("tk_") + pre + "5", k5r = k5 + "r";
+      auto desenha = [&](int modo) {  // 0: "0" com tempo; 1: "" nos dois; 2: os dois ausentes
+        JsonDocument d;
+        deserializeJson(d, corpos[4]);  // "descansado": os outros assistentes com dados
+        if (modo == 0) { d["values"][k5] = "0"; d["values"][k5r] = "5h59"; }
+        else if (modo == 1) { d["values"][k5] = ""; d["values"][k5r] = ""; }
+        else { d["values"].remove(k5); d["values"].remove(k5r); }
+        std::string c;
+        serializeJson(d, c);
+        appDataClear();
+        const char *msg = appDataPut(c.c_str(), c.size(), base);
+        CHECK(!msg, "regiao %c: envio recusado: %s", pre, msg ? msg : "");
+        st.ms = base + 1000;
+        appDataExpire(st.ms);
+        facePackRender(st, true);
+        return hashRet(tela->px, rx, ry, rw, rh);
+      };
+      uint32_t zero = desenha(0), vazio = desenha(1), ausente = desenha(2);
+      CHECK(zero != vazio, "%s = \"0\" (0 %%) desenhou o mascote de sem dados", k5.c_str());
+      CHECK(vazio == ausente, "%s = \"\" e ausente deveriam desenhar o mesmo mascote", k5.c_str());
+    }
   }
 
   // incremental x cheio, com os sprites andando (passo de 100 ms), trocando de estado no meio, nos 3 idiomas

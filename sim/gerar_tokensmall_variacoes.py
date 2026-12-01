@@ -9,6 +9,7 @@
 - tokensmall-trio.json: Claude, Codex e Antigravity ao mesmo tempo, um cartao por assistente com mascote medio animado,
   percentual de 5 h, tempo ate zerar e barra. Le tk_c5, tk_c5r, tk_x5, tk_x5r, tk_a5, tk_a5r. Os campos tk_a* ainda nao
   existem no companheiro (dependem de APPDATA_FIELDS 18 -> 21): ate la o Antigravity aparece dormindo, com "--".
+  Claude e Codex tratam "0" como dado (janela que zerou: acordados); o Antigravity, por orcamento de referencias, dorme a 0 %.
 
 Arte: Clawd, bone, olhos e poses do Clawd Quest (MIT, sim/apps-seeds/LICENSE-clawd-quest.txt); nuvem do Codex e
 Antigravity (o "A" com gradiente de arco-iris, olhos, bochechas e sorriso) do TokenTV (pixel/codex-pixel.png e
@@ -338,8 +339,10 @@ def anti_dorm(q):
     return anti("dorme")
 
 
-def cartao(t, pre, nome, parede, cor, barra, spr, caixa, mov_trab, alto):
-    """Um cartao de 228 x 74 em y = t: mascote opaco a esquerda (trabalhando, dormindo e no limite um sobre o outro)."""
+def cartao(t, pre, nome, parede, cor, barra, spr, caixa, mov_trab, alto, zero=True):
+    """Um cartao de 228 x 74 em y = t: mascote opaco a esquerda (trabalhando, dormindo e no limite um sobre o outro).
+    "!x.tk_?5" vale para "", ausente e tambem "0"; com zero=True o "0" (janela que acabou de zerar) e dado: o mascote
+    acordado e o "%" voltam por cima do que dorme. Custa uma referencia x. a mais por cartao (o firmware aceita 8)."""
     v5, v5r = "x.tk_%s5" % pre, "x.tk_%s5r" % pre
     bx, by = caixa
     L = [
@@ -349,6 +352,11 @@ def cartao(t, pre, nome, parede, cor, barra, spr, caixa, mov_trab, alto):
         {"type": "sprite", "sprite": spr + "e", "x": bx, "y": by, "size": alto, "when": v5 + "=100"},
         {"type": "sprite", "sprite": "zz", "size": 2, "when": "!" + v5, "motion": mov(2400, (0, 62, t + 40), (2400, 68, t + 14))},
     ]
+    if zero:  # 0 %: apaga o "z" que sobe (caminho de 62..78 x t+14..t+50) e redesenha o mascote acordado
+        L += [
+            {"type": "rect", "x": 60, "y": t + 12, "w": 20, "h": 40, "color": parede, "when": v5 + "=0"},
+            {"type": "sprite", "sprite": spr + "t", "size": alto, "when": v5 + "=0", "motion": mov_trab(bx, by)},
+        ]
     for dx, dy, h in ((0, 4, 4), (1, 0, 9), (2, 4, 4)):  # gota de suor a 90 % ou mais
         L.append({"type": "bar", "x": 70 + dx, "y": t + 20 + dy, "w": 1, "h": h, "value": v5, "max": 90,
                   "color": "#8fdcff", "when": "!" + v5 + "=100"})
@@ -357,6 +365,11 @@ def cartao(t, pre, nome, parede, cor, barra, spr, caixa, mov_trab, alto):
         {"type": "text", "x": 146, "y": t + 26, "font": "bebas", "size": 36, "color": "#F2EFE6", "text": "{%s}" % v5,
          "align": "right", "bg": parede},
         {"type": "text", "x": 148, "y": t + 44, "font": "pixel", "size": 2, "color": "#F2EFE6", "text": "%", "when": v5},
+    ]
+    if zero:
+        L.append({"type": "text", "x": 148, "y": t + 44, "font": "pixel", "size": 2, "color": "#F2EFE6", "text": "%",
+                  "when": v5 + "=0"})
+    L += [
         {"type": "text", "x": 226, "y": t + 26, "font": "pixel", "size": 2, "color": "#8A8A82",
          "text": {"pt": "ZERA", "en": "RESET", "es": "VUELVE"}, "align": "right"},
         {"type": "text", "x": 226, "y": t + 44, "font": "pixel", "size": 2, "color": "#F2EFE6", "text": "{%s}" % v5r, "align": "right"},
@@ -371,7 +384,9 @@ def pacote_trio():
     L = []
     L += cartao(6, "c", "CLAUDE", "#262624", "#D97757", "#D97757", "c", (12, 6 + 12), bob, 2)
     L += cartao(83, "x", "CODEX", "#24232e", "#bcb9ff", "#979cff", "x", (12, 83 + 12), bob, 2)
-    L += cartao(160, "a", "ANTIGRAVITY", "#1d2230", "#73B2E2", "#5486EA", "a", (17, 160 + 18), flutua, 3)
+    # o Antigravity fica sem o "=0": com ele seriam 9 referencias x. (c5, c5=100, c5=0 por assistente) e o firmware
+    # aceita 8; a 0 % ele aparece dormindo, com "0" no lugar do percentual
+    L += cartao(160, "a", "ANTIGRAVITY", "#1d2230", "#73B2E2", "#5486EA", "a", (17, 160 + 18), flutua, 3, zero=False)
     sprites = {
         "ct": A.sprite("claude", A.claude_trab, 4, 8),
         "cd": A.sprite("claude", A.claude_dorm, 1),

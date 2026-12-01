@@ -213,10 +213,15 @@ enche na horizontal. Uma flor que cresce teria de ser montada com colunas de 1 p
 aparece a partir de um percentual. Daria uns riscos finos que leem pior que a própria barra. As três escolhidas usam o que o
 formato faz bem: sprites grandes, `motion` e humores por valor exato.
 
-**Trio: humores com 8 referências `x.` para 3 assistentes.** Cada assistente gasta 2 referências: `x.tk_?5` (barra,
-trabalhando e, negada, dormindo) e `x.tk_?5=100` (limite). São 6 de 8. Por isso, no trio, "sem dados" e "descansado (0 %)"
-são o mesmo humor: o mascote dorme. O texto mostra a diferença: `0` e o tempo de volta, ou `--`. A gota de suor a 90 % não
-gasta referência, porque usa a mesma da barra.
+**Trio: humores com 8 referências `x.` para 3 assistentes.** `"!x.tk_?5"` vale para texto vazio, campo ausente **e
+também `"0"`**: só com ele, o mascote dormia a 0 % (janela que acabou de zerar), como se não houvesse dados. Vazio é `""`
+(ou `--`, que o companheiro só manda na janela de 7 dias); `0` é dado. Por isso cada cartão tem uma condição a mais,
+`x.tk_?5=0`, que apaga o "z" e redesenha o mascote acordado, com o `%` ao lado do `0`. Claude e Codex gastam 3 referências
+cada (`x.tk_?5` para a barra, trabalhando e, negada, dormindo; `x.tk_?5=100` para o limite; `x.tk_?5=0` para o 0 %). O
+Antigravity fica com 2: a terceira passaria das 8 que o firmware aceita, e a 0 % ele ainda dorme, com `0` no lugar do
+percentual. Subir esse teto no firmware resolve o Antigravity também. A gota de suor a 90 % não gasta referência, porque
+usa a mesma da barra. O teste `tokensmall_grande_test` confere, em cada pacote de mascote, que `tk_?5 = "0"` não desenha o
+mascote de "sem dados" e que `""` e campo ausente desenham igual.
 
 **Antigravity e o orçamento de campos.** O mascote é o "A" de arco-íris do TokenTV (`pixel/antigravity-pixel.png`, MIT),
 redesenhado aqui numa grade de 18 x 16: o original tem um gradiente suave que não cabe em 15 cores. Ele flutua devagar
@@ -232,7 +237,7 @@ Limites usados:
 |---|---|---|---|---|---|---|
 | Clawd na mesa | 7350 de 8192 | 12 de 12 | 36 de 48 | 12 de 12 | 21 935 de 24 576 | 4 de 8 |
 | Rosto do Clawd | 3503 de 8192 | 11 de 12 | 34 de 48 | 6 de 12 | 12 938 de 24 576 | 4 de 8 |
-| Trio | 6017 de 8192 | 10 de 12 | 42 de 48 | 9 de 12 | 19 586 de 24 576 | 6 de 8 |
+| Trio | 6017 de 8192 | 10 de 12 | 48 de 48 | 11 de 12 | 20 311 de 24 576 | 8 de 8 |
 
 Prévias em `sim/apps-seeds/`: `tokensmall-clawd-mesa.png`, `tokensmall-clawd-rosto.png` e `tokensmall-trio.png` (capa),
 `-estados.png` (todos os estados; o trio tem mais dois, com Antigravity com dados) e `.gif` (animado, 2,4 s por estado).
