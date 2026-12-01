@@ -16,7 +16,7 @@ recebe percentuais e tempo até reiniciar.
                                          │
                 tokensmall.py enviar ────┘   POST /api/apps/data   {"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13",...}}
                                          ▼
-                      relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7}
+                      relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7} (e {x.tk_a5}, {x.tk_a5r})
 ```
 
 | Campo | O que é | Exemplo |
@@ -26,10 +26,11 @@ recebe percentuais e tempo até reiniciar.
 | `tk_c7` | Claude, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 | `tk_x5`, `tk_x5r` | Codex, 5 h: percentual e tempo até reiniciar | `93`, `38m` |
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
+| `tk_a5`, `tk_a5r` | Antigravity, 5 h: percentual e tempo até reiniciar (só vão depois da primeira leitura do Antigravity) | `91`, `1h10` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
-7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 8 campos;
-6 cabem. Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
+7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 8 campos:
+6 do Claude e do Codex e, depois que o Antigravity aparece uma vez, mais 2 (`tk_a5`, `tk_a5r`). Sem leitura de uma janela (sem dado, velha demais ou reinício que já passou), nunca vai `0`: a de **5 h** vai
 como texto vazio (`""`) nos dois campos, `tk_?5` e `tk_?5r`, e a tela mostra "SEM DADOS" nessa linha; a de **7 dias**
 vai como `--`. O companheiro manda sempre os 6 campos: o relógio guarda cada campo com a validade do envio que o trouxe,
 então um campo que simplesmente deixasse de ser enviado continuaria na tela até vencer. Sem leitura em nenhuma janela,
@@ -41,7 +42,10 @@ nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 |---|---|
 | Lê o JSON que o Claude Code entrega ao `statusLine` e guarda só `rate_limits` (percentual e horário) | Abrir `auth.json`, `.credentials.json`, Keychain ou cookies |
 | Lê só as linhas `rate_limits` das sessões recentes do Codex em `~/.codex/sessions` | Chamar API de assinatura (nem `api.anthropic.com`, nem `chatgpt.com`) |
-| Envia 6 textos curtos a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
+| Sem leitura recente nas sessões, pergunta ao **CLI oficial** do Codex (`codex app-server`, método `account/rateLimits/read`), no máximo a cada 2 min | Abrir o arquivo de login do Codex: quem fala com a conta é o próprio CLI, o Python só lê a resposta com os percentuais |
+| Lê o `statusLine` do Antigravity CLI (campo `quota`) ou, sem ele, a saída de `agy -p /usage`, no máximo a cada 2 min | Ler `~/.gemini` além do que o `statusLine` entrega |
+| Sem `statusLine` do Claude Code (Claude Desktop no Windows), lê só os percentuais de `plan-usage-history.json` em `%LOCALAPPDATA%\Claude-Data\*\` | Ler outros arquivos dessa pasta (organização, sessão, cookies) |
+| Envia até 8 textos curtos a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
 | Usa a **chave de escrita do relógio** (32 hex, criada por você no painel) da variável `SMALLTV_CHAVE`, em `Authorization: Bearer`, só para o IP local | Gravar ou imprimir essa chave; usar a senha do painel; mandar a chave a algo que não seja o relógio |
 
 A chave de escrita só deixa gravar dados nos campos: não abre o painel nem a atualização do firmware. Ela vive em dois
@@ -69,7 +73,13 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
    O comando imprime `5h 42% · 7d 71%` na barra do Claude Code. Se você já tem um `statusLine`, chame o tokensmall no
    seu script com o mesmo JSON de entrada e sem imprimir: `echo "$entrada" | python tokensmall.py statusline --silencioso`.
    O Claude Code só informa os limites a assinantes Pro/Max e só depois da primeira resposta de cada sessão.
-4. **Enviar:** com o IP do relógio (o que aparece na tela dele):
+   Sem `statusLine` (Claude Desktop no Windows), o companheiro usa os percentuais que o próprio app guarda em
+   `plan-usage-history.json`; nesse caso o tempo até reiniciar não vem, e a tela mostra `--` no lugar dele.
+4. **Codex (opcional):** nada a configurar. O companheiro lê as sessões recentes e, sem elas, pergunta ao `codex` do PATH.
+5. **Antigravity (opcional):** o mesmo comando serve de `statusLine` do Antigravity CLI
+   (`python "C:/caminho/miniapps/tokensmall/tokensmall.py" statusline`); sem ele, o companheiro roda `agy -p /usage`
+   se o `agy` estiver no PATH.
+6. **Enviar:** com o IP do relógio (o que aparece na tela dele):
    ```bash
    python miniapps/tokensmall/tokensmall.py ver                      # mostra o que seria enviado, sem rede
    python miniapps/tokensmall/tokensmall.py enviar --relogio 192.168.1.50
@@ -87,9 +97,15 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 ## Limites desta versão
 
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram). A barra não muda de cor perto do limite: o pacote só compara valores por igualdade exata.
-- Dois assistentes (Claude e Codex): o relógio guarda 18 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), fecha 18 de 18. Mais provedores pediriam mudar a rota de dados.
-- O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
-  Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
+- Orçamento de campos: o relógio guarda 18 campos somados entre todos os remetentes. Com o Antigravity, o tokensmall
+  usa 8 (`tk_`); junto com os três exemplos da casa (12) passa de 18, e o envio inteiro é recusado até campos vencerem.
+  Quem usa a casa e o Antigravity ao mesmo tempo precisa do armazém maior (PR da loja de miniapps: 18 → 30).
+- O pacote `tokensmall.json` desta pasta só desenha Claude e Codex; os campos do Antigravity servem aos pacotes com
+  mascotes (branch `feat/tokensmall-mascotes`).
+- O Claude aparece depois de uma sessão com `statusLine` ativo (ou com o Claude Desktop aberto no Windows); o Codex
+  depois de uma sessão que já gravou limites ou com o `codex` no PATH; o Antigravity com `statusLine` ou `agy` no PATH.
+  Os arquivos de sessão do Codex, o `plan-usage-history.json` do Claude Desktop e a saída de `agy -p /usage` não são
+  formatos públicos: conferidos em 30/11/2026 neste PC, podem mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.
 
 ## Testes
