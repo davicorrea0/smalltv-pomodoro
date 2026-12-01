@@ -3,6 +3,7 @@
 #include "../src/JPEGDEC/JPEGDEC.h"
 #include "../src/AnimatedGIF/AnimatedGIF.h"
 #include "../gifcheck.h"
+#include "../album_clock_overlay.h"
 #include "../album_gif_renderer.h"
 #include "../rodizio.h"
 
@@ -59,6 +60,41 @@ static int gifOffX = 0, gifOffY = 0, gifScale = 1;
 static uint32_t nextFrameAt = 0;
 static uint8_t gifNoMemTries = 0;
 static AlbumGifRenderState gifRender;
+static AlbumClockOverlay albumClk;
+static bool jpgClockOnly = false;
+static int16_t jpgImgX0 = 0, jpgImgY0 = 0, jpgImgX1 = 0, jpgImgY1 = 0;
+static int16_t jpgShiftY = 0, jpgClipY0 = 0, jpgClipY1 = 240;
+static uint8_t gifClkMode = 0;  // 0=sincronizado, 1=1o quadro, 2=minuto/slot mudou
+static uint32_t gifClkAt = 0;
+static uint8_t albumStyleSeq = 255;  // no 1o item vira 0 (barra embaixo no modo 7)
+static bool albumKeepStyleSeq = false;
+static uint8_t albumPillSlot = 0;
+static uint32_t albumPillAt = 0;
+
+static bool albumClockSync() {
+  struct tm t;
+  bool timeOk = localNow(t);
+  AlbumOverlayData d;
+  d.mode = albumOverlayResolveMode(cfg.albumClock, albumStyleSeq);
+  d.infoMode = cfg.albumInfo;
+  d.slot = albumPillSlot;
+  d.lang = cfg.lang;
+  d.timeOk = timeOk;
+  d.hour12 = cfg.hour12;
+  d.hour = timeOk ? (int8_t)t.tm_hour : 0;
+  d.min = timeOk ? (int8_t)t.tm_min : 0;
+  d.wday = timeOk ? (int8_t)t.tm_wday : 0;
+  d.mday = timeOk ? (int8_t)t.tm_mday : 1;
+  d.mon = timeOk ? (int8_t)(t.tm_mon + 1) : 1;
+  d.wxOk = wx.ok && cfg.weatherOn && cfg.city[0];
+  int32_t tp = lroundf(cfg.fahr ? (wx.t * 9.0f / 5.0f + 32.0f) : wx.t);
+  if (tp < -99) tp = -99;
+  if (tp > 199) tp = 199;
+  d.temp = (int16_t)tp;
+  d.wxCode = (uint8_t)wx.code;
+  d.wxDay = wx.day;
+  return albumOverlayPrepare(albumClk, d);
+}
 
 static bool endsWithIgnoreCase(const String &s, const char *suffix) {
   size_t n = s.length(), m = strlen(suffix);
@@ -153,9 +189,54 @@ static int32_t jpgSeek(JPEGFILE *f, int32_t pos) {
   return f->iPos;
 }
 
+struct AlbumGifDisplay {
+  void startWrite() { tft.startWrite(); }
+  void endWrite() { tft.endWrite(); }
+  void setAddrWindow(int x, int y, int w, int h) { tft.setAddrWindow(x, y, w, h); }
+  void writePixelsBE(uint16_t *p, int n) { tftPixelsBE(p, n); }
+  void fillRect(int x, int y, int w, int h, uint16_t c) { tft.fillRect(x, y, w, h, c); }
+};
+
 static int jpgDraw(JPEGDRAW *p) {
-  if (p->y >= 240) return 0;
   if (!uiClip.on) {
+    if (inAlbum) {
+      int sy0 = p->y + jpgShiftY;
+      if (sy0 >= jpgClipY1) return 0;
+      if (sy0 + p->iHeight <= jpgClipY0) return 1;
+      int rowStart = max(0, (int)jpgClipY0 - sy0);
+      int rowEnd = min(p->iHeight, (int)jpgClipY1 - sy0);
+      if (rowStart >= rowEnd) return 1;
+      if (albumClk.active) {
+        if (jpgClockOnly &&
+            (sy0 + rowEnd <= albumClk.y || sy0 + rowStart >= albumClk.y + ALBUM_CLK_H ||
+             p->x + p->iWidth <= albumClk.x || p->x >= albumClk.x + ALBUM_CLK_W)) {
+          return 1;
+        }
+        for (int row = rowStart; row < rowEnd; row++) {
+          int sy = sy0 + row;
+          uint16_t *src = p->pPixels + row * p->iWidth;
+          if (jpgClockOnly && (sy < albumClk.y || sy >= albumClk.y + ALBUM_CLK_H)) continue;
+          albumClockBlendRowBE(src, p->x, sy, p->iWidth, albumClk);
+          if (jpgClockOnly) {
+            int x0 = max(p->x, (int)albumClk.x);
+            int x1 = min(p->x + p->iWidth, (int)albumClk.x + ALBUM_CLK_W);
+            if (x0 < x1) {
+              tft.startWrite();
+              tft.setAddrWindow(x0, sy, x1 - x0, 1);
+              tftPixelsBE(src + (x0 - p->x), x1 - x0);
+              tft.endWrite();
+            }
+          }
+        }
+        if (!jpgClockOnly) {
+          tftBitmapBE(p->x, sy0 + rowStart, p->pPixels + rowStart * p->iWidth, p->iWidth, rowEnd - rowStart);
+        }
+        return 1;
+      }
+      tftBitmapBE(p->x, sy0 + rowStart, p->pPixels + rowStart * p->iWidth, p->iWidth, rowEnd - rowStart);
+      return 1;
+    }
+    if (p->y >= 240) return 0;
     tftBitmapBE(p->x, p->y, p->pPixels, p->iWidth, p->iHeight);
     return 1;
   }
@@ -235,8 +316,27 @@ static JpgResult drawJpg(const String &f) {
     int w = jpg->getWidth(), h = jpg->getHeight(), sc = 1;
     while (sc < 8 && (w / sc > 240 || h / sc > 240)) sc *= 2;
     int opt = sc == 2 ? JPEG_SCALE_HALF : sc == 4 ? JPEG_SCALE_QUARTER : sc == 8 ? JPEG_SCALE_EIGHTH : 0;
+    int dw = w / sc, dh = h / sc;
+    if (inAlbum && !jpgClockOnly) albumClockSync();
+    int viewY0 = inAlbum ? albumClk.viewY0 : 0;
+    int viewY1 = inAlbum ? albumClk.viewY1 : 240;
+    int viewH = viewY1 - viewY0;
+    int ox = max(0, (240 - dw) / 2);
+    int oy = viewY0 + (viewH - dh) / 2;
+    jpgShiftY = (int16_t)oy;
+    jpgClipY0 = (int16_t)viewY0;
+    jpgClipY1 = (int16_t)viewY1;
+    jpgImgX0 = (int16_t)ox;
+    jpgImgY0 = (int16_t)max(viewY0, oy);
+    jpgImgX1 = (int16_t)min(240, ox + dw);
+    jpgImgY1 = (int16_t)min(viewY1, oy + dh);
     jpg->setPixelType(RGB565_BIG_ENDIAN);
-    ok = jpg->decode(max(0, (240 - w / sc) / 2), max(0, (240 - h / sc) / 2), opt);
+    ok = jpg->decode(ox, 0, opt);
+    if (ok && inAlbum) {
+      AlbumGifDisplay out;
+      if (albumClk.active) albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000, jpgImgX0, jpgImgY0, jpgImgX1, jpgImgY1);
+      else if (albumClk.isBar()) albumBarPaint(out, uiRowBuf(), albumClk);
+    }
   }
   bool noMem = !ok && jpg->getLastError() == JPEG_ERROR_MEMORY;
   jpg->close();
@@ -275,17 +375,10 @@ bool validGif(const String &path) {
   return error == nullptr;
 }
 
-struct AlbumGifDisplay {
-  void startWrite() { tft.startWrite(); }
-  void endWrite() { tft.endWrite(); }
-  void setAddrWindow(int x, int y, int w, int h) { tft.setAddrWindow(x, y, w, h); }
-  void writePixelsBE(uint16_t *p, int n) { tftPixelsBE(p, n); }
-  void fillRect(int x, int y, int w, int h, uint16_t c) { tft.fillRect(x, y, w, h, c); }
-};
-
 static void gifDraw(GIFDRAW *p) {
   AlbumGifDisplay out;
-  albumGifDraw(gifRender, out, uiRowBuf(), gifOffX, gifOffY, gifScale, p);
+  albumGifDraw(gifRender, out, uiRowBuf(), gifOffX, gifOffY, gifScale, p,
+               albumClk.active ? &albumClk : nullptr, albumClk.viewY0, albumClk.viewY1);
 }
 
 static void releaseGif() {
@@ -303,6 +396,12 @@ void stopAlbum() {
   releaseGif();
   inAlbum = false;
   curFile = "";
+  albumClk = AlbumClockOverlay();
+  jpgClockOnly = false;
+  jpgShiftY = 0;
+  jpgClipY0 = 0;
+  jpgClipY1 = 240;
+  gifClkMode = 0;
   uiInvalidate();  // o relógio redesenha tudo ao voltar
 }
 
@@ -322,6 +421,9 @@ static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 bool showAlbumItem(const String &f) {
   stopAlbum();
   if (!LittleFS.exists(f)) return false;
+  if (!albumKeepStyleSeq) albumStyleSeq++;
+  albumPillSlot = 0;
+  albumPillAt = millis();
   setLcdView(false);  // fotos e GIFs usam as cores normais mesmo com um LCD salvo em cfg.theme
   tft.fillScreen(0);
   uiInvalidate();
@@ -352,14 +454,25 @@ bool showAlbumItem(const String &f) {
       uiError(tr("GIF invalido", "Invalid GIF", "GIF invalido"));
       return false;
     }
-    gifScale = min(240 / gif->getCanvasWidth(), 240 / gif->getCanvasHeight());
+    albumClockSync();
+    int viewH = albumClk.viewY1 - albumClk.viewY0;
+    gifScale = min(240 / gif->getCanvasWidth(), viewH / gif->getCanvasHeight());
     if (gifScale < 2) gifScale = 1;
-    gifOffX = max(0, (240 - gif->getCanvasWidth() * gifScale) / 2);
-    gifOffY = max(0, (240 - gif->getCanvasHeight() * gifScale) / 2);
+    int gw = gif->getCanvasWidth() * gifScale;
+    int gh = gif->getCanvasHeight() * gifScale;
+    gifOffX = max(0, (240 - gw) / 2);
+    gifOffY = gh > 240 ? albumClk.viewY0 : (albumClk.viewY0 + (viewH - gh) / 2);
+    if (albumClk.isBar()) {
+      AlbumGifDisplay out;
+      albumBarPaint(out, uiRowBuf(), albumClk);
+    }
+    gifClkMode = albumClk.active ? 1 : 0;
+    gifClkAt = millis();
     nextFrameAt = millis();  // não 0: com mais de 24,8 dias ligado, (int32_t)(millis() - 0) é negativo e o GIF nunca tocava
   } else {
     diagBlkSample();  // minblk: o maior bloco antes da foto (e antes de albumMakeRoom soltar o pacote)
     albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);  // ~7,7 KB + 2x4 KB separados
+    jpgClockOnly = false;
     JpgResult r = drawJpg(f);
     if (r == JPG_NOMEM && facePackLoaded()) {
       albumMakeRoom(UINT32_MAX, UINT32_MAX);  // faltou memória de verdade: o pacote sai (sempre por albumMakeRoom)
@@ -385,6 +498,7 @@ void albumLoop() {
 #ifdef GIF_CRONO  // build de medição: tempo de cada quadro (decodificar + mandar à tela), lido no diag
   uint32_t cronoT0 = micros();
 #endif
+  albumClk.touched = false;
   int r = gif->playFrame(false, &delayMs);
 #ifdef GIF_CRONO
   uint32_t cronoDt = micros() - cronoT0;
@@ -419,6 +533,21 @@ void albumLoop() {
     return;
   }
   gifNoMemTries = 0;
+  if (gifClkMode && albumClk.active) {
+    if (gifClkMode == 1) {
+      AlbumGifDisplay out;
+      if (albumClk.touched) {
+        albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000,
+                           gifRender.prevX, gifRender.prevY,
+                           gifRender.prevX + gifRender.prevW, gifRender.prevY + gifRender.prevH);
+      } else {
+        albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000);
+      }
+      gifClkMode = 0;
+    } else if (gifClkMode == 2 && albumClk.touched) {
+      gifClkMode = 0;
+    }
+  }
   if (r == 0) gif->reset();  // último quadro: recomeça
   // O próximo quadro conta a partir da hora prevista deste, não do fim do desenho: antes, um quadro que levava 35 ms
   // para desenhar com 40 ms de atraso saía a cada 75 ms (GIF a ~53% da velocidade). Atrasado, não recupera em rajada:
@@ -426,6 +555,75 @@ void albumLoop() {
   uint32_t alvo = nextFrameAt + (uint32_t)max(delayMs, 20);
   uint32_t minimo = millis() + 5;
   nextFrameAt = (int32_t)(alvo - minimo) < 0 ? minimo : alvo;
+}
+
+void albumClockRefresh(bool full) {
+  if (!inAlbum || !curFile.length()) return;
+  int16_t prevY0 = albumClk.viewY0, prevY1 = albumClk.viewY1;
+  bool wasPill = albumClk.active, wasBar = albumClk.isBar();
+  int16_t prevX = albumClk.x, prevY = albumClk.y;
+  bool changed = albumClockSync();
+  if (!changed && !full) return;
+
+  bool viewChanged = (albumClk.viewY0 != prevY0 || albumClk.viewY1 != prevY1);
+  if (viewChanged || (wasPill && !albumClk.active) || (wasBar && albumClk.kind == ALBUM_OV_NONE) ||
+      (wasPill && albumClk.active && (prevX != albumClk.x || prevY != albumClk.y))) {
+    albumKeepStyleSeq = true;
+    showAlbumItem(curFile);
+    albumKeepStyleSeq = false;
+    return;
+  }
+  if (albumClk.isBar()) {
+    AlbumGifDisplay out;
+    albumBarPaint(out, uiRowBuf(), albumClk);
+    return;
+  }
+  if (!albumClk.active) return;
+  if (isGif(curFile)) {
+    gifClkMode = full ? 1 : 2;
+    gifClkAt = millis();
+    if (gifClkMode == 2 && gif) {
+      int cw = gif->getCanvasWidth() * gifScale, ch = gif->getCanvasHeight() * gifScale;
+      bool outsideCanvas = albumClk.x + ALBUM_CLK_W <= gifOffX || albumClk.x >= gifOffX + cw ||
+                           albumClk.y + ALBUM_CLK_H <= gifOffY || albumClk.y >= gifOffY + ch;
+      if (outsideCanvas) {
+        AlbumGifDisplay out;
+        albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000);
+        gifClkMode = 0;
+      }
+    }
+    return;
+  }
+  albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);
+  jpgClockOnly = true;
+  drawJpg(curFile);
+  jpgClockOnly = false;
+}
+
+void albumClockTick() {
+  if (!inAlbum || !curFile.length()) return;
+  if (cfg.albumClock < 1 || cfg.albumClock > ALBUM_ACLK_MAX) {
+    if (albumClk.kind != ALBUM_OV_NONE) albumClockRefresh(true);
+    return;
+  }
+  if (albumClk.active && cfg.albumInfo == 0) {
+    uint8_t maxSlots = (wx.ok && cfg.weatherOn && cfg.city[0]) ? 3 : 2;
+    uint32_t dur = (albumPillSlot == 0) ? 5000UL : 4000UL;
+    if ((uint32_t)(millis() - albumPillAt) >= dur) {
+      albumPillSlot = (uint8_t)((albumPillSlot + 1) % maxSlots);
+      albumPillAt = millis();
+    }
+  } else {
+    albumPillSlot = 0;
+  }
+  albumClockRefresh(false);
+  if (isGif(curFile) && gifClkMode && albumClk.active) {
+    if (gifClkMode == 2 && (int32_t)(millis() - gifClkAt) >= 400) {
+      AlbumGifDisplay out;
+      albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0842);
+      gifClkMode = 0;
+    }
+  }
 }
 
 // Decide o que mostrar quando não há Pomodoro: relógio ou um item do álbum.

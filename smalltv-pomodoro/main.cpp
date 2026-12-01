@@ -557,6 +557,7 @@ void loop() {
   else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();
+    else albumClockTick();
   }
 }
 
