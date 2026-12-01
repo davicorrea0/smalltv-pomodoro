@@ -131,8 +131,9 @@ estão em texto.
   `sleeping.svg` e `celebration.svg`, convertidos para a grade de 4 unidades deles (1 célula = 2 px na tela). Licença:
   [`sim/apps-seeds/LICENSE-clawd-quest.txt`](../../sim/apps-seeds/LICENSE-clawd-quest.txt).
 - **A nuvem do Codex** é o `pixel/codex-pixel.png` do [TokenTV](https://github.com/click6067-ship-it/token-tv)
-  (MIT, © 2026 click6067-ship-it), reduzido de 32 x 30 para 24 x 19 com as cores dele; o rosto (`>_`, `^ ^`, X, dormindo) e os
-  bracinhos foram redesenhados aqui. A ideia de cena em que o mascote vira o medidor também vem do TokenTV. Licença:
+  (MIT, © 2026 click6067-ship-it), reduzido de 32 x 30 para 24 x 19 com as cores dele; o rosto (`>_`, `^ ^`, X, dormindo) foi
+  redesenhado aqui. A nuvem não tem braços (o Codex não tem braços como o Clawd): o humor fica no rosto, nas estrelinhas
+  da comemoração e no movimento. A ideia de cena em que o mascote vira o medidor também vem do TokenTV. Licença:
   [`sim/apps-seeds/LICENSE-token-tv.txt`](../../sim/apps-seeds/LICENSE-token-tv.txt).
 - Nada do Clawdmeter (sem licença) foi usado.
 - Claude é marca da Anthropic e Codex é marca da OpenAI. Este pacote é não oficial: não tem afiliação, patrocínio nem aprovação
@@ -148,17 +149,17 @@ reiniciar (`pixel` 3, 24 px) e o 7 dias no alto (`pixel` 2, 16 px). Cada pacote 
 
 | Humor | Quando (`when` exato) | O que o mascote faz |
 |---|---|---|
-| Trabalhando | leitura de 1 a 99 % | balança; os braços digitam alternados e um pé bate. O Clawd olha a tela, pisca e olha para os lados (16 quadros nos olhos). O Codex digita um comando no `>_`, com o cursor piscando (16 quadros no rosto) |
+| Trabalhando | leitura de 1 a 99 % | balança. O Clawd digita com os braços alternados, bate o pé, olha a tela, pisca e olha para os lados (16 quadros nos olhos). O Codex, sem braços, digita um comando no `>_` com o cursor piscando (16 quadros no rosto) |
 | Perto do limite | 90 % ou mais | o mesmo, com uma gota de suor de cada lado |
-| Limite atingido | `x.tk_?5=100` | fica vermelho, com olhos X e boca aberta; treme e solta fumaça; os braços se debatem (8 quadros) |
-| Descansado | `x.tk_?5=0` | comemora pulando com squash-and-stretch: amassa, estica no ar e amassa ao cair (8 quadros, no tempo do pulo). Cai confete, e o Clawd joga o boné para cima e pega de volta |
+| Limite atingido | `x.tk_?5=100` | fica vermelho, com olhos X e boca aberta; treme e solta fumaça. O Clawd se debate (8 quadros); o Codex vira nuvem de tempestade com chuva caindo (4 quadros) |
+| Descansado | `x.tk_?5=0` | comemora pulando com squash-and-stretch: amassa, estica no ar e amassa ao cair (8 quadros, no tempo do pulo). Cai confete; o Clawd joga o boné para cima e pega de volta, e o Codex solta estrelinhas no ar |
 | Sem dados | `!x.tk_?5r` | dorme respirando, com Z subindo; "SEM DADOS" no lugar do tempo |
 
 **Como coube.** O teto é de 8192 B de sprites, contados a 4 bits por célula, e um sprite de 32 x 32 com 16 quadros já passa
 disso. Por isso:
 - balanço, pulo, tremor e respiração são `motion` (0 B);
-- o corpo de trabalho tem 8 quadros, e os olhos (Clawd) ou o rosto (Codex) são um sprite à parte, de 16 quadros, que anda
-  junto: 16 poses diferentes por ciclo pelo preço de 8;
+- o corpo de trabalho do Clawd tem 8 quadros, e os olhos são um sprite à parte, de 16 quadros, que anda junto: 16 poses
+  diferentes por ciclo pelo preço de 8. A nuvem do Codex fica parada e quem anima é o rosto, também com 16 quadros;
 - o boné do Clawd é um sprite só, com um `motion` por humor;
 - a gota de suor é feita de barras de 1 px com `max` 90, que só enchem a partir de 90 %;
 - no 100 %, um retângulo da cor da parede tapa o mascote de trabalho, porque `x.tk_?5` também é verdadeiro no 100.
@@ -168,7 +169,7 @@ Limites usados:
 | Pacote | Sprites (B) | Sprites | Camadas | Com `motion` | Arquivo (B) | Refs `x.` |
 |---|---|---|---|---|---|---|
 | Clawd | 8147 de 8192 | 9 de 12 | 32 de 48 | 12 de 12 | 23 336 de 24 576 | 4 de 8 |
-| Codex | 8133 de 8192 | 8 de 12 | 28 de 48 | 8 de 12 | 22 748 de 24 576 | 4 de 8 |
+| Codex | 6197 de 8192 | 8 de 12 | 28 de 48 | 8 de 12 | 18 452 de 24 576 | 4 de 8 |
 
 O que não coube:
 - **Tremer perto do limite.** O `when` só compara por igualdade exata. "90 % ou mais" só existe nas barras, que não têm

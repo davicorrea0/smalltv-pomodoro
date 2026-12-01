@@ -12,7 +12,8 @@ Arte:
   esticada e amassada da comemoracao sao variacoes desenhadas aqui sobre o mesmo corpo.
 - Codex: a nuvem lilas do TokenTV (https://github.com/click6067-ship-it/token-tv, pixel/codex-pixel.png, MIT,
   (c) 2026 click6067-ship-it; licenca em sim/apps-seeds/LICENSE-token-tv.txt), reduzida para 24 x 19; o rosto (">_"
-  digitando, X, ^ ^, dormindo), os bracinhos e as versoes esticada e amassada sao redesenhados aqui.
+  digitando, X, ^ ^, dormindo), a chuva no limite e as versoes esticada e amassada sao redesenhados aqui. A nuvem nao
+  tem bracos (o Codex nao tem bracos como o Clawd).
 - Cena (mascote grande no meio, chao simples, barra de uso embaixo): o arranjo do TokenTV.
 Nada do Clawdmeter (sem licenca) foi usado.
 
@@ -224,17 +225,10 @@ def rosto(g, x, y, tipo):
         g.r(x + 4, y + 4, 2, 1, "k")
 
 
-def bracinhos(g, y, brac, cor="M", cima=False):
-    if cima:
-        g.r(1, y - 6 + brac[0], 3, 5, cor); g.r(28, y - 6 + brac[1], 3, 5, cor)
-    else:
-        g.r(0, y + brac[0], 4, 3, cor); g.r(28, y + brac[1], 4, 3, cor)
-
-
+# O Codex nao tem bracos (como o Clawd tem): o humor fica no rosto, na cor, nas gotas e no movimento.
 def codex_trab(q):
-    """4 quadros a 8 fps: bracinhos digitando alternados; o rosto e a camada de cima."""
+    """A nuvem parada (1 quadro): quem anima e o rosto (16 quadros) e o balanco do motion."""
     g = Grade(32, NH)
-    bracinhos(g, 9, [(1, 0), (0, 0), (0, 1), (0, 0)][q])
     nuvem(g, 4, 0)
     return g.linhas()
 
@@ -253,16 +247,15 @@ def codex_rosto(q):
 
 
 def codex_erro(q):
-    g = Grade(32, NH)
-    pose = q % 4
-    if pose in (0, 2):
-        bracinhos(g, 9, (0, 2) if pose == 0 else (2, 0), "h", cima=True)
-    else:
-        bracinhos(g, 9, (-2, -2) if pose == 1 else (-1, -1), "h")
+    """No limite: nuvem de tempestade vermelha, olhos X, boca abrindo e chuva caindo embaixo (4 quadros)."""
+    g = Grade(32, NH + 3)
     nuvem(g, 4, 0, troca=VERMELHO)
     rosto(g, 4 + FX, FY, "xis")
-    if q >= 4:
+    if q % 2:
         g.r(4 + FX + 4, FY + 3, 2, 2, "k")
+    for i, x in enumerate((9, 13, 17, 21, 25)):  # gotas de 1 x 2 descendo uma linha por quadro, cada uma numa fase
+        y = NH - 3 + (q + i * 3) % 6
+        g.r(x, y, 1, 2, "d")
     return g.linhas()
 
 
@@ -276,15 +269,16 @@ def codex_festa(q):
     g = Grade(32, 21)
     w, h, cima = CFESTA[q]
     x, y = 16 - w // 2, 21 - h
-    bracinhos(g, y + round(9 * h / NH), (1, 0) if q == 3 else (0, 0), cima=cima)
     nuvem(g, x, y, w, h)
+    if cima:  # no ar: estrelinhas dos lados
+        for (sx, sy) in ((x - 3, y + 4), (x + w + 2, y + 8)):
+            g.p(sx, sy, "y"); g.p(sx - 1, sy, "y"); g.p(sx + 1, sy, "y"); g.p(sx, sy - 1, "y"); g.p(sx, sy + 1, "y")
     rosto(g, x + round(FX * w / 24), y + round(FY * h / NH), "feliz")
     return g.linhas()
 
 
 def codex_dorme(q):
     g = Grade(32, NH)
-    bracinhos(g, 9, (2, 2))
     nuvem(g, 4, 0)
     rosto(g, 4 + FX, FY, "dormindo")
     return g.linhas()
@@ -321,7 +315,7 @@ def confete(q):
 CORES = {"o": "#D97757", "R": "#C8553D", "k": "#1F1E1D", "p": "#F2A0A0", "c": "#F2EFE6",
          "b": "#3B6FC8", "B": "#2C539A", "N": "#5A86D6",
          "L": "#e4e1ff", "l": "#d0ccff", "m": "#bcb9ff", "M": "#a9aaff", "s": "#979cff",
-         "e": "#ffd6cf", "f": "#f4a493", "g": "#e8806b", "h": "#d4634f", "i": "#b84a3a",
+         "d": "#8fdcff", "e": "#ffd6cf", "f": "#f4a493", "g": "#e8806b", "h": "#d4634f", "i": "#b84a3a",
          "Z": "#7B9BC9", "u": "#8A8A82", "y": "#F6D365", "t": "#4FD6E8", "v": "#8A6CE0", "w": "#E8EEF8"}
 CODEX_K = "#222878"  # rosto escuro do TokenTV
 
@@ -476,9 +470,9 @@ def pacote_codex():
     ]
     L += textos(v5, v5r, v7, "#979cff", parede)
     sprites = {
-        "trab": sprite(codex_trab, 4, 8),
+        "trab": sprite(codex_trab, 1),
         "rosto": sprite(codex_rosto, 16, 4, CODEX_K),
-        "erro": sprite(codex_erro, 8, 8, CODEX_K),
+        "erro": sprite(codex_erro, 4, 8, CODEX_K),
         "festa": sprite(codex_festa, 8, 8, CODEX_K),
         "dorme": sprite(codex_dorme, 1, k=CODEX_K),
         "zz": sprite(zz, 1),

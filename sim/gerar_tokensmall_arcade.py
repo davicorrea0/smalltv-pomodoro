@@ -8,7 +8,7 @@ Arte:
   do SVG, ampliada 2x na tela. O quarto (mesa de madeira, monitor com codigo rolando e cursor) usa as cores dele.
 - Codex: a nuvem lilas do TokenTV (https://github.com/click6067-ship-it/token-tv, pixel/codex-pixel.png, MIT,
   (c) 2026 click6067-ship-it; licenca em sim/apps-seeds/LICENSE-token-tv.txt), reduzida de 32 x 30 para 24 x 19, com
-  o ">_" redesenhado como rosto (pisca, feliz, X, dormindo).
+  o ">_" redesenhado como rosto (pisca, feliz, X, dormindo); sem bracos: o humor fica no rosto, nas estrelinhas e no pulo.
 Nada do Clawdmeter (sem licenca) foi usado.
 
 Como o movimento cabe no teto de 8192 B de sprites e 12 sprites:
@@ -143,11 +143,12 @@ NUVEM = [
 ]
 
 
-def codex(g, rosto="normal", brac=(0, 0), cursor=True):
+def codex(g, rosto="normal", cursor=True, brilho=None):
+    """A nuvem sem bracos (o Codex nao tem bracos como o Clawd): o humor fica no rosto, no brilho e no movimento."""
     ox, oy = 4, 3  # nuvem em x 4..27, linhas 3..21
-    # bracinhos lilas dos lados (para digitar), atrás da nuvem
-    g.r(1, 15 + brac[0], 4, 3, "M")
-    g.r(27, 15 + brac[1], 4, 3, "M")
+    if brilho is not None:  # estrelinhas em volta da nuvem (comemorando), alternando entre dois pares
+        for (x, y) in (((1, 6), (29, 14)), ((29, 4), (1, 15)))[brilho]:
+            g.p(x, y, "y"); g.p(x - 1, y, "y"); g.p(x + 1, y, "y"); g.p(x, y - 1, "y"); g.p(x, y + 1, "y")
     for j, l in enumerate(NUVEM):
         for i, c in enumerate(l):
             if c != "W":
@@ -174,13 +175,12 @@ def codex(g, rosto="normal", brac=(0, 0), cursor=True):
 
 
 def codex_trab(q):
-    # 4 quadros: braços alternam a cada quadro e o "_" pisca a cada 2 (cursor de terminal)
-    b = [(1, 0), (0, 0), (0, 1), (0, 0)][q]
-    return codex(Grade(BW, BH), "normal", brac=b, cursor=q < 2).linhas()
+    # 4 quadros: o "_" pisca a cada 2 (cursor de terminal); o balanço vem do motion
+    return codex(Grade(BW, BH), "normal", cursor=q < 2).linhas()
 
 
 def codex_desc(q):
-    return codex(Grade(BW, BH), "feliz", brac=(-3, -3) if q == 0 else (-1, -1)).linhas()
+    return codex(Grade(BW, BH), "feliz", brilho=q).linhas()
 
 
 def codex_esgo(q):
@@ -189,7 +189,7 @@ def codex_esgo(q):
 
 
 def codex_dorm(q):
-    return codex(Grade(BW, BH), "dormindo", brac=(2, 2)).linhas()
+    return codex(Grade(BW, BH), "dormindo").linhas()
 
 
 # ------------------------------------------------------------------ sprites dos dois quartos
@@ -230,7 +230,7 @@ CORES = {
                "b": "#3B6FC8", "B": "#2C539A", "n": "#24407A", "N": "#5A86D6",
                "y": "#C99A2E", "w": "#E8EEF8", "g": "#F6D365", "v": "#8A6CE0", "t": "#4FD6E8"},
     "codex": {"W": "#24232e", "L": "#e4e1ff", "l": "#d0ccff", "m": "#bcb9ff", "M": "#a9aaff", "s": "#979cff",
-              "k": "#222878", "p": "#F2A7C3"},
+              "k": "#222878", "p": "#F2A7C3", "y": "#F6D365"},
     "tela": {"S": "#141413", "o": "#D97757", "u": "#7B9BC9", "g": "#8FB07A", "y": "#E2B84A"},
     "fx": {"Z": "#7B9BC9", "u": "#8A8A82"},
 }
