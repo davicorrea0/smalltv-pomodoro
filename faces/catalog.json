@@ -202,15 +202,6 @@
       "size": 3083
     },
     {
-      "id": "inverno-classico",
-      "name": "Inverno clássico",
-      "author": "davicorrea0",
-      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
-      "file": "inverno-classico.json",
-      "preview": "inverno-classico.png",
-      "size": 9968
-    },
-    {
       "id": "inverno",
       "name": "Inverno",
       "author": "davicorrea0",
