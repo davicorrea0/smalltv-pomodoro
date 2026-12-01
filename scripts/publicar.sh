@@ -132,19 +132,19 @@ if(v.size!==b("bin").length||v.gzsize!==b("bin.gz").length||v.sig!==b("bin.sig")
 
   say "firmware/latest.json (diff)"
   cp "$T/latest.json" "$W/firmware/latest.json"
-  git -C "$W" --no-pager diff -- firmware/latest.json
+  git -c core.autocrlf=false -C "$W" --no-pager diff -- firmware/latest.json
   node -e 'const j=require(process.argv[1]),s=x=>JSON.stringify({version:x.version,size:x.size,gzsize:x.gzsize,file:x.file,gz:x.gz,panel:x.panel});
 console.log("firmware/latest.json:",s(j),j.ponte?"(ponte)":"");if(j.l2)console.log("  l2 (só relógios 4M2M):",s(j.l2))' "$W/firmware/latest.json"
   # o beta.json não muda e continua válido (os arquivos para os quais ele aponta existem)
-  git -C "$W" diff --quiet -- firmware/beta.json || die "o beta.json mudou"
+  git -c core.autocrlf=false -C "$W" diff --quiet -- firmware/beta.json || die "o beta.json mudou"
   node -e 'const fs=require("fs"),w=process.argv[1],j=JSON.parse(fs.readFileSync(w+"/firmware/beta.json","utf8"));
 for(const e of [j,j.l2].filter(Boolean))for(const k of ["file","gz"])if(!fs.existsSync(w+"/firmware/"+e[k]))throw new Error("o beta.json aponta para "+e[k]+", que não existe");
 console.log("firmware/beta.json: sem mudança e válido ("+j.version+(j.l2?", l2 "+j.l2.version:"")+")")' "$W" || die "o beta.json do site não é válido"
   node scripts/noticias-page.cjs "$W" > /dev/null || die "não consegui gerar a página de novidades"
   node scripts/site-seo.cjs "$W"
-  git -C "$W" add -A
+  git -c core.autocrlf=false -C "$W" add -A
   say "arquivos que mudam no site"
-  git -C "$W" status --short
+  git -c core.autocrlf=false -C "$W" status --short
   mkdir -p build/promover && cp "$W/firmware/latest.json" "build/promover/latest-$VER.json"
   echo "cópia do latest.json novo: build/promover/latest-$VER.json"
 
@@ -170,7 +170,7 @@ console.log("firmware/beta.json: sem mudança e válido ("+j.version+(j.l2?", l2
 
   say "página de versões"
   if node scripts/releases-page.cjs "$W" > /dev/null; then
-    git -C "$W" add -A
+    git -c core.autocrlf=false -C "$W" add -A
     git -C "$W" diff --cached --quiet || { git -C "$W" commit -q -m "Site: $VER estável em Versões" && git -C "$W" push -q origin HEAD:gh-pages; }
   else
     echo "aviso: não consegui gerar a página de versões; refaça com node scripts/releases-page.cjs <cópia do gh-pages>" >&2
@@ -306,8 +306,8 @@ PONTE=$(node -p 'require(process.argv[1]).version' "$W/$JSON")
 # versão, contagens, galeria estática, SEO do <head> e sitemap.xml: tudo derivado dos JSON acima, do catalog/ e de faces_list.h
 node scripts/noticias-page.cjs "$W" > /dev/null || die "não consegui gerar a página de novidades"  # antes do SEO: ele confere novidades.html
 node scripts/site-seo.cjs "$W"
-git -C "$W" add -A
-git -C "$W" status --short
+git -c core.autocrlf=false -C "$W" add -A
+git -c core.autocrlf=false -C "$W" status --short
 
 if [ $PUB = 0 ]; then
   say "ensaio concluído: nada foi enviado (para publicar: $0 $([ $BETA = 1 ] && echo '--beta ')--publicar)"
@@ -335,7 +335,7 @@ gh release create "$TAG" -R "$REPO" --target "$TARGET" $([ $BETA = 1 ] && echo -
 # então uma falha aqui só avisa; para refazer: node scripts/releases-page.cjs <cópia do gh-pages> e publicar o site.
 say "página de versões"
 if node scripts/releases-page.cjs "$W" > /dev/null; then
-  git -C "$W" add -A
+  git -c core.autocrlf=false -C "$W" add -A
   git -C "$W" diff --cached --quiet || { git -C "$W" commit -q -m "Site: Versões até a $VER" && git -C "$W" push -q origin HEAD:gh-pages; }
 else
   echo "aviso: não consegui gerar a página de versões; a $VER ainda não aparece nela" >&2
