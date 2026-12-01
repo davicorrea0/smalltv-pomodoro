@@ -1,6 +1,6 @@
 {
   "pt": [
-    "Versão 1.27.0 (teste): o relógio passa a reagir ao seu computador e à sua casa: mensagens curtas na tela, aviso quando o Claude Code precisa de você, música com a capa do álbum e mascotes no Uso de IA",
+    "Versão 1.27.0 (teste): o relógio passa a reagir ao seu computador e à sua casa: mensagens curtas na tela, aviso quando o Claude Code precisa de você, música com a capa do álbum, tomate reativo, mascotes no Uso de IA e loja de miniapps",
     "Só para relógios já no layout novo de memória (4M2M): quem ainda está numa versão antiga recebe primeiro a 1.26.2, que faz a troca, e depois a 1.27.0. Antes, baixe o backup em Ajustes",
     "Mensagens na tela: o Home Assistant ou um script mostra um texto curto por alguns segundos (POST /api/notify, com a chave dos miniapps). O texto fica só na memória e some no fim; não aparece durante o foco",
     "Uso de IA: com os hooks do Claude Code instalados pelo tokensmall (só com a sua confirmação, com backup e desinstalação), o relógio avisa quando o Claude Code está esperando por você",
@@ -9,7 +9,9 @@
     "Uso de IA: o programa do PC (tokensmall) também lê o Claude Desktop e o Antigravity",
     "Música: três miniapps mostram a faixa que toca no PC com Windows, com capa, artista e o tempo andando sozinho no relógio",
     "Miniapps: o armazém de dados passa de 18 para 30 campos, com textos de até 24 caracteres, até 10 por envio e até 12 referências por mostrador; mostradores podem comparar números (maior, menor) e mostrar uma imagem enviada pelo PC",
-    "Painel: a aba Miniapps ganhou o formato da aba Relógio, com exemplos prontos da casa",
+    "Painel: Loja de miniapps, com os da casa, os de música e os do Uso de IA, cada um com os campos que lê e como configurar no PC",
+    "Álbum de fotos: o relógio pode aparecer por cima das fotos, com hora, dia e clima numa pílula ou numa barra",
+    "Tomate reativo: o tomate do relógio reage ao que você faz no Windows (programa tomatepc)",
     "Inclui tudo da 1.26.5:",
     "Segurança: um envio de arquivo lento demais (ou feito de propósito, byte a byte) é cortado e não trava mais a tela, o timer e o painel",
     "Painel: aviso \"Sem senha no painel\" no início, com atalho para criar a senha; notas sobre os avisos (sem criptografia, alcançam a rede local) e sobre o backup (leva os endereços dos avisos)",
@@ -39,7 +41,7 @@
     "Uso de IA: atualize também o programa no PC (tokensmall), porque a tela nova usa mais campos"
   ],
   "en": [
-    "Version 1.27.0 (test): the clock now reacts to your computer and your home: short messages on screen, an alert when Claude Code needs you, music with the album cover, and mascots in AI usage",
+    "Version 1.27.0 (test): the clock now reacts to your computer and your home: short messages on screen, an alert when Claude Code needs you, music with the album cover, a reactive tomato, mascots in AI usage and a miniapp store",
     "Only for clocks already on the new memory layout (4M2M): older versions first get 1.26.2, which does the switch, and then 1.27.0. Download the backup in Settings first",
     "Messages on screen: Home Assistant or a script shows a short text for a few seconds (POST /api/notify, with the miniapp key). The text stays only in memory and is gone afterwards; it never shows during a focus",
     "AI usage: with the Claude Code hooks installed by tokensmall (only with your confirmation, with a backup and an uninstall command), the clock tells you when Claude Code is waiting for you",
@@ -48,7 +50,9 @@
     "AI usage: the PC companion (tokensmall) also reads Claude Desktop and Antigravity",
     "Music: three miniapps show the track playing on a Windows PC, with cover, artist and the time running on its own on the clock",
     "Miniapps: the data store goes from 18 to 30 fields, with texts up to 24 characters, up to 10 per update and up to 12 references per face; faces can compare numbers (greater, less) and show an image sent by the PC",
-    "Panel: the Miniapps tab now has the same layout as the Clock tab, with ready-made home examples",
+    "Panel: Miniapp store with the home, music and AI usage miniapps, each showing the fields it reads and how to set up the PC",
+    "Photo album: the clock can show on top of the photos, with time, day and weather in a pill or a bar",
+    "Reactive tomato: the tomato on the clock reacts to what you do on Windows (tomatepc program)",
     "Includes everything from 1.26.5:",
     "Security: an upload that is too slow (or sent byte by byte on purpose) is cut off and no longer freezes the screen, the timer and the panel",
     "Panel: a \"No panel password\" notice on the home page, with a shortcut to create one; notes on alerts (no encryption, they reach the local network) and on the backup (it includes the alert addresses)",
@@ -78,7 +82,7 @@
     "AI usage: also update the PC companion (tokensmall), because the new screen uses more fields"
   ],
   "es": [
-    "Versión 1.27.0 (prueba): el reloj reacciona a tu computadora y a tu casa: mensajes cortos en pantalla, aviso cuando Claude Code te necesita, música con la portada del álbum y mascotas en el Uso de IA",
+    "Versión 1.27.0 (prueba): el reloj reacciona a tu computadora y a tu casa: mensajes cortos en pantalla, aviso cuando Claude Code te necesita, música con la portada del álbum, tomate reactivo, mascotas en el Uso de IA y tienda de miniapps",
     "Solo para relojes que ya están en el nuevo diseño de memoria (4M2M): las versiones antiguas reciben primero la 1.26.2, que hace el cambio, y después la 1.27.0. Antes, descarga la copia de seguridad en Ajustes",
     "Mensajes en pantalla: Home Assistant o un script muestra un texto corto por unos segundos (POST /api/notify, con la clave de los miniapps). El texto queda solo en memoria y desaparece al final; nunca aparece durante el foco",
     "Uso de IA: con los hooks de Claude Code instalados por tokensmall (solo con tu confirmación, con copia de seguridad y desinstalación), el reloj avisa cuando Claude Code te está esperando",
@@ -87,7 +91,9 @@
     "Uso de IA: el programa del PC (tokensmall) también lee Claude Desktop y Antigravity",
     "Música: tres miniapps muestran la canción que suena en el PC con Windows, con portada, artista y el tiempo avanzando solo en el reloj",
     "Miniapps: el almacén de datos pasa de 18 a 30 campos, con textos de hasta 24 caracteres, hasta 10 por envío y hasta 12 referencias por esfera; las esferas pueden comparar números (mayor, menor) y mostrar una imagen enviada por el PC",
-    "Panel: la pestaña Miniapps tiene ahora el formato de la pestaña Reloj, con ejemplos listos de la casa",
+    "Panel: Tienda de miniapps con los de la casa, los de música y los del Uso de IA, cada uno con los campos que lee y cómo configurar el PC",
+    "Álbum de fotos: el reloj puede aparecer encima de las fotos, con hora, día y clima en una píldora o una barra",
+    "Tomate reactivo: el tomate del reloj reacciona a lo que haces en Windows (programa tomatepc)",
     "Incluye todo lo de la 1.26.5:",
     "Seguridad: un envío de archivo demasiado lento (o hecho a propósito, byte a byte) se corta y ya no congela la pantalla, el temporizador y el panel",
     "Panel: aviso \"Panel sin contraseña\" en el inicio, con acceso directo para crearla; notas sobre los avisos (sin cifrado, llegan a la red local) y sobre la copia de seguridad (incluye las direcciones de los avisos)",
