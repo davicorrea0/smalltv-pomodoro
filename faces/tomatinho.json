@@ -1,0 +1,104 @@
+{
+  "format": 2,
+  "author": "davicorrea0",
+  "id": "tomatinho",
+  "name": "Tomatinho",
+  "name_en": "Little Tomato",
+  "name_es": "Tomatito",
+  "desc": "Tomatinho animado: dia, chuva, meta de focos e sono à noite",
+  "desc_en": "Animated tomato reacting to day, rain, focus goal and night",
+  "desc_es": "Tomatito animado: dia, lluvia, meta de focos y sueno de noche",
+  "bg": "#24201f",
+  "sprites": {
+    "trab": {"fps":8,"pal":{"G":"#60C454","R":"#E8402F","g":"#2E8034","h":"#FF9178","r":"#A8261E"},"frames":[
+      ["..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      ["..................","..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","..rrRRRRggRRRRrr..",".rRRhhRRRRRRRRRRr.","rRRhRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rrrRRRRRRRRrrr..","....rrrrrrrrrr...."],
+      ["..................",".......gGGg.......","....ggGGGGGGgg....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      [".......gGGg.......","....ggGGGGGGgg....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      ["..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      ["..................","..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","..rrRRRRggRRRRrr..",".rRRhhRRRRRRRRRRr.","rRRhRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rrrRRRRRRRRrrr..","....rrrrrrrrrr...."],
+      ["..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      ["..................","........GGgg......",".....gGGGGGGg.....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRRRRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."]
+    ]},
+    "rosto": {"fps":4,"pal":{"k":"#280E0C","p":"#FFA0A0"},"frames":[
+      ["............","............","...k....k...","...k....k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","...k....k...","...k....k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","...k....k...","...k....k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","............","..kk....kk..",".p........p.","....k..k....",".....kk....."],
+      ["............","............","...k....k...","...k....k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","....k....k..","....k....k..",".p........p.","....k..k....",".....kk....."],
+      ["............","............","....k....k..","....k....k..",".p........p.","....k..k....",".....kk....."],
+      ["............","............","...k....k...","...k....k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","..k....k....","..k....k....",".p........p.","....k..k....",".....kk....."],
+      ["............","............","..k....k....","..k....k....",".p........p.","....k..k....",".....kk....."],
+      ["..k......k..","...k....k...","............","...k....k...","............","............","....kkkk...."],
+      ["..k......k..","...k....k...","............","...k....k...","............","............","....kkkk...."],
+      ["..k......k..","...k....k...","............","...k....k...","............","............","....kkkk...."],
+      ["............","............","...k....k...","..k.k...k...",".p........p.","....k..k....",".....kk....."],
+      ["............","............","...k....k...","..k.k..k.k..",".p........p.",".....kk.....",".....pp....."],
+      ["............","............","............","..kk....kk..",".p........p.","....k..k....",".....kk....."]
+    ]},
+    "festa": {"fps":8,"pal":{"G":"#60C454","R":"#E8402F","g":"#2E8034","h":"#FF9178","k":"#280E0C","m":"#7A1010","p":"#FFA0A0","r":"#A8261E"},"frames":[
+      ["......................","......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......","......rRRgGGgRRr......",".....rRRRRggRRRRr.....","....rRhhRRRRRRRRRr....","....rRhRRRRRRRRRRr....","...rRRRRRRRRRRRRRRr...","...rRRRRRRRRRRRRRRr...","...rRRRRkRRRRkRRRRr...","...rRRRkRkRRkRkRRRr...","...rRRpRRRRRRRRpRRr...","....rRRRRkRRkRRRRr....","....rRRRRRkkRRRRRr....",".....rrRRRRRRRRrr.....",".......rrrrrrrr......."],
+      ["......................","......................","......................","......................","......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......",".....rrRRgGGgRRrr.....","...rrRRRRRggRRRRRrr...","..rRRhhRRRRRRRRRRRRr..",".rRRhRRRkRRRRkRRRRRRr.",".rRRRRRkRkRRkRkRRRRRr.",".rRRRRpRRRRRRRRpRRRRr.",".rRRRRRRRkRRkRRRRRRRr.","..rrRRRRRRkkRRRRRRrr..","...rrrRRRRRRRRRRrrr...","......rrrrrrrrrr......"],
+      ["......................","......................",".........gGGg.........",".......gGGGGGGg.......","...r..rRRgGGgRRr..r...","....rRRRRRggRRRRRr....",".....rRhhRRRRRRRr.....","....rRRhRRRRRRRRRr....","....rRRRRRRRRRRRRr....","....rRRRRRRRRRRRRr....","....rRRRkRRRRkRRRr....","....rRRkRkRRkRkRRr....","....rRpRRRRRRRRpRr....","....rRRRRkkkkRRRRr....","....rRRRRkmmkRRRRr....",".....rRRRRkkRRRRr.....",".....rRRRRRRRRRRr.....","......rrRRRRRRrr......","........rrrrrr........"],
+      ["......................","......................","..........GGgg........",".......gGGGGGGg.......","...r..rRRgGGgRRr......","....rRRRRRggRRRRr.r...",".....rRhhRRRRRRRRr....","....rRRhRRRRRRRRRr....","....rRRRRRRRRRRRRr....","....rRRRRRRRRRRRRr....","....rRRRkRRRRkRRRr....","....rRRkRkRRkRkRRr....","....rRpRRRRRRRRpRr....","....rRRRRkkkkRRRRr....","....rRRRRkmmkRRRRr....",".....rRRRRkkRRRRr.....",".....rRRRRRRRRRRr.....","......rrRRRRRRrr......","........rrrrrr........"],
+      ["......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......","......rRRgGGgRRr...r..","..r..rRRRRggRRRRrRr...","...rRRhhRRRRRRRRRr....","....rRhRRRRRRRRRRr....","...rRRRRRRRRRRRRRRr...","...rRRRRRRRRRRRRRRr...","...rRRRRkRRRRkRRRRr...","...rRRRkRkRRkRkRRRr...","...rRRpRRRRRRRRpRRr...","...rRRRRRkkkkRRRRRr...","....rRRRRkmmkRRRRr....","....rRRRRRkkRRRRRr....",".....rrRRRRRRRRrr.....",".......rrrrrrrr......."],
+      ["......................","......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......","..r...rRRgGGgRRr...r..","...rRrRRRRggRRRRrRr...","....rRhhRRRRRRRRRr....","....rRhRRRRRRRRRRr....","...rRRRRRRRRRRRRRRr...","...rRRRRRRRRRRRRRRr...","...rRRRRkRRRRkRRRRr...","...rRRRkRkRRkRkRRRr...","...rRRpRRRRRRRRpRRr...","....rRRRRkRRkRRRRr....","....rRRRRRkkRRRRRr....",".....rrRRRRRRRRrr.....",".......rrrrrrrr......."],
+      ["......................","......................","......................","......................","......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......",".....rrRRgGGgRRrr.....","...rrRRRRRggRRRRRrr...","..rRRhhRRRRRRRRRRRRr..",".rRRhRRRkRRRRkRRRRRRr.",".rRRRRRkRkRRkRkRRRRRr.",".rRRRRpRRRRRRRRpRRRRr.",".rRRRRRRRkRRkRRRRRRRr.","..rrRRRRRRkkRRRRRRrr..","...rrrRRRRRRRRRRrrr...","......rrrrrrrrrr......"],
+      ["......................","......................","......................",".........gGGg.........",".......gGGGGGGg.......","......rRRgGGgRRr......",".....rRRRRggRRRRr.....","..r.rRhhRRRRRRRRRr.r..","...rRRhRRRRRRRRRRRr...","...rRRRRRRRRRRRRRRr...","...rRRRRRRRRRRRRRRr...","...rRRRRkRRRRkRRRRr...","...rRRRkRkRRkRkRRRr...","...rRRpRRRRRRRRpRRr...","...rRRRRRkRRkRRRRRr...","....rRRRRRkkRRRRRr....","....rRRRRRRRRRRRRr....",".....rrRRRRRRRRrr.....",".......rrrrrrrr......."]
+    ]},
+    "confete": {"fps":6,"pal":{"B":"#4F8DFF","G":"#60C454","Y":"#FFC428","p":"#FFA0A0","t":"#4FD6E8","w":"#FFFFFF"},"frames":[
+      [".Y.........p............",".............G..........",".......................Y",".....B.............B....",".................p......","...t....................",".........w..............",".....................t.."],
+      [".........w..............",".....................t..",".Y.........p............",".............G..........",".......................Y",".....B.............B....",".................p......","...t...................."],
+      [".................p......","...t....................",".........w..............",".....................t..",".Y.........p............",".............G..........",".......................Y",".....B.............B...."],
+      [".......................Y",".....B.............B....",".................p......","...t....................",".........w..............",".....................t..",".Y.........p............",".............G.........."]
+    ]},
+    "chuva_tom": {"fps":4,"pal":{"G":"#60C454","R":"#E8402F","c":"#5A3A2A","g":"#2E8034","h":"#FF9178","k":"#280E0C","p":"#FFA0A0","r":"#A8261E"},"frames":[
+      [".................c..",".......gGGg......c..",".....gGGGGGGg....c..","....rRRgGGgRRr...c..","...rRRRRggRRRRr..c..","..rRhhRRRRRRRRRr.c..","..rRhRRRRRRRRRRr.c..",".rRRRRRRRRRRRRRRrc..",".rRRRRRRRRRRRRRRrc..",".rRRRRkRRRRkRRRRrc..",".rRRRRkRRRRkRRRRrR..",".rRRpRRRRRRRRpRRrr..","..rRRRRkRRkRRRRr.c..","..rRRRRRkkRRRRRr.cc.","...rrRRRRRRRRrr..cc.",".....rrrrrrrr......."],
+      [".................c..",".......gGGg......c..",".....gGGGGGGg....c..","....rRRgGGgRRr...c..","...rRRRRggRRRRr..c..","..rRhhRRRRRRRRRr.c..","..rRhRRRRRRRRRRr.c..",".rRRRRRRRRRRRRRRrc..",".rRRRRRRRRRRRRRRrc..",".rRRRRkRRRRkRRRRrc..",".rRRRRkRRRRkRRRRrR..",".rRRpRRRRRRRRpRRrr..","..rRRRRkRRkRRRRr.c..","..rRRRRRkkRRRRRr.cc.","...rrRRRRRRRRrr..cc.",".....rrrrrrrr......."],
+      [".................c..","........GGgg.....c..",".....gGGGGGGg....c..","....rRRgGGgRRr...c..","...rRRRRggRRRRr..c..","..rRhhRRRRRRRRRr.c..","..rRhRRRRRRRRRRr.c..",".rRRRRRRRRRRRRRRrc..",".rRRRRRRRRRRRRRRrc..",".rRRRRkRRRRkRRRRrc..",".rRRRRkRRRRkRRRRrR..",".rRRpRRRRRRRRpRRrr..","..rRRRRkRRkRRRRr.c..","..rRRRRRkkRRRRRr.cc.","...rrRRRRRRRRrr..cc.",".....rrrrrrrr......."],
+      [".................c..",".......gGGg......c..",".....gGGGGGGg....c..","....rRRgGGgRRr...c..","...rRRRRggRRRRr..c..","..rRhhRRRRRRRRRr.c..","..rRhRRRRRRRRRRr.c..",".rRRRRRRRRRRRRRRrc..",".rRRRRRRRRRRRRRRrc..",".rRRRRRRRRRRRRRRrc..",".rRRRkkRRRRkkRRRrR..",".rRRpRRRRRRRRpRRrr..","..rRRRRkRRkRRRRr.c..","..rRRRRRkkRRRRRr.cc.","...rrRRRRRRRRrr..cc.",".....rrrrrrrr......."]
+    ]},
+    "gc": {"fps":4,"pal":{"C":"#C4ECFF","Y":"#FFC428","c":"#5A3A2A","w":"#FFFFFF","y":"#C8780C"},"frames":[
+      ["......................",".....C.....yy...C.....",".......yyyyyyyyyy.....","..C.yyYwYYYYYYYYYYyy..","..yYYwYYYYYYYYYYYYYYy.",".yYYwYYYYYYYYYYYYYYYy.",".yyyyyyyyyyyyyyyyyyyy.","..................c...","..................c..."],
+      ["......................","...........yy.........","...C...yyyyyyyyyy.C...","....yyYwYYYYYYYYYYyy.C","..yYYwYYYYYYYYYYYYYYy.",".yYYwYYYYYYYYYYYYYYYy.",".yyyyyyyyyyyyyyyyyyyy.","..................c...","..................c..."]
+    ]},
+    "gotas": {"fps":8,"pal":{"C":"#C4ECFF","b":"#66C2FF"},"frames":[
+      [".....C.................C..","C....C........C........C..","C........b....C...........",".........b.........b......","...................b......",".........................b","..b......................b","..b.......................","..........................","........................b.",".b......................b.",".b........................","..........................",".........................."],
+      ["..........................","..........................",".....C....................",".....C........C........C..","C........b....C........C..","C........b.........b......","...................b......","..........................",".........................b","..b......................b","..b.......................","..........................","........................b.",".b......................b."],
+      ["...................b......","...................b....b.",".b......................b.",".b........................",".....C....................",".....C........C...........",".........b....C........C..","C........b.............C..","C.........................","..........................","..........................",".........................b","..b......................b","..b......................."],
+      ["..............C..........b","..b......b....C..........b","..b......b.........b......","...................b......","........................b.",".b......................b.",".b...C....................",".....C....................","..........................",".......................C..","C......................C..","C.........................","..........................",".........................."]
+    ]},
+    "dorme": {"fps":1,"pal":{"G":"#60C454","R":"#E8402F","g":"#2E8034","h":"#FF9178","k":"#280E0C","r":"#A8261E"},"frames":[
+      [".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","...rRRRRggRRRRr...","..rRhhRRRRRRRRRr..","..rRhRRRRRRRRRRr..",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRRRRRRRRRRRRr.",".rRRRkkRRRRkkRRRr.",".rRRRRRRRRRRRRRRr.","..rRRRRRRRRRRRRr..","..rRRRRRkkRRRRRr..","...rrRRRRRRRRrr...",".....rrrrrrrr....."],
+      ["..................",".......gGGg.......",".....gGGGGGGg.....","....rRRgGGgRRr....","..rrRRRRggRRRRrr..",".rRRhhRRRRRRRRRRr.","rRRhRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRRRRRRRRRRRRRr","rRRRRkkRRRRkkRRRRr","rRRRRRRRRRRRRRRRRr",".rRRRRRRRRRRRRRRr.",".rRRRRRRkkRRRRRRr.","..rrrRRRRRRRRrrr..","....rrrrrrrrrr...."]
+    ]},
+    "zz": {"pal":{"Z":"#9BB4D8"},"px":["ZZZZZ","...Z.","..Z..",".Z...","ZZZZZ"]}
+  },
+  "layers": [
+    {"type":"rect","x":0,"y":148,"w":240,"h":2,"color":"#3a3936"},
+    {"type":"rect","x":88,"y":150,"w":64,"h":3,"r":1,"color":"#151514"},
+    {"type":"sprite","sprite":"trab","size":4,"when":"day","motion":{"period":1000,"keys":[{"t":0,"x":84,"y":84},{"t":250,"x":84,"y":84},{"t":450,"x":84,"y":78},{"t":625,"x":84,"y":84},{"t":1000,"x":84,"y":84}]}},
+    {"type":"sprite","sprite":"rosto","size":4,"when":"day","motion":{"period":1000,"keys":[{"t":0,"x":96,"y":112},{"t":175,"x":96,"y":114},{"t":450,"x":96,"y":106},{"t":675,"x":96,"y":114},{"t":750,"x":96,"y":112},{"t":1000,"x":96,"y":112}]}},
+    {"type":"rect","x":46,"y":28,"w":148,"h":120,"color":"#24201f","when":"goal"},
+    {"type":"sprite","sprite":"confete","size":4,"when":"goal","motion":{"period":1000,"keys":[{"t":0,"x":72,"y":30},{"t":1000,"x":72,"y":36}]}},
+    {"type":"sprite","sprite":"festa","size":4,"when":"goal","motion":{"period":1000,"keys":[{"t":0,"x":76,"y":72},{"t":250,"x":76,"y":72},{"t":450,"x":76,"y":50},{"t":700,"x":76,"y":72},{"t":1000,"x":76,"y":72}]}},
+    {"type":"rect","x":46,"y":28,"w":148,"h":120,"color":"#24201f","when":"rain"},
+    {"type":"sprite","sprite":"gotas","size":4,"when":"rain","motion":{"period":500,"keys":[{"t":0,"x":68,"y":30},{"t":500,"x":68,"y":38}]}},
+    {"type":"sprite","sprite":"chuva_tom","size":4,"when":"rain","motion":{"period":1200,"keys":[{"t":0,"x":80,"y":84},{"t":600,"x":80,"y":82},{"t":1200,"x":80,"y":84}]}},
+    {"type":"sprite","sprite":"gc","size":4,"when":"rain","motion":{"period":1200,"keys":[{"t":0,"x":76,"y":48},{"t":600,"x":76,"y":46},{"t":1200,"x":76,"y":48}]}},
+    {"type":"rect","x":46,"y":28,"w":148,"h":120,"color":"#24201f","when":"night"},
+    {"type":"sprite","sprite":"dorme","size":4,"when":"night","motion":{"period":2400,"keys":[{"t":0,"x":84,"y":88},{"t":1200,"x":84,"y":86},{"t":2400,"x":84,"y":88}]}},
+    {"type":"sprite","sprite":"zz","size":3,"when":"night","motion":{"period":2400,"keys":[{"t":0,"x":152,"y":86},{"t":2400,"x":168,"y":42}]}},
+    {"type":"sprite","sprite":"zz","size":2,"when":"night","motion":{"period":2400,"keys":[{"t":0,"x":162,"y":68},{"t":2400,"x":174,"y":32}]}},
+    {"type":"text","x":12,"y":12,"font":"pixel","size":2,"color":"#8A8A82","text":"{WD} {DD} {MON}"},
+    {"type":"text","x":228,"y":12,"font":"pixel","size":2,"align":"right","color":"#E8964A","text":"{STREAK}d","when":"streak"},
+    {"type":"bar","x":12,"y":160,"w":216,"h":6,"r":3,"value":"focos","color":"#E8402F","track":"#3a3936"},
+    {"type":"bar","x":12,"y":160,"w":216,"h":6,"r":3,"value":"focos","color":"#60C454","track":"#3a3936","when":"goal"},
+    {"type":"text","x":12,"y":174,"font":"bebas","size":50,"color":"#F2EFE6","text":"{HH}:{MM}","bg":"#24201f"},
+    {"type":"text","x":228,"y":178,"font":"pixel","size":2,"align":"right","color":"#8A8A82","text":{"pt":"FOCOS","en":"FOCUS","es":"FOCOS"},"when":"nogoal"},
+    {"type":"text","x":228,"y":178,"font":"pixel","size":2,"align":"right","color":"#60C454","text":{"pt":"META!","en":"GOAL!","es":"META!"},"when":"goal"},
+    {"type":"text","x":228,"y":198,"font":"pixel","size":3,"align":"right","color":"#F2EFE6","text":"{FOCOS}/{META}"}
+  ]
+}
