@@ -250,7 +250,9 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     assert(pg.includes(s), 'página Miniapps sem ' + s);
   assert(pg.indexOf('id="apps"') < pg.indexOf('id="exa"') && pg.indexOf('id="exa"') < pg.indexOf('id="apf"'), 'ordem: instalados, exemplos, mais miniapps');
   assert(html.includes("async function appsLoad(){exaLoad();"), 'os exemplos carregam ao abrir a aba');
-  const EXA = html.match(/const EXA=(\[[^\]]*\])/)[1];
+  const EXA = html.match(/\bEXA=(\[[^\]]*\])/)[1];
+  assert(!EXA.includes('tokensmall') && !html.includes('localStorage.raw'), 'exemplos: só os que rodam na estável, origem fixa (sem gancho de teste)');
+  assert(/const r=await fetch\(RAW\+e\.p\+'\.json'\);if\(!r\.ok\)throw/.test(html), 'exemplo: resposta de erro (404) não pode virar pacote');
   for (const p of eval(EXA)) for (const ext of ['.json', '.png']) assert(fs.existsSync(path.join(__dirname, '..', p + ext)), 'exemplo sem arquivo: ' + p + ext);
   const extra = ['de', 'ru', 'fr'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
   for (const k of ['Miniapp na tela', 'Último miniapp na tela', 'Fora da tela agora', 'Nenhum miniapp ainda', 'Instale um dos exemplos com um toque.', 'Rodízio', 'Instalados',
