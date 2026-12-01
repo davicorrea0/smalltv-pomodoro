@@ -27,7 +27,7 @@ static void paintWeather(void *c) {
     else if (s.wx.fail) textC(120, 124, 1, MUTED, tr("tentando de novo", "retrying", "reintentando"));
     return;
   }
-  weatherIcon(64, 82, 1.6f, s.wx.code, s.wx.day, BG);
+  weatherIcon(64, 82, 1.6f, s.wx.code, s.wx.day, BG, s.ms | 1);
   int v = (int)lroundf(s.wx.t);
   if (v < -9) v = -9;
   if (v > 199) v = 199;
@@ -62,6 +62,14 @@ static void paintWeather(void *c) {
   miniCard(162, tr("UMIDADE", "HUMIDITY", "HUMEDAD"), h, false);
 }
 
+// Só a caixa do ícone (x 24-103, y 44-121), redesenhada fora da tela a cada passo da animação: não toca na
+// temperatura (x >= 118) nem na descrição (y >= 124).
+static void paintIcon(void *c) {
+  const UiState &s = *(const UiState *)c;
+  G->fillRect(24, 44, 80, 78, BG);
+  weatherIcon(64, 82, 1.6f, s.wx.code, s.wx.day, BG, s.ms | 1);
+}
+
 void themeWeather(const UiState &s, bool full) {
   char hm[8] = "--:--";
   if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
@@ -75,7 +83,11 @@ void themeWeather(const UiState &s, bool full) {
     G->fillRect(150, 0, 90, 22, BG);
     textR(230, 4, 2, s.accent, hm);
   }
-  if (!(full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn)) return;
+  if (!(full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn)) {
+    // só a caixa do ícone; sem memória para a faixa, pula o passo (nunca desenha direto, que piscaria)
+    if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150)) uiOffscreen(24, 44, 80, 78, paintIcon, (void *)&s);
+    return;
+  }
   lastWx = s.wx.version;
   lastWxOn = s.weatherOn;
   uiPaint(full, 0, 24, 240, 216, paintWeather, (void *)&s);

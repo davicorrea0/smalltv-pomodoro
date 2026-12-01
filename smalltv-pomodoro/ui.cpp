@@ -402,9 +402,9 @@ void cloudShape(int cx, int cy, float s, uint16_t c) {
   G->fillCircle(cx + 12 * s, cy + 4 * s, 7 * s, c);
   G->fillRoundRect(cx - 16 * s, cy + 3 * s, 35 * s, 9 * s, 4 * s, c);
 }
-void sunShape(int cx, int cy, float s) {
+void sunShape(int cx, int cy, float s, float spin) {
   for (int i = 0; i < 8; i++) {
-    float a = i * K_PI / 4;
+    float a = i * K_PI / 4 + spin;
     int x0 = cx + cosf(a) * 13 * s, y0 = cy + sinf(a) * 13 * s;
     int x1 = cx + cosf(a) * 18 * s, y1 = cy + sinf(a) * 18 * s;
     for (int k = -1; k <= 1; k++) G->drawLine(x0 + k, y0, x1 + k, y1, SUN);
@@ -415,33 +415,66 @@ void moonShape(int cx, int cy, float s, uint16_t bg) {
   G->fillCircle(cx, cy, 12 * s, uiRgb(244, 236, 200));
   G->fillCircle(cx + 6 * s, cy - 4 * s, 10 * s, bg);
 }
-// Desenha sobre uma área já limpa com "bg".
-void weatherIcon(int cx, int cy, float s, int c, bool day, uint16_t bg) {
+// Desenha sobre uma área já limpa com "bg". Com ms > 0 o ícone anima (ideia do fork FPV-dB/WeatherClock,
+// GPL-3.0): raios do sol girando devagar, estrelas piscando no recorte da lua (céu limpo), nuvem indo e vindo,
+// chuva e neve caindo por baixo da nuvem, neblina deslizando e o raio piscando. Tudo cabe na mesma caixa do ícone
+// parado (chuva até cy + 21 s), então quem redesenha só essa caixa não precisa limpar mais nada. ms = 0: parado.
+void weatherIcon(int cx, int cy, float s, int c, bool day, uint16_t bg, uint32_t ms) {
   bool rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
   bool snow = (c >= 71 && c <= 77) || c == 85 || c == 86;
   bool storm = c >= 95;
+  const float t = ms / 1000.0f;
+  const float drift = ms ? sinf(t * 1.6f) * 2.5f * s : 0;  // nuvem balança de lado
+  const float spin = ms ? t * 0.5f : 0;
   if (c == 0) {
-    if (day) sunShape(cx, cy, s);
-    else moonShape(cx, cy, s, bg);
+    if (day) sunShape(cx, cy, s, spin);
+    else {
+      moonShape(cx, cy, s, bg);
+      for (int i = 0; ms && i < 2; i++) {  // duas estrelas piscando fora de fase, no recorte da lua
+        const int sx = cx + (i ? 13 : 8) * s, sy = cy + (i ? 4 : -6) * s, r = 1 + (int)s;
+        if ((ms / 400 + i * 3) % 5 < 3) {
+          G->drawFastHLine(sx - r, sy, 2 * r + 1, TEXT);
+          G->drawFastVLine(sx, sy - r, 2 * r + 1, TEXT);
+        } else G->drawPixel(sx, sy, MUTED);
+      }
+    }
   } else if (c <= 2) {
-    if (day) sunShape(cx - 7 * s, cy - 7 * s, s * 0.75f);
+    if (day) sunShape(cx - 7 * s, cy - 7 * s, s * 0.75f, spin);
     else moonShape(cx - 7 * s, cy - 7 * s, s * 0.75f, bg);
-    cloudShape(cx + 3 * s, cy + 4 * s, s * 0.8f, CLOUD);
+    cloudShape(cx + 3 * s + drift, cy + 4 * s, s * 0.8f, CLOUD);
   } else if (c == 45 || c == 48) {
-    for (int i = 0; i < 4; i++) G->fillRoundRect(cx - 18 * s, cy - 10 * s + i * 7 * s, 36 * s, 3 * s + 1, 2, CLOUD);
+    for (int i = 0; i < 4; i++) {
+      const float dx = ms ? sinf(t * 1.2f + i * 1.3f) * 3 * s : 0;
+      G->fillRoundRect(cx - 18 * s + dx, cy - 10 * s + i * 7 * s, 36 * s, 3 * s + 1, 2, CLOUD);
+    }
   } else {
-    cloudShape(cx, cy - 4 * s, s, storm || rain ? DCLOUD : CLOUD);
+    // chuva e neve caem num ciclo de 8 s px que começa escondido sob a nuvem (desenhada depois);
+    // parado (ms = 0), o desenho de sempre
+    const float fall = ms ? fmodf(t * 16 * s, 8 * s) : 0;
     if (rain)
-      for (int i = -1; i <= 1; i++)
-        for (int k = 0; k < 2; k++)
-          G->drawLine(cx + i * 9 * s + k, cy + 12 * s, cx + i * 9 * s - 4 * s + k, cy + 20 * s, RAIN);
+      for (int i = -1; i <= 1; i++) {
+        const float y0 = ms ? cy + 6 * s + fmodf(fall + (i + 1) * 2.7f * s, 8 * s) : cy + 12 * s, len = ms ? 7 * s : 8 * s;
+        for (int k = 0; k < 2; k++) G->drawLine(cx + i * 9 * s + k, y0, cx + i * 9 * s - 4 * s + k, y0 + len, RAIN);
+      }
     if (snow)
-      for (int i = -1; i <= 1; i++) G->fillCircle(cx + i * 9 * s, cy + 16 * s, 2 * s + 1, TEXT);
-    if (storm) {
+      for (int i = -1; i <= 1; i++)
+        G->fillCircle(cx + i * 9 * s + (ms ? sinf(t * 2 + i) * 2 * s : 0),
+                      ms ? cy + 10 * s + fmodf(fall + (i + 1) * 2.7f * s, 8 * s) : cy + 16 * s, 2 * s + 1, TEXT);
+    cloudShape(cx + drift, cy - 4 * s, s, storm || rain ? DCLOUD : CLOUD);
+    if (storm && (!ms || ms / 150 % 10 < 3)) {  // pisca em ~30% do tempo
       G->fillTriangle(cx + 2 * s, cy + 6 * s, cx - 6 * s, cy + 16 * s, cx + 1 * s, cy + 15 * s, SUN);
       G->fillTriangle(cx - 1 * s, cy + 13 * s, cx + 6 * s, cy + 13 * s, cx - 4 * s, cy + 24 * s, SUN);
     }
   }
+}
+
+// Passo da animação dos ícones de clima: um mostrador na tela por vez, então um contador só.
+static uint16_t wxAnimStep = 0xFFFF;
+bool wxAnimTick(uint32_t ms, uint16_t periodMs) {
+  const uint16_t st = (uint16_t)(ms / periodMs);
+  if (st == wxAnimStep) return false;
+  wxAnimStep = st;
+  return true;
 }
 
 const char *rainSoonText(uint8_t m) {
