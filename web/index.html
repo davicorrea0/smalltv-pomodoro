@@ -385,7 +385,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <div class="faces" id="apps"></div>
  <small id="appsnone">Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.</small>
  <small id="anone" hidden>Nenhum miniapp neste filtro.</small>
- <h2>Exemplos</h2>
+ <h2>Loja de miniapps</h2>
  <div class="faces" id="exa"></div>
  <small id="exanone" hidden>Sem internet no navegador</small>
  <h2>Mais miniapps</h2>
@@ -573,16 +573,21 @@ let AFLT='all';
 function achips(){const c=$('achips'),A=[...$('apps').children],on=b=>b.dataset.d=='1';c.innerHTML='';c.hidden=A.length<2||APPD==null;
  [['all','Todos'],['ok','Com dados'],['no','Sem dados']].forEach(([v,n])=>{const b=el('button','chip'+(v==AFLT?' on':''),t(n));b.setAttribute('aria-pressed',v==AFLT);b.onclick=()=>{AFLT=v;achips()};c.appendChild(b)});
  A.forEach(b=>b.hidden=!c.hidden&&AFLT!='all'&&on(b)!=(AFLT=='ok'));$('anone').hidden=!A.length||A.some(b=>!b.hidden)}
-// Exemplos: os miniapps prontos de docs/exemplos, instalados com um toque como a galeria. O .json e a capa vêm do GitHub
-// (raw do main) enquanto não há cópia no site; só entram aqui exemplos que rodam na versão estável
-const RAW='https://raw.githubusercontent.com/davicorrea0/smalltv-pomodoro/main/',EXA=['docs/exemplos/casa-lavadora','docs/exemplos/casa-luzes','docs/exemplos/casa-tomadas'];let EXJ=null;
-function exaLoad(){if(EXJ)return;EXJ=[];Promise.all(EXA.map(p=>fetch(RAW+p+'.json').then(r=>r.ok?r.text():null).then(x=>{const e=JSON.parse(x);e.p=p;e.x=[...new Set([...x.matchAll(/x\.(\w+)/g)].map(m=>m[1]))].join(',');return e}).catch(()=>null)))
- .then(l=>{EXJ=l.filter(Boolean);exaDraw();if(!EXJ.length)EXJ=null})}
-function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));
-  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
-function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads(e.x)),appStrip(e.id));
- const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(RAW+e.p+'.json');if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(RAW+e.p+'.png');if(r.ok)p=await r.blob()}catch(x){}
-  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);$('sheet').classList.add('v')}
+// Loja de miniapps: o catálogo oficial (docs/exemplos/index.json, que o publicar.sh copia para miniapps/ do site): exemplos
+// da casa, música e uso de IA, com a versão mínima do firmware, os campos lidos, o crédito da arte e como configurar no PC
+const APPSCAT=SITE+'miniapps/';let EXJ=null;
+function exaLoad(){if(EXJ)return;EXJ=[];fetch(APPSCAT+'index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{apps:[]}).catch(()=>({apps:[]}))
+ .then(c=>{EXJ=(c.apps||[]).filter(e=>e&&e.id&&e.file&&e.preview);exaDraw();if(!EXJ.length)EXJ=null})}
+const exaCred=e=>LG==1||LG>=3?e.credit_en||e.credit:LG==2?e.credit_es||e.credit:e.credit;
+function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));
+  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
+function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads((e.fields||[]).join(','))),appStrip(e.id));
+ if(e.credit)c.appendChild(el('p',null,exaCred(e)));
+ if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);$('sheet').classList.add('v');return}
+ const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(APPSCAT+e.file);if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(APPSCAT+e.preview);if(r.ok)p=await r.blob()}catch(x){}
+  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);
+ if(e.doc){const d=el('a','btn',t('Como configurar no PC'));d.href=e.doc;d.target='_blank';d.rel='noopener';d.style.display='block';d.style.textAlign='center';d.style.textDecoration='none';d.style.marginTop='8px';c.appendChild(d)}
+ $('sheet').classList.add('v')}
 const rotKeys=()=>st&&st.cfg.rot?st.cfg.rot.split(',').filter(Boolean):[];
 const rotTimes=()=>{const m={};(st&&st.cfg.rott||'').split(',').forEach(x=>{const p=x.lastIndexOf('=');if(p>0)m[x.slice(0,p)]=+x.slice(p+1)});return m};
 const ROTMAX=300;  // teto do rotSet (album.cpp): acima disso o relógio cortaria a lista em silêncio
