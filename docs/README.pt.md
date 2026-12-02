@@ -16,7 +16,7 @@
   <a href="https://davicorrea0.github.io/smalltv-pomodoro/docs.html"><img src="https://img.shields.io/badge/Ler_a_documenta%C3%A7%C3%A3o-161a20?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" alt="Ler a documentação"></a>
 </p>
 
-**Um timer de foco na mesa que não é o celular.** Firmware de código aberto para o GeekMagic SmallTV Ultra (ESP8266): Pomodoro com um tomate em pixel art, mostradores, clima e um painel web. Sem conta, sem nuvem e sem cabo para instalar.
+**Firmware de código aberto para o GeekMagic SmallTV Ultra (ESP8266), que não para de crescer.** Timer de foco, muitos mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant, em seis idiomas e com atualizações assinadas. Sem conta, sem nuvem e sem cabo para instalar. O tomate em pixel art é o mascote.
 
 <!-- GIF gerado pelo simulador do firmware (mesmo código de desenho do relógio, ampliado 2x sem suavizar). Quando houver o vídeo do relógio real, troque docs/hero-pt.gif (mesmo nome) e ponha o link do vídeo abaixo. -->
 <p align="center"><img src="hero-pt.gif" width="327" alt="Simulação do SmallTV Ultra com o SmallTV Pomodoro, em sequência: um foco termina e começa a pausa curta; o Mundo rola para o Flip (virando o minuto); depois os mostradores animados da 1.26.0: Globo, Quartinho, Koi e duas cenas de naves"></p>
@@ -35,10 +35,10 @@
 
 ## Por quê
 
-- **O timer é o centro.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
+- **Um timer de foco que não é o celular.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
 - **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar ou voltar ao firmware original.
-- **Muitos mostradores, cada um num arquivo pequeno.** São 13 embutidos e diversos outros na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
+- **Muitos mostradores, cada um num arquivo pequeno.** Um conjunto já vem embutido e diversos outros estão na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
 - **No seu idioma.** Painel e tela do relógio em português, inglês e espanhol, com francês, alemão e russo em teste. Dias, meses e mensagens são traduzidos, e a tela mostra letras acentuadas. O painel funciona no celular e no computador, com um pequeno [jogo do foco](https://davicorrea0.github.io/smalltv-pomodoro/jogo.html) (sequência, horta, conquistas, cartão do dia) e um álbum de fotos e GIFs.
 
 ## É o meu aparelho?
@@ -75,7 +75,7 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 
 - **Pomodoro** com foco, pausa curta e longa, meta do dia, a atividade que você está fazendo (ler, estudar, programar, tarefas, desenhar) e o horário de término na tela.
 - **Histórico de focos:** um ano de focos por dia, sequência, horta do ano, 10 conquistas e um cartão do dia em pixel art para compartilhar.
-- **13 mostradores embutidos** (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e **diversos para instalar**. Escolha os favoritos e o relógio alterna entre eles.
+- **Mostradores animados**, alguns embutidos (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e diversos para instalar. Escolha os favoritos e o relógio alterna entre eles.
 - **Clima** pelo [Open-Meteo](https://open-meteo.com/), sem chave de API: previsão de 5 dias, °C ou °F e aviso quando a chuva começa na próxima hora (o tomate abre o guarda-chuva).
 - **Fotos e GIFs.** O navegador recorta as fotos para 240×240 e envia os GIFs como estão.
 - **Brilho noturno** que segue o pôr e o nascer do sol, ou um horário fixo.
