@@ -82,6 +82,10 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 - **Alexa**, sem conta nem skill: começa, pausa e encerra o timer pela voz, na rede local.
 - **Painel** com senha opcional, backup e restauração, diagnóstico e versões de teste para quem quiser antes.
 
+<p align="center"><img src="img/painel/miniapps-desktop.png" width="640" alt="Painel no computador, aba Miniapps"> <img src="img/painel/foco-celular.png" width="180" alt="Painel no celular, aba Foco"></p>
+
+Cada aba e cada cartão do painel, com imagens: [PAINEL.md](PAINEL.md).
+
 Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), o que mudou em cada [versão](https://davicorrea0.github.io/smalltv-pomodoro/versoes.html) e como usar tudo na [documentação](https://davicorrea0.github.io/smalltv-pomodoro/docs.html). A lista completa e os detalhes técnicos estão em [TECHNICAL.md](TECHNICAL.md) (em inglês).
 
 ## Comparação

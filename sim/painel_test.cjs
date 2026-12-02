@@ -244,6 +244,21 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     'Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.',
     'Escolha o .json do miniapp. Toque num miniapp para usar agora ou pôr no rodízio, que é o mesmo dos mostradores.'])
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x), 'sem tradução: ' + k);
+  // mesma estrutura da aba Relógio: coluna com o cartão de cima (.side) e o Home Assistant/rodízio (.side2), e o corpo
+  // com filtros, instalados, exemplos (instalação com um toque) e "Mais miniapps"
+  for (const s of ['<div class="col1">', '<div class="side">', '<div class="side2">', '<div class="body">', 'id="apphero"', 'id="achips"', 'id="exa"', 'id="rotapps"', 'data-k="rotmin"', 'DESIGN-MINIAPPS.md'])
+    assert(pg.includes(s), 'página Miniapps sem ' + s);
+  assert(pg.indexOf('id="apps"') < pg.indexOf('id="exa"') && pg.indexOf('id="exa"') < pg.indexOf('id="apf"'), 'ordem: instalados, exemplos, mais miniapps');
+  assert(html.includes("async function appsLoad(){exaLoad();"), 'os exemplos carregam ao abrir a aba');
+  const EXA = html.match(/\bEXA=(\[[^\]]*\])/)[1];
+  assert(!EXA.includes('tokensmall') && !html.includes('localStorage.raw'), 'exemplos: só os que rodam na estável, origem fixa (sem gancho de teste)');
+  assert(/const r=await fetch\(RAW\+e\.p\+'\.json'\);if\(!r\.ok\)throw/.test(html), 'exemplo: resposta de erro (404) não pode virar pacote');
+  for (const p of eval(EXA)) for (const ext of ['.json', '.png']) assert(fs.existsSync(path.join(__dirname, '..', p + ext)), 'exemplo sem arquivo: ' + p + ext);
+  const extra = ['de', 'ru', 'fr'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
+  for (const k of ['Miniapp na tela', 'Último miniapp na tela', 'Fora da tela agora', 'Nenhum miniapp ainda', 'Instale um dos exemplos com um toque.', 'Rodízio', 'Instalados',
+    'Exemplos', 'Mais miniapps', 'Com dados', 'Sem dados', 'Nenhum miniapp neste filtro.', 'Para criar o seu:', 'guia de design dos miniapps', 'receitas dos exemplos',
+    'Miniapps no rodízio: {0}. O rodízio é o mesmo dos mostradores.', 'Nenhum miniapp no rodízio. Toque num miniapp e escolha "Incluir no rodízio".'])
+    assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x) && extra.every(d => d[k]), 'sem tradução em todos os idiomas: ' + k);
   console.log('painel: página Miniapps abaixo de Relógio, com o cartão do Home Assistant; Relógio sem miniapps; rodízio com selo');
 }
 // Declarações que não podem virar comentário, avisos que não apagam os endereços guardados e dicionário sem protótipo.
@@ -348,7 +363,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   ], 'mostrador comum não pode tentar a pasta de miniapps');
   const bf = html.slice(html.indexOf('function buildFaces()'), html.indexOf('const rotKeys='));
   assert(bf.includes("si.loading='lazy';si.decoding='async';si.alt='';si.onerror=()=>w.remove()"), 'tira sem lazy/async ou sem sumir no erro');
-  assert(bf.includes("si.src=SITE+'miniapps/'+encodeURIComponent(f.pkg)+'-estados.png'"), 'endereço da tira de estados');
+  assert(bf.includes("si.src=SITE+'miniapps/'+encodeURIComponent(id)+'-estados.png'"), 'endereço da tira de estados');
   const apf = html.slice(html.indexOf("$('pkf').onchange=$('apf').onchange="), html.indexOf('// o pacote pede uma versão mínima'));
   assert(apf.indexOf("CATALOG+id+'.png'") < apf.indexOf("SITE+'miniapps/'+id+'.png'"), 'instalação só com JSON: catálogo antes da capa do miniapp');
   const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
