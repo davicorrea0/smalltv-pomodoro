@@ -69,7 +69,7 @@ void delay(int) {}
 void safeRestart() { calls.push_back("restart"); }
 ${pageLangStruct}
 ${helpers}
-static uint8_t wifiLastReason = 0;
+static uint8_t wifiLastReason = 0, wifiNormalReason = 0;
 ${whyNote}
 ${secBody}
 void index() {
@@ -104,7 +104,9 @@ int main() {
   wifiLastReason = 203; get(); assert(has(page(), "(Wi-Fi 203)") && has(page(), l == 0 ? "recusou o rel" : l == 2 ? "rechaz" : "refused the clock"));
   wifiLastReason = 200; get(); assert(has(page(), "(Wi-Fi 200)"));
  }
- wifiLastReason = 0;
+ wifiNormalReason = 15; wifiLastReason = 202; WiFi.state = 0; browserLang = 0; get();
+ { std::string q = page(); assert(has(q, "(Wi-Fi 15 / 11g 202)") && has(q, "PMF obrigat")); }  // o motivo do caminho normal sobrevive ao contorno
+ wifiNormalReason = 0; wifiLastReason = 0;
  browserLang = 0;
  WiFi.state = 5; WiFi.nets = {{"casa", -70}, {"", -30}, {"bar<&\\"x\\">", -50}, {"casa", -60}, {"longe", -90}}; get();
  std::string p = page();

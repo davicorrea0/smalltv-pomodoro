@@ -6,6 +6,8 @@ const fb = cut('bool connectFallback(uint32_t stepMs) {');
 const check = (c, m) => { if (!c) throw Error(m); };
 check(!/AUTH_OPEN|AUTH_WEP|WiFi\.persistent\(true\)|setAuthMode|open_and_wep|threshold/.test(fb), 'connectFallback não pode mexer na exigência de WPA nem ligar o persistent');
 check(/WiFi\.persistent\(false\)/.test(fb), 'connectFallback precisa manter o persistent desligado');
+check(fb.includes('wifiNormalReason = wifiLastReason;') && fb.indexOf('wifiNormalReason = wifiLastReason;') < fb.indexOf('wifiFallbackPlan('), 'guarda o motivo do caminho normal antes do contorno');
+check(source.includes('bootWifiPath | (wifiG ? 16 : 0)'), 'boot.wf marca o radio em 11g (+16)');
 check(/wifiFallbackPlan\(/.test(fb) && /wifiSetG\(false\)/.test(fb), 'plano da tabela e volta ao modo de fábrica quando nada funciona');
 // só o begin() com a rede salva (SSID e senha do SDK): nunca uma rede aberta
 check((fb.match(/WiFi\.begin\(/g) || []).length === 2 && !/WiFi\.begin\(\)/.test(fb) && /psk\.c_str\(\)/.test(fb), 'só begin(ssid, psk) da rede salva');

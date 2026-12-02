@@ -36,6 +36,7 @@ static uint16_t wifiDowngrades = 0;  // rebaixamentos do Wi-Fi bloqueados desde 
 // Diagnóstico da conexão (issue #250): motivo da última desconexão do SDK (WiFiDisconnectReason; 0 = nenhuma) e quantas
 // houve desde que ligou (satura em 255). A saída da nossa própria desconexão (8, ASSOC_LEAVE) não conta.
 static uint8_t wifiLastReason = 0, wifiDiscN = 0;
+static uint8_t wifiNormalReason = 0;  // motivo com que o connectStored terminou, guardado antes do contorno em 11g (que sobrescreve o wifiLastReason)
 static bool wifiG = false;  // o rádio está em 11g (contorno do wifi_fallback.h); o último que funcionou vai em WifiHint.pad
 
 // Formulários HTML puros (configuração e recuperação) levam um código aleatório da sessão: outra página
@@ -297,6 +298,8 @@ static void diagJson(String &j, uint8_t frag) {
   j += wifiLastReason;
   j += F(",\"wfn\":");
   j += wifiDiscN;
+  j += F(",\"wfr0\":");  // motivo ao fim do caminho normal, antes do contorno em 11g (0 = o contorno não rodou)
+  j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
   j += packLoadMs;
   j += F(",\"tw\":");  // conexões soltas da lista TIME_WAIT desde que ligou (tcpTwPurge)
@@ -314,7 +317,7 @@ static void diagJson(String &j, uint8_t frag) {
   j += F(",\"wifi\":");
   j += bootWifiMs;
   j += F(",\"wf\":");
-  j += bootWifiPath;
+  j += bootWifiPath | (wifiG ? 16 : 0);  // +16: rádio em 11g
   j += F(",\"time\":");
   j += bootTimeMs;
   j += F(",\"src\":");
@@ -1806,6 +1809,7 @@ bool connectFallback(uint32_t stepMs) {
   WifiHint h;
   EEPROM.get(WIFIH_OFF, h);
   bool hint = h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && h.chan >= 1 && h.chan <= 13;
+  wifiNormalReason = wifiLastReason;
   uint8_t plan[3];
   uint8_t n = wifiFallbackPlan(wifiG, hint, wifiLastReason, plan);
   for (uint8_t i = 0; i < n; i++) {
@@ -1975,7 +1979,7 @@ void startPortal() {
 
 // Frase do portal sobre por que a última tentativa falhou (só com motivo guardado), nos três idiomas
 void portalWhyNote(String &c) {
-  uint8_t k = wifiReasonClass(wifiLastReason);
+  uint8_t k = wifiReasonClass(wifiNormalReason ? wifiNormalReason : wifiLastReason);
   if (!k) return;
   c += F("<p>");
   if (k == 1) ADD_TR(c, "O rel&oacute;gio n&atilde;o encontrou a rede salva (s&oacute; 2,4 GHz; aproxime-o do roteador).",
@@ -1990,6 +1994,10 @@ void portalWhyNote(String &c) {
   else ADD_TR(c, "A conex&atilde;o com a rede salva caiu ou n&atilde;o completou.", "The connection to the saved network dropped or did not complete.",
               "La conexi&oacute;n con la red guardada se cay&oacute; o no se complet&oacute;.");
   c += F(" <small>(Wi-Fi ");
-  c += wifiLastReason;
+  c += wifiNormalReason ? wifiNormalReason : wifiLastReason;
+  if (wifiNormalReason) {
+    c += F(" / 11g ");
+    c += wifiLastReason;
+  }
   c += F(")</small></p>");
 }
