@@ -1,0 +1,50 @@
+{
+  "format": 2,
+  "author": "davicorrea0",
+  "id": "musica-player",
+  "name": "Musica",
+  "name_en": "Now playing",
+  "name_es": "Musica",
+  "desc": "Capa do album ao vivo com barra inferior, progresso na divisoria e relogio",
+  "desc_en": "Live album cover with bottom player bar, divider progress and clock overlay",
+  "desc_es": "Portada en vivo con barra inferior, progreso en el divisor y reloj",
+  "bg": "#0b0d14",
+  "sprites": {
+    "nota": {
+      "pal": {"g": "#1db954", "l": "#6ee79a"},
+      "px": [
+        "......gg...",
+        ".....gllg..",
+        ".....gllgg.",
+        ".....gg.gg.",
+        ".....gg..g.",
+        ".....gg....",
+        ".....gg....",
+        "..ggggg....",
+        ".gllllg....",
+        "glllllg....",
+        "glllllg....",
+        ".ggggg....."
+      ]
+    }
+  },
+  "layers": [
+    {"type": "image", "x": 0, "y": 0, "w": 240, "h": 240, "file": "$live", "when": "x.mu_st"},
+    {"type": "rect", "x": 164, "y": 8, "w": 68, "h": 22, "r": 8, "color": "#0e111a", "when": "x.mu_st"},
+    {"type": "text", "x": 198, "y": 12, "font": "pixel", "size": 2, "color": "#ffffff", "text": "{HH}:{MM}", "align": "center", "when": "x.mu_st"},
+    {"type": "rect", "x": 8, "y": 8, "w": 56, "h": 22, "r": 8, "color": "#1db954", "when": "x.mu_st=PLAY"},
+    {"type": "text", "x": 36, "y": 12, "font": "pixel", "size": 2, "color": "#0b0d14", "text": "PLAY", "align": "center", "when": "x.mu_st=PLAY"},
+    {"type": "rect", "x": 8, "y": 8, "w": 68, "h": 22, "r": 8, "color": "#252b3b", "when": "x.mu_st=PAUSE"},
+    {"type": "text", "x": 42, "y": 12, "font": "pixel", "size": 2, "color": "#dbe2ef", "text": "PAUSE", "align": "center", "when": "x.mu_st=PAUSE"},
+    {"type": "rect", "x": 0, "y": 192, "w": 240, "h": 48, "r": 0, "color": "#0e111a", "when": "x.mu_st"},
+    {"type": "bar", "x": 0, "y": 192, "w": 240, "h": 3, "r": 0, "value": "x.mu_pos", "max": "x.mu_dur", "color": "#1db954", "track": "#1f2533", "when": "x.mu_st=PLAY"},
+    {"type": "bar", "x": 0, "y": 192, "w": 240, "h": 3, "r": 0, "value": "x.mu_pos", "max": "x.mu_dur", "color": "#7a8499", "track": "#1f2533", "when": "x.mu_st=PAUSE"},
+    {"type": "text", "x": 10, "y": 202, "font": "pixel", "size": 2, "color": "#ffffff", "text": "{x.mu_tit}", "when": "x.mu_st"},
+    {"type": "text", "x": 10, "y": 222, "font": "pixel", "size": 1, "color": "#a8b2c4", "text": "{x.mu_art}", "when": "x.mu_st"},
+    {"type": "sprite", "x": 103, "y": 36, "sprite": "nota", "size": 3, "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 90, "font": "bebas", "size": 52, "color": "#ffffff", "text": "{HH}:{MM}", "align": "center", "bg": "#0b0d14", "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 152, "font": "pixel", "size": 2, "color": "#8c96ab", "text": "{WD} {DD}/{MO}", "align": "center", "when": "!x.mu_st"},
+    {"type": "rect", "x": 36, "y": 184, "w": 168, "h": 28, "r": 12, "color": "#171c28", "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 191, "font": "pixel", "size": 2, "color": "#6ee79a", "text": {"pt": "NADA TOCANDO", "en": "NOTHING PLAYING", "es": "NADA SONANDO"}, "align": "center", "when": "!x.mu_st"}
+  ]
+}

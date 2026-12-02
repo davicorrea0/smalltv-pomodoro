@@ -570,17 +570,19 @@ function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter
 function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
  c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
+ if(st&&st.cfg.mode==1)c.appendChild(el('p',null,t('O relógio está em Álbum de fotos: ao escolher este mostrador ele muda para Só o relógio.')));
+ if(isApp(f)&&(!APPD||!f.x.split(',').some(k=>APPD.includes(k))))c.appendChild(el('p',null,t('Sem dados recebidos agora: inicie o Home Assistant ou o script no PC usando a chave desta aba.')));
  const r=el('div','row'),a=el('button','btn',t('Ver no relógio (15 s)'));
  a.onclick=()=>{post('/api/cmd',new URLSearchParams(f.pkg?{c:'preview',pkg:f.pkg}:{c:'preview',t:f.t})).then(r=>r.json()).then(load);toast(t('Prévia no relógio por 15 s'))};
- const u=el('button','btn p',st&&curKey(st)==fkey(f)?t('Em uso'):t('Usar este'));
- u.onclick=()=>save(f.pkg?{pkg:f.pkg}:{theme:f.t}).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
+ const u=el('button','btn p',st&&curKey(st)==fkey(f)&&st.cfg.mode!=1?t('Em uso'):t('Usar este'));
+ u.onclick=()=>save(Object.assign(f.pkg?{pkg:f.pkg}:{theme:f.t},st&&st.cfg.mode==1?{mode:0}:{})).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
  const rb=el('button','btn',t(rotKeys().includes(fkey(f))?'Tirar do rodízio':'Incluir no rodízio'));rb.style.marginTop='8px';rb.onclick=()=>rotToggle(f);c.appendChild(rb);
  if(f.pkg){const d=el('button','btn',t('Remover do relógio'));d.style.marginTop='8px';
   d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
 function install(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
- return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save({pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
+ return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
@@ -904,7 +906,7 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);const q=$('q').value.trim();if(q.len
 // ---------- armazenamento: tudo o que ocupa a memória de arquivos (/api/storage) ----------
 // Agrupa por tipo; "Outros" é o que o Pomodoro não usa (em relógios vindos do firmware original, os arquivos dele).
 // O relógio marca com k o que precisa para funcionar (sem botão de apagar).
-const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
+const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')||p=='/live.jpg'],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
 function storage(){fetch('/api/storage').then(r=>r.json()).then(j=>{const c=$('sheetc');c.innerHTML='';c.appendChild(el('h3',null,t('Memória de arquivos')));
  const fl=j.files.filter(x=>!x.d),sum=fl.reduce((a,x)=>a+x.s,0);c.appendChild(el('p',null,t('{0} usados de {1}',kb(j.used),kb(j.total))));
  const box=el('div','stg'),known=new Set(),mine=['/image','/gif','/faces','/www'];
