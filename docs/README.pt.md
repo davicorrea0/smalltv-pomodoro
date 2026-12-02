@@ -16,7 +16,7 @@
   <a href="https://davicorrea0.github.io/smalltv-pomodoro/docs.html"><img src="https://img.shields.io/badge/Ler_a_documenta%C3%A7%C3%A3o-161a20?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" alt="Ler a documentação"></a>
 </p>
 
-**Um timer de foco na mesa que não é o celular.** Firmware de código aberto para o GeekMagic SmallTV Ultra (ESP8266): Pomodoro com um tomate em pixel art, mostradores, clima e um painel web. Sem conta, sem nuvem e sem cabo para instalar.
+**Firmware de código aberto para o GeekMagic SmallTV Ultra (ESP8266), que não para de crescer.** Timer de foco, muitos mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant, em seis idiomas e com atualizações assinadas. Sem conta, sem nuvem e sem cabo para instalar. O tomate em pixel art é o mascote.
 
 <!-- GIF gerado pelo simulador do firmware (mesmo código de desenho do relógio, ampliado 2x sem suavizar). Quando houver o vídeo do relógio real, troque docs/hero-pt.gif (mesmo nome) e ponha o link do vídeo abaixo. -->
 <p align="center"><img src="hero-pt.gif" width="327" alt="Simulação do SmallTV Ultra com o SmallTV Pomodoro, em sequência: um foco termina e começa a pausa curta; o Mundo rola para o Flip (virando o minuto); depois os mostradores animados da 1.26.0: Globo, Quartinho, Koi e duas cenas de naves"></p>
@@ -35,11 +35,11 @@
 
 ## Por quê
 
-- **O timer é o centro.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
+- **Um timer de foco que não é o celular.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
 - **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar ou voltar ao firmware original.
-- **Muitos mostradores, cada um num arquivo pequeno.** Uma dúzia embutidos e mais de 40 na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
-- **Feito para quem usa, não só para quem mexe.** Painel e tela em português, inglês e espanhol, com telas próprias para celular e computador. Um pequeno [jogo do foco](https://davicorrea0.github.io/smalltv-pomodoro/jogo.html) (sequência, horta, conquistas, cartão do dia) e um álbum de fotos e GIFs.
+- **Muitos mostradores, cada um num arquivo pequeno.** Um conjunto já vem embutido e diversos outros estão na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
+- **No seu idioma.** Painel e tela do relógio em português, inglês e espanhol, com francês, alemão e russo em teste. Dias, meses e mensagens são traduzidos, e a tela mostra letras acentuadas. O painel funciona no celular e no computador, com um pequeno [jogo do foco](https://davicorrea0.github.io/smalltv-pomodoro/jogo.html) (sequência, horta, conquistas, cartão do dia) e um álbum de fotos e GIFs.
 
 ## É o meu aparelho?
 
@@ -75,32 +75,21 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 
 - **Pomodoro** com foco, pausa curta e longa, meta do dia, a atividade que você está fazendo (ler, estudar, programar, tarefas, desenhar) e o horário de término na tela.
 - **Histórico de focos:** um ano de focos por dia, sequência, horta do ano, 10 conquistas e um cartão do dia em pixel art para compartilhar.
-- **13 mostradores embutidos** (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e **41 para instalar**. Escolha os favoritos e o relógio alterna entre eles.
+- **Mostradores animados**, alguns embutidos (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e diversos para instalar. Escolha os favoritos e o relógio alterna entre eles.
 - **Clima** pelo [Open-Meteo](https://open-meteo.com/), sem chave de API: previsão de 5 dias, °C ou °F e aviso quando a chuva começa na próxima hora (o tomate abre o guarda-chuva).
-- **Fotos e GIFs**, recortados para 240×240 no navegador.
+- **Fotos e GIFs.** O navegador recorta as fotos para 240×240 e envia os GIFs como estão.
 - **Brilho noturno** que segue o pôr e o nascer do sol, ou um horário fixo.
 - **Alexa**, sem conta nem skill: começa, pausa e encerra o timer pela voz, na rede local.
 - **Painel** com senha opcional, backup e restauração, diagnóstico e versões de teste para quem quiser antes.
 
 Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), o que mudou em cada [versão](https://davicorrea0.github.io/smalltv-pomodoro/versoes.html) e como usar tudo na [documentação](https://davicorrea0.github.io/smalltv-pomodoro/docs.html). A lista completa e os detalhes técnicos estão em [TECHNICAL.md](TECHNICAL.md) (em inglês).
 
-## Comparação
+## O que melhorou da 1.26.2 à 1.26.5
 
-Há mais de um bom jeito de usar este relógio. Escolha o que combina com você.
-
-| | Firmware da GeekMagic | [smalltv-mod](https://github.com/giovi321/smalltv-mod) | SmallTV Pomodoro |
-|---|---|---|---|
-| Foco | Relógio com clima, fotos e temas | Cotações de ações e cripto, medidor de uso do Claude, radar de aviões, telas do Home Assistant e temas | Pomodoro com personagem e histórico de focos |
-| Aparelhos | Cada modelo tem o seu | 5: SmallTV, SmallTV Ultra, SmallTV Pro, um SmallTV ESP32-C2 e o NM-TV-154 | Só o SmallTV Ultra |
-| Instalação | Vem no relógio | Página de fábrica (em duas etapas com carregador no Ultra) ou USB, conforme o modelo | Página de fábrica, às vezes com o mesmo carregador do smalltv-mod; sem cabo |
-| Mostradores | Temas de fábrica | Temas (`.stheme`) e um editor visual no navegador | Embutidos e uma galeria de mostradores `.json` |
-| Dados | Serviço de clima de fábrica | Direto das fontes (Yahoo Finance e outras) ou do seu broker MQTT | Direto do Open-Meteo (clima) e de servidores de hora; sem nuvem própria |
-| Preço | Vem com o relógio | Grátis | Grátis |
-| Código | Fechado | Aberto (WTFPL) | Aberto (GPL-3.0) |
-
-- **smalltv-mod** é a melhor escolha para outro modelo ou para quem quer MQTT. O carregador dele é o que faz a nossa instalação funcionar em algumas unidades, e propusemos a ele um [formato de mostrador em comum](https://github.com/giovi321/smalltv-mod/issues/31).
-- **O firmware de fábrica** não pede instalação nenhuma.
-- **Este projeto** é para quem quer um timer de foco na mesa: grátis, aberto, sem conta e sem nuvem.
+- **Segurança.** O relógio interrompe envios de arquivo lentos demais. O painel avisa quando está sem senha, e a chave do Home Assistant tem seu próprio limite de tentativas inválidas. Veja a [política de segurança](../SECURITY.md).
+- **Clima.** Se o serviço parar de responder, o relógio continua mostrando a última leitura por até uma hora.
+- **Fotos e GIFs.** Usam menos memória, as cores da tela estão mais fiéis e os GIFs tocam na velocidade definida no arquivo.
+- **Sessões de foco e miniapps.** Crie e salve suas próprias sessões de foco no painel. Os miniapps podem mostrar dados do Home Assistant no relógio.
 
 ## Perguntas frequentes
 
@@ -121,6 +110,7 @@ Relatos de problemas, ideias e "funcionou na minha unidade" são bem-vindos em [
 - **Mostrador novo sem compilar:** um pacote `.json` pequeno; veja [PACOTES.md](PACOTES.md) e a pasta [`faces/`](../faces). Antes de criar, leia as [diretrizes de design](PACOTES.md#diretrizes-de-design): área segura, legibilidade, cores RGB565, noite âmbar, animação calma, o que não usar e como compartilhar na issue #84 (`.json` mais imagem). Para telas de miniapp (dados de fora), siga também a [diretriz de design dos miniapps](DESIGN-MINIAPPS.md).
 - **Mostrador embutido ou código:** o [simulador](TECHNICAL.md#screen-simulator) desenha todas as telas no PC, sem gravar o relógio; como compilar e testar está em [TECHNICAL.md](TECHNICAL.md#building). Guia de mostrador embutido: [CRIAR_MOSTRADOR.md](CRIAR_MOSTRADOR.md).
 - **Pixel art:** cada sprite é um arquivo de texto em [`assets/`](../assets) ([como](TECHNICAL.md#asset-library)).
+- **Traduções.** Fala um desses idiomas? Ajude a revisar as traduções na [issue #152](https://github.com/davicorrea0/smalltv-pomodoro/issues/152).
 
 PRs pequenos, um assunto cada, são os mais fáceis de revisar. Toda mudança no firmware passa pelo simulador e pela compilação no GitHub Actions.
 
