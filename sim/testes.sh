@@ -118,7 +118,7 @@ g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSO
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-codex.json miniapps-estados/tokensmall-codex.json tk_x5,tk_x5r,tk_x7 tk_c5 "x:40,30,160,118"
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd-mesa.json miniapps-estados/tokensmall-clawd-mesa.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd-rosto.json miniapps-estados/tokensmall-clawd-rosto.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
-# trio (Claude, Codex e Antigravity): os campos tk_a* dependem de APPDATA_FIELDS 18 -> 21
+# trio (Claude, Codex e Antigravity): os campos tk_a* precisam do armazém de 30 campos da 1.27 (eram 18)
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-trio.json miniapps-estados/tokensmall-trio.json tk_a5,tk_a5r,tk_c5,tk_c5r,tk_x5,tk_x5r tk_g5 "c:8,8,74,60;x:8,85,74,60"
 "$T/tokensmall_grande_test" apps-seeds/tokensmall-combinado.json miniapps-estados/tokensmall-combinado.json tk_c5,tk_c5r,tk_c7,tk_x5,tk_x5r,tk_x7 tk_g5 "c:183,35,32,24;x:183,141,32,24"
 # saída completa em arquivo; um erro em qualquer um interrompe tudo (set -e) e mostra o fim do log
