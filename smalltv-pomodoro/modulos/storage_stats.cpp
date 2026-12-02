@@ -19,6 +19,12 @@ void fsMount() {
   fcfg.setAutoFormat(false);
   LittleFS.setConfig(fcfg);
   fsOk = LittleFS.begin();
+  // A capa ao vivo só vale com o relógio ligado (a versão dela mora na RAM): o /live.tmp de um envio cortado por queda
+  // de energia e o /live.jpg que ninguém mais mostra ocupam até 64 KB cada um até a próxima capa.
+  if (fsOk) {
+    LittleFS.remove(F("/live.tmp"));
+    LittleFS.remove(F("/live.jpg"));
+  }
   if (!fsLayout2()) return;
   EEPROM.get(FS_OFF, fsMark);
   if (fsMark.magic == FS_MAGIC) return;
