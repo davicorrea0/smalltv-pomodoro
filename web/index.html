@@ -579,12 +579,12 @@ function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr')
   d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
-function install(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
+function install(json,png){const fd=new FormData();fd.append('face',json,(json&&json.name)||'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
  return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save({pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
-$('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
+$('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.(json|pxs)$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
- if(p)return install(j,p);j.text().then(async t=>{let pv=null;try{const k=JSON.parse(t),id=safeId(k.id||k.name);
+ if(p||/\.pxs$/i.test(j.name))return install(j,p);j.text().then(async t=>{let pv=null;try{const k=JSON.parse(t),id=safeId(k.id||k.name);
    if(id)for(const u of [CATALOG+id+'.png',SITE+'miniapps/'+id+'.png']){const r=await fetch(u).catch(()=>null);if(r&&r.ok){pv=await r.blob();break}}}catch(x){}install(j,pv)})};
 // o pacote pede uma versão mínima do firmware (campo fw do catálogo)?
 const vnum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0),old=e=>e.fw&&st&&vnum(st.ver)<vnum(e.fw);

@@ -88,15 +88,19 @@ void briFade() {
   blOut(lvl);
 }
 
+bool isNightTime(const struct tm &t) {
+  if (!cfg.nightOn) return false;
+  int h = t.tm_hour, m = h * 60 + t.tm_min, s = cfg.nightStart, e = cfg.nightEnd;
+  if (cfg.nightSun && sunRise >= 0 && sunSet > sunRise) return m < sunRise || m >= sunSet;  // do pôr ao nascer
+  if (s != e) return s < e ? (h >= s && h < e) : (h >= s || h < e);  // horário fixo (ou sem o sol ainda)
+  return false;
+}
+
 void updateBrightness(bool force) {
   int b = cfg.brightness;
   struct tm t;
   bool night = false, preview = warmPreviewUntil && (int32_t)(millis() - warmPreviewUntil) < 0;
-  if (cfg.nightOn && localNow(t)) {
-    int h = t.tm_hour, m = h * 60 + t.tm_min, s = cfg.nightStart, e = cfg.nightEnd;
-    if (cfg.nightSun && sunRise >= 0 && sunSet > sunRise) night = m < sunRise || m >= sunSet;  // do pôr ao nascer
-    else if (s != e) night = s < e ? (h >= s && h < e) : (h >= s || h < e);  // horário fixo (ou sem o sol ainda)
-  }
+  if (cfg.nightOn && localNow(t)) night = isNightTime(t);
   if (night || preview) b = cfg.nightBri;
   b = briEfetivo(b, preview || recoveryMode || portalMode || wakeAtivo(wakeUntil, millis()));  // tela apagada, mas algo precisa ser visto
   uint8_t wt = warmTarget(night, preview, cfg.warm, warmPreview);

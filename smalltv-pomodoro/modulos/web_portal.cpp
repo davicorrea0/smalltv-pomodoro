@@ -1108,8 +1108,9 @@ void setupWeb() {
       Dir d = LittleFS.openDir("/faces");
       while (d.next()) {
         String fn = d.fileName();
-        if (!fn.endsWith(".json") || fn.startsWith("_")) continue;
-        String id = fn.substring(0, fn.length() - 5), name = id, desc, author, campos;
+        bool isPxs = fn.endsWith(".pxs");
+        if ((!fn.endsWith(".json") && !isPxs) || fn.startsWith("_")) continue;
+        String id = fn.substring(0, fn.length() - (isPxs ? 4 : 5)), name = id, desc, author, campos;
         File t = LittleFS.open("/faces/" + id + ".txt", "r");
         if (t) {
           t.setTimeout(0);  // em File o fim é definitivo: sem isso, linha sem '\n' no fim esperava 1 s do Stream
@@ -1119,7 +1120,7 @@ void setupWeb() {
           bool velho = !t.available();  // .txt de antes da 4ª linha (instalado com um firmware anterior)
           campos = velho ? String() : t.readStringUntil('\n');
           t.close();
-          if (velho) {
+          if (velho && !isPxs) {
             campos = facesFieldsScan(id);
             pend += id + '\t' + campos + '\n';
           }
@@ -1246,7 +1247,8 @@ void setupWeb() {
       return;
     }
     String path = String(F("/faces/")) + pkg + F(".json");
-    if (!fsOk || !LittleFS.exists(path)) {
+    String pxsPath = String(F("/faces/")) + pkg + F(".pxs");
+    if (!fsOk || (!LittleFS.exists(path) && !LittleFS.exists(pxsPath))) {
       server.send_P(404, PSTR("text/plain"), PSTR("pacote nao instalado"));
       return;
     }
@@ -1435,8 +1437,11 @@ void setupWeb() {
     if (ok) {
       // sem remove antes: o rename do LittleFS (lfs_rename) troca o destino num commit só; apagar antes abria uma janela
       // em que a queda de energia deixava o mostrador sem nenhuma das duas versões
-      renamed = LittleFS.rename("/faces/_novo.json", "/faces/" + id + ".json");
+      if (facePackIsScene()) renamed = LittleFS.rename("/faces/_novo.json", "/faces/" + id + ".pxs");
+      else renamed = LittleFS.rename("/faces/_novo.json", "/faces/" + id + ".json");
       if (renamed) {
+        if (facePackIsScene()) facePackRelocate((String("/faces/") + id + ".pxs").c_str());
+        else LittleFS.remove("/faces/" + id + ".pxs");
         LittleFS.remove("/faces/" + id + ".png");
         if (LittleFS.exists("/faces/_novo.png")) LittleFS.rename("/faces/_novo.png", "/faces/" + id + ".png");
         File t = LittleFS.open("/faces/" + id + ".txt", "w");  // metadados para a lista do painel
@@ -1475,7 +1480,8 @@ void setupWeb() {
   server.on(F("/api/facedelete"), HTTP_POST, [] {
     if (!guard()) return;
     const String &id = server.arg("pkg");
-    if (!fsOk || !idOk(id) || !LittleFS.remove("/faces/" + id + ".json")) {
+    bool rm = fsOk && idOk(id) && (LittleFS.remove("/faces/" + id + ".json") | LittleFS.remove("/faces/" + id + ".pxs"));
+    if (!rm) {
       server.send_P(400, PSTR("text/plain"), PSTR("Pacote nao encontrado"));
       return;
     }
