@@ -8,6 +8,7 @@
 
 #include "facepack.h"
 #include "appdata.h"
+#include "face_calendar.h"
 #include "ui_kit.h"
 #include "utf8_pixel.h"
 #include <ArduinoJson.h>
@@ -70,6 +71,7 @@ static Motion *motPool = nullptr;
 // "value": "x.campo" em bar e arc (inteiro; "max" opcional, padrão 100). Até XREF_MAX referências diferentes por pacote,
 // guardadas num bloco à parte, alocado junto com o pacote (só quando ele usa alguma): 0 B de RAM fixa.
 static const uint8_t XREF_MAX = 8, W_XREF = 16, W_XNOT = 32, V_XREF = 16;  // when: 16-23 sim, 32-39 negado; value: 16-23
+static const uint8_t W_MOON = W_XNOT + XREF_MAX;  // when: 40-47, uma condição por fase
 struct XRef { char k[APPDATA_NAME + 1]; char v[APPDATA_VALUE + 1]; uint8_t eq; };  // eq: compara com v (que pode ser "")
 static XRef *xref = nullptr;
 static uint8_t nXref = 0;
@@ -676,7 +678,11 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
     const char *ws = l["when"] | (const char *)nullptr;
     bool wnot = ws && ws[0] == '!';
     int xw = xrefAdd(wnot ? ws + 1 : ws);
-    L.when = xw >= 0 ? (wnot ? W_XNOT : W_XREF) + xw : xw == -2 || wnot ? 255 : pick(ws, WHENS, W_WHENS, W_ALWAYS);
+    if (ws && !strncmp_P(ws, PSTR("time.moon="), 10)) {
+      L.when = ws[10] >= '0' && ws[10] <= '7' && !ws[11] ? W_MOON + ws[10] - '0' : 255;
+    } else {
+      L.when = xw >= 0 ? (wnot ? W_XNOT : W_XREF) + xw : xw == -2 || wnot ? 255 : pick(ws, WHENS, W_WHENS, W_ALWAYS);
+    }
     int xv = L.type == L_BAR || L.type == L_ARC ? xrefAdd(l["value"] | (const char *)nullptr) : -1;
     if (xw >= 0 || xv >= 0) v2 = true;  // dados de fora: só no formato 2 (o formato 1 recusa, mais abaixo)
     L.var = L.type == L_MASCOT ? pick(l["mood"] | (const char *)nullptr, MOODS, 9, 8)
@@ -833,6 +839,17 @@ static const char *layerText(const Layer &L) {
 }
 
 // ---------- variáveis e condições ----------
+static MoonPhase cachedMoon(const tm &date) {
+  static int dayKey = -1;
+  static MoonPhase moon;
+  const int key = date.tm_year * 512 + date.tm_yday;
+  if (key != dayKey) {
+    moon = moonForDate(date);
+    dayKey = key;
+  }
+  return moon;
+}
+
 static void variable(const char *k, const UiState &s, char *v, size_t n) {
   v[0] = 0;
   bool t = s.timeOk, wx = s.weatherOn && s.wx.ok;
@@ -849,11 +866,15 @@ static void variable(const char *k, const UiState &s, char *v, size_t n) {
   else if (!strcmp_P(k, PSTR("MON"))) snprintf_P(v, n, PSTR("%s"), t ? MO[m.tm_mon] : "");
   else if (!strcmp_P(k, PSTR("MO"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_mon + 1) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("YYYY"))) t ? snprintf_P(v, n, PSTR("%d"), m.tm_year + 1900) : snprintf_P(v, n, PSTR("----"));
+  else if (!strcmp_P(k, PSTR("WK")) || !strcmp_P(k, PSTR("time.week"))) t ? snprintf_P(v, n, PSTR("%d"), isoWeek(m)) : snprintf_P(v, n, PSTR("--"));
+  else if (!strcmp_P(k, PSTR("time.moon"))) t ? snprintf_P(v, n, PSTR("%d"), cachedMoon(m).phase) : snprintf_P(v, n, PSTR("--"));
+  else if (!strcmp_P(k, PSTR("time.illum"))) t ? snprintf_P(v, n, PSTR("%d"), cachedMoon(m).percent) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("AMPM"))) snprintf_P(v, n, PSTR("%s"), t && m.tm_hour >= 12 ? "PM" : "AM");
   else if (!strcmp_P(k, PSTR("TEMP"))) wx ? snprintf_P(v, n, PSTR("%d"), (int)lroundf(s.wx.t)) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("TMIN"))) wx ? snprintf_P(v, n, PSTR("%d"), (int)lroundf(s.wx.tmin)) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("TMAX"))) wx ? snprintf_P(v, n, PSTR("%d"), (int)lroundf(s.wx.tmax)) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("HUM"))) wx ? snprintf_P(v, n, PSTR("%d"), s.wx.hum) : snprintf_P(v, n, PSTR("--"));
+  else if (!strcmp_P(k, PSTR("PRESS")) || !strcmp_P(k, PSTR("wx.press"))) wx && s.wx.press ? snprintf_P(v, n, PSTR("%d"), s.wx.press) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("UNIT"))) snprintf_P(v, n, PSTR("%s"), s.fahr ? "F" : "C");
   else if (!strcmp_P(k, PSTR("RAIN"))) snprintf_P(v, n, PSTR("%s"), wx ? rainSoonText(s.wx.rainIn) : "");
   else if (!strcmp_P(k, PSTR("WX"))) snprintf_P(v, n, PSTR("%s"), wx ? weatherText(s.wx.code) : "");
@@ -892,6 +913,7 @@ static bool isDay(const UiState &s) {
 }
 
 static bool cond(uint8_t w, const UiState &s) {
+  if (w >= W_MOON) return s.timeOk && cachedMoon(s.now).phase == w - W_MOON;
   if (w >= W_XREF) {
     bool no = w >= W_XNOT;
     const XRef &r = xref[w - (no ? W_XNOT : W_XREF)];

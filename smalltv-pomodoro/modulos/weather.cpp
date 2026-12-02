@@ -116,6 +116,12 @@ int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked) {
 
 static const char WX_HOST[] = "api.open-meteo.com";
 
+static uint16_t pressureHpa(JsonVariantConst value) {
+  if (!value.is<float>()) return 0;
+  const float hpa = value.as<float>();
+  return hpa >= 0.5f && hpa < 65535.5f ? (uint16_t)lroundf(hpa) : 0;
+}
+
 static bool fetchWeather() {
   WiFiClient client;
   String url;
@@ -126,7 +132,7 @@ static bool fetchWeather() {
   appendFixed(url, cfg.lat, 4);
   url += F("&longitude=");
   appendFixed(url, cfg.lon, 4);
-  url += F("&current=temperature_2m,relative_humidity_2m,weather_code,is_day"
+  url += F("&current=temperature_2m,relative_humidity_2m,weather_code,is_day,surface_pressure"
            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
            "&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=4"
            "&timezone=auto&forecast_days=");
@@ -148,6 +154,7 @@ static bool fetchWeather() {
   filter["current"]["relative_humidity_2m"] = true;
   filter["current"]["weather_code"] = true;
   filter["current"]["is_day"] = true;
+  filter["current"][F("surface_pressure")] = true;
   filter["current"]["time"] = true;  // hora local do serviço: a segunda fonte que confirma a do SNTP
   filter["utc_offset_seconds"] = true;
   filter["timezone"] = true;  // fuso da cidade: o painel confere se bate com o do relógio
@@ -168,6 +175,7 @@ static bool fetchWeather() {
   }
   wx.t = doc["current"]["temperature_2m"];
   wx.hum = doc["current"]["relative_humidity_2m"];
+  wx.press = pressureHpa(doc["current"][F("surface_pressure")]);
   wx.code = doc["current"]["weather_code"];
   wx.day = doc["current"]["is_day"] | 1;
   wx.tmax = doc["daily"]["temperature_2m_max"][0];

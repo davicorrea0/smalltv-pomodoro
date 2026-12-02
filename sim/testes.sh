@@ -37,6 +37,7 @@ if [ -z "${GEN:-}" ]; then
   node idioma_test.cjs "$G/idioma.cpp"
   node telemetria_test.cjs "$G/telemetria.cpp"
   node state_cfg_test.cjs "$G/state_cfg.cpp"
+  node pressao_test.cjs "$G/pressao.cpp"
   node wifi_ip_test.cjs "$G/wifi_ip.cpp"
   node painel_etag_test.cjs "$G/painel_etag.cpp"
   node brilho_loop_test.cjs "$G/brilho_loop.cpp"
@@ -97,6 +98,8 @@ if [ ! -d "$GFX" ] || [ ! -d "$JSON" ]; then
 fi
 [ -d "$GFX" ] && [ -d "$JSON" ] || { echo "testes: Adafruit GFX e ArduinoJson não encontrados (defina GFX e JSON)"; exit 1; }
 FW=../smalltv-pomodoro
+g++ -std=c++17 -fsanitize=address,undefined -g -DARDUINOJSON_USE_DOUBLE=0 -I"$JSON" "$G/pressao.cpp" -o "$T/pressao"
+"$T/pressao"
 g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSON_USE_DOUBLE=0 -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0 \
   -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 -Ishim -I"$GFX" -I"$JSON" facepack_fuzz.cpp "$FW/facepack.cpp" "$FW/appdata.cpp" "$FW/ui.cpp" \
   "$FW"/face_*.cpp "$FW/fonts.cpp" "$FW/src/qrcodegen/qrcodegen.cpp" "$GFX/Adafruit_GFX.cpp" -o "$T/facepack_fuzz"

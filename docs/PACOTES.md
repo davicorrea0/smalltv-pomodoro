@@ -94,10 +94,20 @@ Para miniapps (telas com dados de fora, `{x.campo}`), veja também a [diretriz d
 | `{HUM}` umidade | `{WX}` descrição do clima | `{CITY}` cidade | `{IP}` |
 | `{FOCOS}` focos de hoje | `{META}` meta diária | `{STREAK}` dias seguidos na meta | `{BEST}` recorde de dias seguidos |
 | `{UNIT}` `C` ou `F` (1.19.0+) | `{RAIN}` `chuva 15 min` / `chuva logo`, vazio sem chuva na próxima hora (1.19.0+) | | |
+| `{WK}` ou `{time.week}` semana ISO (1–53) (1.27.0+) | `{time.moon}` fase da Lua (0–7) (1.27.0+) | `{time.illum}` iluminação da Lua (0–100) (1.27.0+) | `{PRESS}` ou `{wx.press}` pressão à superfície (hPa) (1.27.0+) |
 
 `{TEMP}`, `{TMIN}` e `{TMAX}` já vêm na unidade escolhida no painel (°C ou °F).
 
 `°` pode ser escrito direto no texto (`"{TEMP}°"`).
+
+A semana ISO usa a data local, começa na segunda-feira e a semana 1 contém 4 de janeiro.
+A fase e a iluminação são estimadas sem rede para o meio-dia da data local. As fases são
+0 nova, 1 crescente, 2 quarto crescente, 3 gibosa crescente, 4 cheia, 5 gibosa minguante,
+6 quarto minguante e 7 minguante. Exemplo de texto: `"{time.illum}%"`.
+As variáveis de data mostram `--` enquanto o relógio estiver sem hora válida.
+
+A pressão vem da leitura atual do Open-Meteo, arredondada ao hPa mais próximo. Use `"{PRESS} hPa"`.
+Sem leitura de pressão válida, o pacote mostra `--`.
 
 **Valores de fora** (formato 2, beta 1.27.0+): `{x.campo}` mostra um valor que o Home Assistant ou um script mandou
 ao relógio (`POST /api/apps/data`), por exemplo `"{x.temp}°"`. Mostra `--` quando o valor nunca chegou, venceu (cada
@@ -114,6 +124,11 @@ somem nelas. Como configurar o Home Assistant e o contrato completo: [HOME-ASSIS
 ## Camadas
 
 Toda camada aceita `"when"` para aparecer só em certas condições: `day`, `night`, `rain`, `dry`, `weather` (clima disponível), `noweather`, `goal` (meta do dia batida), `nogoal`, `streak` (sequência de pelo menos 1 dia).
+
+Use `"when": "time.moon=4"` (1.27.0+) para mostrar uma camada somente na Lua cheia. Versões anteriores recusam
+o pacote inteiro ("when" desconhecido), em vez de mostrar as fases empilhadas.
+Para selecionar o desenho de cada fase, use camadas de sprite de um quadro na mesma posição,
+cada uma com sua condição de `time.moon=0` a `time.moon=7`. Sem hora válida, essas camadas ficam ocultas.
 
 **Condições com valores de fora** (formato 2, beta 1.27.0+; ver [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
 
