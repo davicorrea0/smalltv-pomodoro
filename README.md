@@ -38,7 +38,7 @@
 - **The timer is the point.** A progress ring, the end time and a tomato that reacts: focused while you work, a coffee on the break, asleep when paused, a jump when a phase ends. It keeps a year of daily sessions on the clock, and a plant grows with your streak, up to a golden tomato.
 - **Installs without a cable.** You upload it from the clock's own factory web page, like a normal update. Some units need a small loader first ([details](#install)).
 - **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it or go back to the original firmware.
-- **Many faces, one small file each.** 13 faces built in, and 46 more in the [online gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html) that install from the panel without updating the firmware.
+- **Many faces, one small file each.** 13 faces built in, and many more in the [online gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html) that install from the panel without updating the firmware.
 - **In your language.** The panel and clock screen are available in English, Portuguese and Spanish, with French, German and Russian in beta. Days, months and messages are translated, and the screen shows accented letters. The panel fits phones and computers, with a small [focus game](https://davicorrea0.github.io/smalltv-pomodoro/en/game.html) (streak, garden, achievements, a card of your day) and a photo/GIF album.
 
 ## Is this my device?
@@ -75,7 +75,7 @@ If the clock freezes or keeps restarting, **unplug it and plug it back in 3 time
 
 - **Pomodoro** with focus, short and long breaks, a daily goal, the activity you are doing (read, study, code, tasks, draw) and the end time on screen.
 - **Focus history:** a year of daily sessions, a streak, a garden of the year, 10 achievements and a pixel art card of your day to share.
-- **13 built-in faces** (Tomato, Flip, Neon, Retro LCD, Words, Forecast, World and more) and **46 installable** ones. Pick favourites and the clock rotates between them.
+- **13 built-in faces** (Tomato, Flip, Neon, Retro LCD, Words, Forecast, World and more) and **many installable** ones. Pick favourites and the clock rotates between them.
 - **Weather** from [Open-Meteo](https://open-meteo.com/) with no API key: a 5-day forecast, °C or °F, and a warning when rain starts within the hour (the tomato opens its umbrella).
 - **Photos and GIFs.** The browser crops photos to 240×240 and uploads GIFs as they are.
 - **Night brightness** that follows sunset and sunrise, or a fixed schedule.

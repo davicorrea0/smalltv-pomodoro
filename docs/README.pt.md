@@ -38,7 +38,7 @@
 - **O timer é o centro.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
 - **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar ou voltar ao firmware original.
-- **Muitos mostradores, cada um num arquivo pequeno.** São 13 embutidos e mais 46 na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
+- **Muitos mostradores, cada um num arquivo pequeno.** São 13 embutidos e diversos outros na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
 - **No seu idioma.** Painel e tela do relógio em português, inglês e espanhol, com francês, alemão e russo em teste. Dias, meses e mensagens são traduzidos, e a tela mostra letras acentuadas. O painel funciona no celular e no computador, com um pequeno [jogo do foco](https://davicorrea0.github.io/smalltv-pomodoro/jogo.html) (sequência, horta, conquistas, cartão do dia) e um álbum de fotos e GIFs.
 
 ## É o meu aparelho?
@@ -75,7 +75,7 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 
 - **Pomodoro** com foco, pausa curta e longa, meta do dia, a atividade que você está fazendo (ler, estudar, programar, tarefas, desenhar) e o horário de término na tela.
 - **Histórico de focos:** um ano de focos por dia, sequência, horta do ano, 10 conquistas e um cartão do dia em pixel art para compartilhar.
-- **13 mostradores embutidos** (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e **46 para instalar**. Escolha os favoritos e o relógio alterna entre eles.
+- **13 mostradores embutidos** (Tomate, Flip, Neon, LCD retrô, Palavras, Previsão, Mundo e outros) e **diversos para instalar**. Escolha os favoritos e o relógio alterna entre eles.
 - **Clima** pelo [Open-Meteo](https://open-meteo.com/), sem chave de API: previsão de 5 dias, °C ou °F e aviso quando a chuva começa na próxima hora (o tomate abre o guarda-chuva).
 - **Fotos e GIFs.** O navegador recorta as fotos para 240×240 e envia os GIFs como estão.
 - **Brilho noturno** que segue o pôr e o nascer do sol, ou um horário fixo.
