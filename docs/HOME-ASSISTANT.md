@@ -154,7 +154,7 @@ curl -i -H "X-SmallTV: 1" -H "Authorization: Bearer SUA_CHAVE" -F "file=@capa240
 | `ttl` | Obrigatório: inteiro de 10 a 86.400 s. Vale para os campos deste envio |
 | `values` | 1 a 10 campos por envio (**1 a 8 na 1.26.x**). Nome com 1 a 8 caracteres `a-z`, `0-9` e `_`. Valor: texto de até 24 bytes (**15 na 1.26.x**) ou inteiro de 32 bits. Recusa número com vírgula, `true`/`false`, `null`, lista e objeto |
 | `live` | Opcional: até 4 contadores ativos no total; cada chave precisa existir como inteiro em `values` com `[passo, min, max]`, onde `passo` é `-1`, `0` ou `1` por segundo e `min <= max`. Um novo envio para o mesmo campo sem `live` pausa/desliga o contador |
-| Armazém | 36 campos no total (**18 na 1.26.x**), **somados todos os remetentes** (Home Assistant, scripts, outros mostradores). Cada envio grava só os seus campos, e os outros ficam como estão até vencerem |
+| Armazém | 30 campos no total (**18 na 1.26.x**), **somados todos os remetentes** (Home Assistant, scripts, outros mostradores). Cada envio grava só os seus campos, e os outros ficam como estão até vencerem |
 | Cheio | Se não houver lugar para um campo novo (ou exceder 4 contadores `live`), o envio inteiro é recusado e nada muda |
 | Atômico | O envio é conferido inteiro antes de gravar: um campo ruim recusa todos |
 | Memória | Os valores ficam só na RAM: nada é gravado na memória do relógio, nada vai no backup, e religar apaga tudo |
@@ -299,7 +299,7 @@ installed format-2 face draws them with `{x.field}`.
    `X-SmallTV: 1`.
 3. Body: `{"ttl": 10..86400, "values": {...}, "live": {...}}`, 1 to 10 fields per request (1 to 8 on 1.26.x), names `[a-z0-9_]{1,8}`, values text up to
    24 bytes (15 on 1.26.x) or a 32-bit integer, optional `live` (`[step, min, max]` with `step` `-1|0|1` on up to 4 active fields), 768 bytes max (512 on 1.26.x).
-   The clock keeps 36 fields in RAM (18 on 1.26.x), shared by all senders. Each field expires after its `ttl` and then shows `--`.
+   The clock keeps 30 fields in RAM (18 on 1.26.x), shared by all senders. Each field expires after its `ttl` and then shows `--`.
 4. `POST /api/apps/image` uploads a JPEG (<= 64 KB multipart, or `?clear=1` to remove) to `/live.jpg` for `"$live"` image layers.
 5. Send on state change and every 5 minutes, not every few seconds.
 

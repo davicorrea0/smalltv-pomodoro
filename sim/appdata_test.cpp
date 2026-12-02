@@ -1,5 +1,5 @@
 // Teste dos POST /api/apps/data, /api/apps/show e /api/notify (appdata.cpp) e do {x.campo} nos pacotes (facepack.cpp), com ASan/UBSan (sim/testes.sh).
-// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (36 campos no armazém, 10 por
+// Cobre: os envios inválidos recusados (e o armazém intacto depois deles), os limites exatos (30 campos no armazém, 10 por
 // envio), ttl por campo, armazém cheio, atomicidade, ttl com a volta do millis() (49,7 dias) e o "ressuscitar" após 24,8 dias, o pacote
 // bento-casa desenhado (valor / "--" / vencido) e a equivalência do redesenho incremental com o quadro cheio, e um fuzz
 // do parser (corpos estragados; o sanitizer aborta em erro de memória e as invariantes do armazém são conferidas).
@@ -211,10 +211,9 @@ static void limites() {
   CHECK(!put("{\"ttl\":900,\"values\":{\"f1\":1,\"f2\":2,\"f3\":3,\"f4\":4,\"f5\":5,\"f6\":6,\"f7\":7,\"f8\":8,\"f9\":9,\"f10\":10}}", t), "10 campos num envio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"g1\":1,\"g2\":2,\"g3\":3,\"g4\":4,\"g5\":5,\"g6\":6,\"g7\":7,\"g8\":8,\"g9\":9,\"g10\":10}}", t), "20 no armazem");
   CHECK(!put("{\"ttl\":900,\"values\":{\"h1\":1,\"h2\":2,\"h3\":3,\"h4\":4,\"h5\":5,\"h6\":6,\"h7\":7,\"h8\":8,\"h9\":9,\"h10\":10}}", t), "30 no armazem");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"i1\":1,\"i2\":2,\"i3\":3,\"i4\":4,\"i5\":5,\"i6\":6}}", t), "36 no armazem");
-  CHECK(get("f1", t) == "1" && get("g10", t) == "10" && get("h10", t) == "10" && get("i6", t) == "6", "36 campos guardados");
+  CHECK(get("f1", t) == "1" && get("g10", t) == "10" && get("h10", t) == "10", "30 campos guardados");
   CHECK(!put("{\"ttl\":900,\"values\":{\"f1\":11,\"h10\":88}}", t), "armazem cheio, mas so campos que ja existem");
-  CHECK(put("{\"ttl\":900,\"values\":{\"f1\":12,\"extra\":1}}", t), "37o campo deveria ser recusado");
+  CHECK(put("{\"ttl\":900,\"values\":{\"f1\":12,\"extra\":1}}", t), "31o campo deveria ser recusado");
   CHECK(get("f1", t) == "11" && get("extra", t) == "<nada>", "recusa por armazem cheio aplicou algo");
   appDataClear();
   {  // o maior envio válido: 10 campos com nome de 8 caracteres e valor de APPDATA_VALUE bytes cabe no corpo
@@ -263,7 +262,6 @@ static void parcial_e_atomico() {
   CHECK(!put("{\"ttl\":10,\"values\":{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9,\"j\":10}}", t), "10 curtos");
   CHECK(!put("{\"ttl\":900,\"values\":{\"k\":1,\"l\":2,\"m\":3,\"n\":4,\"o\":5,\"p\":6,\"q\":7,\"r\":8,\"s\":9,\"u\":10}}", t), "10 longos");
   CHECK(!put("{\"ttl\":900,\"values\":{\"v1\":1,\"v2\":2,\"v3\":3,\"v4\":4,\"v5\":5,\"v6\":6,\"v7\":7,\"v8\":8,\"v9\":9,\"v10\":10}}", t), "mais 10 longos (30 no armazem)");
-  CHECK(!put("{\"ttl\":900,\"values\":{\"w1\":1,\"w2\":2,\"w3\":3,\"w4\":4,\"w5\":5,\"w6\":6}}", t), "mais 6 longos (36 no armazem)");
   CHECK(put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 9999), "ainda cheio");
   CHECK(!put("{\"ttl\":900,\"values\":{\"novo\":1}}", t + 10000), "vencidos liberam lugar");
   CHECK(get("novo", t + 10001) == "1" && get("a", t + 10001) == "<nada>" && get("u", t + 10001) == "10", "lugar reaproveitado");
@@ -277,7 +275,7 @@ static void parcial_e_atomico() {
     vivos++;
     CHECK(left > 0 && left <= 900, "appDataAt: %s com %u s", k, (unsigned)left);
   }
-  CHECK(vivos == 28, "appDataAt: %d vivos (esperado 28)", vivos);
+  CHECK(vivos == 22, "appDataAt: %d vivos (esperado 22)", vivos);
 }
 
 static void volta_do_millis() {
@@ -627,7 +625,7 @@ static void exemplos(Tela *tela) {
     caso++;
   }
   // os quatro exemplos (casa 12 + música 5 = 17 campos). O Uso de IA usa 9: 8 de uso e ritmo (um envio) e tk_ale, dos
-  // hooks do Claude Code (o Antigravity, quando aparece, soma mais 2 no mesmo envio). 17 + 9 = 26 de 36 (o tomate soma 4: 30; o Antigravity, 2: 32). O envio recusado é
+  // hooks do Claude Code (o Antigravity, quando aparece, soma mais 2 no mesmo envio). 17 + 9 = 26 de 30. O envio recusado é
   // recusado inteiro, e o que já estava gravado fica como está.
   appDataClear();
   for (int k = 0; k < 4; k++) {
@@ -642,9 +640,8 @@ static void exemplos(Tela *tela) {
     if (uso == nullptr) {
       const char *alerta = put(ia[7][1], st.ms);
       CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa, a musica e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
-      CHECK(!put("{\"ttl\":900,\"values\":{\"ex1\":1,\"ex2\":2,\"ex3\":3,\"ex4\":4}}", st.ms), "4 extras: 30 de 36");
-      CHECK(!put("{\"ttl\":900,\"values\":{\"ex5\":5,\"ex6\":6,\"ex7\":7,\"ex8\":8,\"ex9\":9,\"ex10\":10}}", st.ms), "mais 6 fecham 36");
-      CHECK(put("{\"ttl\":900,\"values\":{\"extra31\":1}}", st.ms), "o 37o campo deveria ser recusado");
+      CHECK(!put("{\"ttl\":900,\"values\":{\"ex1\":1,\"ex2\":2,\"ex3\":3,\"ex4\":4}}", st.ms), "4 extras fecham 30");
+      CHECK(put("{\"ttl\":900,\"values\":{\"extra31\":1}}", st.ms), "o 31o campo deveria ser recusado");
     }
     appDataClear();
     CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
