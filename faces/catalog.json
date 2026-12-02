@@ -23,10 +23,11 @@
       "id": "aquario",
       "name": "Aquário",
       "author": "davicorrea0",
-      "desc": "Um aquário em pixel art; bata a meta do dia e aparece o peixe dourado",
+      "desc": "Fundo do mar em pixel art com corais, algas e peixes passando; bata a meta do dia e aparece o peixe dourado",
       "file": "aquario.json",
       "preview": "aquario.png",
-      "size": 12352
+      "size": 14258,
+      "fw": "1.26.0"
     },
     {
       "id": "arcade",
@@ -41,10 +42,11 @@
       "id": "astronauta",
       "name": "Astronauta",
       "author": "davicorrea0",
-      "desc": "Astronauta em pixel art flutuando perto de um planeta",
+      "desc": "Um astronauta flutuando no espaço profundo, perto de um planeta com anel, com nebulosa e satélite passando",
       "file": "astronauta.json",
       "preview": "astronauta.png",
-      "size": 3524
+      "size": 18184,
+      "fw": "1.26.0"
     },
     {
       "id": "aurora",
@@ -159,19 +161,21 @@
       "id": "fogueira",
       "name": "Fogueira",
       "author": "davicorrea0",
-      "desc": "Uma fogueira acesa sob o céu estrelado, com fagulhas subindo",
+      "desc": "Uma fogueira acesa sob o céu estrelado, entre morros e pinheiros, com fagulhas subindo",
       "file": "fogueira.json",
       "preview": "fogueira.png",
-      "size": 8747
+      "size": 10337,
+      "fw": "1.26.0"
     },
     {
       "id": "gato-soneca",
       "name": "Soneca",
       "author": "davicorrea0",
-      "desc": "Um gato laranja dormindo na almofada, respirando devagar, com os Zzz subindo",
+      "desc": "Um gato laranja dormindo na almofada, respirando devagar, num quarto à noite com o abajur aceso",
       "file": "gato-soneca.json",
       "preview": "gato-soneca.png",
-      "size": 13817
+      "size": 11790,
+      "fw": "1.26.0"
     },
     {
       "id": "globo",
@@ -215,10 +219,11 @@
       "id": "janela",
       "name": "Janela",
       "author": "davicorrea0",
-      "desc": "Cidade na janela, com chuva conforme o clima real.",
+      "desc": "Uma cidade vista da janela, com prédios ao fundo, janelas acendendo e a chuva conforme o clima real",
       "file": "janela.json",
       "preview": "janela.png",
-      "size": 12111
+      "size": 16462,
+      "fw": "1.26.0"
     },
     {
       "id": "koi-classico",
