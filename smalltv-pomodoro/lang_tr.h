@@ -2,7 +2,7 @@
 #pragma once
 #include <pgmspace.h>
 
-static const uint32_t LANG_DE_H[107] PROGMEM = {
+static const uint32_t LANG_DE_H[108] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -108,10 +108,11 @@ static const uint32_t LANG_DE_H[107] PROGMEM = {
   0xf7f41008u,
   0xf9bad269u,
   0xfadb6bc0u,
+  0xfdc551e0u,
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_DE_O[107] PROGMEM = {
+static const uint16_t LANG_DE_O[108] PROGMEM = {
   0,
   16,
   22,
@@ -218,7 +219,8 @@ static const uint16_t LANG_DE_O[107] PROGMEM = {
   1413,
   1424,
   1440,
-  1455
+  1458,
+  1473
 };
 static const char LANG_DE_S[] PROGMEM =
   "HANDY VERBUNDEN\000"
@@ -326,12 +328,13 @@ static const char LANG_DE_S[] PROGMEM =
   "Werkseinstellungen\000"
   "Wetter aus\000"
   "Signatur (.sig)\000"
+  "Kompatibler Modus\000"
   "Ziel erreicht!\000"
   "Wenig Wolken\000"
 ;
-#define LANG_DE_N 107
+#define LANG_DE_N 108
 
-static const uint32_t LANG_RU_H[107] PROGMEM = {
+static const uint32_t LANG_RU_H[108] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -437,10 +440,11 @@ static const uint32_t LANG_RU_H[107] PROGMEM = {
   0xf7f41008u,
   0xf9bad269u,
   0xfadb6bc0u,
+  0xfdc551e0u,
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_RU_O[107] PROGMEM = {
+static const uint16_t LANG_RU_O[108] PROGMEM = {
   0,
   34,
   45,
@@ -547,7 +551,8 @@ static const uint16_t LANG_RU_O[107] PROGMEM = {
   2308,
   2331,
   2353,
-  2382
+  2374,
+  2403
 };
 static const char LANG_RU_S[] PROGMEM =
   "\320\242\320\225\320\233\320\225\320\244\320\236\320\235 \320\237\320\236\320\224\320\232\320\233\320\256\320\247\320\225\320\235\000"
@@ -655,12 +660,13 @@ static const char LANG_RU_S[] PROGMEM =
   "\320\241\320\261\321\200\320\276\321\201\320\270\321\202\321\214 \320\275\320\260\321\201\321\202\321\200\320\276\320\271\320\272\320\270\000"
   "\320\237\320\276\320\263\320\276\320\264\320\260 \320\262\321\213\320\272\320\273.\000"
   "\320\237\320\276\320\264\320\277\320\270\321\201\321\214 (.sig)\000"
+  "\320\241\320\276\320\262\320\274. \321\200\320\265\320\266\320\270\320\274\000"
   "\321\206\320\265\320\273\321\214 \320\262\321\213\320\277\320\276\320\273\320\275\320\265\320\275\320\260!\000"
   "\320\234\320\260\320\273\320\276\320\276\320\261\320\273\320\260\321\207\320\275\320\276\000"
 ;
-#define LANG_RU_N 107
+#define LANG_RU_N 108
 
-static const uint32_t LANG_FR_H[107] PROGMEM = {
+static const uint32_t LANG_FR_H[108] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -766,10 +772,11 @@ static const uint32_t LANG_FR_H[107] PROGMEM = {
   0xf7f41008u,
   0xf9bad269u,
   0xfadb6bc0u,
+  0xfdc551e0u,
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_FR_O[107] PROGMEM = {
+static const uint16_t LANG_FR_O[108] PROGMEM = {
   0,
   22,
   28,
@@ -876,7 +883,8 @@ static const uint16_t LANG_FR_O[107] PROGMEM = {
   1559,
   1580,
   1597,
-  1616
+  1613,
+  1632
 };
 static const char LANG_FR_S[] PROGMEM =
   "T\303\211L\303\211PHONE CONNECT\303\211\000"
@@ -984,7 +992,8 @@ static const char LANG_FR_S[] PROGMEM =
   "R\303\251glages usine\000"
   "M\303\251t\303\251o d\303\251sactiv\303\251e\000"
   "Signature (.sig)\000"
+  "Mode compatible\000"
   "objectif atteint !\000"
   "Peu de nuages\000"
 ;
-#define LANG_FR_N 107
+#define LANG_FR_N 108

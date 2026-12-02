@@ -1,4 +1,5 @@
 // Servidor web: Wi-Fi, portal de configuração, proteções, envios e rotas /api.
+#include "../wifi_fallback.h"
 #include "../app.h"
 #include <bearssl/bearssl_hash.h>
 #include <lwip/tcp.h>  // tcp_abort (tcpTwPurge)
@@ -32,6 +33,10 @@ void jsonEnd(String &chunk) {
 }
 
 static uint16_t wifiDowngrades = 0;  // rebaixamentos do Wi-Fi bloqueados desde que ligou (ver wifiGuardLoop)
+// Diagnóstico da conexão (issue #250): motivo da última desconexão do SDK (WiFiDisconnectReason; 0 = nenhuma) e quantas
+// houve desde que ligou (satura em 255). A saída da nossa própria desconexão (8, ASSOC_LEAVE) não conta.
+static uint8_t wifiLastReason = 0, wifiDiscN = 0;
+static bool wifiG = false;  // o rádio está em 11g (contorno do wifi_fallback.h); o último que funcionou vai em WifiHint.pad
 
 // Formulários HTML puros (configuração e recuperação) levam um código aleatório da sessão: outra página
 // pode enviar o formulário, mas não consegue ler o código.
@@ -288,6 +293,10 @@ static void diagJson(String &j, uint8_t frag) {
   j += diagFlashSize;
   j += F(",\"lps\":");  // voltas do laço por segundo (só no texto copiado do painel)
   j += diagLps;
+  j += F(",\"wfr\":");  // motivo da última desconexão do Wi-Fi (código do SDK, 0 = nenhuma) e quantas houve (só no texto copiado)
+  j += wifiLastReason;
+  j += F(",\"wfn\":");
+  j += wifiDiscN;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
   j += packLoadMs;
   j += F(",\"tw\":");  // conexões soltas da lista TIME_WAIT desde que ligou (tcpTwPurge)
@@ -1626,7 +1635,8 @@ bool portalMode = false;
 // Espressif não corrigiu isso no NONOS SDK do núcleo Arduino; o contorno conhecido é observar a troca
 // do modo de autenticação e reconectar quando ele enfraquece. reconnect() mantém a rede salva
 // (disconnect() apagaria a senha) e a nova conexão só aceita WPA ou melhor.
-static WiFiEventHandler wifiAuthHandler;
+static WiFiEventHandler wifiAuthHandler, wifiDiscHandler;
+
 
 static volatile bool wifiDowngrade = false;
 
@@ -1651,6 +1661,11 @@ static bool wifiHarden() {
 void wifiGuardBegin() {
   wifiAuthHandler = WiFi.onStationModeAuthModeChanged([](const WiFiEventStationModeAuthModeChanged &e) {
     if (authRank(e.newMode) < authRank(e.oldMode)) wifiDowngrade = true;  // trata no loop, fora do SDK
+  });
+  wifiDiscHandler = WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected &e) {
+    if (e.reason == 8) return;
+    wifiLastReason = (uint8_t)e.reason;
+    if (wifiDiscN < 255) wifiDiscN++;
   });
 }
 
@@ -1759,12 +1774,56 @@ void wifiHintSave() {
   String ssid = WiFi.SSID();
   int32_t ch = WiFi.channel();
   if (!ssid.length() || ch < 1 || ch > 13) return;
-  WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, 0}, old;
+  WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, (uint8_t)(wifiG ? 1 : 0)}, old;  // pad bit 0: rádio em 11g
   memcpy(h.bssid, WiFi.BSSID(), 6);
   EEPROM.get(WIFIH_OFF, old);
   if (!memcmp(&old, &h, sizeof h)) return;
   EEPROM.put(WIFIH_OFF, h);
   EEPROM.commit();
+}
+
+// Rádio em 11g (true) ou no modo de fábrica, 11n (false). Só vale na RAM do SDK: não grava a flash.
+static void wifiSetG(bool g) {
+  WiFi.setPhyMode(g ? WIFI_PHY_MODE_11G : WIFI_PHY_MODE_11N);
+  wifiG = g;
+}
+
+// Início: se o último roteador só conectou com o rádio em 11g (WifiHint.pad, gravado pelo wifiHintSave), começa por ele.
+void wifiApplyRemembered() {
+  WifiHint h;
+  EEPROM.get(WIFIH_OFF, h);
+  String ssid = WiFi.SSID();
+  if (ssid.length() && h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && (h.pad & 1)) wifiSetG(true);
+}
+
+// Depois do connectStored falhar (ver wifi_fallback.h para o porquê): repete a rede salva com o rádio em 11g, com e sem o
+// canal/BSSID guardados. A exigência de WPA continua: o WiFi.begin() do núcleo só aceita WPA ou melhor com senha (o mesmo
+// guarda do wifiHarden, que o connectStored já aplicou), e nenhum passo aceita rede aberta ou WEP. Fracassando tudo, volta
+// ao modo de fábrica e o boot abre o portal como antes. Conectando, o bootWifiPath diz qual caminho valeu (4 a 6).
+bool connectFallback(uint32_t stepMs) {
+  String ssid = WiFi.SSID(), psk = WiFi.psk();
+  if (!ssid.length()) return false;
+  WifiHint h;
+  EEPROM.get(WIFIH_OFF, h);
+  bool hint = h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && h.chan >= 1 && h.chan <= 13;
+  uint8_t plan[3];
+  uint8_t n = wifiFallbackPlan(wifiG, hint, wifiLastReason, plan);
+  for (uint8_t i = 0; i < n; i++) {
+    uiMessageLine(tr("Modo compativel", "Compatibility mode", "Modo compatible"));
+    WiFi.persistent(false);
+    WiFi.disconnect(false, false);
+    wifiSetG(plan[i] != WS_N_SCAN);
+    bootWifiPath = plan[i];
+    if (plan[i] == WS_G_HINT) WiFi.begin(ssid.c_str(), psk.c_str(), h.chan, h.bssid);
+    else WiFi.begin(ssid.c_str(), psk.c_str());
+    if (waitWifi(stepMs)) {
+      if (bootWifiIpOnly) bootWifiPath |= 8;
+      if (plan[i] == WS_G_HINT) wifiPinned = true;
+      return true;
+    }
+  }
+  if (n) wifiSetG(false);  // não adiantou: o portal e o próximo boot partem do modo de fábrica
+  return false;
 }
 
 static void htmlEscapeAppend(String &o, const String &s) {
@@ -1844,7 +1903,9 @@ void startPortal() {
     else ADD_TR(c, "Nenhuma rede encontrada. O rel&oacute;gio s&oacute; enxerga redes de 2,4 GHz: aproxime-o do roteador e toque em Atualizar lista.",
                 "No networks found. The clock only sees 2.4 GHz networks: move it closer to the router and tap Refresh list.",
                 "No se encontr&oacute; ninguna red. El reloj solo ve redes de 2,4 GHz: ac&eacute;rcalo al router y toca Actualizar lista.");
-    c += F("</p><form method=post action=/save>");
+    c += F("</p>");
+    portalWhyNote(c);
+    c += F("<form method=post action=/save>");
     for (int j = 0; j < k; j++) {
       String ssid = WiFi.SSID(pick[j]);
       c += F("<label class=n><input type=radio name=s value=\"");
@@ -1910,4 +1971,25 @@ void startPortal() {
     sendCode(302);
   });
   server.begin();
+}
+
+// Frase do portal sobre por que a última tentativa falhou (só com motivo guardado), nos três idiomas
+void portalWhyNote(String &c) {
+  uint8_t k = wifiReasonClass(wifiLastReason);
+  if (!k) return;
+  c += F("<p>");
+  if (k == 1) ADD_TR(c, "O rel&oacute;gio n&atilde;o encontrou a rede salva (s&oacute; 2,4 GHz; aproxime-o do roteador).",
+                     "The clock could not find the saved network (2.4 GHz only; move it closer to the router).",
+                     "El reloj no encontr&oacute; la red guardada (solo 2,4 GHz; ac&eacute;rcalo al router).");
+  else if (k == 2) ADD_TR(c, "A rede salva recusou a conex&atilde;o: senha errada ou seguran&ccedil;a que o rel&oacute;gio n&atilde;o aceita (WPA3 ou PMF obrigat&oacute;rio).",
+                          "The saved network refused the connection: wrong password, or security the clock does not support (WPA3 or required PMF).",
+                          "La red guardada rechaz&oacute; la conexi&oacute;n: contrase&ntilde;a incorrecta o seguridad que el reloj no admite (WPA3 o PMF obligatorio).");
+  else if (k == 3) ADD_TR(c, "O roteador recusou o rel&oacute;gio ao se associar (limite de aparelhos, filtro de MAC ou modo do Wi-Fi).",
+                          "The router refused the clock when it tried to join (device limit, MAC filter or Wi-Fi mode).",
+                          "El router rechaz&oacute; al reloj al asociarse (l&iacute;mite de dispositivos, filtro MAC o modo del Wi-Fi).");
+  else ADD_TR(c, "A conex&atilde;o com a rede salva caiu ou n&atilde;o completou.", "The connection to the saved network dropped or did not complete.",
+              "La conexi&oacute;n con la red guardada se cay&oacute; o no se complet&oacute;.");
+  c += F(" <small>(Wi-Fi ");
+  c += wifiLastReason;
+  c += F(")</small></p>");
 }
