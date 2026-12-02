@@ -28,7 +28,7 @@ static const char FONTS[] PROGMEM = "pixel\0dm\0geo\0dseg\0bebas\0outfit\0righte
 static const char ALIGNS[] PROGMEM = "left\0center\0right";
 static const char WHENS[] PROGMEM = "always\0day\0night\0rain\0dry\0weather\0noweather\0goal\0nogoal\0streak";
 static const char VARS[] PROGMEM = "sec\0min\0hour\0focos\0hum";
-static const char MOODS[] PROGMEM = "feliz\0dormindo\0focado\0relax\0comemorando\0guarda-chuva\0cachecol\0oculos\0auto\0bronca\0fone\0call\0alerta\0suando";
+static const char MOODS[] PROGMEM = "feliz\0dormindo\0focado\0relax\0comemorando\0guarda-chuva\0cachecol\0oculos\0auto";
 // chaves das camadas lidas no formato 2 (filtro da carga, sem "text", "file" e "motion", lidos à parte); fora da função-modelo, senão o PROGMEM não vale
 static const char LAYER_KEYS[] PROGMEM = "type\0x\0y\0w\0h\0r\0max\0x2\0y2\0len\0tail\0count\0size\0font\0align\0when\0mood\0value\0"
     "color\0color2\0track\0off\0stroke\0bg\0glow\0spread\0base\0pulse\0sprite\0overlay\0fps\0"
@@ -725,7 +725,7 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       }
     }
     if (xw >= 0 || xv >= 0) v2 = true;  // dados de fora: só no formato 2 (o formato 1 recusa, mais abaixo)
-    L.var = L.type == L_MASCOT ? pick(l["mood"] | (const char *)nullptr, MOODS, 14, 8)
+    L.var = L.type == L_MASCOT ? pick(l["mood"] | (const char *)nullptr, MOODS, 9, 8)
                      : xv >= 0 ? V_XREF + xv : xv == -2 ? 255 : pick(l["value"] | (const char *)nullptr, VARS, V_VARS, V_SEC);
     if (L.font == 255 || L.align == 255 || L.when == 255 || L.var == 255) {
       snprintf_P(err, errLen, PSTR("camada %d: font/align/when/value/mood invalido"), nLay + 1);
@@ -993,11 +993,6 @@ static uint8_t autoMood(const UiState &s) {
   return FACE_HAPPY;
 }
 
-// "mood" do pacote -> rosto do tomate: 0..7 iguais, 8 = auto, 9..13 = os rostos novos (FACE_SCOLD..FACE_SWEAT)
-static uint8_t mascotMood(uint8_t v, const UiState &s) {
-  return v == 8 ? autoMood(s) : v > 8 ? (uint8_t)(v - 1) : v;
-}
-
 static int value(const Layer &L, const UiState &s, int &mx) {
   if (L.var >= V_XREF) {  // campo empurrado: inteiro de 0 para cima ("--", ausente ou texto valem 0)
     const char *v = appDataGet(xref[L.var - V_XREF].k, s.ms);
@@ -1234,7 +1229,7 @@ static uint32_t signature(const Layer &L, const UiState &s, char *txt, size_t n)
       if (L.gl) { uint8_t g = glowLevel(L, s); h = fnv(h, &g, 1); }  // o pulso redesenha só a área do texto
       break;
     }
-    case L_MASCOT: { uint8_t m = mascotMood(L.var, s); h = fnv(h, &m, 1); break; }
+    case L_MASCOT: { uint8_t m = L.var == 8 ? autoMood(s) : L.var; h = fnv(h, &m, 1); break; }
     case L_PLANT: { const UiSprite *p = plantSprite(s.streak); h = fnv(h, &p, sizeof p); break; }
     case L_WEATHER: { int v = s.weatherOn && s.wx.ok ? s.wx.code * 2 + s.wx.day + 1 : 0; h = fnv(h, &v, sizeof v); break; }
     case L_BAR: {
@@ -1346,7 +1341,7 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
         }
       break;
     }
-    case L_MASCOT: mascot(L.x, L.y, L.size, mascotMood(L.var, s)); break;
+    case L_MASCOT: mascot(L.x, L.y, L.size, L.var == 8 ? autoMood(s) : L.var); break;
     case L_PLANT: uiSprite(plantSprite(s.streak), L.x, L.y, L.size); break;
     case L_WEATHER:
       if (s.weatherOn && s.wx.ok) weatherIcon(L.x, L.y, L.size / 10.0f, s.wx.code, s.wx.day, L.c2 == C_NONE ? bgColor : col(L.c2, s));

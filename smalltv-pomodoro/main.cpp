@@ -224,16 +224,6 @@ static const char *ipString() {
   return ipText;
 }
 
-// pc_st (POST /api/apps/data, companheiro tomatepc) -> UiPcState; texto desconhecido vale "sem dado"
-static uint8_t parsePcState(const char *st) {
-  if (!st || !*st) return PC_NONE;
-  static const char KEYS[] PROGMEM = "OK\0FOCO\0DISTR\0AFK\0MUSICA\0CALL\0IA\0FESTA\0QUENTE";
-  PGM_P p = KEYS;
-  for (uint8_t i = PC_OK; i <= PC_QUENTE; i++, p += strlen_P(p) + 1)
-    if (!strcmp_P(st, p)) return i;
-  return PC_NONE;
-}
-
 static UiState makeState() {
   UiState s;
   memset(&s, 0, sizeof s);
@@ -274,8 +264,6 @@ static UiState makeState() {
   s.ip = ipString();
   s.ms = millis();
   appDataExpire(s.ms);  // dados de fora: o campo vencido é descartado já, senão a aritmética com sinal o reviveria após 24,8 dias
-  s.pcMood = parsePcState(appDataGet("pc_st", s.ms));
-  s.pcHint = s.pcMood != PC_NONE ? appDataGet("pc_tit", s.ms) : nullptr;
   s.celebrate = alertUntil != 0;  // fase acabou de terminar: animação de fim no Pomodoro
   return s;
 }
