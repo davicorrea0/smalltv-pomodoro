@@ -63,19 +63,19 @@ ${embutidos.map(f => `  { id: ${q(f.id)}, tags: ${q(f.tags)}, name: ${q(f.name)}
 `);
 
 // ---------- páginas ----------
-// Cada linha é um par PT/EN. title e desc podem usar {version}, {builtin} e {catalog}.
+// Cada linha é um par PT/EN. title e desc podem usar {version}; contagens (builtin, catalog) ficam de fora de propósito: o projeto cresce e número fixo envelhece.
 const PAGES = [
   { pt: 'index.html', en: 'en/index.html', img: 'img/mostradores.png',
     title: { pt: 'SmallTV Pomodoro — firmware para o GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro — firmware for the GeekMagic SmallTV Ultra' },
     desc: {
-      pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra: {builtin} mostradores embutidos e {catalog} para instalar, Pomodoro com mascote tomate, clima sem chave de API, fotos e painel web.',
-      en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock: {builtin} built-in clock faces and {catalog} installable ones, a Pomodoro timer with a tomato mascot, keyless weather, photo album and a web panel.' },
+      pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.',
+      en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.' },
     alt: { pt: 'Os mostradores do SmallTV Pomodoro no relógio GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro clock faces on the GeekMagic SmallTV Ultra' }, home: true },
   { pt: 'galeria.html', en: 'en/gallery.html', img: 'img/mostradores.png',
     title: { pt: 'Recursos para o SmallTV Ultra: mostradores e mais — SmallTV Pomodoro', en: 'Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV Pomodoro' },
     desc: {
-      pt: '{catalog} mostradores para instalar no GeekMagic SmallTV Ultra com o firmware SmallTV Pomodoro, além dos {builtin} que já vêm no firmware. Prévia em tamanho real e download do .json.',
-      en: '{catalog} clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV Pomodoro firmware, plus the {builtin} built-in ones. Full-size previews and .json download.' },
+      pt: 'Mostradores para instalar no GeekMagic SmallTV Ultra com o firmware SmallTV Pomodoro, além dos que já vêm no firmware. Prévia em tamanho real e download do .json.',
+      en: 'Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV Pomodoro firmware, plus the ones built into the firmware. Full-size previews and .json download.' },
     alt: { pt: 'Prévias dos mostradores embutidos do SmallTV Pomodoro', en: 'Previews of the SmallTV Pomodoro built-in clock faces' } },
   { pt: 'docs.html', en: 'en/docs.html', img: 'img/mostradores.png',
     title: { pt: 'Como instalar e usar o SmallTV Pomodoro — guia passo a passo', en: 'How to install and use SmallTV Pomodoro — step-by-step guide' },
@@ -104,7 +104,7 @@ const PAGES = [
 ];
 const LANG = { pt: { html: 'pt-BR', og: 'pt_BR', other: 'en', otherOg: 'en_US' }, en: { html: 'en', og: 'en_US', other: 'pt', otherOg: 'pt_BR' } };
 const url = f => BASE + f.replace(/index\.html$/, '');
-const fill = (s, lang) => s[lang].replace(/\{(\w+)\}/g, (_, k) => F[k] ?? die(`campo {${k}} desconhecido`));
+const fill = (s, lang) => s[lang].replace(/\{(\w+)\}/g, (_, k) => k === 'version' ? F.version : die(`campo {${k}} não vale em title/description (sem número fixo)`));
 const png = f => {  // largura e altura do PNG, lidas do cabeçalho (o og:image declara o tamanho)
   const b = fs.readFileSync(path.join(site, f));
   return b.toString('latin1', 1, 4) === 'PNG' ? { w: b.readUInt32BE(16), h: b.readUInt32BE(20) } : null;
