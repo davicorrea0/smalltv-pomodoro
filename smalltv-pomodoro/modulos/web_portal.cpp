@@ -520,6 +520,10 @@ static void sendState() {
     j += cfg.alexa;
     j += F(",\"rotmin\":");
     j += cfg.rotMin;
+    j += F(",\"aclk\":");
+    j += cfg.albumClock;
+    j += F(",\"ainfo\":");
+    j += cfg.albumInfo;
     j += F(",\"rot\":\"");
     jsonFlush(j);
     if (rotList.length()) {
@@ -1351,6 +1355,9 @@ void setupWeb() {
     cfg.flip = flip;
     cfg.mode = argRange("mode", cfg.mode, 0, 2);
     cfg.albumDelay = argRange("delay", cfg.albumDelay, 3, 255);
+    uint8_t prevAclk = cfg.albumClock, prevAinfo = cfg.albumInfo;
+    cfg.albumClock = argRange("aclk", cfg.albumClock, 0, 7);
+    cfg.albumInfo = argRange("ainfo", cfg.albumInfo, 0, 1);
     cfg.nightOn = argRange("non", cfg.nightOn, 0, 1);
     cfg.nightStart = argRange("nstart", cfg.nightStart, 0, 23);
     cfg.nightEnd = argRange("nend", cfg.nightEnd, 0, 23);
@@ -1404,9 +1411,10 @@ void setupWeb() {
     saveSettings();
     updateBrightness(true);
     if (panelChanged) applyPanel();
+    if ((cfg.albumClock != prevAclk || cfg.albumInfo != prevAinfo) && inAlbum) albumClockRefresh(true);
     // Brilho, horário noturno e opções que não aparecem na tela: sem apagar e redesenhar tudo, que piscaria
     // a cada movimento do controle (junto com a rampa do brilho)
-    static const char *const QUIET[] = {"bri", "non", "nstart", "nend", "nbri", "nsun", "warm", "lcdg", "beta", "alexa", "rotmin", "cycles"};
+    static const char *const QUIET[] = {"bri", "non", "nstart", "nend", "nbri", "nsun", "warm", "lcdg", "beta", "alexa", "rotmin", "cycles", "aclk", "ainfo"};
     bool quiet = true;
     for (int i = 0; quiet && i < server.args(); i++) {
       bool q = false;

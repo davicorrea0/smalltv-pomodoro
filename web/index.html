@@ -170,6 +170,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Formato 12 h<input data-k="h12" type="checkbox"></label>
   <label>O que mostrar<select data-k="mode"><option value="0">Só o relógio</option><option value="1">Álbum de fotos</option><option value="2">Alternar relógio e álbum</option></select></label>
   <label>Segundos por item<input data-k="delay" type="number" min="3" max="255"></label>
+  <label>Hora nas fotos<select data-k="aclk"><option value="0">Desligada</option><option value="1">Inferior direito</option><option value="2">Inferior esquerdo</option><option value="3">Superior direito</option><option value="4">Superior esquerdo</option><option value="5">Barra embaixo</option><option value="6">Barra em cima</option><option value="7">Variar por foto</option></select></label>
+  <label id="ainforow">Nas fotos mostrar<select data-k="ainfo"><option value="0">Hora, dia e clima</option><option value="1">Só a hora</option></select></label>
   <label>Trocar de mostrador<select data-k="rotmin"><option value="0">Nunca</option><option value="1">A cada 1 min</option><option value="5">A cada 5 min</option><option value="15">A cada 15 min</option><option value="30">A cada 30 min</option><option value="60">A cada 1 h</option></select></label>
   <small id="rotinfo"></small>
   <div class="row" style="margin-top:10px"><button class="btn" onclick="rotEdit()">Editar rodízio</button><button class="btn" id="rotclr" onclick="rotClear()">Tirar todos do rodízio</button></div>
@@ -817,9 +819,10 @@ function diagCopy(){if(!st||!st.diag)return;const a=$('dgt'),x=diagText(st,HW);a
   .then(r=>toast(t(r?'Diagnóstico copiado (sem dados pessoais)':'Não consegui copiar: selecione o texto abaixo')))}
 // data-neg: chave marcada = 0. "Inverter cores" é em relação ao normal (o painel IPS já liga com INVON)
 const ACI=['ler','estudar','codar','tarefas','desenhar'],actIc=v=>$('acth').setAttribute('href','#i-'+(ACI[v]||'ler'));
+const aclkInfo=()=>{$('ainforow').style.display=document.querySelector('[data-k=aclk]').value=='0'?'none':''};
 function nbriInfo(){const e=document.querySelector('[data-k=nbri]');$('nbrinfo').textContent=+e.value?'':t('Desligada: a tela apaga de vez à noite. Um comando, o fim do foco ou da pausa e a atualização acendem a tela por alguns segundos.')}
 document.querySelector('[data-k=nbri]').oninput=nbriInfo;
-document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='nbri')nbriInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='act')actIc(v);save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
+document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='nbri')nbriInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='act')actIc(v);save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
 // ---------- estado ----------
 function beep(){try{actx=actx||new AudioContext();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();
  o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);
@@ -877,7 +880,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  $('fsinfo').textContent=s.fs.ok?t('{0} usados de {1}',kb(s.fs.used),kb(s.fs.total)):t('Memória de arquivos indisponível');
  $('fsbar').style.width=(s.fs.total?s.fs.used/s.fs.total*100:0)+'%';$('fmt').hidden=!!s.fs.ok;$('mig').classList.toggle('v',!!s.fs.mig);
  document.querySelectorAll('#grid div').forEach(e=>e.classList.toggle('on',e.dataset.n==s.showing));
- sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});actIc(s.cfg.act);nbriInfo()}
+ sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});actIc(s.cfg.act);nbriInfo();aclkInfo()}
  draw()}
 // anel do painel sendo desenhado em ms; com wait, só termina com o aviso do relógio (ou em 4 s, se ele não vier)
 function ringDraw(ms,rem,wait){holding=true;holdRem=rem;const r=document.querySelector('.ring');r.style.setProperty('--pd',ms+'ms');
