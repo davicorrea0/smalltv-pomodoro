@@ -4,6 +4,7 @@
 #include "../src/AnimatedGIF/AnimatedGIF.h"
 #include "../gifcheck.h"
 #include "../album_gif_renderer.h"
+#include "../album_shuffle.h"
 #include "../rodizio.h"
 
 // ---------- álbum: fotos (JPG) e GIFs no LittleFS; rodízio de mostradores ----------
@@ -406,8 +407,12 @@ void scheduleView() {
   if (viewUntil && (int32_t)(now - viewUntil) < 0) return;
   bool wantAlbum = !album.empty() && (cfg.mode == 1 || (cfg.mode == 2 && !inAlbum));
   if (wantAlbum) {
-    const char *next = album[albumIdx++ % album.size()];
-    // com um item só, não redesenha a mesma foto (evita piscar e reiniciar o GIF)
+    size_t index = cfg.albumShuffle == ALBUM_SHUFFLE_ON
+                       ? albumRandomNext(album.size(), albumIdx + album.size() - 1, [] { return ESP.random(); })
+                       : albumIdx % album.size();
+    albumIdx = index + 1;  // albumIdx - 1 é o item da tela; ao desligar o sorteio, a ordem segue dele
+    const char *next = album[index];
+    // Se o item já está na tela, evita piscar a foto ou reiniciar o GIF.
     if (!(inAlbum && curFile == next)) showAlbumItem(next);
   } else if (inAlbum) {
     stopAlbum();
