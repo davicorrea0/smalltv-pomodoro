@@ -42,5 +42,47 @@
   "psri": "sha256-geMp7PN6vd1jwJzRoNUCfQjxJNhL5xtS1bDizLeJdes=",
   "sig": "aWxre7cQu6UQBwja5JQxX0NXnu/yU8cERLVRhBb7CWbC7+DSWmlx09HZI8IE7ZU4Kt86z/mJFbQF9cMmvy78mPs4un/hFjEBq5EEYx5Lz6J7voJehBoIW9tnJ2HZVkVttv6xjEF53FlvtJ7kLP4Z+27B8XSa8dNd+J9jj4mhNHnncsL5AdVERoriS61SUyxX1NGzMDP1vl464r8AMXiB+tM6f2UyPOaP4JergUC1i/RB2E9y6HqSzlvMfnXDxDVac9nszViNlI6VUtnYx5uBOmepo0j+59IeMXJOwGOr8rskzbyIusRMDjWFAGrJWeu3tH7Dx/k1u0oC4GcwWSQPOA==",
   "gzsig": "fuo96nZdEgjKA76k1EfGbTT2nfa9TBJcdHftz4MmhnOUzSMInMu2PjyLDnLMUULRy6Kccfq+6sgmOjPBmLa9xpaX8pl4YtLpPRyluNeMJPJDXKilJ9UE6lRZh+w85L/4J2vDtujj7jJW6ZGNBRTJNMEqprcm9M2BpqM4aJivvDR6Rp6vBmHqvBcnx2yoYolQ/X9o5RHU9hs0e/LDVogb+QYYlICFyZZKVvjR2w/+PYqN4rqYfOWFiUyG0UfwHX9v/QVOgdwBWOHL183r71Haf4KQUe3uZ+D6QVHfaKIqTAPI+cSynx28/Iqn6MxjU7PjHh1/n6yXQgzNE+aancuKbQ==",
-  "ponte": 1
+  "ponte": 1,
+  "l2": {
+    "version": "1.26.5",
+    "date": "2026-12-02",
+    "file": "l2/smalltv-pomodoro.bin",
+    "size": 618880,
+    "notes": {
+      "pt": [
+        "Versão 1.26.5 estável. Mais segurança, clima mais confiável e menos falhas no álbum.",
+        "Se o relógio ainda usa o layout antigo de memória, o painel oferece primeiro a 1.26.1. Ela faz a troca de layout. Depois, o painel oferece a 1.26.5. Antes de atualizar, baixe uma cópia de segurança em Ajustes.",
+        "Segurança: envios de arquivo lentos demais são interrompidos sem travar o relógio, o painel avisa quando está sem senha e a chave do Home Assistant tem o próprio limite de tentativas.",
+        "Se o serviço de clima cair por pouco tempo, o relógio mostra a última leitura por até uma hora.",
+        "Com um mostrador de pacote em uso, fotos e GIFs falham menos por falta de memória. Com a aba em segundo plano e o relógio parado, o painel deixa de consultá-lo.",
+        "O projeto ganhou uma política de segurança (SECURITY.md) e instruções para apagar seus dados antes de doar ou vender o relógio.",
+        "Inclui tudo das versões de teste anteriores: francês, alemão e russo em teste, mais acentos na tela, cores mais fiéis, GIFs na velocidade certa, sessões de foco criadas por você, miniapps com dados do Home Assistant e a previsão do tempo carregando de novo."
+      ],
+      "en": [
+        "Stable version 1.26.5. Better security, more reliable weather and fewer album errors.",
+        "If your clock still uses the old memory layout, the panel offers 1.26.1 first. That version switches the layout. The panel then offers 1.26.5. Download a backup in Settings before updating.",
+        "Security: uploads that take too long are stopped without freezing the clock, the panel warns you when it has no password, and the Home Assistant key has its own limit on attempts.",
+        "If the weather service goes down briefly, the clock shows the last reading for up to an hour.",
+        "When a face from a pack is active, photos and GIFs are less likely to fail for lack of memory. When the tab is in the background and the clock is idle, the panel stops checking it.",
+        "The project now has a security policy (SECURITY.md) and instructions for erasing your data before giving away or selling your clock.",
+        "Includes everything from the previous test versions: French, German and Russian in beta, more accents on screen, more accurate colours, GIFs at the right speed, your own focus sessions, miniapps with Home Assistant data and the forecast loading again."
+      ],
+      "es": [
+        "Versión 1.26.5 estable. Más seguridad, un pronóstico más fiable y menos fallos en el álbum.",
+        "Si tu reloj aún usa la distribución de memoria antigua, el panel ofrece primero la 1.26.1. Esa versión cambia la distribución. Luego, el panel ofrece la 1.26.5. Descarga una copia de seguridad en Ajustes antes de actualizar.",
+        "Seguridad: los envíos de archivos demasiado lentos se interrumpen sin congelar el reloj, el panel avisa cuando no tiene contraseña y la clave de Home Assistant tiene su propio límite de intentos.",
+        "Si el servicio del clima se cae por poco tiempo, el reloj muestra el último dato durante una hora como máximo.",
+        "Con una esfera de paquete en uso, las fotos y los GIF fallan menos por falta de memoria. Con la pestaña en segundo plano y el reloj inactivo, el panel deja de consultarlo.",
+        "El proyecto ahora tiene una política de seguridad (SECURITY.md) e instrucciones para borrar tus datos antes de regalar o vender el reloj.",
+        "Incluye todo lo de las versiones de prueba anteriores: francés, alemán y ruso en beta, más acentos en pantalla, colores más fieles, GIF a la velocidad correcta, tus propias sesiones de enfoque, miniapps con datos de Home Assistant y el pronóstico cargando de nuevo."
+      ]
+    },
+    "gz": "l2/smalltv-pomodoro.bin.gz",
+    "gzsize": 458169,
+    "layout": "4m2m",
+    "panel": "panel-b2dbe342b1e0e89e4a98964d.html.gz",
+    "psri": "sha256-stvjQrHg6J5KmJZNhxckwRSUb1evzU0MzTrKx+icI7E=",
+    "sig": "C23KkKZV/5jMbod4VPPP4hXanadwUoX1tc7o+CC5x8Gh0g+Hns0aiMJQ8lbdPKSnazzhdjTlLSjoOkRgMGZXdyRrS/hUXl4cH93WV9eaup/yjygXOlVgsbCWZu7nGgU1XwZN8QQIknTZY0Ujm8ItUx8GPhUmWIqrqfg0LgRNs/hgABCqs3vlHY8JWBxhnWPPdqJNmij1sP+uMx4dMmHp6AYcbTM3LvIuKPjLK7d4ewvV4lpm28lV+UMYr3vM+C6GD7iRzLkEIz3TOP6pPqDICYRDnWyaFiI3Rltk9OaLFy+26lmnPy36bFS7D0D1D3X7H70mVg18TpCnOi4Uqovbhw==",
+    "gzsig": "TIqfikvrtC5BOEUjds7Ft/XPHdKh7o1l9lbiHjrFapg62OYzS4/TO3TrmgxqvmF1Zwqi0DaiLKMVhuLBD7pVAO+6Ld8NWk0+PfzOBD7+MmuZv8kEgnt2XFhRjTfYNy6RbknOX72KD7ZvHDbRUWhsuf8lHVci9LcV+6opOAB8dmzvnQ0iHuwjW1HTie1VVVMfInXEXXATeGCk4QW67z9Erirb6jty4oPs5LKPTcmI3Mk8YpYEClFaF7WrKGIssr0Md7uZjQ5ivvvww9CgMx+AG2h8jbbWvZqxmQEMM1DeIlO7NZnmYiPDAeb9upw+kx9PMWIWqP9tlK4n5QPv1RseQw=="
+  }
 }
