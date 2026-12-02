@@ -6,7 +6,7 @@
     "Se o serviço de clima cair por pouco tempo, o relógio mostra a última leitura por até uma hora.",
     "Com um mostrador de pacote em uso, fotos e GIFs falham menos por falta de memória. Com a aba em segundo plano e o relógio parado, o painel deixa de consultá-lo.",
     "O projeto ganhou uma política de segurança (SECURITY.md) e instruções para apagar seus dados antes de doar ou vender o relógio.",
-    "Inclui tudo da 1.26.2 à 1.26.4: francês, alemão e russo em teste, mais acentos na tela, cores mais fiéis, GIFs na velocidade certa, sessões de foco criadas por você, miniapps com dados do Home Assistant e a previsão do tempo carregando de novo."
+    "Inclui tudo das versões de teste anteriores: francês, alemão e russo em teste, mais acentos na tela, cores mais fiéis, GIFs na velocidade certa, sessões de foco criadas por você, miniapps com dados do Home Assistant e a previsão do tempo carregando de novo."
   ],
   "en": [
     "Stable version 1.26.5. Better security, more reliable weather and fewer album errors.",
@@ -15,7 +15,7 @@
     "If the weather service goes down briefly, the clock shows the last reading for up to an hour.",
     "When a face from a pack is active, photos and GIFs are less likely to fail for lack of memory. When the tab is in the background and the clock is idle, the panel stops checking it.",
     "The project now has a security policy (SECURITY.md) and instructions for erasing your data before giving away or selling your clock.",
-    "Includes everything from 1.26.2 to 1.26.4: French, German and Russian in beta, more accents on screen, more accurate colours, GIFs at the right speed, your own focus sessions, miniapps with Home Assistant data and the forecast loading again."
+    "Includes everything from the previous test versions: French, German and Russian in beta, more accents on screen, more accurate colours, GIFs at the right speed, your own focus sessions, miniapps with Home Assistant data and the forecast loading again."
   ],
   "es": [
     "Versión 1.26.5 estable. Más seguridad, un pronóstico más fiable y menos fallos en el álbum.",
@@ -24,6 +24,6 @@
     "Si el servicio del clima se cae por poco tiempo, el reloj muestra el último dato durante una hora como máximo.",
     "Con una esfera de paquete en uso, las fotos y los GIF fallan menos por falta de memoria. Con la pestaña en segundo plano y el reloj inactivo, el panel deja de consultarlo.",
     "El proyecto ahora tiene una política de seguridad (SECURITY.md) e instrucciones para borrar tus datos antes de regalar o vender el reloj.",
-    "Incluye todo lo de la 1.26.2 a la 1.26.4: francés, alemán y ruso en beta, más acentos en pantalla, colores más fieles, GIF a la velocidad correcta, tus propias sesiones de enfoque, miniapps con datos de Home Assistant y el pronóstico cargando de nuevo."
+    "Incluye todo lo de las versiones de prueba anteriores: francés, alemán y ruso en beta, más acentos en pantalla, colores más fieles, GIF a la velocidad correcta, tus propias sesiones de enfoque, miniapps con datos de Home Assistant y el pronóstico cargando de nuevo."
   ]
 }
