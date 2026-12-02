@@ -797,6 +797,77 @@ class Laco(unittest.TestCase):
         finally:
             ts.coletar, ts.enviar = original_coletar, original_enviar
 
+    def test_relogio_de_18_campos_recebe_so_os_basicos(self):
+        """Relógio na 1.26.x recusa (400) o envio com mais de 8 campos: o companheiro cai para os 6 básicos, sem Antigravity,
+        ritmo nem alerta, mantém assim e volta a tentar o completo depois de REVER_COMPLETO."""
+        import contextlib
+        import io
+        original_coletar, original_enviar = ts.coletar, ts.enviar
+        corpos, relogio, voltas = [], [AGORA], [0]
+        antigo = os.environ.get("TOKENSMALL_DIR")
+
+        def leitura(agora):
+            return {"claude": {"5": (42.0, agora + 7200), "7": (10.0, agora + 86400)},
+                    "codex": {"5": (30.0, agora + 7200), "7": (20.0, agora + 86400)},
+                    "antigravity": {"5": (91.0, agora + 4000)}}
+
+        def enviar(host, corpo, chave, timeout=5):
+            campos = json.loads(corpo)["values"]
+            corpos.append(set(campos))
+            if len(campos) > 6:
+                return ts.Recusa("recusado (400): campos demais", False, 400)
+            return None
+
+        def dormir(_):
+            voltas[0] += 1
+            relogio[0] += 400
+            if voltas[0] == 2:
+                relogio[0] += ts.REVER_COMPLETO  # passou o prazo: o completo é tentado de novo
+            if voltas[0] == 3:
+                raise self.Parar()
+
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                os.environ["TOKENSMALL_DIR"] = d
+                ts.coletar, ts.enviar = leitura, enviar
+                with contextlib.redirect_stdout(io.StringIO()) as saida:
+                    with self.assertRaises(self.Parar):
+                        ts.cmd_enviar(self.args(9, 60), agora=lambda: relogio[0], dormir=dormir)
+        finally:
+            ts.coletar, ts.enviar = original_coletar, original_enviar
+            if antigo is None:
+                os.environ.pop("TOKENSMALL_DIR", None)
+            else:
+                os.environ["TOKENSMALL_DIR"] = antigo
+        basicos = set(ts.BASICOS)
+        self.assertEqual(len(basicos), 6)
+        self.assertGreater(len(corpos[0]), 6)        # primeiro tenta o completo
+        self.assertEqual(corpos[1], basicos)         # recusado por tamanho: os 6 básicos, na mesma volta
+        self.assertEqual(corpos[2], basicos)         # e continua nos básicos
+        self.assertGreater(len(corpos[3]), 6)        # depois do prazo, tenta o completo de novo
+        self.assertEqual(corpos[4], basicos)         # recusado outra vez: volta aos básicos
+        self.assertIn("6 campos básicos", saida.getvalue())
+
+    def test_recusa_de_autenticacao_nao_reduz_campos(self):
+        original_coletar, original_enviar = ts.coletar, ts.enviar
+        corpos, relogio = [], [AGORA]
+
+        def enviar(host, corpo, chave, timeout=5):
+            corpos.append(len(json.loads(corpo)["values"]))
+            return ts.Recusa("chave recusada (401)", True, 401)
+
+        def dormir(_):
+            raise self.Parar()
+
+        try:
+            ts.coletar = lambda agora: {"claude": {"5": (42.0, agora + 7200), "7": (10.0, agora + 86400)}, "codex": {}}
+            ts.enviar = enviar
+            with self.assertRaises(self.Parar):
+                ts.cmd_enviar(self.args(9, 60), agora=lambda: relogio[0], dormir=dormir)
+        finally:
+            ts.coletar, ts.enviar = original_coletar, original_enviar
+        self.assertEqual(len(corpos), 1)  # 401 não é tamanho: uma tentativa só, sem cair para os básicos
+
     def test_excecao_inesperada_nao_mata_o_laco(self):
         original_coletar, original_enviar = ts.coletar, ts.enviar
         chamadas, registrado = [0], []

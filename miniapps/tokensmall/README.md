@@ -340,8 +340,11 @@ acima vale também aqui, e o Antigravity é marca do Google.
 - Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
 - Orçamento de campos: o relógio guarda os campos somados entre todos os remetentes (30 na 1.27, 18 na 1.26.x). O
   tokensmall usa até **11** (`tk_`: 8 de uso e ritmo de Claude e Codex, 2 do Antigravity e `tk_ale`, dos hooks). Com os
-  três exemplos da casa (12) e a música (5) são 28 de 30. No armazém de 18 da 1.26.x o envio de uso já não cabe junto com
-  os três exemplos.
+  três exemplos da casa (12) e a música (5) são 28 de 30. No armazém de 18 da 1.26.x (e no máximo 8 por envio) o envio completo não cabe junto com
+  os três exemplos: o relógio o recusa (400 ou 413) e o companheiro passa a mandar só os **6 campos básicos**
+  (`tk_c5`, `tk_c5r`, `tk_c7`, `tk_x5`, `tk_x5r`, `tk_x7`), sem ritmo, Antigravity nem alerta dos hooks, que são o que cabe
+  nos 18. A cada 30 minutos ele tenta o envio completo de novo, caso o relógio tenha sido atualizado. Recusa de chave
+  (401, 403, 429) não faz esse recuo.
 - O pacote `tokensmall.json` desta pasta só desenha Claude e Codex; os campos do Antigravity servem ao pacote do trio.
 - O pacote do Uso de IA com a régua precisa do firmware que aceita mais de 8 referências a dados de fora (a 1.27):
   firmware anterior recusa o pacote na instalação.

@@ -670,10 +670,24 @@ def autenticacao(chave):
 
 
 class Recusa(str):
-    def __new__(cls, texto, definitiva=False):
+    def __new__(cls, texto, definitiva=False, codigo=0):
         obj = super().__new__(cls, texto)
         obj.definitiva = definitiva
+        obj.codigo = codigo  # código HTTP da recusa (0 = sem resposta)
         return obj
+
+
+# Relógio na 1.26.x: armazém de 18 campos e no máximo 8 por envio (a 1.27 tem 30 e 10). Com os 12 dos exemplos da casa
+# sobram 6: os campos básicos de Claude e Codex. O relógio não diz o seu limite a quem só tem a chave de escrita, então
+# o companheiro tenta o envio completo e, se o relógio o recusar por tamanho (400 ou 413), passa a mandar só os básicos.
+BASICOS = tuple(CAMPO + p + s for p in ("c", "x") for s in ("5", "5r", "7"))
+RECUSA_POR_TAMANHO = (400, 413)
+REVER_COMPLETO = 1800   # s: de tempos em tempos, tenta o envio completo de novo (o relógio pode ter sido atualizado)
+
+
+def so_basicos(valores_):
+    """Os 6 campos que cabem num relógio de 18 campos junto com os da casa (sem ritmo, Antigravity nem alerta)."""
+    return {k: x for k, x in valores_.items() if k in BASICOS}
 
 
 def gravar_ultimo(resultado, quando=None, pasta=None, nome="ultimo.txt", hora=True):
@@ -733,7 +747,7 @@ def enviar(host, corpo, chave, timeout=5):
         else:
             detalhe = e.read(80).decode("utf-8", "replace").strip().replace(chave, "[oculto]")
             texto = "recusado (%d): %s" % (e.code, detalhe)
-        return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400)
+        return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400, e.code)
     except (urllib.error.URLError, OSError) as e:
         return Recusa("sem resposta do relógio (%s)" % getattr(e, "reason", e))
 
@@ -1041,6 +1055,7 @@ def cmd_enviar(args, agora=time.time, dormir=time.sleep):
     chave = chave_do_ambiente()
     ultimo, ultimo_envio, avisou, proxima_tentativa = None, 0, False, 0
     enviou_antigravity = False
+    reduzido_ate = 0  # enquanto durar, manda só os 6 campos básicos (relógio de 18 campos)
     while True:
         instante_atual = int(agora())
         try:
@@ -1053,8 +1068,19 @@ def cmd_enviar(args, agora=time.time, dormir=time.sleep):
                 if not avisou:
                     print("sem leitura de limites ainda; o relógio mostra '--'", flush=True)
                     avisou = True
-            elif instante_atual >= proxima_tentativa and (v != ultimo or instante_atual - ultimo_envio >= args.ttl // 3):
+            elif instante_atual >= proxima_tentativa and (
+                    (so_basicos(v) if instante_atual < reduzido_ate else v) != ultimo
+                    or instante_atual - ultimo_envio >= args.ttl // 3):
+                if instante_atual < reduzido_ate:
+                    v = so_basicos(v)
                 erro = enviar(host, montar(v, args.ttl), chave)
+                if (erro and getattr(erro, "codigo", 0) in RECUSA_POR_TAMANHO and len(so_basicos(v)) < len(v)):
+                    reduzido_ate = instante_atual + REVER_COMPLETO
+                    v = so_basicos(v)
+                    print(time.strftime("%H:%M:%S", time.localtime(instante_atual)),
+                          "o relógio recusou o envio completo (%s): mandando só os 6 campos básicos (relógio de 18 campos?)" % erro,
+                          flush=True)
+                    erro = enviar(host, montar(v, args.ttl), chave)
                 mensagem = ("erro: " + erro) if erro else "enviado " + ", ".join(sorted(v))
                 if erro and getattr(erro, "definitiva", False):
                     proxima_tentativa = instante_atual + ESPERA_RECUSA
