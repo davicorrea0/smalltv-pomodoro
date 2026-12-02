@@ -204,8 +204,10 @@ def _atualizar_json_com_backup(caminho, transformar):
             if not isinstance(parsed, dict):
                 raise ValueError(f"conteudo invalido em {caminho}")
             dados = parsed
-        backup = caminho + ".bak-tokensmall"
-        if not os.path.exists(backup):
+        backup = caminho + SUFIXO_BACKUP
+        sl = dados.get("statusLine")
+        ja_nosso = _eh_nosso(str((sl.get("command") if isinstance(sl, dict) else sl) or ""))
+        if not os.path.exists(backup) and not ja_nosso:
             shutil.copy2(caminho, backup)
     transformar(dados)
     pasta = os.path.dirname(caminho)
@@ -224,11 +226,89 @@ def _atualizar_json_com_backup(caminho, transformar):
     return existia
 
 
-def configurar_hooks_ia(claude_settings=None, agy_settings=None, comando_statusline=None):
-    """Configura statusLine do Claude CLI e do Antigravity CLI preservando backups (.bak-tokensmall)."""
+SUFIXO_BACKUP = ".bak-tokensmall"
+
+
+def _caminhos_settings(claude_settings=None, agy_settings=None):
     home = os.path.expanduser("~")
     c_path = claude_settings or os.path.join(home, ".claude", "settings.json")
     a_path = agy_settings or os.path.join(home, ".gemini", "antigravity-cli", "settings.json")
+    return c_path, a_path
+
+
+def _statusline_atual(caminho):
+    """Comando de statusLine que ja esta no arquivo ('' se nao houver; None se o arquivo nao abre)."""
+    if not os.path.isfile(caminho):
+        return ""
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            bruto = f.read().strip()
+        dados = json.loads(bruto) if bruto else {}
+    except (OSError, ValueError):
+        return None
+    if not isinstance(dados, dict):
+        return None
+    sl = dados.get("statusLine")
+    if isinstance(sl, dict):
+        return str(sl.get("command") or "")
+    return str(sl or "")
+
+
+def _eh_nosso(comando):
+    return "tokensmall" in comando or "SmallTV-Companheiro" in comando or comando.endswith("statusline --silencioso")
+
+
+def estado_hooks_ia(claude_settings=None, agy_settings=None):
+    """Para a confirmacao: statusLine atual de cada arquivo, se e nosso e se existe backup para restaurar."""
+    saida = {}
+    for nome, cam in zip(("claude", "antigravity"), _caminhos_settings(claude_settings, agy_settings)):
+        atual = _statusline_atual(cam)
+        saida[nome] = {
+            "arquivo": cam,
+            "atual": atual,
+            "nosso": bool(atual) and _eh_nosso(atual),
+            "alheio": bool(atual) and not _eh_nosso(atual),
+            "ilegivel": atual is None,
+            "backup": os.path.isfile(cam + SUFIXO_BACKUP),
+        }
+    return saida
+
+
+def restaurar_hooks_ia(claude_settings=None, agy_settings=None):
+    """Volta cada settings.json ao backup .bak-tokensmall (feito antes da primeira configuracao)."""
+    restaurados = []
+    for cam in _caminhos_settings(claude_settings, agy_settings):
+        bak = cam + SUFIXO_BACKUP
+        if os.path.isfile(bak):
+            os.replace(bak, cam)
+            restaurados.append(cam)
+            continue
+        # Sem backup: o arquivo nao existia antes; tira so o statusLine que e nosso.
+        atual = _statusline_atual(cam)
+        if atual and _eh_nosso(atual):
+            with open(cam, "r", encoding="utf-8") as f:
+                dados = json.load(f)
+            dados.pop("statusLine", None)
+            with open(cam, "w", encoding="utf-8") as f:
+                json.dump(dados, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            restaurados.append(cam)
+    return restaurados
+
+
+def configurar_hooks_ia(claude_settings=None, agy_settings=None, comando_statusline=None, substituir_alheio=False):
+    """Configura statusLine do Claude CLI e do Antigravity CLI preservando backups (.bak-tokensmall).
+
+    Recusa (ValueError) trocar um statusLine que nao e do tokensmall sem substituir_alheio=True,
+    que a janela so passa depois de mostrar o comando atual e a pessoa confirmar."""
+    c_path, a_path = _caminhos_settings(claude_settings, agy_settings)
+    if not substituir_alheio:
+        for cam in (c_path, a_path):
+            atual = _statusline_atual(cam)
+            if atual is None:
+                raise ValueError(f"nao consegui ler {cam}; nada foi alterado")
+            if atual and not _eh_nosso(atual):
+                raise ValueError(f"{cam} ja tem outro statusLine; nada foi alterado")
     cmd = comando_statusline or comando_statusline_padrao()
 
     def _set_claude(d):

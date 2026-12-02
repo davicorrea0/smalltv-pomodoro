@@ -221,7 +221,8 @@ class JanelaCompanheiro:
             activebackground=CARD, activeforeground=TEXT, font=("Segoe UI", 9, "bold"),
         ).pack(side="left")
         self._btn(r_i1, "Atualizar agora", self.motor.forcar_atualizacao).pack(side="right")
-        self._btn(r_i1, "Configurar hooks (1 clique)", self._configurar_hooks_clicado).pack(side="right", padx=(0, 6))
+        self._btn(r_i1, "Restaurar hooks", self._restaurar_hooks_clicado).pack(side="right", padx=(0, 6))
+        self._btn(r_i1, "Configurar hooks", self._configurar_hooks_clicado).pack(side="right", padx=(0, 6))
 
         badges = tk.Frame(c3, bg=CARD)
         badges.pack(fill="x", pady=(2, 6))
@@ -376,7 +377,35 @@ class JanelaCompanheiro:
 
     def _configurar_hooks_clicado(self):
         try:
-            res = motor.configurar_hooks_ia()
+            est = motor.estado_hooks_ia()
+        except Exception as err:
+            messagebox.showerror("Hooks de IA", f"Nao foi possivel ler as configuracoes:\n{err}", parent=self.root)
+            return
+        linhas = []
+        alheio = False
+        for nome, rot in (("claude", "Claude CLI"), ("antigravity", "Antigravity CLI")):
+            e = est[nome]
+            if e["ilegivel"]:
+                messagebox.showerror("Hooks de IA", f"Nao consegui ler {e['arquivo']}. Nada foi alterado.", parent=self.root)
+                return
+            atual = e["atual"] or "(nenhum)"
+            linhas.append(f"{rot}: {e['arquivo']}\n  statusLine atual: {atual}")
+            alheio = alheio or e["alheio"]
+        aviso = (
+            "\n\nATENCAO: ja existe um statusLine que nao e do SmallTV. Ele sera substituido; "
+            "o arquivo original fica guardado (.bak-tokensmall) e o botao Restaurar volta para ele."
+            if alheio else
+            "\n\nUma copia de cada arquivo fica guardada (.bak-tokensmall); o botao Restaurar volta para ela."
+        )
+        if not messagebox.askyesno(
+            "Configurar hooks de IA",
+            "O SmallTV vai pôr o proprio statusLine nestes arquivos:\n\n" + "\n\n".join(linhas) + aviso + "\n\nContinuar?",
+            icon="warning" if alheio else "question",
+            parent=self.root,
+        ):
+            return
+        try:
+            res = motor.configurar_hooks_ia(substituir_alheio=alheio)
         except Exception as err:
             messagebox.showerror("Hooks de IA", f"Nao foi possivel configurar os hooks:\n{err}", parent=self.root)
             return
@@ -387,6 +416,20 @@ class JanelaCompanheiro:
             f"statusLine atualizado em:\n- {res['claude']}\n- {res['antigravity']}",
             parent=self.root,
         )
+
+    def _restaurar_hooks_clicado(self):
+        if not messagebox.askyesno(
+            "Restaurar hooks de IA",
+            "Voltar o settings.json do Claude CLI e do Antigravity CLI para como estavam antes do SmallTV?",
+            parent=self.root,
+        ):
+            return
+        try:
+            feitos = motor.restaurar_hooks_ia()
+        except Exception as err:
+            messagebox.showerror("Hooks de IA", f"Nao foi possivel restaurar:\n{err}", parent=self.root)
+            return
+        self.var_ia_msg.set("Hooks restaurados." if feitos else "Nada para restaurar.")
 
     def _alternar_startup(self):
         if os.name != "nt":

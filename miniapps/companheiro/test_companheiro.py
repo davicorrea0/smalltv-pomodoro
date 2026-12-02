@@ -224,6 +224,36 @@ class TestMotorEIntegracao(unittest.TestCase):
             self.assertEqual(a_dados["theme"], "dark")
             self.assertTrue(a_dados["statusLine"]["stack_with_default"])
 
+    def test_hooks_recusa_statusline_alheio_e_restaura(self):
+        with tempfile.TemporaryDirectory() as td:
+            claude_p = os.path.join(td, ".claude", "settings.json")
+            agy_p = os.path.join(td, ".gemini", "antigravity-cli", "settings.json")
+            os.makedirs(os.path.dirname(claude_p), exist_ok=True)
+            original = {"statusLine": {"type": "command", "command": "meu-script.sh"}, "outro": 2}
+            with open(claude_p, "w", encoding="utf-8") as f:
+                json.dump(original, f)
+            cmd = "C:/Python312/python.exe C:/app/tokensmall.py statusline --silencioso"
+
+            est = motor.estado_hooks_ia(claude_settings=claude_p, agy_settings=agy_p)
+            self.assertTrue(est["claude"]["alheio"])
+            self.assertEqual(est["antigravity"]["atual"], "")
+            # sem confirmacao, o statusLine de outra pessoa nao e trocado
+            with self.assertRaises(ValueError):
+                motor.configurar_hooks_ia(claude_settings=claude_p, agy_settings=agy_p, comando_statusline=cmd)
+            with open(claude_p, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), original)
+            # com confirmacao troca, guarda o original e o Restaurar volta
+            motor.configurar_hooks_ia(claude_settings=claude_p, agy_settings=agy_p, comando_statusline=cmd, substituir_alheio=True)
+            motor.configurar_hooks_ia(claude_settings=claude_p, agy_settings=agy_p, comando_statusline=cmd)  # de novo: o backup continua o original
+            self.assertTrue(motor.estado_hooks_ia(claude_settings=claude_p, agy_settings=agy_p)["claude"]["nosso"])
+            feitos = motor.restaurar_hooks_ia(claude_settings=claude_p, agy_settings=agy_p)
+            self.assertEqual(len(feitos), 2)
+            with open(claude_p, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), original)
+            with open(agy_p, encoding="utf-8") as f:
+                self.assertNotIn("statusLine", json.load(f))
+            self.assertFalse(os.path.exists(claude_p + motor.SUFIXO_BACKUP))
+
     def test_testar_conexao_valida_e_rejeita_401_e_302(self):
         with _ServidorWatchMock(CHAVE_FALSA_LOWER, status_state=200) as srv:
             ok = motor.testar_conexao(srv.host, CHAVE_FALSA)

@@ -16,7 +16,7 @@ $specDir = Join-Path $SaidaDir "companheiro-spec"
 New-Item -ItemType Directory -Force -Path $SaidaDir, $workDir, $specDir | Out-Null
 
 if ($InstalarDeps) {
-  python -m pip install --upgrade pip pillow pyinstaller
+  python -m pip install pillow==12.3.0 pyinstaller==6.22.3
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
