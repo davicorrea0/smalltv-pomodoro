@@ -221,15 +221,6 @@
       "size": 12111
     },
     {
-      "id": "jardim",
-      "name": "Jardim",
-      "author": "davicorrea0",
-      "desc": "Uma pequena estufa; a planta cresce com sua sequência.",
-      "file": "jardim.json",
-      "preview": "jardim.png",
-      "size": 2091
-    },
-    {
       "id": "koi-classico",
       "name": "Koi clássico",
       "author": "davicorrea0",
