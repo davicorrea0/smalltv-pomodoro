@@ -524,6 +524,7 @@ static void notifyLcdView(bool lcd) {
 }
 uint32_t (*uiMillis)() = nullptr;    // relógio em ms (firmware: millis); sem ele, passos fixos de 20 ms
 void (*uiBlit)(int16_t, int16_t, uint16_t *, int16_t, int16_t) = nullptr;
+void (*uiBlitBE)(int16_t, int16_t, uint16_t *, int16_t, int16_t) = nullptr;
 
 // ---------- rolagem vertical por hardware (ver ui.h) ----------
 void (*uiScrollHw)(int16_t, int16_t) = nullptr;
@@ -721,6 +722,33 @@ bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
 
 void uiPaint(bool direct, int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
   if (direct || !uiOffscreen(x, y, w, h, draw, ctx)) draw(ctx);
+}
+
+void uiDrawOnBuf(uint16_t *buf, int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
+  if (!buf || w <= 0 || h <= 0) return;
+  Adafruit_GFX *g0 = G;
+  UiClip c0 = uiClip;
+  bool off0 = offscreen;
+  uint16_t *b0 = bufGfx.buf;
+  int16_t bx0 = bufGfx.bx, by0 = bufGfx.by, bw0 = bufGfx.bw, bh0 = bufGfx.bh;
+  bufGfx.buf = buf;
+  bufGfx.bx = (int16_t)x;
+  bufGfx.by = (int16_t)y;
+  bufGfx.bw = (int16_t)w;
+  bufGfx.bh = (int16_t)h;
+  bufGfx.setTextWrap(false);
+  uiClip = {true, (int16_t)x, (int16_t)y, (int16_t)(x + w), (int16_t)(y + h)};
+  offscreen = true;
+  G = &bufGfx;
+  draw(ctx);
+  G = g0;
+  offscreen = off0;
+  uiClip = c0;
+  bufGfx.buf = b0;
+  bufGfx.bx = bx0;
+  bufGfx.by = by0;
+  bufGfx.bw = bw0;
+  bufGfx.bh = bh0;
 }
 
 // =====================================================================================

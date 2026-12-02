@@ -7,6 +7,7 @@
 // por cima todas as camadas que as tocam, na ordem — sem piscar a tela toda.
 
 #include "facepack.h"
+#include "pxscene.h"
 #include "appdata.h"
 #include "ui_kit.h"
 #include "utf8_pixel.h"
@@ -109,12 +110,15 @@ static uint16_t sprUsed = 0, sprRaw = 0;  // bytes usados em spr; sprRaw = soma 
 static uint16_t bgColor = 0;
 static char pkId[24], pkName[32], pkDesc[64], pkAuthor[32];
 
-bool facePackLoaded() { return lay != nullptr; }
-uint16_t facePackSpriteBytes() { return sprUsed; }
-const char *facePackId() { return pkId; }
-const char *facePackName() { return pkName; }
-const char *facePackDesc() { return pkDesc; }
-const char *facePackAuthor() { return pkAuthor; }
+bool facePackLoaded() { return lay != nullptr || pxSceneLoaded(); }
+bool facePackIsScene() { return pxSceneLoaded(); }
+uint16_t facePackFrameMs() { return pxSceneLoaded() ? pxSceneFrameMs() : 100; }
+void facePackRelocate(const char *path) { pxSceneRelocate(path); }
+uint16_t facePackSpriteBytes() { return pxSceneLoaded() ? pxSceneBytes() : sprUsed; }
+const char *facePackId() { return pxSceneLoaded() ? pxSceneId() : pkId; }
+const char *facePackName() { return pxSceneLoaded() ? pxSceneName() : pkName; }
+const char *facePackDesc() { return pxSceneLoaded() ? pxSceneDesc() : pkDesc; }
+const char *facePackAuthor() { return pxSceneLoaded() ? pxSceneAuthor() : pkAuthor; }
 
 // Campos de fora que o pacote carregado lê (when/value com "x." e {x.campo} nos textos), sem repetir, separados por
 // vírgula: "lv_est,lv_pct". Vazio = mostrador comum; com algum campo = miniapp. Para a lista do painel e o rodízio.
@@ -156,6 +160,7 @@ void FieldScan::feed(char c) {
 void facePackFields(char *out, size_t n) {
   size_t o = 0;
   out[0] = 0;
+  if (pxSceneLoaded()) return;
   auto add = [&](const char *k, size_t kl) { fieldAdd(out, n, o, k, kl); };
   for (uint8_t i = 0; i < nXref; i++) add(xref[i].k, strlen(xref[i].k));
   for (uint16_t i = 0; i + 3 < poolUsed; i++) {
@@ -168,6 +173,7 @@ void facePackFields(char *out, size_t n) {
 }
 
 void facePackUnload() {
+  pxSceneUnload();
   free(motPool);
   motPool = nullptr;
   free(xref);
@@ -813,6 +819,10 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
 }
 
 bool facePackLoad(char *json, size_t len, char *err, size_t errLen) {
+  if (json && len >= 4 && !memcmp(json, "PXS1", 4)) {
+    facePackUnload();
+    return pxSceneLoadMem((const uint8_t *)json, len, err, errLen);
+  }
   MemIn in = {json, len, 0};
   return loadFrom(in, [&] { in.i = 0; }, len, err, errLen);
 }
@@ -820,6 +830,11 @@ bool facePackLoad(char *json, size_t len, char *err, size_t errLen) {
 #ifdef ESP8266
 bool facePackLoadFile(File &f, char *err, size_t errLen) {
   return loadFrom(f, [&] { f.seek(0); }, f.size(), err, errLen);
+}
+
+bool facePackLoadPath(const char *path, char *err, size_t errLen) {
+  facePackUnload();
+  return pxSceneLoadFile(path, err, errLen);
 }
 #endif
 
@@ -1320,6 +1335,10 @@ static void addDirty(Box *d, int &n, Box b) {
 }
 
 void facePackRender(const UiState &s, bool full) {
+  if (pxSceneLoaded()) {
+    pxSceneRender(s, full);
+    return;
+  }
   if (!lay) {
     if (full) textC(120, 112, 2, MUTED, tr("Pacote ausente", "Face missing", "Esfera ausente"));
     return;

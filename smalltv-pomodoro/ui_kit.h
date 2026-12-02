@@ -45,6 +45,7 @@ void tempDesc(int cy, uint8_t sz, uint16_t ct, uint16_t cd, float t, const char 
 // draw(ctx) na área (x, y, w, h): fora da tela (uiOffscreen) ou, com direct (tela inteira de uma vez)
 // ou sem memória para a faixa, direto na tela.
 void uiPaint(bool direct, int x, int y, int w, int h, void (*draw)(void *), void *ctx);
+void uiDrawOnBuf(uint16_t *buf, int x, int y, int w, int h, void (*draw)(void *), void *ctx);
 
 // ---------- formas ----------
 void thickLine(float x0, float y0, float x1, float y1, float w, uint16_t c);  // pontas redondas
