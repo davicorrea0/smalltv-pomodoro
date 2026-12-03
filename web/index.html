@@ -373,7 +373,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div id="rammem" hidden><b>RAM</b><p class="rb"><i></i><i></i><i></i></p><span></span><small>RAM fixa: o que o sistema reserva sempre. Em uso: memória temporária ocupada agora. Heap livre: o que ainda pode ser usado; o maior bloco mostra o tamanho que cabe de uma vez.</small></div>
  </div>
  </div>
-  <small>IRAM (código na memória rápida): 58 de 64 KB, valor fixo desta versão.</small>
+  <small>IRAM: memória rápida onde roda parte do código. O tamanho é definido em cada versão.</small>
   <div id="diag" class="diag"></div>
   <small>Se o relógio reiniciar sozinho, o motivo aparece aqui. Wi-Fi fraco (abaixo de −75 dBm) costuma explicar clima e atualização falhando.</small>
   <div id="spk" class="spk"></div>
@@ -527,7 +527,7 @@ let wfSel='';
 const faixa=r=>r>=-60?[4,'Ótimo']:r>=-70?[3,'Bom']:r>=-80?[2,'Fraco']:[1,'Muito fraco'];
 function sinal(r,db){const e=el('span','sin');if(!r)return e;const[n,nome]=faixa(r);let h='';for(let i=0;i<4;i++)h+='<rect x="'+i*5+'" y="'+(9-i*3)+'" width="3.5" height="'+(3+i*3)+'" rx="1" fill="currentColor" opacity="'+(i<n?1:.22)+'"/>';
  e.innerHTML='<svg width="19" height="12" viewBox="0 0 19 12" aria-hidden="true">'+h+'</svg>';e.title=t(nome)+' · '+r+' dBm';if(db)e.appendChild(el('small',null,r+' dBm'));return e}
-function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';wfSel='';j.nets.forEach(([n,r])=>{const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o))};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
+function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';wfSel='';j.nets.forEach(x=>{const[n,r]=Array.isArray(x)?x:[x,0];const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o))};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
 $('wfs').onclick=()=>wfScan(1);
 $('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||wfSel,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
