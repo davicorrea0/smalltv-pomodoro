@@ -1861,7 +1861,11 @@ static const char PORTAL_HEAD[] PROGMEM =
 // (30 s): mais longo, conectaria aqui, reiniciaria e falharia de novo no boot, para sempre. Não mexe no modo nem na
 // potência do rádio (o connectStored já os pôs no lugar; trocar o modo grava a flash do SDK) e não liga o persistent.
 static uint32_t portalRetryAt = 0, portalTryAt = 0;  // fim da última tentativa / começo da atual (0 = nenhuma)
-static const uint32_t PORTAL_RETRY_MS = 90000, PORTAL_TRY_MS = 30000;  // portalRetryLoop, logo depois do startPortal
+static uint32_t portalIdleAt = 0;  // desde quando o AP está vazio (começo do portal ou saída do último celular)
+// Saída de emergência: 60 min seguidos com o AP vazio e sem tentativa em andamento reiniciam o relógio, e o boot tenta a
+// rede salva pelo caminho completo (com varredura, em modo estação), caso o begin() dentro do portal (AP_STA) não sirva para
+// algum roteador. Não menos que 60 min: cada boot grava o contador de inícios na EEPROM duas vezes (48 por dia assim).
+static const uint32_t PORTAL_RETRY_MS = 90000, PORTAL_TRY_MS = 30000, PORTAL_RESTART_MS = 3600000;  // portalRetryLoop, logo depois do startPortal
 
 
 // Redes da lista: sem repetidas, as mais fortes primeiro
@@ -1879,7 +1883,7 @@ void startPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
-  portalRetryAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
+  portalRetryAt = portalIdleAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
   dns.start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
@@ -1978,6 +1982,7 @@ void startPortal() {
 // Ver o comentário do portalRetryAt (antes do startPortal)
 void portalRetryLoop() {
   bool busy = WiFi.softAPgetStationNum() > 0;
+  if (busy) portalIdleAt = millis() | 1;
   if (portalTryAt) {
     if (wifiUp()) safeRestart();
     if (busy || millis() - portalTryAt > PORTAL_TRY_MS) {
@@ -1987,7 +1992,12 @@ void portalRetryLoop() {
     }
     return;
   }
-  if (busy || millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
+  if (busy) return;
+  if (millis() - portalIdleAt > PORTAL_RESTART_MS) {
+    if (WiFi.SSID().length()) safeRestart();  // sem rede salva, reiniciar não adianta: o portal só espera alguém configurar
+    portalIdleAt = millis() | 1;
+  }
+  if (millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
   portalRetryAt = millis() | 1;
   String ssid = WiFi.SSID(), psk = WiFi.psk();
   if (!ssid.length()) return;  // nada salvo: o portal só espera alguém configurar
