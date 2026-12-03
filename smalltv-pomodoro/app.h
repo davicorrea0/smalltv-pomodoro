@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.5"
+#define FW_VERSION "1.26.7"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -108,7 +108,7 @@ const uint32_t FS_MAGIC = 0x46533241;  // "FS2A"
 const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 // Último roteador: canal e BSSID, para o próximo início conectar sem varrer todos os canais (ver connectStored).
 // Só é gravado quando muda (trocar de rede ou o roteador trocar de canal): ligar não gasta flash.
-struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
+struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };  // pad: bit 0 = o rádio só conectou em 11g (wifi_fallback.h)
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
 const int EE_SIZE = WIFIH_OFF + sizeof(WifiHint);
@@ -389,6 +389,9 @@ void setupWeb();
 void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
+bool connectFallback(uint32_t stepMs);  // depois do connectStored falhar: rádio em 11g, com e sem canal guardado (wifi_fallback.h)
+void wifiApplyRemembered();            // dentro do connectStored: modo (11n, ou 11g lembrado) e potência do rádio
+void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void wifiHintSave();
 void startPortal();
 void tftPixels(uint16_t *px, int n);

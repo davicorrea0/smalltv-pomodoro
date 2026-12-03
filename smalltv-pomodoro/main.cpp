@@ -413,7 +413,7 @@ void setup() {
   // Usa a rede salva no ESP8266 (inclusive a que o firmware original já tinha configurado).
   wifiGuardBegin();
   timeGuardBegin();
-  if (!connectStored(20000)) {
+  if (!connectStored(20000) && !connectFallback(7000)) {
     startPortal();
     return;
   }

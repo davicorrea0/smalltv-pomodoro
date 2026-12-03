@@ -13,16 +13,16 @@ const cut = (sig, from = 0) => { const a = source.indexOf(sig, from); if (a < 0)
 
 // ---------- 1. campos aditivos ----------
 const OLD = ('phase running remaining total cycle sess sdone today streak best clock showing wx ok t min max h rin tzn off loff rise set desc fs l2 mig used cfg work short long every cycles bri auto h12 tz lock theme mode delay color non nstart nend nbri won fahr rain beta lat lon city bgr inv flip vcom wdown tok tund pkg goal act lang nsun warm lcdg alexa rotmin rot ago ip last pv name heap blk pdraw pseq pshown ver diag rst exc epc rssi minheap frag up draw stall stallAt boot scr wifi wf time src ntp crash n r x va').split(' ');
-const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott'];
+const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott', 'wfr', 'wfn', 'wfr0', 'phy'];
 const sendState = cut('static void sendState() {'), diagJson = cut('static void diagJson('), crashJson = cut('static void crashJson(');
 // GIF_CRONO só existe em build de medição (nunca publicada): o gifus dela não conta como campo do /api/state
 const semCrono = t => t.replace(/#ifdef GIF_CRONO[\s\S]*?#endif/g, '');
 const keys = new Set([...semCrono(sendState + diagJson + crashJson).matchAll(/\\"(\w+)\\":/g)].map(m => m[1]));
 for (const k of OLD) assert(keys.has(k), 'chave antiga sumiu do /api/state: ' + k + ' (painéis antigos leem esse JSON)');
-assert.deepStrictEqual([...keys].filter(k => !OLD.includes(k)).sort(), [...NEW].sort(), 'o /api/state só pode ganhar minblk, stack, ramfix, lps, pack, nomem{jpg,gif,strip}, tw, twmax, wx.fail, wx.err e cv');
+assert.deepStrictEqual([...keys].filter(k => !OLD.includes(k)).sort(), [...NEW].sort(), 'o /api/state só pode ganhar minblk, stack, ramfix, lps, pack, nomem{jpg,gif,strip}, tw, twmax, wfr, wfn, wx.fail, wx.err e cv');
 // os campos novos ficam dentro de diag
 const d = sendState + diagJson;  // diag abre no sendState (\"diag\":{), os campos vêm no diagJson
-for (const k of ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'tw', 'twmax']) assert(d.includes('\\"' + k + '\\":'), k + ' fora de diag');
+for (const k of ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'tw', 'twmax', 'wfr', 'wfn', 'wfr0']) assert(d.includes('\\"' + k + '\\":'), k + ' fora de diag');
 
 // uma só varredura do heap por pedido (getHeapStats), nenhuma das duas chamadas antigas no pedido, nada no laço
 const heapFn = cut('static void diagHeap(');
@@ -147,7 +147,7 @@ static struct { void getHeapStats(uint32_t *f, uint32_t *m, uint8_t *fr) { g_sta
   uint32_t getMaxFreeBlockSize() { g_max++; return g_hMax; } uint32_t getFreeHeap() { g_free++; return g_hFree; } uint32_t getFreeContStack() { return 3180; }
   uint32_t getSketchSize() { g_flashReads++; return 700000; } uint32_t getFreeSketchSpace() { g_flashReads++; return 1000000; } uint32_t getFlashChipSize() { g_flashReads++; return 4194304; }
   const rst_info *getResetInfoPtr() { return &g_rst; } } ESP;
-static struct { bool isConnected() { return true; } int RSSI() { return g_rssi; } } WiFi;
+static struct { bool isConnected() { return true; } int RSSI() { return g_rssi; } int getPhyMode() { return 3; } } WiFi;
 uint32_t millis() { return g_now; }
 static char *_heap_start = (char *)(uintptr_t)0x3FFF1660u;  // o do .elf compilado: RAM fixa = 0x3FFF1660 - 0x3FFE8000 = 38496
 uint16_t fullDrawMs = 140, packLoadMs = 38; uint8_t uiOffscreenFail = 2;
@@ -155,6 +155,7 @@ uint32_t bootScreenMs = 1200, bootWifiMs = 800, bootTimeMs = 900, bootNtpMs = 70
 ${line(/uint8_t diagWhere = 0;/)}
 ${line(/static uint32_t diagStall = 0;/)}
 ${line(/static uint8_t diagStallAt = 0;/)}
+static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0; static bool wifiG = false;
 // alexa e o resto do último pedaço
 static uint32_t alexaSeen = 5, previewUntil = 0; static uint8_t alexaLast = 1, alexaMin = 25; static char lanName[12] = "cozinha-dav", netName[16] = "smalltv-abcdef"; static uint16_t pomoDrawMs = 120, phaseSeq = 1, shownSeq = 1;
 static struct { String toString() const { return String("192.168.100.200"); } } alexaIp;
@@ -210,7 +211,7 @@ int main() {
   // pior caso de tamanho do último pedaço (números de 10 dígitos onde couber) cabe no j.reserve(${reserve}) do sendState
   g_hFree = 99999; g_hMax = 99999; g_hFrag = 99; diagMinHeap = 4294967295u; g_rssi = -100; g_now = 4294967295u; diagStall = 4294967295u; diagStallAt = 2;
   diagSketchSize = diagFreeSketch = diagFlashSize = 4294967295u;
-  bootScreenMs = bootWifiMs = bootTimeMs = bootNtpMs = 4294967295u; fullDrawMs = packLoadMs = 65535; diagTw = 4294967295u; diagTwMax = 255; pomoDrawMs = phaseSeq = shownSeq = 65535; alexaMin = 255; uiOffscreenFail = 255;
+  bootScreenMs = bootWifiMs = bootTimeMs = bootNtpMs = 4294967295u; fullDrawMs = packLoadMs = 65535; diagTw = 4294967295u; diagTwMax = 255; wifiLastReason = wifiDiscN = wifiNormalReason = 255; pomoDrawMs = phaseSeq = shownSeq = 65535; alexaMin = 255; uiOffscreenFail = 255;
   crashRec.reason = crashRec.exc = 255; crashRec.epc = crashRec.vaddr = crashRec.up = 4294967295u; memcpy(crashRec.ver, "1.24.13", 8);
   String w; tail(w); CHECK(jsonOk((std::string("{\\"cfg\\":{\\"rot\\":\\"\\"}") + w.s).c_str()));
   printf("telemetria: JSON do diagnóstico ok; último pedaço do /api/state no pior caso = %zu bytes (j.reserve(${reserve}))\\n", w.s.size());

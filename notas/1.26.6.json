@@ -1,0 +1,20 @@
+{
+  "pt": [
+    "Versão 1.26.6: Wi-Fi em roteadores mais novos, como o UniFi (#250)",
+    "Se a rede salva não conecta, o relógio agora tenta de novo com o rádio em modo compatível (11g), com e sem o canal guardado, e lembra o que funcionou. A exigência de senha WPA continua igual",
+    "Quando a conexão falha, o portal de configuração explica o motivo em palavras (rede não encontrada, senha ou segurança recusada, associação recusada) com o código do Wi-Fi",
+    "Painel: o diagnóstico copiado ganhou o motivo da última queda do Wi-Fi (wfr) e quantas houve (wfn)"
+  ],
+  "en": [
+    "Version 1.26.6: Wi-Fi on newer routers such as UniFi (#250)",
+    "If the saved network does not connect, the clock now retries with the radio in compatibility mode (11g), with and without the stored channel, and remembers what worked. The WPA password requirement is unchanged",
+    "When the connection fails, the setup portal explains the reason in plain words (network not found, password or security refused, join refused) with the Wi-Fi code",
+    "Panel: the copied diagnostics now include the reason of the last Wi-Fi drop (wfr) and how many there were (wfn)"
+  ],
+  "es": [
+    "Versión 1.26.6: Wi-Fi en routers más nuevos, como UniFi (#250)",
+    "Si la red guardada no conecta, el reloj ahora reintenta con la radio en modo compatible (11g), con y sin el canal guardado, y recuerda lo que funcionó. La exigencia de contraseña WPA no cambia",
+    "Cuando la conexión falla, el portal de configuración explica el motivo con palabras (red no encontrada, contraseña o seguridad rechazada, asociación rechazada) con el código de Wi-Fi",
+    "Panel: el diagnóstico copiado incluye el motivo de la última caída del Wi-Fi (wfr) y cuántas hubo (wfn)"
+  ]
+}

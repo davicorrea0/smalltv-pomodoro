@@ -8,6 +8,7 @@ function between(a, b, from = 0) {
   return source.slice(i, j);
 }
 const helpers = between('static void htmlEscapeAppend(', '\n}\n') + '\n}\n' + between('static void addTr(', 'void startPortal() {');   // htmlEscapeAppend, addTr, ADD_TR, PORTAL_HEAD
+const whyNote = between('void portalWhyNote(String &c) {', '\n}\n') + '\n}\n';   // frase do motivo da última falha (código real)
 const secBody = between('void secHeaders() {', '\n}') + '\n}';
 const pageLangStruct = between('struct PageLang {', '\n};') + '\n};';
 const startPortal = source.indexOf('void startPortal() {');
@@ -15,6 +16,7 @@ const indexBody = between('server.on("/", HTTP_GET, [] {\n', '\n  });\n  server.
 const saveBody = between('server.on("/save", HTTP_POST, [] {\n', '\n  });\n  // qualquer outro', startPortal).replace(/^server\.on\("\/save", HTTP_POST, \[\] \{\n/, '');
 // o pageLang real devolve inglês (1) para alemão e russo: a página do portal e da recuperação ainda não tem esses textos
 if (!source.includes('uint8_t pageLang() {\n  if (cfg.lang >= 3) return 1;')) throw Error('pageLang precisa devolver inglês para lang 3, 4 e 5');
+const wifiFallbackHeader = path.relative(path.dirname(path.resolve(process.argv[2] || '.')), path.resolve(__dirname, '../smalltv-pomodoro/wifi_fallback.h')).split(path.sep).join('/');
 const out = process.argv[2];
 if (!out) throw Error('output.cpp required');
 const header = path.relative(path.dirname(path.resolve(out)), path.resolve(__dirname, '../smalltv-pomodoro/security.h')).replaceAll('\\', '/');
@@ -24,6 +26,7 @@ fs.writeFileSync(out, `#include "${header}"
 #include <map>
 #include <cassert>
 #include <cstdio>
+#include "${wifiFallbackHeader}"
 #define F(s) (s)
 #define FPSTR(s) (s)
 #define PSTR(s) (s)
@@ -34,6 +37,8 @@ struct String : std::string {
  String(const std::string &s) : std::string(s) {}
  void reserve(size_t n) { std::string::reserve(n); }
  size_t length() const { return size(); }
+ String &operator+=(int v) { append(std::to_string(v)); return *this; }
+ using std::string::operator+=;
 };
 #define strlcpy(d, s, n) (snprintf((d), (n), "%s", (s)))
 const int CONTENT_LENGTH_UNKNOWN = -1, WIFI_SCAN_RUNNING = -1, WIFI_SCAN_FAILED = -2;
@@ -64,6 +69,8 @@ void delay(int) {}
 void safeRestart() { calls.push_back("restart"); }
 ${pageLangStruct}
 ${helpers}
+static uint8_t wifiLastReason = 0, wifiNormalReason = 0;
+${whyNote}
 ${secBody}
 void index() {
 ${indexBody}
@@ -88,6 +95,18 @@ int main() {
   assert(has(p, l == 0 ? "Atualizar lista" : l == 2 ? "Actualizar lista" : "Refresh list") && has(p, l == 0 ? "Senha" : l == 2 ? "Contrase&ntilde;a" : "Password"));
   WiFi.state = 0; get(); assert(has(page(), "2,4 GHz") || has(page(), "2.4 GHz"));
  }
+ // motivo da última falha (diag.wfr) em palavras, nos três idiomas; sem motivo, nada
+ for (uint8_t l = 0; l < 3; l++) {
+  browserLang = l; WiFi.state = 0;
+  wifiLastReason = 0; get(); assert(!has(page(), "(Wi-Fi "));
+  wifiLastReason = 202; get(); std::string p = page(); assert(has(p, "(Wi-Fi 202)") && has(p, l == 0 ? "PMF obrigat" : l == 2 ? "PMF obligatorio" : "required PMF") && has(p, "<form method=post action=/save>"));
+  wifiLastReason = 201; get(); p = page(); assert(has(p, "(Wi-Fi 201)") && has(p, l == 0 ? "n&atilde;o encontrou" : l == 2 ? "no encontr" : "could not find"));
+  wifiLastReason = 203; get(); assert(has(page(), "(Wi-Fi 203)") && has(page(), l == 0 ? "recusou o rel" : l == 2 ? "rechaz" : "refused the clock"));
+  wifiLastReason = 200; get(); assert(has(page(), "(Wi-Fi 200)"));
+ }
+ wifiNormalReason = 15; wifiLastReason = 202; WiFi.state = 0; browserLang = 0; get();
+ { std::string q = page(); assert(has(q, "(Wi-Fi 15 / 11g 202)") && has(q, "PMF obrigat")); }  // o motivo do caminho normal sobrevive ao contorno
+ wifiNormalReason = 0; wifiLastReason = 0;
  browserLang = 0;
  WiFi.state = 5; WiFi.nets = {{"casa", -70}, {"", -30}, {"bar<&\\"x\\">", -50}, {"casa", -60}, {"longe", -90}}; get();
  std::string p = page();
