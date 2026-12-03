@@ -333,6 +333,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Fazer backup</button><button class="btn" onclick="$('rbk').click()">Restaurar backup</button></div>
   <small>O backup inclui os endereços dos avisos, que podem ter chaves de serviços: guarde o arquivo em local seguro e não compartilhe.</small>
   <input id="rbk" type="file" accept=".json,application/json" hidden>
+  <div id="wfbox"><b>Wi-Fi</b> <small id="wfcur"></small>
+  <p><button class="btn" type="button" id="wfs">Procurar redes</button></p>
+  <form id="wff" hidden>
+   <label>Rede<select id="wfl"></select></label>
+   <label>Nome da rede (se não estiver na lista)<input id="wfh" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+   <label>Senha da rede<input id="wfp" type="password" maxlength="64" autocomplete="off"></label>
+   <small>O relógio reinicia. Se não conectar, volta sozinho para a rede atual em cerca de 1 minuto; se conectar, o endereço novo aparece na tela.</small>
+   <p><button class="btn" type="submit">Conectar</button></p>
+  </form></div>
   <div class="row"><button class="btn" onclick="location='/update'">Atualizar firmware</button>
   <button class="btn" onclick="if(confirm(t('Apagar Wi-Fi salvo e reiniciar?')))post('/api/wifireset').then(()=>toast(t('Reiniciando...')))">Resetar Wi-Fi</button></div>
   <p><button class="btn" id="fmt" hidden onclick="if(confirm(t('Formatar a memória? Todas as fotos e GIFs serão apagados.')))post('/api/format').then(r=>r.text()).then(x=>{toast(t(x));files()})">Formatar memória de arquivos</button></p>
@@ -497,6 +506,9 @@ function img(f){const i=new Image();i.alt=f.n;const u=faceImgs(f);
  if(f.src||!f.pkg)next();else qload(i,u.shift(),next);return i}
 // mesmo id que o relógio calcula (facepack.cpp: safeId)
 const safeId=s=>{let o='';for(let c of String(s||'').toLowerCase()){if(/[a-z0-9_-]/.test(c))o+=c;else if(c==' '&&o&&!o.endsWith('-'))o+='-';if(o.length>=23)break}return o}
+function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{$('wfcur').textContent=j.cur;if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';j.nets.forEach(n=>{const o=el('option',null,n);o.value=n;l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
+$('wfs').onclick=()=>wfScan(1);
+$('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||$('wfl').value,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 async function sessEdit(){
  if(!await sessLoad(true)||!sessOk)return;let lista=SESSIONS.map(sessionCopy),campos=[];const c=$('sheetc');c.textContent='';c.appendChild(el('h3',null,t('Editar sessões')));const ed=el('div','sedit'),erro=el('small','serr');c.append(ed,erro);

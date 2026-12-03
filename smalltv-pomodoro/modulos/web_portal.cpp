@@ -37,6 +37,7 @@ static uint16_t wifiDowngrades = 0;  // rebaixamentos do Wi-Fi bloqueados desde 
 // houve desde que ligou (satura em 255). A saída da nossa própria desconexão (8, ASSOC_LEAVE) não conta.
 static uint8_t wifiLastReason = 0, wifiDiscN = 0;
 static uint8_t wifiNormalReason = 0;  // motivo com que o connectStored terminou, guardado antes do contorno em 11g (que sobrescreve o wifiLastReason)
+static uint32_t wifiScanAt = 0;  // varredura pedida pelo painel e ainda não servida (0 = nenhuma)
 static bool wifiG = false;  // o rádio está em 11g (contorno do wifi_fallback.h); o último que funcionou vai em WifiHint.pad
 
 // Formulários HTML puros (configuração e recuperação) levam um código aleatório da sessão: outra página
@@ -1614,6 +1615,45 @@ void setupWeb() {
     saveSettings();
     server.send_P(200, PSTR("text/plain"), p.length() ? PSTR("Senha definida (usuario: admin)") : PSTR("Senha removida"));
   });
+  server.on(F("/api/wifiscan"), HTTP_GET, [] {  // lista de redes para o bloco Wi-Fi do painel (?go=1 começa a varredura)
+    if (!readOk()) return;
+    if (server.hasArg("go") && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+      WiFi.scanNetworks(true);
+      wifiScanAt = millis() | 1;
+    }
+    int n = WiFi.scanComplete();
+    String j = F("{\"cur\":\"");
+    jsonEscapeAppend(j, WiFi.SSID().c_str());
+    j += F("\",\"scanning\":");
+    j += n == WIFI_SCAN_RUNNING ? F("true") : F("false");
+    j += F(",\"nets\":[");
+    if (n >= 0) {
+      uint8_t pick[12];
+      int k = scanPick(n, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
+                       [](int i) { return (int)WiFi.RSSI(i); }, pick, 12);
+      for (int i = 0; i < k; i++) {
+        j += i ? F(",\"") : F("\"");
+        jsonEscapeAppend(j, WiFi.SSID(pick[i]).c_str());
+        j += '"';
+      }
+      WiFi.scanDelete();  // os resultados não ficam no heap
+      wifiScanAt = 0;
+    }
+    j += F("]}");
+    server.sendHeader(F("Cache-Control"), F("no-store"));
+    server.send(200, "application/json", j);
+  });
+  server.on(F("/api/wificonnect"), HTTP_POST, [] {
+    if (!guard()) return;
+    String ssid = server.arg("s"), psk = server.arg("p");
+    if (!wifiCredOk(ssid.c_str(), ssid.length(), psk.c_str(), psk.length())) {
+      server.send_P(400, PSTR("text/plain"), PSTR("Dados da rede invalidos"));
+      return;
+    }
+    sendOk();
+    delay(300);
+    wifiTryNew(ssid, psk);
+  });
   server.on(F("/api/wifireset"), HTTP_POST, [] {
     if (!guard()) return;
     sendOk();
@@ -1688,6 +1728,10 @@ static void wifiUnpin() {
 }
 
 void wifiGuardLoop() {
+  if (wifiScanAt && millis() - wifiScanAt > 30000 && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {  // ninguém buscou a lista
+    WiFi.scanDelete();
+    wifiScanAt = 0;
+  }
   if (wifiPinned) {
     if (WiFi.status() == WL_CONNECTED) wifiLostAt = 0;
     else if (!wifiLostAt) wifiLostAt = millis() | 1;
@@ -1851,6 +1895,24 @@ bool connectFallback(uint32_t stepMs) {
   }
   if (n) wifiSetG(false);  // não adiantou: o portal e o próximo boot partem do modo de fábrica
   return false;
+}
+
+// Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
+// Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
+void wifiTryNew(const String &ssid, const String &psk) {
+  wifiPinned = false;
+  message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
+  WiFi.persistent(false);
+  WiFi.disconnect(false, false);
+  WiFi.begin(ssid.c_str(), psk.c_str());
+  bool ok = false;
+  for (uint32_t t0 = millis(); !ok && millis() - t0 < 20000; delay(30)) ok = WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid;
+  if (ok) {
+    WiFi.persistent(true);
+    WiFi.begin(ssid.c_str(), psk.c_str(), 0, nullptr, false);  // grava sem reassociar
+    delay(500);
+  }
+  safeRestart();
 }
 
 static void htmlEscapeAppend(String &o, const String &s) {
