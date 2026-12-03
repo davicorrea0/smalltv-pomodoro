@@ -82,6 +82,10 @@ If the clock freezes or keeps restarting, **unplug it and plug it back in 3 time
 - **Alexa**, with no account or skill: start, pause and stop the timer by voice on your local network.
 - **Panel** with an optional password, backup and restore, diagnostics and test builds for whoever wants them early.
 
+<p align="center"><img src="docs/img/painel/miniapps-desktop.png" width="640" alt="Panel on a computer, Mini apps tab"> <img src="docs/img/painel/foco-celular.png" width="180" alt="Panel on a phone, Focus tab"></p>
+
+Every tab and card of the panel, with pictures: [docs/PAINEL.md](docs/PAINEL.md) (in Portuguese).
+
 See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html), what changed in each [release](https://davicorrea0.github.io/smalltv-pomodoro/en/releases.html), and how to use it all in the [docs](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html). The full list and the technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## How it compares
