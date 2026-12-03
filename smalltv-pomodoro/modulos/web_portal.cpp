@@ -1632,9 +1632,11 @@ void setupWeb() {
       int k = scanPick(n, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
                        [](int i) { return (int)WiFi.RSSI(i); }, pick, 12);
       for (int i = 0; i < k; i++) {
-        j += i ? F(",\"") : F("\"");
+        j += i ? F(",[\"") : F("[\"");  // [nome, sinal em dBm]
         jsonEscapeAppend(j, WiFi.SSID(pick[i]).c_str());
-        j += '"';
+        j += F("\",");
+        j += WiFi.RSSI(pick[i]);
+        j += ']';
       }
       WiFi.scanDelete();  // os resultados não ficam no heap
       wifiScanAt = 0;

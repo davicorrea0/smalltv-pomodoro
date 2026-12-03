@@ -100,6 +100,7 @@ symbol .a{fill:var(--va,none)}
 #go .vi{color:#fff1d6;--va:#fff1d6;width:42px;height:42px}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 /* folha de detalhes */
+.sin{display:inline-flex;align-items:center;gap:6px;vertical-align:-1px}.sin small{margin:0}#wfl .wfn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px;margin-top:6px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:left}#wfl .wfn.on{border-color:var(--ac)}#tec #memgrp{display:none}.how summary{cursor:pointer;color:var(--mut);font-size:13px;padding:8px 0}.er{padding:10px 0;border-top:1px solid var(--line);font-size:14px}.er div{display:flex;justify-content:space-between;gap:10px}.er small{display:block;margin-top:4px}.er.w b{color:#e8a23a}.er.ok b{color:#3ecf7a}.er b{font-weight:500;text-align:right}.mp rect{cursor:pointer}.mp{margin:8px 0}.mp span{display:flex;justify-content:space-between;font-size:13px}.stg .it img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--bg)}.stg .fl{padding:0 0 6px 52px;font-size:12px;color:var(--mut);word-break:break-all}
 #sheet{position:fixed;inset:0;z-index:8;background:#000a;display:none;align-items:flex-end;justify-content:center}
 #sheet.v{display:flex}#sheet>div{width:100%;max-width:480px;background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .2s}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
@@ -256,9 +257,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label class="stk">Avisar quando o foco terminar<input id="hkw" type="url" placeholder="http://..." spellcheck="false"></label>
   <label class="stk">Avisar quando a pausa terminar<input id="hkb" type="url" placeholder="http://..." spellcheck="false"></label>
   <div class="row" style="margin:6px 0 10px"><button class="btn" onclick="hooksSave()">Salvar avisos</button><button class="btn" onclick="hookTest('w')">Testar foco</button><button class="btn" onclick="hookTest('b')">Testar pausa</button></div>
-  <small>Para a Alexa falar quando a fase terminar: ative a skill Virtual Smart Home, crie um "URL Routine Trigger" em virtualsmarthome.xyz e cole o endereço aqui; no app da Alexa, crie uma rotina que começa com esse gatilho e faz a Alexa dizer "Pomodoro concluído". Funciona também com Voice Monkey e IFTTT (webhooks).</small>
+  <details class="how"><summary>Como funciona</summary><small>Para a Alexa falar quando a fase terminar: ative a skill Virtual Smart Home, crie um "URL Routine Trigger" em virtualsmarthome.xyz e cole o endereço aqui; no app da Alexa, crie uma rotina que começa com esse gatilho e faz a Alexa dizer "Pomodoro concluído". Funciona também com Voice Monkey e IFTTT (webhooks).</small>
   <small>O endereço é chamado sem criptografia (http): um https:// colado vira http://. Os avisos também podem chamar endereços da sua rede, como o Home Assistant.</small>
-  <small>Com um Echo na mesma rede, diga "Alexa, descobrir dispositivos": o relógio aparece como três lâmpadas. Pomodoro: "ligar" começa o foco, "desligar" pausa e, de novo, encerra; "Pomodoro em 40%" foca 40 minutos. Pausa e Pausa longa: "ligar" começa a pausa, "desligar" volta ao foco. Nas rotinas do app da Alexa dá para usar frases suas, como "Alexa, hora de focar".</small>
+  <small>Com um Echo na mesma rede, diga "Alexa, descobrir dispositivos": o relógio aparece como três lâmpadas. Pomodoro: "ligar" começa o foco, "desligar" pausa e, de novo, encerra; "Pomodoro em 40%" foca 40 minutos. Pausa e Pausa longa: "ligar" começa a pausa, "desligar" volta ao foco. Nas rotinas do app da Alexa dá para usar frases suas, como "Alexa, hora de focar".</small></details>
  </div>
  </div>
  <div class="grp">
@@ -269,7 +270,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Mostrar clima<input data-k="won" type="checkbox"></label>
   <label>Temperatura em °F<input data-k="fahr" type="checkbox"></label>
   <label>Avisar quando for chover<input data-k="rain" type="checkbox"></label>
-  <small>Com o aviso ligado, o relógio mostra "chuva 15 min" quando a chuva deve começar na próxima hora (o tomate já abre o guarda-chuva).</small>
+  <details class="how"><summary>Como funciona</summary><small>Com o aviso ligado, o relógio mostra "chuva 15 min" quando a chuva deve começar na próxima hora (o tomate já abre o guarda-chuva).</small></details>
   <label>Cidade<b id="city">—</b></label>
   <label>Buscar cidade<input id="q" type="search" placeholder="ex.: Campinas"></label>
   <div id="res"></div>
@@ -287,9 +288,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Brilho à noite<input data-k="nbri" type="range" min="0" max="100"></label>
   <small id="nbrinfo"></small>
   <label>Cor quente à noite<input data-k="warm" type="range" min="0" max="100"></label>
-  <small>0 desliga. À noite, a tela perde um pouco do azul (junto do brilho noturno), sem mudar a imagem.</small>
+  <details class="how"><summary>Como funciona</summary><small>0 desliga. À noite, a tela perde um pouco do azul (junto do brilho noturno), sem mudar a imagem.</small></details>
   <p><button class="btn" onclick="warmPrev()">Ver agora por 15 s</button> <button class="btn" onclick="warmPrev(1)">Ver agora (tabela invertida)</button></p>
-  <small>Se a tela ficar com a cor errada (verde, ou o azul aumenta), compare as duas prévias e avise qual está certa.</small>
+  <details class="how"><summary>Como funciona</summary><small>Se a tela ficar com a cor errada (verde, ou o azul aumenta), compare as duas prévias e avise qual está certa.</small></details>
  </div>
  </div>
  <div class="grp">
@@ -299,13 +300,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Inverter cores<input data-k="inv" data-neg type="checkbox"></label>
   <label>Girar 180°<input data-k="flip" type="checkbox"></label>
   <p><button class="btn" onclick="cmd('colortest');toast(t('Teste de cores por 10 s no relógio'))">Testar cores no relógio</button></p>
-  <small>No teste, a 1ª barra deve ser vermelha e o fundo preto. Vermelho e azul trocados: mude a ordem de cor. Fundo branco ou cores negativas: alterne "Inverter cores".</small>
+  <details class="how"><summary>Como funciona</summary><small>No teste, a 1ª barra deve ser vermelha e o fundo preto. Vermelho e azul trocados: mude a ordem de cor. Fundo branco ou cores negativas: alterne "Inverter cores".</small></details>
   <p><button class="btn" id="vcomgo" onclick="vcomStart()">Ajuste anti-fantasma</button></p>
   <div id="vcombox" style="display:none">
    <label>Tensão do painel <b id="vcomv" style="white-space:nowrap"></b><input id="vcom" type="range" min="0" max="63" oninput="vcomSet()"></label>
    <p><button class="btn" onclick="vcomEnd(1)">Salvar</button> <button class="btn" onclick="vcomEnd(0)">Cancelar</button></p>
   </div>
-  <small>Imagem antiga marcada no fundo depois de um mostrador ficar parado? Abra o ajuste, olhe as estampas cinza no relógio de perto e de frente e mova o controle até elas pararem de tremer: nesse ponto o fantasma é o menor. O padrão é 0,850 V.</small>
+  <details class="how"><summary>Como funciona</summary><small>Imagem antiga marcada no fundo depois de um mostrador ficar parado? Abra o ajuste, olhe as estampas cinza no relógio de perto e de frente e mova o controle até elas pararem de tremer: nesse ponto o fantasma é o menor. O padrão é 0,850 V.</small></details>
  </div>
  </div>
  <div class="grp">
@@ -320,50 +321,65 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  </div>
  </div>
  <div class="grp">
- <h2>Sistema</h2>
+ <h2>Wi-Fi</h2>
  <div class="card">
-  <form id="op">
-   <label id="oldl">Senha atual<input name="old" type="password" autocomplete="current-password"></label>
-   <label>Senha do painel e do /update<input name="new" type="password" autocomplete="new-password" placeholder="vazio = sem senha"></label>
-   <small>Com senha, o navegador pede usuário admin e esta senha ao abrir o painel. A Alexa continua funcionando sem senha. Esqueceu? Use o modo de recuperação.</small>
-   <p><button class="btn" type="submit">Salvar senha</button></p>
-  </form>
-  <label>Receber versões de teste<input data-k="beta" type="checkbox"></label>
-  <small>O aviso de atualização passa a oferecer também as versões de teste, antes de todo mundo. Elas podem ter problemas; o modo de recuperação continua disponível.</small>
-  <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Fazer backup</button><button class="btn" onclick="$('rbk').click()">Restaurar backup</button></div>
-  <small>O backup inclui os endereços dos avisos, que podem ter chaves de serviços: guarde o arquivo em local seguro e não compartilhe.</small>
-  <input id="rbk" type="file" accept=".json,application/json" hidden>
-  <div id="wfbox"><b>Wi-Fi</b> <small id="wfcur"></small>
+  <div id="wfbox"><small id="wfcur"></small>
   <p><button class="btn" type="button" id="wfs">Procurar redes</button></p>
   <form id="wff" hidden>
-   <label>Rede<select id="wfl"></select></label>
+   <div id="wfl"></div>
    <label>Nome da rede (se não estiver na lista)<input id="wfh" autocapitalize="none" spellcheck="false" maxlength="32"></label>
    <label>Senha da rede<input id="wfp" type="password" maxlength="64" autocomplete="off"></label>
    <small>O relógio reinicia. Se não conectar, volta sozinho para a rede atual em cerca de 1 minuto; se conectar, o endereço novo aparece na tela.</small>
    <p><button class="btn" type="submit">Conectar</button></p>
   </form></div>
-  <div class="row"><button class="btn" onclick="location='/update'">Atualizar firmware</button>
-  <button class="btn" onclick="if(confirm(t('Apagar Wi-Fi salvo e reiniciar?')))post('/api/wifireset').then(()=>toast(t('Reiniciando...')))">Resetar Wi-Fi</button></div>
+  <p><button class="btn" onclick="if(confirm(t('Apagar Wi-Fi salvo e reiniciar?')))post('/api/wifireset').then(()=>toast(t('Reiniciando...')))">Resetar Wi-Fi</button></p>
+ </div>
+ </div>
+ <div class="grp">
+ <h2>Segurança</h2>
+ <div class="card">
+  <form id="op">
+   <label id="oldl">Senha atual<input name="old" type="password" autocomplete="current-password"></label>
+   <label>Senha do painel e do /update<input name="new" type="password" autocomplete="new-password" placeholder="vazio = sem senha"></label>
+   <details class="how"><summary>Como funciona</summary><small>Com senha, o navegador pede usuário admin e esta senha ao abrir o painel. A Alexa continua funcionando sem senha. Esqueceu? Use o modo de recuperação.</small></details>
+   <p><button class="btn" type="submit">Salvar senha</button></p>
+  </form>
+  <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Fazer backup</button><button class="btn" onclick="$('rbk').click()">Restaurar backup</button></div>
+  <small>O backup inclui os endereços dos avisos, que podem ter chaves de serviços: guarde o arquivo em local seguro e não compartilhe.</small>
+  <input id="rbk" type="file" accept=".json,application/json" hidden>
+ </div>
+ </div>
+ <div class="grp">
+ <h2>Atualização</h2>
+ <div class="card">
+  <label>Receber versões de teste<input data-k="beta" type="checkbox"></label>
+  <details class="how"><summary>Como funciona</summary><small>O aviso de atualização passa a oferecer também as versões de teste, antes de todo mundo. Elas podem ter problemas; o modo de recuperação continua disponível.</small></details>
+  <div class="row"><button class="btn" onclick="location='/update'">Atualizar firmware</button></div>
   <p><button class="btn" id="fmt" hidden onclick="if(confirm(t('Formatar a memória? Todas as fotos e GIFs serão apagados.')))post('/api/format').then(r=>r.text()).then(x=>{toast(t(x));files()})">Formatar memória de arquivos</button></p>
-  <small>Usuário do /update: admin. Pela rede o relógio só aceita firmware assinado deste projeto; para voltar ao firmware original, use o modo de recuperação. Se o relógio travar, ligue e desligue 3 vezes seguidas (cada vez por menos de 30 s): ele abre o modo de recuperação, com a rede SmallTV-Recuperacao. Versão <span id="ver"></span> · RAM livre <span id="heap"></span></small>
+  <details class="how"><summary>Como funciona</summary><small>Usuário do /update: admin. Pela rede o relógio só aceita firmware assinado deste projeto; para voltar ao firmware original, use o modo de recuperação. Se o relógio travar, ligue e desligue 3 vezes seguidas (cada vez por menos de 30 s): ele abre o modo de recuperação, com a rede SmallTV-Recuperacao. Versão <span id="ver"></span> · RAM livre <span id="heap"></span></small></details>
  </div>
  </div>
- <div class="grp" id="memgrp" hidden>
- <h2>Memória</h2>
+ <div class="grp" id="estgrp">
+ <h2>Estado do relógio</h2>
+ <div class="card">
+  <div id="est"></div>
+  <p><button class="btn" onclick="diagCopy()">Copiar diagnóstico</button></p>
+  <textarea id="dgt" readonly hidden></textarea>
+  <details class="how" id="mapa"><summary>Ver a memória</summary><div id="mapag"></div><small id="mapax">Toque em uma faixa para saber o que é.</small></details>
+  <details class="how" id="tec"><summary>Detalhes técnicos</summary>
+ <div id="memgrp" hidden>
  <div class="card spk" id="mem" hidden>
   <div id="flashmem" hidden><b>Flash</b><p class="rb"><i></i><i></i><i></i><i></i></p><span></span><small>Programa: o espaço que o firmware do relógio ocupa. Livre para atualizar: a área disponível para receber uma versão nova. Arquivos: fotos, GIFs e mostradores. Sistema e reserva: dados internos e espaço protegido do aparelho.</small></div>
   <div id="rammem" hidden><b>RAM</b><p class="rb"><i></i><i></i><i></i></p><span></span><small>RAM fixa: o que o sistema reserva sempre. Em uso: memória temporária ocupada agora. Heap livre: o que ainda pode ser usado; o maior bloco mostra o tamanho que cabe de uma vez.</small></div>
  </div>
  </div>
- <div class="grp">
- <h2>Diagnóstico</h2>
- <div class="card">
+  <small>IRAM (código na memória rápida): 58 de 64 KB, valor fixo desta versão.</small>
   <div id="diag" class="diag"></div>
   <small>Se o relógio reiniciar sozinho, o motivo aparece aqui. Wi-Fi fraco (abaixo de −75 dBm) costuma explicar clima e atualização falhando.</small>
   <div id="spk" class="spk"></div>
   <small>Gráficos: histórico só desde que esta página abriu (até 10 min), guardado só neste navegador.</small>
-  <p><button class="btn" onclick="diagCopy()">Copiar diagnóstico</button></p>
-  <textarea id="dgt" readonly hidden></textarea>
+
+  </details>
  </div>
  </div>
 </section>
@@ -506,9 +522,14 @@ function img(f){const i=new Image();i.alt=f.n;const u=faceImgs(f);
  if(f.src||!f.pkg)next();else qload(i,u.shift(),next);return i}
 // mesmo id que o relógio calcula (facepack.cpp: safeId)
 const safeId=s=>{let o='';for(let c of String(s||'').toLowerCase()){if(/[a-z0-9_-]/.test(c))o+=c;else if(c==' '&&o&&!o.endsWith('-'))o+='-';if(o.length>=23)break}return o}
-function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{$('wfcur').textContent=j.cur;if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';j.nets.forEach(n=>{const o=el('option',null,n);o.value=n;l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
+let wfSel='';
+// Intensidade do sinal: 4 barras e a faixa em palavras; sem rssi (firmware antigo ou desconectado) não mostra nada
+const faixa=r=>r>=-60?[4,'Ótimo']:r>=-70?[3,'Bom']:r>=-80?[2,'Fraco']:[1,'Muito fraco'];
+function sinal(r,db){const e=el('span','sin');if(!r)return e;const[n,nome]=faixa(r);let h='';for(let i=0;i<4;i++)h+='<rect x="'+i*5+'" y="'+(9-i*3)+'" width="3.5" height="'+(3+i*3)+'" rx="1" fill="currentColor" opacity="'+(i<n?1:.22)+'"/>';
+ e.innerHTML='<svg width="19" height="12" viewBox="0 0 19 12" aria-hidden="true">'+h+'</svg>';e.title=t(nome)+' · '+r+' dBm';if(db)e.appendChild(el('small',null,r+' dBm'));return e}
+function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';wfSel='';j.nets.forEach(([n,r])=>{const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o))};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
 $('wfs').onclick=()=>wfScan(1);
-$('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||$('wfl').value,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
+$('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||wfSel,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 async function sessEdit(){
  if(!await sessLoad(true)||!sessOk)return;let lista=SESSIONS.map(sessionCopy),campos=[];const c=$('sheetc');c.textContent='';c.appendChild(el('h3',null,t('Editar sessões')));const ed=el('div','sedit'),erro=el('small','serr');c.append(ed,erro);
@@ -796,12 +817,38 @@ const RST=['ligado na tomada','travou (watchdog de hardware)','travou (erro {0} 
 function dur(x){const d=x/86400|0,h=x%86400/3600|0,m=x%3600/60|0;return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
 function bootTxt(b){if(!b)return'—';const f=x=>x?(x/1000).toFixed(1)+' s':'—';return t('tela')+' '+f(b.scr)+' · Wi-Fi '+f(b.wifi)+(b.wf==1?' ('+t('rápido')+')':'')+' · '+t('hora')+' '+f(b.time)+' · NTP '+f(b.ntp)}
 function diagShow(s){const d=s.diag,c=$('diag'),q=d.rssi>=-60?'bom':d.rssi>=-72?'médio':'fraco';c.innerHTML='';
- [[t('Ligado há'),dur(d.up)],[t('Último reinício'),t(RST[d.rst]||'?',d.exc,'0x'+d.epc)],[t('Última troca de tela'),(d.draw?d.draw+' ms':'—')+(d.pack?' · '+t('pacote')+' '+d.pack+' ms':'')],[t('Maior parada do relógio'),d.stall?d.stall+' ms ('+t(['outro','clima','aviso'][d.stallAt]||'outro')+')':'—'],[t('Último início'),bootTxt(d.boot)],[t('Sinal do Wi-Fi'),d.rssi?d.rssi+' dBm ('+t(q)+')':t('desconectado')],
-  [t('Memória livre'),kb(s.heap)+' · '+t('menor desde que ligou')+' '+kb(d.minheap)+' · '+t('maior bloco')+' '+kb(s.blk)+(d.minblk!=null?' ('+t('mínimo')+' '+kb(d.minblk)+')':'')+' · '+t('fragmentação')+' '+d.frag+'%'+(d.stack!=null?' · '+t('pilha livre')+' '+d.stack+' B':'')
-   +(d.nomem&&d.nomem.jpg+d.nomem.gif+d.nomem.strip?' · '+t('sem memória (foto/GIF/desenho)')+' '+[d.nomem.jpg,d.nomem.gif,d.nomem.strip].map(v=>v>254?'255+':v).join('/'):'')]]
+ const sm=d.nomem&&d.nomem.jpg+d.nomem.gif+d.nomem.strip,m=memCalc(s);
+ [[t('Último reinício'),t(RST[d.rst]||'?',d.exc,'0x'+d.epc)],[t('Última troca de tela'),(d.draw?d.draw+' ms':'—')+(d.pack?' · '+t('pacote')+' '+d.pack+' ms':'')],[t('Maior parada do relógio'),d.stall?d.stall+' ms ('+t(['outro','clima','aviso'][d.stallAt]||'outro')+')':'—'],[t('Último início'),bootTxt(d.boot)],
+  [t('Memória'),t('fragmentação')+' '+d.frag+'%'+(d.stack!=null?' · '+t('pilha livre')+' '+d.stack+' B':'')+(m?' · '+t('ainda cabe de programa')+' '+kb(m.room):'')+(sm?' · '+t('sem memória (foto/GIF/desenho)')+' '+[d.nomem.jpg,d.nomem.gif,d.nomem.strip].map(v=>v>254?'255+':v).join('/'):'')]]
   .forEach(([a,b])=>{const r=el('div');r.append(el('b',null,a),el('span',null,b));c.appendChild(r)});
- const k=s.crash;if(k){const r=el('div'),b=el('button','btn',t('Limpar'));b.style.cssText='padding:4px 12px;min-height:0;margin-left:8px';b.onclick=()=>post('/api/crash').then(x=>{if(!x.ok)throw 0;delete st.crash;diagShow(s);toast(t('Registro apagado'))}).catch(()=>toast(t('Falha: ')));
-  r.append(el('b',null,t('Última queda')),el('span',null,'#'+k.n+' · '+t(RST[k.r]||'?',k.x,'0x'+k.epc)+' · v'+k.ver+(k.up?' · '+t('após {0} ligado',dur(k.up)):'')+' '),b);c.appendChild(r)}}
+ if(s.crash){const r=el('div'),b=el('button','btn',t('Limpar'));b.style.cssText='padding:4px 12px;min-height:0';b.onclick=()=>post('/api/crash').then(x=>{if(!x.ok)throw 0;delete st.crash;diagShow(s);toast(t('Registro apagado'))}).catch(()=>toast(t('Falha: ')));r.append(el('b',null,t('Última queda')),b);c.appendChild(r)}
+ estadoShow(s);mapaShow(s);
+}
+// Estado do relógio: responde primeiro se está tudo bem; o que tem problema sobe e diz o que fazer
+function estadoShow(s){const d=s.diag,c=$('est');if(!d){$('estgrp').hidden=true;return}$('estgrp').hidden=false;c.innerHTML='';const L=[],f=s.fs||{},n=d.nomem||{};
+ const add=(w,nome,val,dica)=>L.push({w,nome,val,dica});
+ const r=d.rssi;wfCur();add(!r||r<-70,t('Wi-Fi'),!r?t('desconectado'):t(faixa(r)[1])+' · '+r+' dBm',!r||r<-70?t('Aproxime o relógio do roteador. O clima e a atualização podem falhar.'):'');
+ const ap=(n.jpg||0)+(n.gif||0)+(n.strip||0)>0||(d.minblk>0&&d.minblk<14336);add(ap,t('Memória'),t(ap?'Apertada':'Normal'),ap?t('Faltou memória para alguma foto, GIF ou desenho. Use arquivos menores ou reinicie o relógio.'):'');
+ if(f.total>0){const ch=f.used/f.total>.9;add(ch,t('Fotos e mostradores'),kb(f.used||0)+' / '+kb(f.total),ch?t('Quase cheio: apague o que não usa na aba Fotos.'):'')}
+ const k=s.crash;if(k)add(true,t('Última queda'),t(RST[k.r]||'?',k.x,'0x'+k.epc),'v'+k.ver+(k.up?' · '+t('após {0} ligado',dur(k.up)):'')+' · #'+k.n);
+ const q=L.filter(x=>x.w).length,h=el('div','er '+(q?'w':'ok'));h.append(el('b',null,q?t('{0} coisa(s) para ver',q):t('Tudo funcionando')),el('small',null,t('Ligado há')+' '+dur(d.up)+(s.ver?' · v'+s.ver:'')));c.appendChild(h);
+ L.sort((a,b)=>b.w-a.w).forEach(x=>{const e=el('div','er '+(x.w?'w':'ok')),l=el('div'),nm=el('span',null,x.nome);if(x.nome==t('Wi-Fi'))nm.append(' ',sinal(r));if(x.nome==t('Fotos e mostradores')){nm.append(' ›');e.style.cursor='pointer';e.onclick=()=>{tab(2);storage()}}l.append(nm,el('b',null,x.val));e.appendChild(l);if(x.dica)e.appendChild(el('small',null,x.dica));
+  c.appendChild(e)})}
+// Rede atual no cartão Wi-Fi: nome, barras e dBm (o nome vem da varredura; o sinal, do diag)
+let wfNome='';
+function wfCur(nome){if(nome!=null)wfNome=nome;const c=$('wfcur'),r=st&&st.diag&&st.diag.rssi;c.innerHTML='';if(wfNome)c.append(wfNome+' ');if(r)c.append(sinal(r),' '+t(faixa(r)[1])+' · '+r+' dBm')}
+// Mapa da memória (só com a seção aberta): faixas em SVG; tocar numa delas explica o que é
+const MC=['#8b8d93','#4f8ef7','#3ecf7a','#e8a23a'];
+function mapaShow(s){const c=$('mapag'),d=s.diag;if(!d||!$('mapa').open)return;c.innerHTML='';
+ const barra=(titulo,total,partes,extra)=>{const w=el('div','mp'),h=el('span');h.append(el('b',null,titulo),el('span',null,kb(total)));w.appendChild(h);
+  const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'svg');g.setAttribute('viewBox','0 0 100 8');g.setAttribute('preserveAspectRatio','none');g.setAttribute('width','100%');g.setAttribute('height','26');let x=0;
+  partes.forEach(([n,v,ex],i)=>{const q=document.createElementNS(NS,'rect'),l=Math.max(0,v)*100/total;q.setAttribute('x',x);q.setAttribute('y',0);q.setAttribute('width',l);q.setAttribute('height',8);q.setAttribute('fill',MC[i]);q.onclick=()=>{$('mapax').textContent=n+': '+kb(v)+'. '+ex};g.appendChild(q);x+=l});w.appendChild(g);
+  partes.forEach(([n,v,ex],i)=>{const b=el('span'),a=el('span',null,'\u25a0 '+n);a.style.color=MC[i];b.append(a,el('span',null,kb(v)));b.onclick=()=>{$('mapax').textContent=n+': '+kb(v)+'. '+ex};w.appendChild(b)});
+  if(extra)w.appendChild(el('small',null,extra));c.appendChild(w)};
+ const T=81920,rf=d.ramfix,h=s.heap;if(Number.isFinite(rf)&&Number.isFinite(h))barra(t('RAM (memória de trabalho)'),T,[[t('Fixa'),rf,t('Reservada pelo firmware o tempo todo.')],[t('Em uso'),T-rf-h,t('Telas, Wi-Fi e painel pedem e devolvem o tempo todo.')],[t('Livre'),h,t('O que ainda pode ser usado agora.')]],
+  t('Maior pedaço de uma vez')+' '+kb(s.blk)+' · '+t('menor livre desde que ligou')+' '+kb(d.minheap)+(d.minblk!=null?' · '+t('menor maior bloco desde que ligou')+' '+kb(d.minblk):''));
+ const m=memCalc(s);if(m)barra(t('Flash (armazenamento)'),m.fl,[[t('Programa'),m.sk,t('O firmware do relógio. Parte dele roda direto daqui (IROM).')],[t('Livre para atualizar'),m.fr,t('Espaço para receber uma versão nova.')],[t('Arquivos'),m.fs,t('Fotos, GIFs, mostradores e o painel.')],[t('Sistema e reserva'),m.sys,t('Dados internos e área protegida.')]])}
+$('mapa').ontoggle=()=>{if(st&&st.diag)mapaShow(st)};$('tec').ontoggle=()=>{if($('tec').open)spkDraw()};
 // minigráficos: um anel de HN amostras por série (1 por segundo, alimentado pelo load/poll). Só vive nesta página:
 // nada vai para o relógio, para a flash nem para o localStorage. O pior (o menor) vale desde que a página abriu.
 const HN=600,HK=[['heap','Memória livre',kb],['blk','Maior bloco',kb],['rssi','Sinal do Wi-Fi',v=>v+' dBm']],HS={heap:[],blk:[],rssi:[]},HW={};let HT=0;
@@ -925,7 +972,22 @@ function storage(){fetch('/api/storage').then(r=>r.json()).then(j=>{const c=$('s
    post('/api/fsdelete',new URLSearchParams({f:path})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Apagado'):t(x));storage();files()})};r.appendChild(b)}box.appendChild(r)};
  const group=(title,items)=>{if(!items.length)return;const h=el('h4');h.append(el('span',null,t(title)),el('b',null,kb(items.reduce((a,x)=>a+x.s,0))));box.appendChild(h);
   items.sort((a,b)=>b.s-a.s).slice(0,60).forEach(x=>row(x.p,x.s,x.p,false,x.k));if(items.length>60)box.appendChild(el('small',null,'+'+(items.length-60)))};
- STG.forEach(([n,f])=>{const it=fl.filter(x=>f(x.p));it.forEach(x=>known.add(x));group(n,it)});
+ const apaga=(url,dados)=>post(url,new URLSearchParams(dados)).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Apagado'):t(x));storage();files();loadFaces()});
+ const mini=url=>{const i=el('img');i.alt='';qload(i,url,()=>{});return i};
+ const titulo=(n,it)=>{const h=el('h4');h.append(el('span',null,t(n)),el('b',null,kb(it.reduce((a,x)=>a+x.s,0))));box.appendChild(h)};
+ // Fotos e GIFs: miniatura no lugar do caminho
+ const fotos=fl.filter(x=>STG[0][1](x.p));fotos.forEach(x=>known.add(x));if(fotos.length){titulo(STG[0][0],fotos);fotos.sort((a,b)=>b.s-a.s).slice(0,60).forEach(x=>{const r=el('div','it'),nm=x.p.split('/').pop();r.title=nm;
+  r.append(mini('/fs?f='+encodeURIComponent(x.p)),el('span',null,/\.gif$/i.test(nm)?'GIF':t('Foto')),el('b',null,kb(x.s)));
+  if(!x.k){const b=el('button',null,t('Apagar'));b.onclick=()=>{if(confirm(t('Apagar {0}?',nm)))apaga('/api/fsdelete',{f:x.p})};r.appendChild(b)}box.appendChild(r)})}
+ // Mostradores: os arquivos do mesmo nome (mostrador, miniatura e dados) viram uma linha, apagada de uma vez pelo /api/facedelete
+ const mos=fl.filter(x=>STG[1][1](x.p));mos.forEach(x=>known.add(x));if(mos.length){titulo(STG[1][0],mos);const G={};mos.forEach(x=>{const id=x.p.split('/').pop().replace(/\.[^.]*$/,'');(G[id]=G[id]||[]).push(x)});
+  Object.entries(G).map(([id,l])=>({id,l,s:l.reduce((a,x)=>a+x.s,0),main:l.some(x=>/\.(json|pxs)$/i.test(x.p)),k:l.some(x=>x.k)})).sort((a,b)=>b.s-a.s).forEach(g=>{
+   const r=el('div','it'),nome=((FACES||[]).find(f=>f.pkg==g.id)||{}).n||g.id,n=el('span',null,nome),det=el('div','fl');det.hidden=true;det.innerText=g.l.map(x=>x.p.split('/').pop()+' · '+kb(x.s)).join('\n');
+   r.append(mini('/face?pkg='+encodeURIComponent(g.id)),n,el('b',null,kb(g.s)));n.onclick=()=>det.hidden=!det.hidden;
+   if(g.k)r.appendChild(el('b',null,t('Em uso')));else{const b=el('button',null,t('Apagar'));b.onclick=()=>{if(!confirm(t('Apagar o mostrador {0} e seus arquivos?',nome)))return;
+     if(g.main)apaga('/api/facedelete',{pkg:g.id});else g.l.reduce((p,x)=>p.then(()=>apaga('/api/fsdelete',{f:x.p})),Promise.resolve())};r.appendChild(b)}
+   box.appendChild(r);box.appendChild(det)})}
+ STG.slice(2).forEach(([n,f])=>{const it=fl.filter(x=>f(x.p));it.forEach(x=>known.add(x));group(n,it)});
  // outros: pastas de cima que o Pomodoro não usa (tamanho somado, apaga a pasta inteira) e arquivos soltos
  const tops=j.files.filter(x=>x.d&&x.p.split('/').length==2&&!mine.includes(x.p)),other=[];
  tops.forEach(d=>{const it=fl.filter(x=>x.p.startsWith(d.p+'/'));it.forEach(x=>known.add(x));other.push({p:d.p+'/',s:it.reduce((a,x)=>a+x.s,0),dir:d.p,n:it.length,k:d.k})});
