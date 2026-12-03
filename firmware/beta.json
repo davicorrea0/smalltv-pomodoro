@@ -68,30 +68,33 @@
   "gzsig": "VI+b786yZZCu4JlqXjcqai/L48QEb0RPnGGVIegwu6NvKKaVt4qZG7tAEIEb90JfyteNvjT0ZtgcE5bvMFo1JtZF9IcrRICScmVX32QXeYinbpw3pNbubPdLVYdFDJrfuHi3MkxSxN/6RT8baydu3Cu1XbTqVI6bE5V/OTVV/n6ZoPQfH0sx6QX4UQuB+jcXnN3H3vh3fMUcXUZUoXiyzcgGslftn/0WPGtmmPuhUD5DBxiTCMeXtXNdrUnbuflG0ZdgqfgtZ6XzncNPlOW5hIK2LnKyt/H/C3kH6hH7VCvtaaqTCXbusY+2TScyGVm+5UtNdbNQRx/+nAJk2Xo/Og==",
   "ponte": 1,
   "l2": {
-    "version": "1.26.8",
+    "version": "1.26.9",
     "date": "2026-12-03",
     "file": "beta/l2/smalltv-pomodoro.bin",
-    "size": 623872,
+    "size": 623920,
     "notes": {
       "pt": [
-        "Versão 1.26.8 (teste): em Ajustes, o painel procura as redes Wi-Fi e troca de rede",
-        "Se a rede nova não conectar, o relógio volta sozinho para a anterior"
+        "Versão 1.26.9 (teste): Ajustes mais curtos, com um cartão Estado do relógio e o botão Copiar diagnóstico",
+        "Ver a memória: um gráfico simples da RAM e do armazenamento. Wi-Fi: a procura de redes mostra a intensidade do sinal",
+        "Fotos: cada mostrador baixado vira uma linha só, com um Apagar para todos os arquivos dele"
       ],
       "en": [
-        "Version 1.26.8 (test): in Settings, the panel searches for Wi-Fi networks and switches networks",
-        "If the new network does not connect, the clock goes back to the previous one by itself"
+        "Version 1.26.9 (test): shorter Settings, with a Clock status card and a Copy diagnostics button",
+        "See the memory: a simple chart of RAM and storage. Wi-Fi: the network search shows the signal strength",
+        "Photos: each downloaded face is a single line, with one Delete for all its files"
       ],
       "es": [
-        "Versión 1.26.8 (prueba): en Ajustes, el panel busca las redes Wi-Fi y cambia de red",
-        "Si la red nueva no conecta, el reloj vuelve solo a la anterior"
+        "Versión 1.26.9 (prueba): Ajustes más cortos, con una tarjeta Estado del reloj y el botón Copiar diagnóstico",
+        "Ver la memoria: un gráfico simple de la RAM y el almacenamiento. Wi-Fi: la búsqueda de redes muestra la intensidad de la señal",
+        "Fotos: cada esfera descargada es una sola línea, con un Borrar para todos sus archivos"
       ]
     },
     "gz": "beta/l2/smalltv-pomodoro.bin.gz",
-    "gzsize": 461242,
+    "gzsize": 461233,
     "layout": "4m2m",
-    "panel": "panel-e1532d716c494ab2bfb049f1.html.gz",
-    "psri": "sha256-4VMtcWxJSrK/sEnxOdWTo+/MT4+Rtv0ir53lTjmTra8=",
-    "sig": "ipUl5BkMFqedZBbhrkA1alXkFX+wUDM97Tb/A7es/fJ/KsV0fUcZveGcBMV1uPuCiqs0utL+rVC/9u236sVRmq0gjVaCJwpemDv/6ExRieEnu7NMDym7DREs2SapjK5U2kn9QQs8uvSOQP/5NqoSRKsSt/IZLz8AWTutRKSj3n2zARpsoG3ir7fCNeiBGmgeEPf01P43oqUwEt0brI9+ZXr4ichxbc0mYB9vh00sm/fFoUQSQSxkhgzaqVkENxBBpzQ01VTPRgL09jiT3aD1JWLk7ZJVgRnI1J7hI263OMTwpdFLDNJKVd0DQ5A1Zbm8/SgBTrEHortvF3MBD/W8Gg==",
-    "gzsig": "MSWhCUOgu/NLdSmOdl3x33JwkfK0ViQ1eNztYg/VXQ2T2IB6MVKpcZ2W9SsAQ70B2lT+042gH0d2cVgnzQaPoPi6Au1IKZhjJ1NUTy1gD/F8ZDHEoMWy3hC9QjkyqEAB1z8nwwjkvzOwcGO3Fl0GBmUvPCXkDCw1+Q1E3SDeQ6aC+KZzOrQLMPTytoR9e1WauNmqT5FaA1+D7RaCu6BZK2tNAKFmdYpL2jke26NRiOyoyHKnzN/t1HlrLxwXmqyEB8pGrEtqOXBL0uA8qGeR0KSnS+JLAKFwvmTAhRcP2A7SbJsUZpnzQC/k6KDPlkkMTzOvsDCUszw6lCiTQbgRHg=="
+    "panel": "panel-45d3892a2fec453344c7f0f3.html.gz",
+    "psri": "sha256-RdOJKi/sRTNEx/DzzMQIj1zPONFgKWHlZEJx+BFZttM=",
+    "sig": "RmiUYkgJdqTpdT7mVgSUme5Yg53FVumy1BHZi2aE8PBEONiAZ1jRFEoS5QVO4zIbKifCY7ntMTMjcEWgk1KN+4QKJyo8pdyv+2kvTF+KmPwO2YnKN8BGuAFRtNnkOeX3aovposJc/OcgP0IHn/0dI9H55o6z+WLA57l72EuH01+U1QfGqNW2pYviByAZFC3Dn9uZzELrzdqn/N5scFE4pe4slInlA1M6jD1yFQTAGphVmq3EiaRvvfi0ycgYYs7x+fvrCpqAi19/WXREE1Zonn0kuH8MazdP0sPNj0HukA7rzBAG9gGQ2imeQzVixlfUq2HzL07GRxIoGtEFnLnnmA==",
+    "gzsig": "btidNnv1/mqPKVnxhrXCySTyp6uOP8cH+rttFvNYVH45cdYpHsEXyUinpolC9ZuWryjlSe/Kl8FhxQf+W65P9ThZ8SBx4S4H76p2BBrQe6D8xpk96V2FCPU4JNBKQSMaf+TDnJbeGbmozxzvnaTcyLHuYS6u67h0ARfqA1iWZqG6izNELkplzdR2wjY8a9SUDUuq1gsQQIYqRDkmUBmTaBZiUV99QAxOZaqKVA/Nh9t88xZjOWsOSfYihsoiSzRtq6nEPBjCo00wlGvqnAnOrVqxCSUtth6rMNlvC5moBjSo3xWKcJJEB6FpN8LPPsxhcMS0+F4cQGmiFjtQzuVHJw=="
   }
 }
