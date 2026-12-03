@@ -68,36 +68,33 @@
   "gzsig": "VI+b786yZZCu4JlqXjcqai/L48QEb0RPnGGVIegwu6NvKKaVt4qZG7tAEIEb90JfyteNvjT0ZtgcE5bvMFo1JtZF9IcrRICScmVX32QXeYinbpw3pNbubPdLVYdFDJrfuHi3MkxSxN/6RT8baydu3Cu1XbTqVI6bE5V/OTVV/n6ZoPQfH0sx6QX4UQuB+jcXnN3H3vh3fMUcXUZUoXiyzcgGslftn/0WPGtmmPuhUD5DBxiTCMeXtXNdrUnbuflG0ZdgqfgtZ6XzncNPlOW5hIK2LnKyt/H/C3kH6hH7VCvtaaqTCXbusY+2TScyGVm+5UtNdbNQRx/+nAJk2Xo/Og==",
   "ponte": 1,
   "l2": {
-    "version": "1.26.6",
+    "version": "1.26.7",
     "date": "2026-12-03",
     "file": "beta/l2/smalltv-pomodoro.bin",
-    "size": 621968,
+    "size": 622176,
     "notes": {
       "pt": [
-        "Versão 1.26.6: Wi-Fi em roteadores mais novos, como o UniFi (#250)",
-        "Se a rede salva não conecta, o relógio agora tenta de novo com o rádio em modo compatível (11g), com e sem o canal guardado, e lembra o que funcionou. A exigência de senha WPA continua igual",
-        "Quando a conexão falha, o portal de configuração explica o motivo em palavras (rede não encontrada, senha ou segurança recusada, associação recusada) com o código do Wi-Fi",
-        "Painel: o diagnóstico copiado ganhou o motivo da última queda do Wi-Fi (wfr) e quantas houve (wfn)"
+        "Versão 1.26.7 (teste): tentativa de melhorar o Wi-Fi de quem instalou por cima do firmware original (#250)",
+        "Ao ligar, o relógio põe o rádio no modo e na potência padrão antes de conectar, e o diagnóstico copiado mostra o modo em uso (phy)",
+        "Na primeira conexão e nas novas tentativas, o relógio procura as redes antes de conectar"
       ],
       "en": [
-        "Version 1.26.6: Wi-Fi on newer routers such as UniFi (#250)",
-        "If the saved network does not connect, the clock now retries with the radio in compatibility mode (11g), with and without the stored channel, and remembers what worked. The WPA password requirement is unchanged",
-        "When the connection fails, the setup portal explains the reason in plain words (network not found, password or security refused, join refused) with the Wi-Fi code",
-        "Panel: the copied diagnostics now include the reason of the last Wi-Fi drop (wfr) and how many there were (wfn)"
+        "Version 1.26.7 (test): an attempt to improve Wi-Fi for those who installed over the original firmware (#250)",
+        "At startup the clock sets the radio to the default mode and power before connecting, and the copied diagnostics show the mode in use (phy)",
+        "On the first connection and on retries, the clock scans for networks before connecting"
       ],
       "es": [
-        "Versión 1.26.6: Wi-Fi en routers más nuevos, como UniFi (#250)",
-        "Si la red guardada no conecta, el reloj ahora reintenta con la radio en modo compatible (11g), con y sin el canal guardado, y recuerda lo que funcionó. La exigencia de contraseña WPA no cambia",
-        "Cuando la conexión falla, el portal de configuración explica el motivo con palabras (red no encontrada, contraseña o seguridad rechazada, asociación rechazada) con el código de Wi-Fi",
-        "Panel: el diagnóstico copiado incluye el motivo de la última caída del Wi-Fi (wfr) y cuántas hubo (wfn)"
+        "Versión 1.26.7 (prueba): intento de mejorar el Wi-Fi de quienes instalaron sobre el firmware original (#250)",
+        "Al encender, el reloj pone la radio en el modo y la potencia predeterminados antes de conectar, y el diagnóstico copiado muestra el modo en uso (phy)",
+        "En la primera conexión y en los reintentos, el reloj busca las redes antes de conectar"
       ]
     },
     "gz": "beta/l2/smalltv-pomodoro.bin.gz",
-    "gzsize": 459994,
+    "gzsize": 460073,
     "layout": "4m2m",
-    "panel": "panel-b6aceb7827e10c2f2890609b.html.gz",
-    "psri": "sha256-tqzreCfhDC8okGCbmo6AHb3BAHnzNTIRAV7X7fmJmIA=",
-    "sig": "GGcPedZhNkjf3q2uDZMwn0GmKAZPF9fKV8sJ2OHN88GOZ19T00bfYkzsr6sIP2FmvtBvJq/pucNeBJk7dfObHOItauiJRQYonFJcTeEG3rRmgRWoglFRrvmIPeaPeyIUQZbamfz8LwG1IjJ5SY6F51jy1EHsg3h/RQHezVMzjdeFH6BNarm+mpNE1S03TlIq1FhJidEFtBI3Dce6x+kpU4cuj/ZJseXTypjVU58UGxFaCyTvCrA770SGNRnRzZW4Rz8bwmN6B3WDOYxzY9JNoAfKbCxPucJeqXxp3KGjHnP1Yvspd/M1wKKIEqdqH7eQRpsDmUOfkGr0hizH4BepQQ==",
-    "gzsig": "TFpep8Wu0YD0N8K4uXUw9Fxl3bk6fE3v7oHzwOYJaRrX07o8CBMUd8KfezOzhOJehdj7QDHdHAgGx0kQFBmKlue29vW+IGhn/shD0Zs5GlWaAK2KOpcUEigdk9/Ikaj69MEisO6Ua7JHObUEaCxATJf54lFMO5JGv0JQPzSMa6jbCz/JhP4WxbzQxjl/uJb2DUip7VkCPWw3EbpNXy08O//h3ryQa0aCKkPGA/ecG449sy58DRVHmU794NKmf/cJ+cBHIZU0LdOe59YDf9VEUYlVeO/oNRHDMjvhSGK9jhXAgDx1dF9D5dGDaUo9TWa3ujy1dX2p+FwcNI9nvH7wBw=="
+    "panel": "panel-01a3624e8094bdc6df9d2553.html.gz",
+    "psri": "sha256-AaNiToCUvcbfnSVTybkNXcn5faZB2Y7yqhyhzqtdKc4=",
+    "sig": "H5VnlfUNXrm0nr0xdv3MBeLo5YycYj4FuYmGWLOAV1n5lMUsJAxgaxv+TkzF6gPmlHvEC82r8VseCUUMmsGAknhKJTb0T8Bs7r17DQ1cqAaGCztNsos9WtpnHc6S4StyrCoQ7RaRnZ9sZWfKHxpklydE1vCquiGX100xOgyRfILlxOQ13+j9KU6bYPudl1cMJYmOt2jpuahXvedT6AiByPjSs2UXXdvO065WkEdKgcGU0W8Yhq9BUy4qHyUUQzNcSZ/QGu1RUP0G5vM4jqfF/Z0OikglIYu9cenLFv5Qawnh3Ve+EE83Zsm9VTLQmj+Af4tUxbRoatSZstc/PzLcbg==",
+    "gzsig": "q54eD24wUPqlCt3kEPJsBnoe7x8F2Uah1Ik9bJRv8HUgbgNkPufMIUe/6SME+5YV138bnPUSOSXg0C0vt5Yx3jz3uFk/41VNn9qz/Uv5AThKnmQboJQbtJH6juBF9s6aR6Bx1cQBeJ3EskL6KlRufUn2f+ir3UEuT+e8xLRb3PX5t9NKhw4tDFryzv/rNzk7+6A6aXdtoVPh4lYJaxhxvghOYU7dO00FX27TLbIVYpyik+1TtOdgO4hFUOijWTcGipEIs8fnuTy/foD7M7+nb1Dvvv6ip5uNLAWLi4FWxXQcOfOcdVpcgw/Zo1vuzF6W6jUnS33zWm5UKDi+6kG+xQ=="
   }
 }
