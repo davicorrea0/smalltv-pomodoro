@@ -2,7 +2,7 @@
 #pragma once
 #include <pgmspace.h>
 
-static const uint32_t LANG_DE_H[108] PROGMEM = {
+static const uint32_t LANG_DE_H[109] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -88,6 +88,7 @@ static const uint32_t LANG_DE_H[108] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
   0xdb9533bcu,
@@ -112,7 +113,7 @@ static const uint32_t LANG_DE_H[108] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_DE_O[108] PROGMEM = {
+static const uint16_t LANG_DE_O[109] PROGMEM = {
   0,
   16,
   22,
@@ -199,28 +200,29 @@ static const uint16_t LANG_DE_O[108] PROGMEM = {
   1117,
   1126,
   1171,
-  1181,
-  1193,
-  1204,
-  1218,
-  1227,
-  1251,
-  1285,
+  1184,
+  1194,
+  1206,
+  1217,
+  1231,
+  1240,
+  1264,
   1298,
-  1304,
-  1310,
+  1311,
   1317,
-  1329,
-  1346,
-  1353,
-  1365,
-  1380,
-  1394,
-  1413,
-  1424,
-  1440,
-  1458,
-  1473
+  1323,
+  1330,
+  1342,
+  1359,
+  1366,
+  1378,
+  1393,
+  1407,
+  1426,
+  1437,
+  1453,
+  1471,
+  1486
 };
 static const char LANG_DE_S[] PROGMEM =
   "HANDY VERBUNDEN\000"
@@ -308,6 +310,7 @@ static const char LANG_DE_S[] PROGMEM =
   "FOKUS HEUTE\000"
   "ZEICHNEN\000"
   "Foto gespeichert; zum Pr\303\274fen fehlt Speicher\000"
+  "Netzwerktest\000"
   "verwenden\000"
   "Nieselregen\000"
   "Vorhersage\000"
@@ -332,9 +335,9 @@ static const char LANG_DE_S[] PROGMEM =
   "Ziel erreicht!\000"
   "Wenig Wolken\000"
 ;
-#define LANG_DE_N 108
+#define LANG_DE_N 109
 
-static const uint32_t LANG_RU_H[108] PROGMEM = {
+static const uint32_t LANG_RU_H[109] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -420,6 +423,7 @@ static const uint32_t LANG_RU_H[108] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
   0xdb9533bcu,
@@ -444,7 +448,7 @@ static const uint32_t LANG_RU_H[108] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_RU_O[108] PROGMEM = {
+static const uint16_t LANG_RU_O[109] PROGMEM = {
   0,
   34,
   45,
@@ -531,28 +535,29 @@ static const uint16_t LANG_RU_O[108] PROGMEM = {
   1863,
   1882,
   1925,
-  1938,
   1951,
-  1966,
-  1987,
-  2007,
-  2047,
-  2095,
-  2113,
-  2126,
-  2137,
-  2150,
-  2170,
-  2192,
-  2201,
-  2215,
-  2249,
-  2272,
-  2308,
-  2331,
-  2353,
-  2374,
-  2403
+  1964,
+  1977,
+  1992,
+  2013,
+  2033,
+  2073,
+  2121,
+  2139,
+  2152,
+  2163,
+  2176,
+  2196,
+  2218,
+  2227,
+  2241,
+  2275,
+  2298,
+  2334,
+  2357,
+  2379,
+  2400,
+  2429
 };
 static const char LANG_RU_S[] PROGMEM =
   "\320\242\320\225\320\233\320\225\320\244\320\236\320\235 \320\237\320\236\320\224\320\232\320\233\320\256\320\247\320\225\320\235\000"
@@ -640,6 +645,7 @@ static const char LANG_RU_S[] PROGMEM =
   "\320\244\320\236\320\232\320\243\320\241\320\253 \320\224\320\235\320\257\000"
   "\320\240\320\230\320\241\320\236\320\222\320\220\320\235\320\230\320\225\000"
   "\320\241\320\276\321\205\321\200\320\260\320\275\320\265\320\275\320\276 \320\261\320\265\320\267 \320\277\321\200\320\276\320\262\320\265\321\200\320\272\320\270\000"
+  "\320\237\321\200\320\276\320\262\320\265\321\200\320\272\320\260 \321\201\320\265\321\202\320\270\000"
   "\321\201\320\277\321\200\320\260\320\262\320\260\000"
   "\320\234\320\276\321\200\320\276\321\201\321\214\000"
   "\320\237\321\200\320\276\320\263\320\275\320\276\320\267\000"
@@ -664,9 +670,9 @@ static const char LANG_RU_S[] PROGMEM =
   "\321\206\320\265\320\273\321\214 \320\262\321\213\320\277\320\276\320\273\320\275\320\265\320\275\320\260!\000"
   "\320\234\320\260\320\273\320\276\320\276\320\261\320\273\320\260\321\207\320\275\320\276\000"
 ;
-#define LANG_RU_N 108
+#define LANG_RU_N 109
 
-static const uint32_t LANG_FR_H[108] PROGMEM = {
+static const uint32_t LANG_FR_H[109] PROGMEM = {
   0x02cbb15bu,
   0x04add740u,
   0x06abe341u,
@@ -752,6 +758,7 @@ static const uint32_t LANG_FR_H[108] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
   0xdb9533bcu,
@@ -776,7 +783,7 @@ static const uint32_t LANG_FR_H[108] PROGMEM = {
   0xfec75ebcu,
   0xff934ba3u
 };
-static const uint16_t LANG_FR_O[108] PROGMEM = {
+static const uint16_t LANG_FR_O[109] PROGMEM = {
   0,
   22,
   28,
@@ -863,28 +870,29 @@ static const uint16_t LANG_FR_O[108] PROGMEM = {
   1255,
   1262,
   1309,
-  1319,
-  1326,
-  1338,
-  1351,
-  1365,
-  1388,
-  1422,
-  1435,
-  1443,
-  1454,
-  1462,
-  1477,
-  1491,
-  1497,
-  1511,
-  1528,
-  1543,
+  1325,
+  1335,
+  1342,
+  1354,
+  1367,
+  1381,
+  1404,
+  1438,
+  1451,
+  1459,
+  1470,
+  1478,
+  1493,
+  1507,
+  1513,
+  1527,
+  1544,
   1559,
-  1580,
-  1597,
+  1575,
+  1596,
   1613,
-  1632
+  1629,
+  1648
 };
 static const char LANG_FR_S[] PROGMEM =
   "T\303\211L\303\211PHONE CONNECT\303\211\000"
@@ -972,6 +980,7 @@ static const char LANG_FR_S[] PROGMEM =
   "FOCUS DU JOUR\000"
   "DESSIN\000"
   "Photo ok, m\303\251moire insuffisante pour v\303\251rifier\000"
+  "Test du r\303\251seau\000"
   "ci-contre\000"
   "Bruine\000"
   "Pr\303\251visions\000"
@@ -996,4 +1005,4 @@ static const char LANG_FR_S[] PROGMEM =
   "objectif atteint !\000"
   "Peu de nuages\000"
 ;
-#define LANG_FR_N 108
+#define LANG_FR_N 109

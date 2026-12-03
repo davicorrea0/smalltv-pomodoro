@@ -25,6 +25,20 @@ inline uint8_t wifiReasonClass(uint8_t r) {
   }
 }
 
+// Rede escolhida no painel: nome de 1 a 32 bytes; senha vazia (rede aberta, como no portal), de 8 a 63 caracteres, ou 64
+// dígitos hex (o núcleo trata 64 como a chave já calculada)
+inline bool wifiCredOk(const char *ssid, unsigned ssidLen, const char *psk, unsigned pskLen) {
+  if (!ssidLen || ssidLen > 32 || !ssid[0]) return false;
+  if (!pskLen) return true;
+  if (pskLen < 8 || pskLen > 64) return false;
+  if (pskLen < 64) return true;
+  for (unsigned i = 0; i < 64; i++) {
+    char c = psk[i] | 0x20;
+    if (!((psk[i] >= '0' && psk[i] <= '9') || (c >= 'a' && c <= 'f'))) return false;
+  }
+  return true;
+}
+
 // Escreve em out (3 posições) a ordem dos passos e devolve quantos são.
 //  gNow: o rádio já está em 11g (modo lembrado da última vez que funcionou)
 //  hasHint: há canal e BSSID guardados para esta rede
