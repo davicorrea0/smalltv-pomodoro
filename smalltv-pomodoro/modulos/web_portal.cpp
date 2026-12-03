@@ -1853,6 +1853,17 @@ static const char PORTAL_HEAD[] PROGMEM =
     ".n{display:flex;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #333;border-radius:10px;background:#1c1c1c;word-break:break-all}"
     ".n input{width:auto;margin:0 10px 0 0}</style><h2>SmallTV Wi-Fi</h2>";
 
+// Modo configuração como no smalltv-mod (issue #250). Antes o portal reiniciava aos 5 min de ligado, mesmo com o celular
+// conectado e a pessoa digitando, e o boot seguinte deixava o AP fora do ar enquanto tentava a rede salva. Agora o AP fica
+// no ar e, a cada 90 s, só com o AP vazio, a rede salva é tentada em segundo plano: o begin() não espera, e o laço segue
+// atendendo DNS e páginas. Um celular que entra cancela a tentativa (conectar leva o rádio para o canal do roteador e
+// derrubaria quem está no AP). Conectou: reinicia, e o boot normal sobe tudo em modo estação. O prazo é o mesmo do boot
+// (30 s): mais longo, conectaria aqui, reiniciaria e falharia de novo no boot, para sempre. Não mexe no modo nem na
+// potência do rádio (o connectStored já os pôs no lugar; trocar o modo grava a flash do SDK) e não liga o persistent.
+static uint32_t portalRetryAt = 0, portalTryAt = 0;  // fim da última tentativa / começo da atual (0 = nenhuma)
+static const uint32_t PORTAL_RETRY_MS = 90000, PORTAL_TRY_MS = 30000;  // portalRetryLoop, logo depois do startPortal
+
+
 // Redes da lista: sem repetidas, as mais fortes primeiro
 static const int PORTAL_LIST_MAX = 12;
 
@@ -1868,6 +1879,7 @@ void startPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
+  portalRetryAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
   dns.start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
@@ -1961,6 +1973,27 @@ void startPortal() {
     sendCode(302);
   });
   server.begin();
+}
+
+// Ver o comentário do portalRetryAt (antes do startPortal)
+void portalRetryLoop() {
+  bool busy = WiFi.softAPgetStationNum() > 0;
+  if (portalTryAt) {
+    if (wifiUp()) safeRestart();
+    if (busy || millis() - portalTryAt > PORTAL_TRY_MS) {
+      WiFi.disconnect(false, false);  // false, false: a rede continua gravada
+      portalTryAt = 0;
+      portalRetryAt = millis() | 1;
+    }
+    return;
+  }
+  if (busy || millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
+  portalRetryAt = millis() | 1;
+  String ssid = WiFi.SSID(), psk = WiFi.psk();
+  if (!ssid.length()) return;  // nada salvo: o portal só espera alguém configurar
+  WiFi.persistent(false);
+  WiFi.begin(ssid.c_str(), psk.c_str());
+  portalTryAt = millis() | 1;
 }
 
 // Frase do portal sobre por que a última tentativa falhou (só com motivo guardado), nos três idiomas

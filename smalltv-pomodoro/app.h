@@ -394,6 +394,7 @@ bool connectStored(uint32_t timeoutMs);
 void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
 void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
+void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)
 void tftPixels(uint16_t *px, int n);
 void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 void tftPixelsBE(uint16_t *px, int n);

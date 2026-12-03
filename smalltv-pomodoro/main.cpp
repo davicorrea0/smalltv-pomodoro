@@ -442,8 +442,7 @@ void loop() {
     dns.processNextRequest();
     server.handleClient();
     setupQrScreen(false);
-    // sem configuração em 5 min (ex.: roteador estava desligado): reinicia e tenta a rede salva de novo
-    if (millis() > 300000) safeRestart();
+    portalRetryLoop();  // tenta a rede salva em segundo plano, só com o AP vazio (não reinicia mais a cada 5 min)
     return;
   }
   server.handleClient();
