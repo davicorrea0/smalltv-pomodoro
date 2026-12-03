@@ -30,6 +30,7 @@ static bool g_pinned = false;           // o último begin fixou canal e BSSID
 // roteiro do SDK de mentira: em quanto tempo depois do begin chegam o estado GOT_IP e o IP (0 = nunca)
 static uint32_t g_gotPinned, g_ipPinned, g_got, g_ip;
 static bool g_hint = true;
+static void wifiApplyRemembered() {}  // modo e potência do rádio: coberto pelo wifi_fallback_fonte_test.cjs
 static uint32_t since() { return g_ms - g_beginAt; }
 static uint32_t gotAfter() { return g_pinned ? g_gotPinned : g_got; }
 static uint32_t ipAfter() { return g_pinned ? g_ipPinned : g_ip; }

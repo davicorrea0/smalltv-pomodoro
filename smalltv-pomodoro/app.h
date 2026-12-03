@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.6"
+#define FW_VERSION "1.26.7"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -390,7 +390,7 @@ void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
 bool connectFallback(uint32_t stepMs);  // depois do connectStored falhar: rádio em 11g, com e sem canal guardado (wifi_fallback.h)
-void wifiApplyRemembered();            // antes do connectStored: começa em 11g se foi o que funcionou da última vez
+void wifiApplyRemembered();            // dentro do connectStored: modo (11n, ou 11g lembrado) e potência do rádio
 void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void wifiHintSave();
 void startPortal();

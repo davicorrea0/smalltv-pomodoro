@@ -294,6 +294,8 @@ static void diagJson(String &j, uint8_t frag) {
   j += diagFlashSize;
   j += F(",\"lps\":");  // voltas do laço por segundo (só no texto copiado do painel)
   j += diagLps;
+  j += F(",\"phy\":");  // modo do rádio lido do SDK: 1 = 11b, 2 = 11g, 3 = 11n (só no texto copiado)
+  j += (int)WiFi.getPhyMode();
   j += F(",\"wfr\":");  // motivo da última desconexão do Wi-Fi (código do SDK, 0 = nenhuma) e quantas houve (só no texto copiado)
   j += wifiLastReason;
   j += F(",\"wfn\":");
@@ -1742,6 +1744,7 @@ bool connectStored(uint32_t timeoutMs) {
   uint32_t t0 = millis();
   WiFi.mode(WIFI_STA);
   WiFi.hostname(netName);
+  wifiApplyRemembered();
   bool hardened = wifiHarden();
   if (!hardened && WiFi.status() == WL_CONNECTED) {  // o SDK conectou sozinho enquanto a tela iniciava
     bootWifiPath = 2;
@@ -1791,12 +1794,16 @@ static void wifiSetG(bool g) {
   wifiG = g;
 }
 
-// Início: se o último roteador só conectou com o rádio em 11g (WifiHint.pad, gravado pelo wifiHintSave), começa por ele.
+// Chamada pelo connectStored já em modo estação e antes do primeiro begin(): põe o rádio num estado conhecido. Segundo o
+// smalltv-mod (não confirmado por nós), o SDK guarda ajustes de rádio na flash e uma instalação por cima do firmware
+// original (sem apagar) herda o que ele deixou; pode ser o caso da issue #250. O modo é escolhido antes e aplicado uma vez:
+// 11g só se foi o que funcionou da última vez (WifiHint.pad, gravado pelo wifiHintSave), senão 11n.
 void wifiApplyRemembered() {
   WifiHint h;
   EEPROM.get(WIFIH_OFF, h);
   String ssid = WiFi.SSID();
-  if (ssid.length() && h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && (h.pad & 1)) wifiSetG(true);
+  wifiSetG(ssid.length() && h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && (h.pad & 1));
+  WiFi.setOutputPower(20.5f);
 }
 
 // Depois do connectStored falhar (ver wifi_fallback.h para o porquê): repete a rede salva com o rádio em 11g, com e sem o

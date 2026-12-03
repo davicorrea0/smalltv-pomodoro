@@ -13,7 +13,7 @@ const cut = (sig, from = 0) => { const a = source.indexOf(sig, from); if (a < 0)
 
 // ---------- 1. campos aditivos ----------
 const OLD = ('phase running remaining total cycle sess sdone today streak best clock showing wx ok t min max h rin tzn off loff rise set desc fs l2 mig used cfg work short long every cycles bri auto h12 tz lock theme mode delay color non nstart nend nbri won fahr rain beta lat lon city bgr inv flip vcom wdown tok tund pkg goal act lang nsun warm lcdg alexa rotmin rot ago ip last pv name heap blk pdraw pseq pshown ver diag rst exc epc rssi minheap frag up draw stall stallAt boot scr wifi wf time src ntp crash n r x va').split(' ');
-const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott', 'wfr', 'wfn', 'wfr0'];
+const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott', 'wfr', 'wfn', 'wfr0', 'phy'];
 const sendState = cut('static void sendState() {'), diagJson = cut('static void diagJson('), crashJson = cut('static void crashJson(');
 // GIF_CRONO só existe em build de medição (nunca publicada): o gifus dela não conta como campo do /api/state
 const semCrono = t => t.replace(/#ifdef GIF_CRONO[\s\S]*?#endif/g, '');
@@ -147,7 +147,7 @@ static struct { void getHeapStats(uint32_t *f, uint32_t *m, uint8_t *fr) { g_sta
   uint32_t getMaxFreeBlockSize() { g_max++; return g_hMax; } uint32_t getFreeHeap() { g_free++; return g_hFree; } uint32_t getFreeContStack() { return 3180; }
   uint32_t getSketchSize() { g_flashReads++; return 700000; } uint32_t getFreeSketchSpace() { g_flashReads++; return 1000000; } uint32_t getFlashChipSize() { g_flashReads++; return 4194304; }
   const rst_info *getResetInfoPtr() { return &g_rst; } } ESP;
-static struct { bool isConnected() { return true; } int RSSI() { return g_rssi; } } WiFi;
+static struct { bool isConnected() { return true; } int RSSI() { return g_rssi; } int getPhyMode() { return 3; } } WiFi;
 uint32_t millis() { return g_now; }
 static char *_heap_start = (char *)(uintptr_t)0x3FFF1660u;  // o do .elf compilado: RAM fixa = 0x3FFF1660 - 0x3FFE8000 = 38496
 uint16_t fullDrawMs = 140, packLoadMs = 38; uint8_t uiOffscreenFail = 2;
