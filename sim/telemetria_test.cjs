@@ -155,7 +155,7 @@ uint32_t bootScreenMs = 1200, bootWifiMs = 800, bootTimeMs = 900, bootNtpMs = 70
 ${line(/uint8_t diagWhere = 0;/)}
 ${line(/static uint32_t diagStall = 0;/)}
 ${line(/static uint8_t diagStallAt = 0;/)}
-static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0; static bool wifiG = false;
+static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0;
 // alexa e o resto do último pedaço
 static uint32_t alexaSeen = 5, previewUntil = 0; static uint8_t alexaLast = 1, alexaMin = 25; static char lanName[12] = "cozinha-dav", netName[16] = "smalltv-abcdef"; static uint16_t pomoDrawMs = 120, phaseSeq = 1, shownSeq = 1;
 static struct { String toString() const { return String("192.168.100.200"); } } alexaIp;

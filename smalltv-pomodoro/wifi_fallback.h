@@ -1,17 +1,8 @@
-// Plano de reconexão do boot quando a rede salva não conecta (issue #250: roteadores novos, como o UniFi U7). Lógica pura,
-// sem Arduino nem SDK, para o sim/wifi_fallback_test.cpp rodar a mesma tabela que o relógio.
-// O SDK do ESP8266 (NONOS) às vezes se atrapalha com os elementos 11n/HE dos beacons e com o handshake de roteadores recentes;
-// o contorno conhecido é fixar o modo do rádio em 11g. Nunca mexe na exigência de WPA (wifiHarden): só no modo do rádio e no
-// canal/BSSID guardados.
+// Lógica pura do Wi-Fi (sem Arduino nem SDK), para os testes do sim/ rodarem o mesmo código que o relógio: grupos do
+// motivo da desconexão (frase do portal) e conferência da rede escolhida no painel. O plano de reconexão em 11g que dava
+// nome a este arquivo saiu na 1.26.10 (issue #250: a troca de modo gravava a flash do SDK a cada volta).
 #pragma once
 #include <stdint.h>
-
-// Passos depois que o caminho normal (connectStored) falhou. O número também vai para boot.wf (4 a 6, ver bootWifiPath).
-enum WifiStep : uint8_t {
-  WS_G_HINT = 4,  // rádio em 11g, com o canal e o BSSID guardados
-  WS_G_SCAN = 5,  // rádio em 11g, varrendo os canais
-  WS_N_SCAN = 6,  // volta ao modo de fábrica (11n), varrendo: só quando o 11g lembrado deixou de funcionar
-};
 
 // Grupos do motivo da última desconexão, para a frase do portal (0 nenhuma, 1 rede não encontrada, 2 senha/segurança,
 // 3 associação recusada, 4 sinal perdido ou outro)
@@ -37,19 +28,4 @@ inline bool wifiCredOk(const char *ssid, unsigned ssidLen, const char *psk, unsi
     if (!((psk[i] >= '0' && psk[i] <= '9') || (c >= 'a' && c <= 'f'))) return false;
   }
   return true;
-}
-
-// Escreve em out (3 posições) a ordem dos passos e devolve quantos são.
-//  gNow: o rádio já está em 11g (modo lembrado da última vez que funcionou)
-//  hasHint: há canal e BSSID guardados para esta rede
-// Vale para qualquer motivo, também "rede não encontrada" (201): foi o que o usuário da #250 viu com a rede no ar.
-inline uint8_t wifiFallbackPlan(bool gNow, bool hasHint, uint8_t out[3]) {
-  uint8_t n = 0;
-  if (gNow) {
-    out[n++] = WS_N_SCAN;  // o 11g lembrado já falhou no caminho normal: tenta o modo de fábrica antes de desistir
-  } else {
-    if (hasHint) out[n++] = WS_G_HINT;
-    out[n++] = WS_G_SCAN;
-  }
-  return n;
 }
