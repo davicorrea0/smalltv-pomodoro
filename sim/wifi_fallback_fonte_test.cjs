@@ -17,6 +17,7 @@ check(main.includes('if (!connectStored(20000) && !connectFallback(7000)) {') &&
 // rádio num estado conhecido: dentro do connectStored, depois do mode(STA) e antes do primeiro begin; modo aplicado uma vez
 const cs = cut('bool connectStored(uint32_t timeoutMs) {');
 check(cs.indexOf('WiFi.mode(WIFI_STA)') >= 0 && cs.indexOf('wifiApplyRemembered();') > cs.indexOf('WiFi.mode(WIFI_STA)') && cs.indexOf('wifiApplyRemembered();') < cs.indexOf('WiFi.begin('), 'wifiApplyRemembered depois do mode(STA) e antes do begin');
+check(cs.indexOf('scanBeforeJoin();') > 0 && fb.indexOf('scanBeforeJoin();') > 0 && fb.indexOf('scanBeforeJoin();') < fb.indexOf('WiFi.begin('), 'varredura antes de conectar sem dica e no contorno');
 const ar = cut('void wifiApplyRemembered() {');
 check((ar.match(/wifiSetG[(]/g) || []).length === 1 && ar.includes('WiFi.setOutputPower(20.5f);'), 'um wifiSetG só e potência de 20,5 dBm');
 // o modo lembrado vai no byte livre do WifiHint (sem aumentar a EEPROM)

@@ -1699,6 +1699,12 @@ void wifiGuardLoop() {
   WiFi.reconnect();
 }
 
+// Varredura descartada antes de conectar: no smalltv-mod ela fez parte do conserto de uma recusa 203 num roteador mesh
+static void scanBeforeJoin() {
+  WiFi.scanNetworks();
+  WiFi.scanDelete();
+}
+
 static uint32_t ssidHash(const String &s) {  // FNV-1a
   uint32_t h = 2166136261u;
   for (char c : s) h = (h ^ (uint8_t)c) * 16777619u;
@@ -1755,7 +1761,16 @@ bool connectStored(uint32_t timeoutMs) {
   String ssid = WiFi.SSID(), psk = WiFi.psk();
   bool ok;
   if (!ssid.length() || h.magic != WIFI_MAGIC || h.ssid != ssidHash(ssid) || h.chan < 1 || h.chan > 13) {
-    WiFi.begin();
+    // Sem dica (primeiro boot depois de instalar, ou rede nova), como o smalltv-mod, que conecta no mesmo roteador da
+    // issue #250: varre antes (~2 s) e monta a configuração do zero com SSID e senha, sem os outros campos que o firmware
+    // anterior gravou na flash. Só na RAM (persistent desligado).
+    if (ssid.length()) {
+      scanBeforeJoin();
+      WiFi.persistent(false);
+      WiFi.begin(ssid.c_str(), psk.c_str());
+    } else {
+      WiFi.begin();
+    }
     ok = waitWifi(timeoutMs);
   } else {
     WiFi.persistent(false);
@@ -1818,7 +1833,8 @@ bool connectFallback(uint32_t stepMs) {
   bool hint = h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && h.chan >= 1 && h.chan <= 13;
   wifiNormalReason = wifiLastReason;
   uint8_t plan[3];
-  uint8_t n = wifiFallbackPlan(wifiG, hint, wifiLastReason, plan);
+  uint8_t n = wifiFallbackPlan(wifiG, hint, plan);
+  if (n) scanBeforeJoin();
   for (uint8_t i = 0; i < n; i++) {
     uiMessageLine(tr("Modo compativel", "Compatibility mode", "Modo compatible"));
     WiFi.persistent(false);

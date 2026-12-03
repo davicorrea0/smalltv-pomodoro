@@ -13,8 +13,6 @@ enum WifiStep : uint8_t {
   WS_N_SCAN = 6,  // volta ao modo de fábrica (11n), varrendo: só quando o 11g lembrado deixou de funcionar
 };
 
-const uint8_t WIFI_REASON_NO_AP = 201;  // WiFiDisconnectReason::REASON_NO_AP_FOUND
-
 // Grupos do motivo da última desconexão, para a frase do portal (0 nenhuma, 1 rede não encontrada, 2 senha/segurança,
 // 3 associação recusada, 4 sinal perdido ou outro)
 inline uint8_t wifiReasonClass(uint8_t r) {
@@ -30,10 +28,8 @@ inline uint8_t wifiReasonClass(uint8_t r) {
 // Escreve em out (3 posições) a ordem dos passos e devolve quantos são.
 //  gNow: o rádio já está em 11g (modo lembrado da última vez que funcionou)
 //  hasHint: há canal e BSSID guardados para esta rede
-//  reason: motivo da última desconexão (0 = nenhum evento)
-// Rede que nem apareceu na varredura (201) não melhora com outro modo: nenhum passo, o portal abre como antes.
-inline uint8_t wifiFallbackPlan(bool gNow, bool hasHint, uint8_t reason, uint8_t out[3]) {
-  if (reason == WIFI_REASON_NO_AP) return 0;
+// Vale para qualquer motivo, também "rede não encontrada" (201): foi o que o usuário da #250 viu com a rede no ar.
+inline uint8_t wifiFallbackPlan(bool gNow, bool hasHint, uint8_t out[3]) {
   uint8_t n = 0;
   if (gNow) {
     out[n++] = WS_N_SCAN;  // o 11g lembrado já falhou no caminho normal: tenta o modo de fábrica antes de desistir
