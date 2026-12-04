@@ -661,6 +661,41 @@ static int testSpriteLimits() {
 
 // "when" sem clima (sem Wi-Fi, API fora, hora ainda não sincronizada): day/night caem no 6h-18h e rain/dry em "seco",
 // sem ler dado ausente. Usa o quartinho da galeria, que muda a janela e o fundo conforme o clima.
+// Chave Animação desligada (uiAnimPaused, também com a tela apagada): a Previsão desenha o quadro fixo e não muda
+// mais nenhum pixel com o relógio andando; ligada de novo, os ícones voltam a se mexer.
+static int testAnimacaoDesligada() {
+  int fails = 0;
+  Frame *a = new Frame(), *b = new Frame();
+  UiState s = base(14, 37, 0);
+  s.theme = THEME_FORECAST;
+  s.wx.d[0].code = 0; s.wx.d[1].code = 61; s.wx.d[2].code = 95; s.wx.d[3].code = 71; s.wx.d[4].code = 45;
+  uiAnimPaused = true;
+  s.ms = 0;
+  uiBegin(a); uiRenderClock(s);
+  memcpy(b->px, a->px, sizeof a->px);
+  int mudou = 0;
+  for (int k = 1; k <= 60; k++) {  // 9 s
+    s.ms = k * 150;
+    uiBegin(a); uiRenderClock(s);
+    mudou += memcmp(a->px, b->px, sizeof a->px) != 0;
+  }
+  if (mudou) { printf("animação desligada FALHOU: a Previsão mudou em %d de 60 passos\n", mudou); fails++; }
+  s.wx.version++;  // desenho completo com a chave desligada: igual ao primeiro quadro fixo
+  uiBegin(a); uiRenderClock(s);
+  if (memcmp(a->px, b->px, sizeof a->px)) { printf("animação desligada FALHOU: o quadro fixo mudou num desenho completo\n"); fails++; }
+  uiAnimPaused = false;
+  int anda = 0;
+  for (int k = 61; k <= 80; k++) {
+    s.ms = k * 150;
+    uiBegin(a); uiRenderClock(s);
+    anda += memcmp(a->px, b->px, sizeof a->px) != 0;
+  }
+  if (!anda) { printf("animação desligada FALHOU: ligada de novo, os ícones não voltaram a se mexer\n"); fails++; }
+  delete a; delete b;
+  if (!fails) printf("animação desligada: Previsão parada no quadro fixo por 9 s e de volta ao ligar: ok\n");
+  return fails;
+}
+
 static int testSemClima() {
   int fails = 0;
   FILE *fp = fopen("../faces/quartinho.json", "rb");
@@ -1882,6 +1917,7 @@ int main() {
   fails += testAlemao();
   fails += testRusso();
   fails += testSemClima();
+  fails += testAnimacaoDesligada();
   fails += testMotion();
   fails += testMuitasAreas();
   fails += TintTest::run();
