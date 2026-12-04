@@ -20,16 +20,6 @@
     {
       "type": "text",
       "x": 120,
-      "y": 30,
-      "text": "{WD} {DD}",
-      "font": "pixel",
-      "size": 1,
-      "align": "center",
-      "color": "#8e8e93"
-    },
-    {
-      "type": "text",
-      "x": 120,
       "y": 46,
       "font": "bebas",
       "size": 76,
@@ -127,11 +117,24 @@
       "color": "#5a5a66"
     },
     {
-      "type": "mascot",
-      "x": 201,
-      "y": 166,
+      "type": "text",
+      "x": 209,
+      "y": 152,
+      "text": "{DD}",
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#ffffff"
+    },
+    {
+      "type": "text",
+      "x": 209,
+      "y": 182,
+      "text": "{WD}",
+      "font": "pixel",
       "size": 1,
-      "mood": "auto"
+      "align": "center",
+      "color": "#5a5a66"
     }
   ]
 }
