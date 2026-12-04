@@ -240,8 +240,9 @@ int main() {
   memset(g_ee, 0, sizeof g_ee);
   setPrev("casa", "senha-de-teste-1");
   g_commits = 0;
+  CHECK(prevWifiHas(), "diag pw = 1 com rede anterior");
   prevWifiClear();
-  CHECK(prevZero() && g_commits == 1, "esquecer: registro zerado com uma gravação");
+  CHECK(prevZero() && g_commits == 1 && !prevWifiHas(), "esquecer: registro zerado com uma gravação, diag pw = 0");
   prevWifiClear();
   CHECK(g_commits == 1, "esquecer sem registro: nenhuma gravação");
 

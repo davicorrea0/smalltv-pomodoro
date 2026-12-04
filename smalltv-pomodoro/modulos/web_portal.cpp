@@ -240,6 +240,7 @@ static void diagFlashBoot() {
   diagFlashSize = ESP.getFlashChipSize();
 }
 
+static bool prevWifiHas();
 static void diagJson(String &j, uint8_t frag) {
   const rst_info *r = ESP.getResetInfoPtr();
   char epc[12];
@@ -300,6 +301,8 @@ static void diagJson(String &j, uint8_t frag) {
   j += wifiLastReason;
   j += F(",\"wfn\":");
   j += wifiDiscN;
+  j += F(",\"pw\":");  // 1 = há rede anterior guardada (PrevWifi); só a existência, nunca o nome nem a senha
+  j += prevWifiHas();
   j += F(",\"wfr0\":");  // motivo com que a rede atual desistiu no boot (0 = conectou; com a anterior conectando, fica o da atual)
   j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
@@ -383,7 +386,7 @@ static void sendState() {
     fsInfoAt = millis() | 1;
   }
   String j;
-  j.reserve(736);
+  j.reserve(744);
   server.sendHeader("Cache-Control", F("no-store"));  // cidade, rede e ajustes: o navegador não guarda
   jsonBegin();
   j += F("{\"phase\":\"");
@@ -1778,6 +1781,13 @@ static void prevWifiPut(const char *ssid, const char *psk) {
   strlcpy(p.psk, psk, sizeof p.psk);
   EEPROM.put(PREVW_OFF, p);
   EEPROM.commit();
+}
+
+static bool prevWifiHas() {
+  PrevWifi p;
+  bool ok = prevWifiLoad(p);
+  memset(&p, 0, sizeof p);
+  return ok;
 }
 
 // "Esquecer a rede" esquece as duas: nenhuma senha fica na EEPROM. Sem rede anterior guardada não grava a flash.
