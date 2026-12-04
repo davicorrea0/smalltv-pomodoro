@@ -553,13 +553,19 @@ static void exemplos(Tela *tela) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
     if (enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty()) CHECK(!put(enviosCasos[k][1][0], st.ms), "%s nao coube junto com os outros", casos[k].arq);
   }
-  // com o Uso de IA (6 campos) são 18 de 18: o quarto miniapp ainda cabe e um quinto não
+  // o Uso de IA usa 7 campos: 6 de uso e tk_ale, dos hooks do Claude Code. Os 6 de uso cabem junto dos 3 exemplos da casa
+  // (12): 18 de 18. O sétimo (o alerta) só entra se o armazém tiver 19 ou mais campos; recusado, é recusado inteiro e o que
+  // já estava gravado fica como está.
   std::vector<std::vector<std::string>> ia;
-  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 1 && !ia[1].empty()) {
-    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa (18 de 18)");
-    CHECK(put("{\"ttl\":900,\"values\":{\"extra\":1}}", st.ms), "o 19o campo deveria ser recusado");
+  if (lerEnvios("miniapps-estados/tokensmall.json", ia) && ia.size() > 7 && ia[1].size() == 1 && ia[7].size() == 2) {
+    CHECK(!put(ia[1][0], st.ms), "tokensmall nao coube junto com a casa");
+    const char *alerta = put(ia[7][1], st.ms);
+    const bool cabe = 12 + 7 <= APPDATA_FIELDS;
+    CHECK((alerta == nullptr) == cabe, "tk_ale junto com a casa e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabe ? "caber" : "recusar");
+    appDataClear();
+    CHECK(!put(ia[7][0], st.ms) && !put(ia[7][1], st.ms), "tokensmall com o alerta, sozinho, nao coube");
   } else {
-    CHECK(false, "miniapps-estados/tokensmall.json sem estado de dados");
+    CHECK(false, "miniapps-estados/tokensmall.json sem os estados de dados e de alerta");
   }
 }
 
