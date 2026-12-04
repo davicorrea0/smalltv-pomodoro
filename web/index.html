@@ -328,9 +328,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <form id="wff" hidden>
    <div id="wfl"></div>
    <label>Nome da rede (se não estiver na lista)<input id="wfh" autocapitalize="none" spellcheck="false" maxlength="32"></label>
-   <label>Senha da rede<input id="wfp" type="password" maxlength="64" autocomplete="off"></label>
+   <div id="wfpw" hidden><label>Senha da rede<input id="wfp" type="password" maxlength="64" autocomplete="off"></label>
    <small>O relógio reinicia. Se não conectar, volta sozinho para a rede atual em cerca de 1 minuto; se conectar, o endereço novo aparece na tela.</small>
-   <p><button class="btn" type="submit">Conectar</button></p>
+   <p><button class="btn p" type="submit">Conectar</button></p></div>
   </form></div>
   <p><button class="btn" onclick="if(confirm(t('Apagar Wi-Fi salvo e reiniciar?')))post('/api/wifireset').then(()=>toast(t('Reiniciando...')))">Resetar Wi-Fi</button></p>
  </div>
@@ -541,14 +541,17 @@ function img(f){const i=new Image();i.alt=f.n;const u=faceImgs(f);
 // mesmo id que o relógio calcula (facepack.cpp: safeId)
 const safeId=s=>{let o='';for(let c of String(s||'').toLowerCase()){if(/[a-z0-9_-]/.test(c))o+=c;else if(c==' '&&o&&!o.endsWith('-'))o+='-';if(o.length>=23)break}return o}
 let wfSel='';
+// a senha e o Conectar aparecem logo abaixo da rede escolhida na lista (ou do nome digitado)
+function wfPw(after){const w=$('wfpw');after.after(w);w.hidden=false;$('wfp').value='';$('wfp').focus()}
 // Intensidade do sinal: 4 barras e a faixa em palavras; sem rssi (firmware antigo ou desconectado) não mostra nada
 const faixa=r=>r>=-60?[4,'Ótimo']:r>=-70?[3,'Bom']:r>=-80?[2,'Fraco']:[1,'Muito fraco'];
 function sinal(r,db){const e=el('span','sin');if(!r)return e;const[n,nome]=faixa(r);let h='';for(let i=0;i<4;i++)h+='<rect x="'+i*5+'" y="'+(9-i*3)+'" width="3.5" height="'+(3+i*3)+'" rx="1" fill="currentColor" opacity="'+(i<n?1:.22)+'"/>';
  e.innerHTML='<svg width="19" height="12" viewBox="0 0 19 12" aria-hidden="true">'+h+'</svg>';e.title=t(nome)+' · '+r+' dBm';if(db)e.appendChild(el('small',null,r+' dBm'));return e}
-function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';wfSel='';j.nets.forEach(x=>{const[n,r]=Array.isArray(x)?x:[x,0];const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o))};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
+function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl'),w=$('wfpw');$('wfh').closest('label').after(w);w.hidden=true;l.innerHTML='';wfSel='';j.nets.forEach(x=>{const[n,r]=Array.isArray(x)?x:[x,0];const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o));wfPw(o)};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
 $('wfs').onclick=()=>wfScan(1);
 // olhinho em todo campo de senha: mostra e esconde o que foi digitado
 document.querySelectorAll('input[type=password]').forEach(i=>{const s=el('span','pwf'),b=el('button','olho'),f=v=>{i.type=v?'text':'password';b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',t(v?'Ocultar senha':'Mostrar senha'))};b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';i.replaceWith(s);s.append(i,b);f(false);b.onclick=()=>f(i.type=='password')});
+$('wfh').oninput=()=>{if(!$('wfh').value)return;wfSel='';$('wfl').querySelectorAll('.wfn').forEach(x=>x.classList.remove('on'));const w=$('wfpw'),lb=$('wfh').closest('label');if(lb.nextElementSibling!=w){lb.after(w);w.hidden=false}};
 $('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||wfSel,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 async function sessEdit(){
