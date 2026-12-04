@@ -417,12 +417,11 @@ void setup() {
   // Usa a rede salva no ESP8266 (inclusive a que o firmware original já tinha configurado).
   wifiGuardBegin();
   timeGuardBegin();
-  if (!connectStored(20000)) {
+  if (!connectStored(30000)) {
     startPortal();
     return;
   }
   bootWifiMs = millis() | 1;
-  wifiHintSave();
   applyTimezone();  // o SNTP já pergunta a hora enquanto o resto sobe
   ntpAskAt = millis();
   setupWeb();
@@ -447,8 +446,7 @@ void loop() {
     if (dns) dns->processNextRequest();
     server.handleClient();
     setupQrScreen(false);
-    // sem configuração em 5 min (ex.: roteador estava desligado): reinicia e tenta a rede salva de novo
-    if (millis() > 300000) safeRestart();
+    portalRetryLoop();  // tenta a rede salva em segundo plano, só com o AP vazio (não reinicia mais a cada 5 min)
     return;
   }
   server.handleClient();

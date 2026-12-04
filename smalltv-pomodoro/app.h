@@ -110,6 +110,8 @@ const uint32_t FS_MAGIC = 0x46533241;  // "FS2A"
 const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 // Último roteador: canal e BSSID, para o próximo início conectar sem varrer todos os canais (ver connectStored).
 // Só é gravado quando muda (trocar de rede ou o roteador trocar de canal): ligar não gasta flash.
+// Até a 1.26.9: canal e BSSID do último roteador (pad bit 0: 11g). Desde a 1.26.10 ninguém lê nem grava (issue #250); o
+// espaço fica reservado neste offset: nunca reaproveitar (quem volta para uma versão antiga ainda o lê).
 struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
@@ -400,8 +402,10 @@ void setupWeb();
 void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
-void wifiHintSave();
+void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
+void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
+void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)
 void tftPixels(uint16_t *px, int n);
 void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 void tftPixelsBE(uint16_t *px, int n);
