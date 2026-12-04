@@ -124,8 +124,8 @@ Toda camada aceita `"when"` para aparecer só em certas condições: `day`, `nig
 | `"!x.porta=ABERTA"`, `"!x.porta"` | o contrário (inclusive quando o valor não chegou ou venceu) |
 
 Assim um ícone, uma cor ou um texto troca conforme o estado: por exemplo, uma camada com `"when": "x.lv_est=LAVANDO"` e
-outra com `"when": "x.lv_est=PRONTA"` no mesmo lugar. Para "sem dados", use `"!x.campo"`. Até **8** referências
-diferentes por pacote (a mesma usada em várias camadas, com ou sem `!`, conta uma vez).
+outra com `"when": "x.lv_est=PRONTA"` no mesmo lugar. Para "sem dados", use `"!x.campo"`. Até **10** referências
+diferentes por pacote (a mesma usada em várias camadas, com ou sem `!`, conta uma vez). Na **1.26.x** o limite é 8: um pacote com mais de 8 não instala nela.
 
 | `type` | Campos |
 |---|---|
