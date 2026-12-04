@@ -446,7 +446,7 @@ void weatherIcon(int cx, int cy, float s, int c, bool day, uint16_t bg) {
 
 // Passo da animação dos ícones de clima: um mostrador na tela por vez, então um contador só.
 static uint16_t wxAnimStep = 0xFFFF;
-bool uiAnimPaused = false;  // tela apagada (brilho 0): ninguém vê, então não redesenha nem pede memória
+bool uiAnimPaused = false;  // não animar (tela apagada ou chave Animação desligada): não redesenha nem pede memória
 bool wxAnimTick(uint32_t ms, uint16_t periodMs) {
   if (uiAnimPaused) return false;
   const uint16_t st = (uint16_t)(ms / periodMs);
