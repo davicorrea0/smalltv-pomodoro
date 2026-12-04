@@ -61,6 +61,7 @@ static float g_tx = 0;
 // roteiro do SDK de mentira: em quanto tempo depois do begin chegam o estado GOT_IP e o IP (0 = nunca), se a rede está no ar
 static uint32_t g_got, g_ip;
 static uint32_t since() { return g_ms - g_beginAt; }
+static uint8_t bootWifiPath = 0, wifiLastReason = 201, wifiNormalReason = 0;
 static bool onAir() { return g_cur.size() && g_air.find("," + g_cur + ":" + g_ramPsk + ",") != std::string::npos; }
 struct IpStub { bool v; bool isSet() const { return v; } };
 static struct {
@@ -73,7 +74,9 @@ static struct {
   void setOutputPower(float d) { g_tx = d; }
   int scanNetworks() { g_scans++; g_ms += 2000; return 3; } void scanDelete() {}
   String SSID() { return String(g_ramSsid.c_str()); } String psk() { return String(g_ramPsk.c_str()); }
-  void note() { g_begins++; g_beginAt = g_ms; g_scanBefore = g_scans; g_phyBefore = g_tx > 20 && g_phy == WIFI_PHY_MODE_11N; }
+  void note() { g_begins++; g_beginAt = g_ms; g_scanBefore = g_scans; g_phyBefore = g_tx > 20 && g_phy == WIFI_PHY_MODE_11N;
+    // motivo com que esta rede vai falhar: no ar com outra senha = 15 (handshake), fora do ar = 201 (sem AP)
+    if (g_cur.size() && !onAir()) wifiLastReason = g_air.find("," + g_cur + ":") != std::string::npos ? 15 : 201; }
   void cfg(const char *s, const char *p) { g_ramSsid = s; g_ramPsk = p; if (g_persist) { g_flashSsid = s; g_flashPsk = p; g_sdkWrites++; } }
   void begin() { g_cur = g_ramSsid; note(); }
   void begin(const char *s, const char *p) { cfg(s, p); g_cur = s; g_pre = false; note(); }
@@ -95,7 +98,6 @@ static const char *tr(const char *p, const char *, const char *) { return p; }
 static void safeRestart() { g_restarted = true; }
 static char netName[16] = "smalltv-abcd";
 static bool wifiHarden() { return false; }
-static uint8_t bootWifiPath = 0, wifiLastReason = 201, wifiNormalReason = 0;
 static bool bootWifiIpOnly = false;
 ${corpo}
 ${tryNew}
@@ -105,7 +107,7 @@ static void reset(const char *flashSsid, const char *flashPsk, const char *air, 
   g_ms = 1000; g_begins = 0; g_beginAt = 0; g_pre = false; g_flashSsid = g_ramSsid = flashSsid; g_flashPsk = g_ramPsk = flashPsk;
   g_air = std::string(",") + air + ","; g_cur = ""; g_sdkWrites = 0; g_persist = false; g_restarted = false; g_commits = 0;
   g_phy = WIFI_PHY_MODE_11N; g_phyWrites = 0; g_scans = 0; g_scanBefore = 0; g_phyBefore = 0; g_tx = 0; g_got = got; g_ip = ip;
-  bootWifiPath = 0; bootWifiIpOnly = false; wifiNormalReason = 0;
+  bootWifiPath = 0; bootWifiIpOnly = false; wifiNormalReason = 0; wifiLastReason = 201;
 }
 static void setPrev(const char *s, const char *p) {
   PrevWifi r; memset(&r, 0, sizeof r); r.magic = PREVW_MAGIC; strlcpy(r.ssid, s, sizeof r.ssid); strlcpy(r.psk, p, sizeof r.psk);
@@ -206,7 +208,14 @@ int main() {
     CHECK(!ok && g_begins == 2 && used <= 2000 + 60200, "nenhuma: portal depois de %u ms, %d begin()", used, g_begins);
     CHECK(g_sdkWrites == 0 && g_commits == 0 && prevIs("casa", "senha-de-teste-1") && g_flashSsid == "hotspot", "nenhuma: nada gravado");
     CHECK(wifiNormalReason == 201 && bootWifiPath == 1, "nenhuma: wfr0 %u, wf %u", wifiNormalReason, bootWifiPath);
+    // o portal tenta a rede da RAM (WiFi.SSID()): tem de ser a atual de novo, não a anterior
+    CHECK(g_ramSsid == "hotspot" && g_ramPsk == "senha-de-teste-2" && !g_persist, "nenhuma: a atual voltou para a RAM (%s)", g_ramSsid.c_str());
   }
+  // senha da atual errada e a anterior fora do ar: a frase do portal fala da senha da atual (15), não do sumiço da anterior
+  memset(g_ee, 0, sizeof g_ee);
+  setPrev("casa", "senha-de-teste-1");
+  reset("hotspot", "senha-de-teste-2", "hotspot:senha-de-teste-9", 3000, 2900);
+  CHECK(!connectStored(30000) && g_begins == 2 && wifiLastReason == 15 && wifiNormalReason == 15, "senha errada: motivo %u / wfr0 %u", wifiLastReason, wifiNormalReason);
   // a atual conecta: a anterior nem é lida
   memset(g_ee, 0, sizeof g_ee);
   setPrev("casa", "senha-de-teste-1");

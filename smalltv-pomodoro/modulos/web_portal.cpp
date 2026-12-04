@@ -1793,13 +1793,18 @@ void prevWifiClear() {
 // Boot, depois de a rede atual não conectar no prazo: a anterior, com o mesmo prazo e só na RAM. Conectando, as duas
 // trocam de lugar: a anterior é gravada no SDK sem reassociar (como no wifiTryNew) e só então a atual vai para a EEPROM
 // (faltando energia entre as duas gravações, a rede que funcionou fica no SDK). Sem rede anterior, ou com o mesmo nome
-// da atual, não faz nada.
+// da atual, não faz nada. Falhando, a atual volta para a RAM sem conectar (o portalRetryLoop tenta o WiFi.SSID(), que é
+// a da RAM) e o motivo volta a ser o dela (a frase do portal e o wfr falam da rede salva).
 static bool connectPrev(const String &cur, const String &curPsk, uint32_t timeoutMs) {
   PrevWifi p;
   if (!prevWifiLoad(p) || cur == p.ssid) return false;
   WiFi.disconnect(false, false);
   WiFi.begin(p.ssid, p.psk);
-  if (!waitWifi(timeoutMs)) return false;
+  if (!waitWifi(timeoutMs)) {
+    WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
+    wifiLastReason = wifiNormalReason;
+    return false;
+  }
   WiFi.persistent(true);
   WiFi.begin(p.ssid, p.psk, 0, nullptr, false);  // grava sem reassociar
   WiFi.persistent(false);
