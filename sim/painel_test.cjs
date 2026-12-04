@@ -85,6 +85,19 @@ const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x), 'sem tradução en/es: ' + k);
   console.log('painel: card Memória fecha a flash, limita a reserva, mostra o teto e aceita firmware antigo');
 }
+// Ajustes > Wi-Fi: digitar o nome de uma rede oculta mostra a senha e o Conectar, mesmo com o bloco já logo abaixo do campo
+// (como na página recém-aberta e depois de "Procurar redes"); na 1.26.10 ele ficava escondido.
+{
+  const i = html.indexOf("$('wfh').oninput="), src = html.slice(i, html.indexOf('\n', i));
+  const w = { hidden: true }, lb = { nextElementSibling: w, after(x) { this.nextElementSibling = x; } }, wfh = { value: '', closest: () => lb };
+  const els = { wfh, wfpw: w, wfl: { querySelectorAll: () => [] } }, $ = id => els[id];
+  new Function('$', 'let wfSel="x";' + src)($);
+  wfh.oninput();
+  assert(w.hidden, 'campo vazio não abre a senha');
+  wfh.value = 'rede-oculta'; wfh.oninput();
+  assert(!w.hidden && lb.nextElementSibling === w, 'nome digitado precisa mostrar a senha e o Conectar logo abaixo');
+  console.log('painel: rede oculta digitada mostra a senha e o Conectar');
+}
 const i = html.indexOf('async function runSteps('), runSteps = new Function('return ' + html.slice(i, html.indexOf('\n', i)))();
 (async () => {
   const ran = [];
