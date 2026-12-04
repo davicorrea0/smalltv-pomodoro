@@ -750,6 +750,43 @@ static int testSemClima() {
 // Texto "overlay" sobre sprites (formato 2): o desenho incremental (só o que mudou, em faixas) fica igual ao completo quadro
 // a quadro, e os dígitos misturam a borda com o fundo. "world3d" (retirado da 1.26.0) é recusado com mensagem: um pacote
 // de terceiros com cena 3D não pode ser aceito pela metade.
+// Temperatura negativa nas fontes dos pacotes: o sinal de menos tem que aparecer (#243). Bebas, outfit e righteous só
+// têm dígitos e ":" (o menos é um traço, com e sem overlay); geo desenha um traço e dseg acende o segmento do meio.
+static int testMenosFontes() {
+  int fails = 0;
+  char err[96];
+  static const char *const FONTE[5] = {"bebas", "outfit", "righteous", "geo", "dseg"};
+  for (int f = 0; f < 5; f++)
+    for (int ov = 0; ov < (f < 3 ? 2 : 1); ov++) {  // overlay só nas fontes suaves
+      std::string js = std::string(R"({"format":2,"bg":"#000000","layers":[{"type":"text","x":120,"y":90,"font":")") + FONTE[f] +
+                       R"(","size":60,"align":"center","color":"#ffffff","overlay":)" + (ov ? "true" : "false") + R"(,"text":"{TEMP}°"}]})";
+      int branco[2] = {0, 0};
+      for (int neg = 0; neg < 2; neg++) {
+        UiState st = base(14, 37, 0);
+        st.theme = THEME_PACK;
+        st.wx.t = neg ? -5 : 5;
+        Frame *fr = new Frame();
+        if (!facePackLoad((char *)js.c_str(), js.size(), err, sizeof err)) { printf("menos %s: pacote recusado: %s\n", FONTE[f], err); delete fr; return 1; }
+        uiBegin(fr);
+        facePackRender(st, true);
+        facePackUnload();
+        for (int i = 0; i < 240 * 240; i++) branco[neg] += fr->px[i] == 0xFFFF;
+        if (neg && ov == (f < 3)) {
+          char n[32];
+          snprintf(n, sizeof n, "menos_%s", FONTE[f]);
+          save(*fr, n);
+        }
+        delete fr;
+      }
+      if (branco[1] - branco[0] < 40) {
+        printf("menos %s (overlay %d) FALHOU: -5 tem %d pixels brancos e 5 tem %d (sem o traço do menos)\n", FONTE[f], ov, branco[1], branco[0]);
+        fails++;
+      }
+    }
+  if (!fails) printf("menos nas fontes dos pacotes (bebas, outfit e righteous com e sem overlay, geo, dseg): ok\n");
+  return fails;
+}
+
 static int testOverlay() {
   int fails = 0;
   char err[96];
@@ -1913,6 +1950,7 @@ int main() {
   fails += testSpriteOracle(2000, 8, 10);
   fails += testSpriteOracle(2000, 16, 10, 2);
   fails += testOverlay();
+  fails += testMenosFontes();
   fails += testMetaLonga();
   fails += testAlemao();
   fails += testRusso();
