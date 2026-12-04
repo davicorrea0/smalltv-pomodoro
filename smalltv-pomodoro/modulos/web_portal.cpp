@@ -36,9 +36,8 @@ static uint16_t wifiDowngrades = 0;  // rebaixamentos do Wi-Fi bloqueados desde 
 // Diagnóstico da conexão (issue #250): motivo da última desconexão do SDK (WiFiDisconnectReason; 0 = nenhuma) e quantas
 // houve desde que ligou (satura em 255). A saída da nossa própria desconexão (8, ASSOC_LEAVE) não conta.
 static uint8_t wifiLastReason = 0, wifiDiscN = 0;
-static uint8_t wifiNormalReason = 0;  // motivo com que o connectStored terminou, guardado antes do contorno em 11g (que sobrescreve o wifiLastReason)
+static uint8_t wifiNormalReason = 0;  // motivo com que o connectStored do boot desistiu (0 = conectou); as tentativas do portal mudam só o wifiLastReason
 static uint32_t wifiScanAt = 0;  // varredura pedida pelo painel e ainda não servida (0 = nenhuma)
-static bool wifiG = false;  // o rádio está em 11g (contorno do wifi_fallback.h); o último que funcionou vai em WifiHint.pad
 
 // Formulários HTML puros (configuração e recuperação) levam um código aleatório da sessão: outra página
 // pode enviar o formulário, mas não consegue ler o código.
@@ -301,7 +300,7 @@ static void diagJson(String &j, uint8_t frag) {
   j += wifiLastReason;
   j += F(",\"wfn\":");
   j += wifiDiscN;
-  j += F(",\"wfr0\":");  // motivo ao fim do caminho normal, antes do contorno em 11g (0 = o contorno não rodou)
+  j += F(",\"wfr0\":");  // motivo com que a conexão do boot desistiu (0 = conectou)
   j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
   j += packLoadMs;
@@ -320,7 +319,7 @@ static void diagJson(String &j, uint8_t frag) {
   j += F(",\"wifi\":");
   j += bootWifiMs;
   j += F(",\"wf\":");
-  j += bootWifiPath | (wifiG ? 16 : 0);  // +16: rádio em 11g
+  j += bootWifiPath;
   j += F(",\"time\":");
   j += bootTimeMs;
   j += F(",\"src\":");
@@ -1716,45 +1715,15 @@ void wifiGuardBegin() {
   });
 }
 
-// Conexão com canal e BSSID fixos (ver connectStored): se cair e não voltar logo (o roteador mudou de canal ou, numa
-// rede mesh, o ponto de acesso é outro), volta à rede salva sem fixar nada.
-static bool wifiPinned = false;
-
-static uint32_t wifiLostAt = 0;
-
-static void wifiUnpin() {
-  String ssid = WiFi.SSID(), psk = WiFi.psk();
-  WiFi.persistent(false);
-  WiFi.begin(ssid.c_str(), psk.c_str());
-  wifiPinned = false;
-}
-
 void wifiGuardLoop() {
   if (wifiScanAt && millis() - wifiScanAt > 30000 && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {  // ninguém buscou a lista
     WiFi.scanDelete();
     wifiScanAt = 0;
   }
-  if (wifiPinned) {
-    if (WiFi.status() == WL_CONNECTED) wifiLostAt = 0;
-    else if (!wifiLostAt) wifiLostAt = millis() | 1;
-    else if (millis() - wifiLostAt > 15000) wifiUnpin();
-  }
   if (!wifiDowngrade) return;
   wifiDowngrade = false;
   wifiDowngrades++;
   WiFi.reconnect();
-}
-
-// Varredura descartada antes de conectar: no smalltv-mod ela fez parte do conserto de uma recusa 203 num roteador mesh
-static void scanBeforeJoin() {
-  WiFi.scanNetworks();
-  WiFi.scanDelete();
-}
-
-static uint32_t ssidHash(const String &s) {  // FNV-1a
-  uint32_t h = 2166136261u;
-  for (char c : s) h = (h ^ (uint8_t)c) * 16777619u;
-  return h;
 }
 
 // Estação no ar (só para o waitWifi do boot): o estado do SDK diz "conectado" OU a estação já tem endereço IP (o DHCP terminou). O estado do SDK
@@ -1786,123 +1755,53 @@ static bool waitWifi(uint32_t ms) {
   return true;
 }
 
-// Rede salva no SDK. Com o canal e o BSSID do último roteador (EEPROM, ver wifiHintSave) o SDK não varre os 13
-// canais: conecta direto. Só na RAM (persistent desligado): o BSSID fixo não vai para a flash, que segue com a rede
-// de sempre. Se não conectar em poucos segundos, volta à varredura completa.
+// 11n (o modo de fábrica do SDK) e 20,5 dBm, como o smalltv-mod antes de conectar. O SDK grava o modo do rádio na flash
+// quando ele muda (wifi_set_phy_mode chama system_param_save_with_protect): de um boot para o outro nada é gravado, e o modo
+// nunca alterna entre tentativas (o contorno em 11g da 1.26.6 a 1.26.9 gravava duas vezes a cada volta sem rede).
+static void wifiRadioDefaults() {
+  if (WiFi.getPhyMode() != WIFI_PHY_MODE_11N) WiFi.setPhyMode(WIFI_PHY_MODE_11N);
+  WiFi.setOutputPower(20.5f);
+}
+
+// Rede salva no SDK, do jeito do smalltv-mod (giovi321/smalltv-mod, src/Net.cpp), que conecta no UniFi U7 da issue #250
+// em que o caminho antigo (canal e BSSID guardados na EEPROM, depois o contorno em 11g) não conectava:
+//  1. rádio em estado conhecido (wifiRadioDefaults) antes de qualquer begin(), para uma gravação do modo na flash nunca
+//     levar junto a configuração de uma tentativa que era só da RAM;
+//  2. varredura com o resultado descartado (~2 s), que no smalltv-mod fez parte do conserto de uma recusa 203;
+//  3. begin(ssid, senha) do zero, só na RAM, sem os outros campos que o firmware anterior gravou na flash do SDK;
+//  4. um prazo só (main: 30 s), com ou sem a rede na varredura: rede oculta nunca aparece nela.
+// A exigência de WPA (wifiHarden) continua valendo antes de tudo.
 // O persistent fica desligado (padrão do núcleo 3.1.2) desde o boot e só é ligado logo antes de uma gravação de
 // propósito (/save, /api/wifireset, /rec/wifi, /rec/wipe). Ligado, WiFi.mode() e softAP() gravam o modo e o AP na flash
-// do SDK: no ciclo "rede sumiu → portal → reinicia em 5 min" o modo padrão era regravado a cada volta (~288/dia).
+// do SDK.
 bool connectStored(uint32_t timeoutMs) {
-  uint32_t t0 = millis();
   WiFi.mode(WIFI_STA);
   WiFi.hostname(netName);
-  wifiApplyRemembered();
+  wifiRadioDefaults();
   bool hardened = wifiHarden();
   if (!hardened && WiFi.status() == WL_CONNECTED) {  // o SDK conectou sozinho enquanto a tela iniciava
     bootWifiPath = 2;
     return true;
   }
-  WifiHint h;
-  EEPROM.get(WIFIH_OFF, h);
   String ssid = WiFi.SSID(), psk = WiFi.psk();
-  bool ok;
-  if (!ssid.length() || h.magic != WIFI_MAGIC || h.ssid != ssidHash(ssid) || h.chan < 1 || h.chan > 13) {
-    // Sem dica (primeiro boot depois de instalar, ou rede nova), como o smalltv-mod, que conecta no mesmo roteador da
-    // issue #250: varre antes (~2 s) e monta a configuração do zero com SSID e senha, sem os outros campos que o firmware
-    // anterior gravou na flash. Só na RAM (persistent desligado).
-    if (ssid.length()) {
-      scanBeforeJoin();
-      WiFi.persistent(false);
-      WiFi.begin(ssid.c_str(), psk.c_str());
-    } else {
-      WiFi.begin();
-    }
-    ok = waitWifi(timeoutMs);
+  if (ssid.length()) {
+    WiFi.scanNetworks();
+    WiFi.scanDelete();
+    WiFi.persistent(false);
+    WiFi.begin(ssid.c_str(), psk.c_str());
+    bootWifiPath = 1;
   } else {
-    WiFi.persistent(false);
-    WiFi.begin(ssid.c_str(), psk.c_str(), h.chan, h.bssid);
-    ok = waitWifi(min<uint32_t>(4000, timeoutMs));
-    if (ok) {
-      bootWifiPath = 1;
-      wifiPinned = true;
-    } else {
-      bootWifiPath = 3;
-      WiFi.begin(ssid.c_str(), psk.c_str());
-      uint32_t used = millis() - t0;
-      ok = waitWifi(used < timeoutMs ? timeoutMs - used : 0);
-    }
+    WiFi.begin();
   }
+  bool ok = waitWifi(timeoutMs);
   if (bootWifiIpOnly) bootWifiPath |= 8;  // conectou pelo IP, com o SDK dizendo que não (ver waitWifi)
+  if (!ok) wifiNormalReason = wifiLastReason;
   return ok;
-}
-
-// Guarda canal e BSSID do roteador atual; só grava a flash se mudou (outra rede, outro canal, outro roteador)
-void wifiHintSave() {
-  String ssid = WiFi.SSID();
-  int32_t ch = WiFi.channel();
-  if (!ssid.length() || ch < 1 || ch > 13) return;
-  WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, (uint8_t)(wifiG ? 1 : 0)}, old;  // pad bit 0: rádio em 11g
-  memcpy(h.bssid, WiFi.BSSID(), 6);
-  EEPROM.get(WIFIH_OFF, old);
-  if (!memcmp(&old, &h, sizeof h)) return;
-  EEPROM.put(WIFIH_OFF, h);
-  EEPROM.commit();
-}
-
-// Rádio em 11g (true) ou no modo de fábrica, 11n (false). Só vale na RAM do SDK: não grava a flash.
-static void wifiSetG(bool g) {
-  WiFi.setPhyMode(g ? WIFI_PHY_MODE_11G : WIFI_PHY_MODE_11N);
-  wifiG = g;
-}
-
-// Chamada pelo connectStored já em modo estação e antes do primeiro begin(): põe o rádio num estado conhecido. Segundo o
-// smalltv-mod (não confirmado por nós), o SDK guarda ajustes de rádio na flash e uma instalação por cima do firmware
-// original (sem apagar) herda o que ele deixou; pode ser o caso da issue #250. O modo é escolhido antes e aplicado uma vez:
-// 11g só se foi o que funcionou da última vez (WifiHint.pad, gravado pelo wifiHintSave), senão 11n.
-void wifiApplyRemembered() {
-  WifiHint h;
-  EEPROM.get(WIFIH_OFF, h);
-  String ssid = WiFi.SSID();
-  wifiSetG(ssid.length() && h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && (h.pad & 1));
-  WiFi.setOutputPower(20.5f);
-}
-
-// Depois do connectStored falhar (ver wifi_fallback.h para o porquê): repete a rede salva com o rádio em 11g, com e sem o
-// canal/BSSID guardados. A exigência de WPA continua: o WiFi.begin() do núcleo só aceita WPA ou melhor com senha (o mesmo
-// guarda do wifiHarden, que o connectStored já aplicou), e nenhum passo aceita rede aberta ou WEP. Fracassando tudo, volta
-// ao modo de fábrica e o boot abre o portal como antes. Conectando, o bootWifiPath diz qual caminho valeu (4 a 6).
-bool connectFallback(uint32_t stepMs) {
-  String ssid = WiFi.SSID(), psk = WiFi.psk();
-  if (!ssid.length()) return false;
-  WifiHint h;
-  EEPROM.get(WIFIH_OFF, h);
-  bool hint = h.magic == WIFI_MAGIC && h.ssid == ssidHash(ssid) && h.chan >= 1 && h.chan <= 13;
-  wifiNormalReason = wifiLastReason;
-  uint8_t plan[3];
-  uint8_t n = wifiFallbackPlan(wifiG, hint, plan);
-  if (n) scanBeforeJoin();
-  for (uint8_t i = 0; i < n; i++) {
-    uiMessageLine(tr("Modo compativel", "Compatibility mode", "Modo compatible"));
-    WiFi.persistent(false);
-    WiFi.disconnect(false, false);
-    wifiSetG(plan[i] != WS_N_SCAN);
-    bootWifiPath = plan[i];
-    if (plan[i] == WS_G_HINT) WiFi.begin(ssid.c_str(), psk.c_str(), h.chan, h.bssid);
-    else WiFi.begin(ssid.c_str(), psk.c_str());
-    if (waitWifi(stepMs)) {
-      if (bootWifiIpOnly) bootWifiPath |= 8;
-      if (plan[i] == WS_G_HINT) wifiPinned = true;
-      return true;
-    }
-  }
-  if (n) wifiSetG(false);  // não adiantou: o portal e o próximo boot partem do modo de fábrica
-  return false;
 }
 
 // Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
 // Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
 void wifiTryNew(const String &ssid, const String &psk) {
-  wifiPinned = false;
   message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
   WiFi.persistent(false);
   WiFi.disconnect(false, false);
@@ -1954,6 +1853,21 @@ static const char PORTAL_HEAD[] PROGMEM =
     ".n{display:flex;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #333;border-radius:10px;background:#1c1c1c;word-break:break-all}"
     ".n input{width:auto;margin:0 10px 0 0}</style><h2>SmallTV Wi-Fi</h2>";
 
+// Modo configuração como no smalltv-mod (issue #250). Antes o portal reiniciava aos 5 min de ligado, mesmo com o celular
+// conectado e a pessoa digitando, e o boot seguinte deixava o AP fora do ar enquanto tentava a rede salva. Agora o AP fica
+// no ar e, a cada 90 s, só com o AP vazio, a rede salva é tentada em segundo plano: o begin() não espera, e o laço segue
+// atendendo DNS e páginas. Um celular que entra cancela a tentativa (conectar leva o rádio para o canal do roteador e
+// derrubaria quem está no AP). Conectou: reinicia, e o boot normal sobe tudo em modo estação. O prazo é o mesmo do boot
+// (30 s): mais longo, conectaria aqui, reiniciaria e falharia de novo no boot, para sempre. Não mexe no modo nem na
+// potência do rádio (o connectStored já os pôs no lugar; trocar o modo grava a flash do SDK) e não liga o persistent.
+static uint32_t portalRetryAt = 0, portalTryAt = 0;  // fim da última tentativa / começo da atual (0 = nenhuma)
+static uint32_t portalIdleAt = 0;  // desde quando o AP está vazio (começo do portal ou saída do último celular)
+// Saída de emergência: 60 min seguidos com o AP vazio e sem tentativa em andamento reiniciam o relógio, e o boot tenta a
+// rede salva pelo caminho completo (com varredura, em modo estação), caso o begin() dentro do portal (AP_STA) não sirva para
+// algum roteador. Não menos que 60 min: cada boot grava o contador de inícios na EEPROM duas vezes (48 por dia assim).
+static const uint32_t PORTAL_RETRY_MS = 90000, PORTAL_TRY_MS = 30000, PORTAL_RESTART_MS = 3600000;  // portalRetryLoop, logo depois do startPortal
+
+
 // Redes da lista: sem repetidas, as mais fortes primeiro
 static const int PORTAL_LIST_MAX = 12;
 
@@ -1969,6 +1883,7 @@ void startPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
+  portalRetryAt = portalIdleAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
   dns.start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
@@ -2064,9 +1979,36 @@ void startPortal() {
   server.begin();
 }
 
+// Ver o comentário do portalRetryAt (antes do startPortal)
+void portalRetryLoop() {
+  bool busy = WiFi.softAPgetStationNum() > 0;
+  if (busy) portalIdleAt = millis() | 1;
+  if (portalTryAt) {
+    if (wifiUp()) safeRestart();
+    if (busy || millis() - portalTryAt > PORTAL_TRY_MS) {
+      WiFi.disconnect(false, false);  // false, false: a rede continua gravada
+      portalTryAt = 0;
+      portalRetryAt = millis() | 1;
+    }
+    return;
+  }
+  if (busy) return;
+  if (millis() - portalIdleAt > PORTAL_RESTART_MS) {
+    if (WiFi.SSID().length()) safeRestart();  // sem rede salva, reiniciar não adianta: o portal só espera alguém configurar
+    portalIdleAt = millis() | 1;
+  }
+  if (millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
+  portalRetryAt = millis() | 1;
+  String ssid = WiFi.SSID(), psk = WiFi.psk();
+  if (!ssid.length()) return;  // nada salvo: o portal só espera alguém configurar
+  WiFi.persistent(false);
+  WiFi.begin(ssid.c_str(), psk.c_str());
+  portalTryAt = millis() | 1;
+}
+
 // Frase do portal sobre por que a última tentativa falhou (só com motivo guardado), nos três idiomas
 void portalWhyNote(String &c) {
-  uint8_t k = wifiReasonClass(wifiNormalReason ? wifiNormalReason : wifiLastReason);
+  uint8_t k = wifiReasonClass(wifiLastReason);
   if (!k) return;
   c += F("<p>");
   if (k == 1) ADD_TR(c, "O rel&oacute;gio n&atilde;o encontrou a rede salva (s&oacute; 2,4 GHz; aproxime-o do roteador).",
@@ -2081,10 +2023,6 @@ void portalWhyNote(String &c) {
   else ADD_TR(c, "A conex&atilde;o com a rede salva caiu ou n&atilde;o completou.", "The connection to the saved network dropped or did not complete.",
               "La conexi&oacute;n con la red guardada se cay&oacute; o no se complet&oacute;.");
   c += F(" <small>(Wi-Fi ");
-  c += wifiNormalReason ? wifiNormalReason : wifiLastReason;
-  if (wifiNormalReason) {
-    c += F(" / 11g ");
-    c += wifiLastReason;
-  }
+  c += wifiLastReason;
   c += F(")</small></p>");
 }

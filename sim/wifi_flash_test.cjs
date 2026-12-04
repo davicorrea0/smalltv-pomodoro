@@ -2,7 +2,7 @@
 // troca (núcleo 3.1.2, ESP8266WiFiGeneric.cpp, mode()). O persistent fica desligado (padrão do núcleo) e só é ligado
 // logo antes de uma gravação de propósito: a rede no /save do portal e o esquecimento dela (wifireset, rec/wifi,
 // rec/wipe). Este teste confere isso no código real: quatro ligações, cada uma seguida de WiFi.begin() ou de
-// WiFi.disconnect(true), e nenhuma no caminho de boot (connectStored, wifiUnpin).
+// WiFi.disconnect(true), e nenhuma no caminho de boot (connectStored) nem no portal.
 const source = require('./fonte.cjs');
 const ligas = [...source.matchAll(/WiFi\.persistent\(true\)/g)].map(m => m.index);
 if (ligas.length !== 5) throw Error('WiFi.persistent(true) deve aparecer só nas 5 gravações de propósito, achei ' + ligas.length);
@@ -10,7 +10,7 @@ for (const i of ligas) {
   const depois = source.slice(i, i + 160);
   if (!/WiFi\.(begin\(|disconnect\(true\))/.test(depois)) throw Error('WiFi.persistent(true) sem gravação logo depois: ' + depois.slice(0, 80));
 }
-for (const head of ['bool connectStored(uint32_t timeoutMs) {', 'static void wifiUnpin() {', 'void startPortal() {']) {
+for (const head of ['bool connectStored(uint32_t timeoutMs) {', 'void startPortal() {']) {
   const a = source.indexOf(head), b = source.indexOf('\n}', a);
   if (a < 0) throw Error('não achei ' + head);
   let corpo = source.slice(a, b);

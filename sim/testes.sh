@@ -9,8 +9,9 @@
 #  - telemetria do /api/state (campos aditivos, uma varredura do heap por pedido, tamanho do último pedaço) e a lista branca
 #    do "Copiar diagnóstico" do painel (telemetria_test.cjs);
 #  - /api/state completo e com cfg=0, cv derivado sem senhas e cache do painel (state_cfg_test.cjs);
-#  - conexão do boot com o SDK sem GOT_IP e a estação com IP: conecta, marca boot.wf + 8, sem rede vai ao portal (wifi_ip_test.cjs);
-#  - reconexão do boot em 11g (wifi_fallback.h, issue #250): tabela de passos e contrato do código real (wifi_fallback_test.cpp, wifi_fallback_fonte_test.cjs);
+#  - modo configuração: nova tentativa da rede salva a cada 90 s só com o AP vazio, sem reinício por tempo (portal_retry_test.cjs);
+#  - conexão do boot com um SDK de mentira: 11n e 20,5 dBm antes, um begin, IP sem GOT_IP marca boot.wf + 8, sem rede vai ao portal (wifi_ip_test.cjs);
+#  - conexão do boot como no smalltv-mod (issue #250): contrato do código real (wifi_conexao_fonte_test.cjs); grupos de motivo e rede do painel (wifi_fallback_test.cpp);
 #  - ETag do painel no GET /: 304 só com o painel desta versão, carregador sem ETag, login antes (painel_etag_test.cjs);
 #  - cor quente (warm.h): os comandos do gama digital de dia, de noite e na prévia;
 #  - curva de brilho (bri_curva.h) contra a fórmula com powf, em todas as entradas;
@@ -39,19 +40,20 @@ if [ -z "${GEN:-}" ]; then
   node telemetria_test.cjs "$G/telemetria.cpp"
   node state_cfg_test.cjs "$G/state_cfg.cpp"
   node wifi_ip_test.cjs "$G/wifi_ip.cpp"
+  node portal_retry_test.cjs "$G/portal_retry.cpp"
   node painel_etag_test.cjs "$G/painel_etag.cpp"
   node brilho_loop_test.cjs "$G/brilho_loop.cpp"
 fi
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 g++ -std=c++17 -fsanitize=address,undefined -g sessoes_lista_test.cpp -o "$T/sessoes_lista"
 "$T/sessoes_lista" "$N"
-for t in sec stats jpg_nomem portal idioma telemetria state_cfg wifi_ip painel_etag brilho_loop; do
+for t in sec stats jpg_nomem portal idioma telemetria state_cfg wifi_ip portal_retry painel_etag brilho_loop; do
   g++ -std=c++17 -fsanitize=address,undefined -g -w "$G/$t.cpp" -o "$T/$t"
   "$T/$t"
 done
 g++ -std=c++17 -fsanitize=address,undefined -g -w wifi_fallback_test.cpp -o "$T/wifi_fallback"
 "$T/wifi_fallback"
-[ -n "${GEN:-}" ] || node wifi_fallback_fonte_test.cjs
+[ -n "${GEN:-}" ] || node wifi_conexao_fonte_test.cjs
 g++ -std=c++17 -fsanitize=address,undefined -g -w warm_test.cpp -o "$T/warm"
 "$T/warm"
 g++ -std=c++17 -fsanitize=address,undefined -g -w http_body_test.cpp -o "$T/http_body"
