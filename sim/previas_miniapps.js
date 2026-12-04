@@ -144,6 +144,12 @@ const LOJA_OFICIAL = [
     group: 'ia',
     doc: DOC_IA,
     credit: CREDITO_IA,
+  },  {
+    rel: 'apps-seeds/tokensmall-combinado.json',
+    fw: '1.26.5',
+    group: 'ia',
+    doc: DOC_IA,
+    credit: CREDITO_IA,
   },
 ];
 
@@ -198,6 +204,10 @@ const TEXTOS_LOJA = {
   },
   "tokensmall-clawd": {
     "desc_en": "Big Clawd reacting to Claude's 5 h limit (MIT art: Clawd Quest)"
+  },
+  "tokensmall-combinado": {
+    "desc_en": "Claude and Codex together: 5 h and weekly limits, with a small clock (MIT art: Clawd Quest and TokenTV)",
+    "desc_es": "Claude y Codex juntos: límites de 5 h y de la semana, con un reloj pequeño (arte MIT: Clawd Quest y TokenTV)"
   }
 };
 

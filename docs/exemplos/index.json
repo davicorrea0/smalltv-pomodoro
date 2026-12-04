@@ -297,6 +297,34 @@
       "credit": "Arte: Clawd Quest (MIT, © 2026 ImTBY) e TokenTV (MIT, © 2026 click6067-ship-it). Não oficial: Claude é marca da Anthropic, Codex da OpenAI e Antigravity do Google.",
       "credit_en": "Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google.",
       "credit_es": "Arte: Clawd Quest (MIT, © 2026 ImTBY) y TokenTV (MIT, © 2026 click6067-ship-it). No oficial: Claude es marca de Anthropic, Codex de OpenAI y Antigravity de Google."
+    },
+    {
+      "id": "tokensmall-combinado",
+      "name": "Uso de IA: Claude e Codex",
+      "name_en": "AI usage: Claude and Codex",
+      "name_es": "Uso de IA: Claude y Codex",
+      "desc": "Limites de 5 h e da semana. Arte MIT: Clawd Quest e TokenTV.",
+      "desc_en": "Claude and Codex together: 5 h and weekly limits, with a small clock (MIT art: Clawd Quest and TokenTV)",
+      "desc_es": "Claude y Codex juntos: límites de 5 h y de la semana, con un reloj pequeño (arte MIT: Clawd Quest y TokenTV)",
+      "author": "davicorrea0",
+      "file": "tokensmall-combinado.json",
+      "preview": "tokensmall-combinado.png",
+      "states": "tokensmall-combinado-estados.png",
+      "size": 14950,
+      "fw": "1.26.5",
+      "fields": [
+        "tk_c5",
+        "tk_c5r",
+        "tk_c7",
+        "tk_x5",
+        "tk_x5r",
+        "tk_x7"
+      ],
+      "group": "ia",
+      "doc": "https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md",
+      "credit": "Arte: Clawd Quest (MIT, © 2026 ImTBY) e TokenTV (MIT, © 2026 click6067-ship-it). Não oficial: Claude é marca da Anthropic, Codex da OpenAI e Antigravity do Google.",
+      "credit_en": "Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google.",
+      "credit_es": "Arte: Clawd Quest (MIT, © 2026 ImTBY) y TokenTV (MIT, © 2026 click6067-ship-it). No oficial: Claude es marca de Anthropic, Codex de OpenAI y Antigravity de Google."
     }
   ]
 }
