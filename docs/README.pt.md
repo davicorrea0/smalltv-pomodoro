@@ -101,17 +101,42 @@ Ligue *Receber versões de teste* no painel para recebê-las antes da estável.
 
 ## Perguntas frequentes
 
-**Dá para voltar ao firmware original?** O modo de recuperação aceita qualquer firmware, inclusive o `.bin` da GeekMagic. As fotos e o histórico de focos ficam para trás, então faça um backup no painel antes. Desde o layout de memória da 1.24, essa volta ainda não foi testada num relógio de verdade.
+<details>
+<summary><b>Dá para voltar ao firmware original?</b></summary>
 
-**Precisa de internet ou de conta?** De conta, não. Com internet ele pega a hora, o clima (Open-Meteo) e as atualizações do site do projeto. O timer e os mostradores funcionam sem internet depois que a hora está certa, desde que o relógio continue na tomada.
+O modo de recuperação aceita qualquer firmware, inclusive o `.bin` da GeekMagic. As fotos e o histórico de focos ficam para trás, então faça um backup no painel antes. Desde o layout de memória da 1.24, essa volta ainda não foi testada num relógio de verdade.
 
-**Dá para usar só como relógio, sem o Pomodoro?** Sim. A tela do Pomodoro só aparece quando alguém inicia um foco pelo painel (aba Foco), pela Alexa ou pelo Home Assistant; sem isso, o relógio fica nos mostradores e nas fotos. Para não ver nem a contagem de focos do dia, escolha mostradores sem ela: Clima, Previsão, Previsão em cartões, Previsão LCD, Analógico, Palavras, Mundo e Mundo relógio, além de vários da galeria. Matriz, Flip, Neon, LCD retrô e Tomate mostram os focos do dia.
+</details>
+<details>
+<summary><b>Precisa de internet ou de conta?</b></summary>
 
-**As fotos do relógio continuam depois da instalação?** Não: instalar formata a memória de arquivos. O Wi-Fi salvo continua; os ajustes começam do zero. Envie as fotos de novo pelo painel.
+De conta, não. Com internet ele pega a hora, o clima (Open-Meteo) e as atualizações do site do projeto. O timer e os mostradores funcionam sem internet depois que a hora está certa, desde que o relógio continue na tomada.
 
-**É seguro?** O relógio confere cada atualização (tamanho, CRC, descompressão completa e a assinatura do projeto) antes de trocar, e o firmware atual continua se algo falhar. Gravar qualquer firmware de terceiros continua sendo por sua conta e risco.
+</details>
+<details>
+<summary><b>Dá para usar só como relógio, sem o Pomodoro?</b></summary>
 
-**Onde aviso de um problema?** Em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), em português ou inglês. O cartão *Diagnóstico* do painel (por que reiniciou, memória, sinal do Wi-Fi) ajuda muito.
+Sim. A tela do Pomodoro só aparece quando alguém inicia um foco pelo painel (aba Foco), pela Alexa ou pelo Home Assistant; sem isso, o relógio fica nos mostradores e nas fotos. Para não ver nem a contagem de focos do dia, escolha mostradores sem ela: Clima, Previsão, Previsão em cartões, Previsão LCD, Analógico, Palavras, Mundo e Mundo relógio, além de vários da galeria. Matriz, Flip, Neon, LCD retrô e Tomate mostram os focos do dia.
+
+</details>
+<details>
+<summary><b>As fotos do relógio continuam depois da instalação?</b></summary>
+
+Não: instalar formata a memória de arquivos. O Wi-Fi salvo continua; os ajustes começam do zero. Envie as fotos de novo pelo painel.
+
+</details>
+<details>
+<summary><b>É seguro?</b></summary>
+
+O relógio confere cada atualização (tamanho, CRC, descompressão completa e a assinatura do projeto) antes de trocar, e o firmware atual continua se algo falhar. Gravar qualquer firmware de terceiros continua sendo por sua conta e risco.
+
+</details>
+<details>
+<summary><b>Onde aviso de um problema?</b></summary>
+
+Em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), em português ou inglês. O cartão *Diagnóstico* do painel (por que reiniciou, memória, sinal do Wi-Fi) ajuda muito.
+
+</details>
 
 ## Como contribuir
 

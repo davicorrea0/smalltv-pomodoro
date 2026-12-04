@@ -101,19 +101,48 @@ Turn on *Get test versions* in the panel to get these before the stable release.
 
 ## FAQ
 
-**Can I go back to the original firmware?** Recovery mode accepts any firmware, including GeekMagic's `.bin`. Your photos and focus history stay behind, so save a backup in the panel first. Since the 1.24 memory layout, this way back has not been tested on a real clock yet.
+<details>
+<summary><b>Can I go back to the original firmware?</b></summary>
 
-**Does it need the internet or an account?** No account. With internet it gets the time, the weather (Open-Meteo) and updates from this project's website. The timer and the faces work offline once the time is set, as long as the clock stays plugged in.
+Recovery mode accepts any firmware, including GeekMagic's `.bin`. Your photos and focus history stay behind, so save a backup in the panel first. Since the 1.24 memory layout, this way back has not been tested on a real clock yet.
 
-**Can I use it just as a clock, without the Pomodoro?** Yes. The Pomodoro screen only shows up when someone starts a focus from the panel (Focus tab), Alexa or Home Assistant; otherwise the clock stays on its faces and photos. To skip even the daily focus count, pick faces without it: Weather, Forecast, Forecast cards, Forecast LCD, Analog, Words, World and World watch, plus many in the gallery. Matrix, Flip, Neon, Retro LCD and Tomato show the day's focus count.
+</details>
+<details>
+<summary><b>Does it need the internet or an account?</b></summary>
 
-**Will the photos on my clock survive the install?** No: installing formats the file storage. The saved Wi-Fi stays; settings start from scratch. Upload your photos again from the panel.
+No account. With internet it gets the time, the weather (Open-Meteo) and updates from this project's website. The timer and the faces work offline once the time is set, as long as the clock stays plugged in.
 
-**Is it safe?** The clock checks every update (size, CRC, full decompression and the project's signature) before it switches, and the current firmware keeps running if anything fails. Flashing any third-party firmware is still at your own risk.
+</details>
+<details>
+<summary><b>Can I use it just as a clock, without the Pomodoro?</b></summary>
 
-**Where do I report a problem?** In [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), in English or Portuguese. The *Diagnostics* card in the panel (why it last restarted, memory, Wi-Fi signal) helps a lot.
+Yes. The Pomodoro screen only shows up when someone starts a focus from the panel (Focus tab), Alexa or Home Assistant; otherwise the clock stays on its faces and photos. To skip even the daily focus count, pick faces without it: Weather, Forecast, Forecast cards, Forecast LCD, Analog, Words, World and World watch, plus many in the gallery. Matrix, Flip, Neon, Retro LCD and Tomato show the day's focus count.
 
-**How do I wipe the clock before giving it away or selling it?** Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data**. It erases the saved Wi-Fi, settings and passwords, photos and GIFs, downloaded faces, alert URLs and focus history, then restarts fresh.
+</details>
+<details>
+<summary><b>Will the photos on my clock survive the install?</b></summary>
+
+No: installing formats the file storage. The saved Wi-Fi stays; settings start from scratch. Upload your photos again from the panel.
+
+</details>
+<details>
+<summary><b>Is it safe?</b></summary>
+
+The clock checks every update (size, CRC, full decompression and the project's signature) before it switches, and the current firmware keeps running if anything fails. Flashing any third-party firmware is still at your own risk.
+
+</details>
+<details>
+<summary><b>Where do I report a problem?</b></summary>
+
+In [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), in English or Portuguese. The *Diagnostics* card in the panel (why it last restarted, memory, Wi-Fi signal) helps a lot.
+
+</details>
+<details>
+<summary><b>How do I wipe the clock before giving it away or selling it?</b></summary>
+
+Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data**. It erases the saved Wi-Fi, settings and passwords, photos and GIFs, downloaded faces, alert URLs and focus history, then restarts fresh.
+
+</details>
 
 ## Contributing
 
@@ -131,6 +160,9 @@ Small pull requests, one topic each, are easiest to review. Every firmware chang
 
 ## Credits
 
+<details>
+<summary>Fonts, libraries and ideas this firmware builds on</summary>
+
 - Pinout: [ESPHome devices: GeekMagic Ultra](https://devices.esphome.io/devices/geekmagic-ultra/)
 - Panel colour order and the loader for the space error: [giovi321/smalltv-mod](https://github.com/giovi321/smalltv-mod)
 - Ideas for recovery mode, update checks, backup and flash savings: [michaeldale/smartclock-oss](https://github.com/michaeldale/smartclock-oss) (reimplemented; no code copied)
@@ -142,6 +174,8 @@ Small pull requests, one topic each, are easiest to review. Every firmware chang
 - [AnimatedGIF](https://github.com/bitbank2/AnimatedGIF) 2.2.3 (BitBank Software, Apache License 2.0, see `licenses/AnimatedGIF-LICENSE.txt`), included in `smalltv-pomodoro/src/AnimatedGIF` with a checked sequential parser and bounds checks in the standard LZW decoder; `gif.inl` is named `gif_inl.h` for Arduino builds. This firmware uses RAW scanline callbacks, without Turbo or a framebuffer.
 - `sinf`/`cosf` in `smalltv-pomodoro/trig.cpp`: fdlibm (Sun Microsystems, as converted to float in newlib; see `licenses/fdlibm-LICENSE.txt`), with the same results as the toolchain's math library up to 2^7·π/2 rad (every angle the clock uses), but without its 1 KB of RAM tables
 - Libraries: Adafruit GFX and ST7789, ArduinoJson
+
+</details>
 
 GeekMagic and SmallTV are trademarks of their owners. This is an independent project, not affiliated with GeekMagic.
 
