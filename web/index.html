@@ -40,7 +40,7 @@ small a{color:#8fb4ff}.hero p,#sheet p{text-wrap:pretty}#havals{margin-bottom:6p
 label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .card label:first-of-type{border-top:0}
 input,select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;width:96px}
-select,input[type=text],input[type=search],input[type=password]{width:180px}label.stk{flex-direction:column;align-items:stretch;gap:6px}label.stk input,label.stk select{width:100%}input[type=range]{width:160px;padding:0;accent-color:var(--ac)}
+select,input[type=text],input[type=search],input[type=password]{width:180px}.pwf{position:relative;display:inline-flex}.pwf input{padding-right:36px}.olho{position:absolute;right:2px;top:0;bottom:0;width:34px;padding:0;background:none;border:0;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}.olho.on{color:var(--fg)}.olho .risco{display:none}.olho.on .risco{display:inline}label.stk{flex-direction:column;align-items:stretch;gap:6px}label.stk input,label.stk select{width:100%}input[type=range]{width:160px;padding:0;accent-color:var(--ac)}
 input[type=checkbox]{width:44px;height:26px;appearance:none;-webkit-appearance:none;border-radius:13px;background:var(--line);position:relative;padding:0;border:0;transition:.2s;flex:none}
 input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 input[type=checkbox]:checked{background:var(--short)}input[type=checkbox]:checked::after{left:21px}
@@ -328,7 +328,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <form id="wff" hidden>
    <div id="wfl"></div>
    <label>Nome da rede (se não estiver na lista)<input id="wfh" autocapitalize="none" spellcheck="false" maxlength="32"></label>
-   <label>Senha da rede<input id="wfp" type="password" maxlength="64" autocomplete="off"></label>
+   <label>Senha da rede<span class="pwf"><input id="wfp" type="password" maxlength="64" autocomplete="off"><button type="button" class="olho" id="wfeye" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg></button></span></label>
    <small>O relógio reinicia. Se não conectar, volta sozinho para a rede atual em cerca de 1 minuto; se conectar, o endereço novo aparece na tela.</small>
    <p><button class="btn" type="submit">Conectar</button></p>
   </form></div>
@@ -547,6 +547,7 @@ function sinal(r,db){const e=el('span','sin');if(!r)return e;const[n,nome]=faixa
  e.innerHTML='<svg width="19" height="12" viewBox="0 0 19 12" aria-hidden="true">'+h+'</svg>';e.title=t(nome)+' · '+r+' dBm';if(db)e.appendChild(el('small',null,r+' dBm'));return e}
 function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).then(j=>{wfCur(j.cur);if(j.scanning)return setTimeout(wfScan,1500);const l=$('wfl');l.innerHTML='';wfSel='';j.nets.forEach(x=>{const[n,r]=Array.isArray(x)?x:[x,0];const o=el('button','wfn');o.type='button';o.append(el('span',null,n),sinal(r,1));o.onclick=()=>{wfSel=n;$('wfh').value='';l.querySelectorAll('.wfn').forEach(x=>x.classList.toggle('on',x==o))};l.appendChild(o)});$('wff').hidden=false}).catch(()=>toast(t('Não consegui procurar redes')))}
 $('wfs').onclick=()=>wfScan(1);
+$('wfeye').setAttribute('aria-label',t('Mostrar senha'));$('wfeye').onclick=()=>{const i=$('wfp'),b=$('wfeye'),v=i.type=='password';i.type=v?'text':'password';b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',t(v?'Ocultar senha':'Mostrar senha'))};
 $('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||wfSel,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 async function sessEdit(){
