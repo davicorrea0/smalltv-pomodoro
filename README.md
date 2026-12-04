@@ -37,7 +37,7 @@
 
 - **A focus timer that isn't your phone.** A progress ring, the end time and a tomato that reacts: focused while you work, a coffee on the break, asleep when paused, a jump when a phase ends. It keeps a year of daily sessions on the clock, and a plant grows with your streak, up to a golden tomato.
 - **Installs without a cable.** You upload it from the clock's own factory web page, like a normal update. Some units need a small loader first ([details](#install)).
-- **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it or go back to the original firmware.
+- **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it.
 - **Many faces, one small file each.** A set comes built in, and many more are in the [online gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html) that install from the panel without updating the firmware.
 - **In your language.** The panel and clock screen are available in English, Portuguese and Spanish, with French, German and Russian in beta. Days, months and messages are translated, and the screen shows accented letters. The panel fits phones and computers, with a small [focus game](https://davicorrea0.github.io/smalltv-pomodoro/en/game.html) (streak, garden, achievements, a card of your day) and a photo/GIF album.
 
@@ -69,7 +69,7 @@ The [step-by-step guide](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.
 
 ### If something goes wrong
 
-If the clock freezes or keeps restarting, **unplug it and plug it back in 3 times in a row, leaving it on for less than 30 seconds each time**. It opens **recovery mode**: join the `SmallTV-Recuperacao` network (the password is on the screen) and open `http://192.168.4.1` to upload a firmware, reset the settings or download your focus history. From there you can also go back to [GeekMagic's original firmware](https://github.com/GeekMagicClock/smalltv-ultra) (save a backup in the panel first). If even recovery mode does not open, see [docs/RECUPERACAO.md](docs/RECUPERACAO.md) for a serial reflash.
+If the clock freezes or keeps restarting, **unplug it and plug it back in 3 times in a row, leaving it on for less than 30 seconds each time**. It opens **recovery mode**: join the `SmallTV-Recuperacao` network (the password is on the screen) and open `http://192.168.4.1` to upload a firmware, reset the settings or download your focus history. It also accepts [GeekMagic's original firmware](https://github.com/GeekMagicClock/smalltv-ultra), but that way back has not been tested on a real clock since the 1.24 memory layout: save a backup in the panel first and be ready for a serial reflash if the screen stays black. If even recovery mode does not open, see [docs/RECUPERACAO.md](docs/RECUPERACAO.md) for a serial reflash.
 
 ## Features
 
@@ -90,6 +90,14 @@ See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/e
 - **Weather.** If the service stops responding, the clock keeps showing the last reading for up to an hour.
 - **Photos and GIFs.** They use less memory, screen colours are more accurate, and GIFs play at the speed set in the file.
 - **Focus sessions and miniapps.** Create and save your own focus sessions in the panel. Miniapps can show data from Home Assistant on the clock.
+
+## In beta: 1.26.6–1.26.10
+
+Turn on *Get test versions* in the panel to get these before the stable release.
+
+- **Wi-Fi.** The clock joins the network more like smalltv-mod does, to help with UniFi and other newer routers. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
+- **Change Wi-Fi from the panel.** Scan and switch networks in Settings; the new one is saved only if it connects.
+- **A simpler panel.** Settings are grouped and collapsed, with a clock status card (with *Copy diagnostics*), a memory map and the Wi-Fi signal, plus a new Miniapps tab.
 
 ## FAQ
 

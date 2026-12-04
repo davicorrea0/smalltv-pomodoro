@@ -37,7 +37,7 @@
 
 - **Um timer de foco que não é o celular.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
-- **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar ou voltar ao firmware original.
+- **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar.
 - **Muitos mostradores, cada um num arquivo pequeno.** Um conjunto já vem embutido e diversos outros estão na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), que se instalam pelo painel sem atualizar o firmware.
 - **No seu idioma.** Painel e tela do relógio em português, inglês e espanhol, com francês, alemão e russo em teste. Dias, meses e mensagens são traduzidos, e a tela mostra letras acentuadas. O painel funciona no celular e no computador, com um pequeno [jogo do foco](https://davicorrea0.github.io/smalltv-pomodoro/jogo.html) (sequência, horta, conquistas, cartão do dia) e um álbum de fotos e GIFs.
 
@@ -69,7 +69,7 @@ O [guia passo a passo](https://davicorrea0.github.io/smalltv-pomodoro/docs.html#
 
 ### Se algo der errado
 
-Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 vezes seguidas, deixando ligado menos de 30 segundos em cada vez**. Ele abre o **modo de recuperação**: conecte-se à rede `SmallTV-Recuperacao` (a senha aparece na tela) e abra `http://192.168.4.1` para enviar um firmware, voltar aos ajustes de fábrica ou baixar o histórico de focos. Dali também dá para voltar ao [firmware original da GeekMagic](https://github.com/GeekMagicClock/smalltv-ultra) (faça um backup no painel antes). Se nem o modo de recuperação abrir, veja [RECUPERACAO.md](RECUPERACAO.md) para regravar pela serial.
+Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 vezes seguidas, deixando ligado menos de 30 segundos em cada vez**. Ele abre o **modo de recuperação**: conecte-se à rede `SmallTV-Recuperacao` (a senha aparece na tela) e abra `http://192.168.4.1` para enviar um firmware, voltar aos ajustes de fábrica ou baixar o histórico de focos. Ele também aceita o [firmware original da GeekMagic](https://github.com/GeekMagicClock/smalltv-ultra), mas essa volta não foi testada num relógio de verdade desde o layout de memória da 1.24: faça um backup no painel antes e esteja pronto para regravar pela serial se a tela ficar preta. Se nem o modo de recuperação abrir, veja [RECUPERACAO.md](RECUPERACAO.md) para regravar pela serial.
 
 ## Recursos
 
@@ -90,6 +90,14 @@ Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pom
 - **Clima.** Se o serviço parar de responder, o relógio continua mostrando a última leitura por até uma hora.
 - **Fotos e GIFs.** Usam menos memória, as cores da tela estão mais fiéis e os GIFs tocam na velocidade definida no arquivo.
 - **Sessões de foco e miniapps.** Crie e salve suas próprias sessões de foco no painel. Os miniapps podem mostrar dados do Home Assistant no relógio.
+
+## Em teste: 1.26.6 à 1.26.10
+
+Ligue *Receber versões de teste* no painel para recebê-las antes da estável.
+
+- **Wi-Fi.** O relógio entra na rede mais parecido com o smalltv-mod, para ajudar com roteadores UniFi e outros mais novos. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
+- **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
+- **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
 
 ## Perguntas frequentes
 
