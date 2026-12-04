@@ -25,7 +25,8 @@
       "size": 58,
       "color": "#f4f4f8",
       "text": "{HH}:{MM}",
-      "align": "center"
+      "align": "center",
+      "bg": "#1c1c24"
     },
     {
       "type": "text",
