@@ -348,6 +348,7 @@ void startRecovery() {
     if (!hostOk() || !formOk()) { deny(); return; }
     WiFi.persistent(true);
     WiFi.disconnect(true);
+    prevWifiClear();
     done(F("ok"));
   });
   server.on("/rec/restart", HTTP_POST, [] {
@@ -363,7 +364,7 @@ void startRecovery() {
     server.send(200, "text/plain", "ok");
     delay(300);
     if (fsOk) LittleFS.format();
-    for (int i = 0; i < EE_SIZE; i++) EEPROM.write(i, 0);
+    for (int i = 0; i < EE_SIZE; i++) EEPROM.write(i, 0);  // inclui a rede anterior (PrevWifi)
     if (fsLayout2()) {  // memória já formatada: sem a marca o próximo início formataria de novo e ofereceria um backup que não existe
       fsMark = {FS_MAGIC, 0};
       EEPROM.put(FS_OFF, fsMark);
