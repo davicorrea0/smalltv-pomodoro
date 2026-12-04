@@ -97,6 +97,8 @@ See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/e
 
 **Does it need the internet or an account?** No account. With internet it gets the time, the weather (Open-Meteo) and updates from this project's website. The timer and the faces work offline once the time is set, as long as the clock stays plugged in.
 
+**Can I use it just as a clock, without the Pomodoro?** Yes. The Pomodoro screen only shows up when someone starts a focus from the panel (Focus tab), Alexa or Home Assistant; otherwise the clock stays on its faces and photos. To skip even the daily focus count, pick faces without it: Weather, Forecast, Forecast cards, Forecast LCD, Analog, Words, World and World watch, plus many in the gallery. Matrix, Flip, Neon, Retro LCD and Tomato show the day's focus count.
+
 **Will the photos on my clock survive the install?** No: installing formats the file storage. The saved Wi-Fi stays; settings start from scratch. Upload your photos again from the panel.
 
 **Is it safe?** The clock checks every update (size, CRC, full decompression and the project's signature) before it switches, and the current firmware keeps running if anything fails. Flashing any third-party firmware is still at your own risk.

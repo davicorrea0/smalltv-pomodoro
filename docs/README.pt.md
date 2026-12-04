@@ -97,6 +97,8 @@ Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pom
 
 **Precisa de internet ou de conta?** De conta, não. Com internet ele pega a hora, o clima (Open-Meteo) e as atualizações do site do projeto. O timer e os mostradores funcionam sem internet depois que a hora está certa, desde que o relógio continue na tomada.
 
+**Dá para usar só como relógio, sem o Pomodoro?** Sim. A tela do Pomodoro só aparece quando alguém inicia um foco pelo painel (aba Foco), pela Alexa ou pelo Home Assistant; sem isso, o relógio fica nos mostradores e nas fotos. Para não ver nem a contagem de focos do dia, escolha mostradores sem ela: Clima, Previsão, Previsão em cartões, Previsão LCD, Analógico, Palavras, Mundo e Mundo relógio, além de vários da galeria. Matriz, Flip, Neon, LCD retrô e Tomate mostram os focos do dia.
+
 **As fotos do relógio continuam depois da instalação?** Não: instalar formata a memória de arquivos. O Wi-Fi salvo continua; os ajustes começam do zero. Envie as fotos de novo pelo painel.
 
 **É seguro?** O relógio confere cada atualização (tamanho, CRC, descompressão completa e a assinatura do projeto) antes de trocar, e o firmware atual continua se algo falhar. Gravar qualquer firmware de terceiros continua sendo por sua conta e risco.
