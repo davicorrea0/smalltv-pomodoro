@@ -44,7 +44,7 @@
       "y": 128,
       "w": 108,
       "h": 104,
-      "color": "#ffd166",
+      "color": "#1f6b6b",
       "r": 16
     },
     {
@@ -52,7 +52,7 @@
       "x": 62,
       "y": 156,
       "size": 8,
-      "bg": "#ffd166",
+      "bg": "#1f6b6b",
       "when": "weather"
     },
     {
@@ -61,11 +61,11 @@
       "y": 182,
       "font": "outfit",
       "size": 40,
-      "color": "#1a1a1a",
+      "color": "#f4f4f8",
       "text": "{TEMP}°",
       "align": "center",
       "when": "weather",
-      "bg": "#ffd166"
+      "bg": "#1f6b6b"
     },
     {
       "type": "text",
@@ -73,7 +73,7 @@
       "y": 172,
       "font": "pixel",
       "size": 2,
-      "color": "#1a1a1a",
+      "color": "#f4f4f8",
       "text": "--",
       "align": "center",
       "when": "noweather"
