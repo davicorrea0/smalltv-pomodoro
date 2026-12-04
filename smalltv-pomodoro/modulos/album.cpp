@@ -531,9 +531,10 @@ void handlePackUpload() {
   }
 }
 
-bool telaLivre(bool comAlbum) {
+bool telaLivre(bool comAlbum, bool comPausa) {
   uint32_t now = millis();
-  return phase == IDLE && !previewActive() && (comAlbum || !inAlbum) && !vcomTestUntil && !colorTestRequested && !colorTestUntil &&
+  bool faseLivre = phase == IDLE || (comPausa && (phase == SHORT_BREAK || phase == LONG_BREAK));
+  return faseLivre && !previewActive() && (comAlbum || !inAlbum) && !vcomTestUntil && !colorTestRequested && !colorTestUntil &&
          !(bootHoldUntil && (int32_t)(now - bootHoldUntil) < 0) && !(alertUntil && (int32_t)(now - alertUntil) < 0) &&
          !recoveryMode && !portalMode && !screenDark();
 }
