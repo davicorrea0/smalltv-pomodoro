@@ -205,10 +205,11 @@
       "id": "inverno",
       "name": "Inverno",
       "author": "davicorrea0",
-      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
+      "desc": "Noite de Natal na neve: a árvore com luzes, a cabana aquecida, o boneco de neve e a neve caindo",
       "file": "inverno.json",
       "preview": "inverno.png",
-      "size": 9941
+      "size": 11263,
+      "fw": "1.26.0"
     },
     {
       "id": "janela",
@@ -218,15 +219,6 @@
       "file": "janela.json",
       "preview": "janela.png",
       "size": 12111
-    },
-    {
-      "id": "jardim",
-      "name": "Jardim",
-      "author": "davicorrea0",
-      "desc": "Uma pequena estufa; a planta cresce com sua sequência.",
-      "file": "jardim.json",
-      "preview": "jardim.png",
-      "size": 2091
     },
     {
       "id": "koi-classico",
