@@ -95,7 +95,7 @@ See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/e
 
 Turn on *Get test versions* in the panel to get these before the stable release.
 
-- **Wi-Fi.** The clock joins the network more like smalltv-mod does, to help with UniFi and other newer routers. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
+- **Wi-Fi.** The Wi-Fi connection at startup was reworked. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
 - **Change Wi-Fi from the panel.** Scan and switch networks in Settings; the new one is saved only if it connects.
 - **A simpler panel.** Settings are grouped and collapsed, with a clock status card (with *Copy diagnostics*), a memory map and the Wi-Fi signal, plus a new Miniapps tab.
 

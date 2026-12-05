@@ -91,11 +91,11 @@ Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pom
 - **Fotos e GIFs.** Usam menos memória, as cores da tela estão mais fiéis e os GIFs tocam na velocidade definida no arquivo.
 - **Sessões de foco e miniapps.** Crie e salve suas próprias sessões de foco no painel. Os miniapps podem mostrar dados do Home Assistant no relógio.
 
-## Em teste: 1.26.6 à 1.26.10
+## Em teste: da 1.26.6 à 1.26.10
 
 Ligue *Receber versões de teste* no painel para recebê-las antes da estável.
 
-- **Wi-Fi.** O relógio entra na rede mais parecido com o smalltv-mod, para ajudar com roteadores UniFi e outros mais novos. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
+- **Wi-Fi.** A conexão do Wi-Fi ao ligar foi refeita. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
 - **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
 - **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
 
