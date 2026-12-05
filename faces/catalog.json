@@ -221,15 +221,6 @@
       "size": 12111
     },
     {
-      "id": "koi-classico",
-      "name": "Koi clássico",
-      "author": "davicorrea0",
-      "desc": "Um lago visto de cima; a flor aparece na meta.",
-      "file": "koi-classico.json",
-      "preview": "koi-classico.png",
-      "size": 14894
-    },
-    {
       "id": "koi",
       "name": "Koi",
       "author": "davicorrea0",
