@@ -51,22 +51,6 @@
       ]
     },
     {
-      "id": "koi-classico",
-      "name": "Koi clássico",
-      "author": "davicorrea0",
-      "desc": "Um lago visto de cima; a flor aparece na meta.",
-      "name_en": "Classic Koi",
-      "desc_en": "A pond from above; a lotus blooms at your goal.",
-      "file": "koi-classico.json",
-      "preview": "koi-classico.png",
-      "anim": "koi-classico.gif",
-      "size": 14894,
-      "fw": "1.21.0",
-      "tags": [
-        "pixel"
-      ]
-    },
-    {
       "id": "globo",
       "name": "Globo",
       "author": "SmallTV",
