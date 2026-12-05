@@ -1,0 +1,14 @@
+{
+  "pt": [
+    "Versão 1.26.8 (teste): em Ajustes, o painel procura as redes Wi-Fi e troca de rede",
+    "Se a rede nova não conectar, o relógio volta sozinho para a anterior"
+  ],
+  "en": [
+    "Version 1.26.8 (test): in Settings, the panel searches for Wi-Fi networks and switches networks",
+    "If the new network does not connect, the clock goes back to the previous one by itself"
+  ],
+  "es": [
+    "Versión 1.26.8 (prueba): en Ajustes, el panel busca las redes Wi-Fi y cambia de red",
+    "Si la red nueva no conecta, el reloj vuelve solo a la anterior"
+  ]
+}
