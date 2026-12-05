@@ -84,6 +84,8 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 
 Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), o que mudou em cada [versão](https://davicorrea0.github.io/smalltv-pomodoro/versoes.html) e como usar tudo na [documentação](https://davicorrea0.github.io/smalltv-pomodoro/docs.html). A lista completa e os detalhes técnicos estão em [TECHNICAL.md](TECHNICAL.md) (em inglês).
 
+Veja o que está planejado no [roteiro](ROADMAP.md) (em inglês).
+
 ## O que melhorou da 1.26.2 à 1.26.5
 
 - **Segurança.** O relógio interrompe envios de arquivo lentos demais. O painel avisa quando está sem senha, e a chave do Home Assistant tem seu próprio limite de tentativas inválidas. Veja a [política de segurança](../SECURITY.md).
