@@ -150,7 +150,7 @@ Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data
 
 Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 
-- **New face without compiling:** a small `.json` package, see [docs/PACOTES.md](docs/PACOTES.md) (in Portuguese) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.md#diretrizes-de-design](docs/PACOTES.md#diretrizes-de-design).
+- **New face without compiling:** a small `.json` package, see [docs/PACOTES.en.md](docs/PACOTES.en.md) (Portuguese original: [PACOTES.md](docs/PACOTES.md)) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.en.md#design-guidelines](docs/PACOTES.en.md#design-guidelines).
 - **Built-in face or code:** the [simulator](docs/TECHNICAL.md#screen-simulator) renders every screen on your PC without flashing; how to build and test is in [docs/TECHNICAL.md](docs/TECHNICAL.md#building).
 - **Pixel art:** each sprite is a text file in [`assets/`](assets) ([how](docs/TECHNICAL.md#asset-library)).
 - **Translations.** Speak one of these languages? Help review the translations in [issue #152](https://github.com/davicorrea0/smalltv-pomodoro/issues/152).

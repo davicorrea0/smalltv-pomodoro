@@ -98,7 +98,7 @@ To change an existing drawing, just edit its `.txt`: no code changes. The sheet 
 
 ## Downloadable faces (no firmware update)
 
-Besides the 13 built-in faces, the clock accepts **packages**: `.json` files of a few KB that describe a face in layers (text with variables such as `{HH}:{MM}`, `{TEMP}` and `{STREAK}`, the project's fonts, pixel art sprites, the weather icon, bars, progress rings, dial ticks, hands and the streak plant). Install them from the panel under *Clock → More faces*, from the online gallery or by picking the file. Format and examples (in Portuguese): **[docs/PACOTES.md](PACOTES.md)** and the [`faces/`](../faces) folder.
+Besides the 13 built-in faces, the clock accepts **packages**: `.json` files of a few KB that describe a face in layers (text with variables such as `{HH}:{MM}`, `{TEMP}` and `{STREAK}`, the project's fonts, pixel art sprites, the weather icon, bars, progress rings, dial ticks, hands and the streak plant). Install them from the panel under *Clock → More faces*, from the online gallery or by picking the file. Format and examples: **[docs/PACOTES.en.md](PACOTES.en.md)** (Portuguese original: **[PACOTES.md](PACOTES.md)**) and the [`faces/`](../faces) folder.
 
 ![Some of the downloadable faces in the gallery](packages.png)
 
