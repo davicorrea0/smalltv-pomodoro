@@ -41,6 +41,6 @@ What each released version changed is on the [releases page](https://davicorrea0
 
 ## Studying
 
-- First-time installation without a cable on supported clocks.
+- An easier first install, without the loader step or a terminal.
 
 Share what you'd like to see in the [roadmap discussion (#152)](https://github.com/davicorrea0/smalltv-pomodoro/issues/152). Give feedback on the [animated faces (#178)](https://github.com/davicorrea0/smalltv-pomodoro/issues/178).
