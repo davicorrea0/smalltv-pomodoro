@@ -1266,6 +1266,32 @@ void setupWeb() {
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
     server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
+  // Mensagem curta na tela, só na RAM e sem acordar o aparelho.
+  server.on(F("/api/notify"), HTTP_POST, [] {
+    if (!appsWriteAuth()) return;
+    const String &b = server.arg("plain");
+    if (b.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
+    char text[49];
+    uint8_t secs, pause;
+    const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause);
+    if (err) { server.send_P(400, PSTR("text/plain"), err); return; }
+    uint32_t now = millis();
+    if (!telaLivre(true, pause != 0)) {
+      server.send_P(409, PSTR("text/plain"), PSTR("ocupado"));
+      return;
+    }
+    if (notifyRateLimited(now)) {
+      server.sendHeader(F("Retry-After"), F("3"));
+      server.send_P(429, PSTR("text/plain"), PSTR("devagar"));
+      return;
+    }
+    if (inAlbum) stopAlbum();
+    notifyStart(text, secs, pause != 0, now);  // substitui a anterior
+    memset(text, 0, sizeof text);
+    char reply[24];
+    snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
+    server.send_P(200, PSTR("application/json"), reply, strlen(reply));
+  });
   // valores guardados agora (painel e depuração): {"on":1,"f":[["temp","22",840],...]}, o último número em segundos
   server.on(F("/api/apps/data"), HTTP_GET, [] {
     if (!readOk()) return;
