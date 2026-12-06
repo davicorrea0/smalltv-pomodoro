@@ -1,5 +1,7 @@
 # Pacotes de mostrador (instalar sem atualizar o firmware)
 
+English version: [PACOTES.en.md](PACOTES.en.md).
+
 Um **pacote** é um arquivo `.json` pequeno (poucos KB) que descreve um mostrador em camadas. Ele é instalado pelo painel do relógio (*Relógio → Mais mostradores*) e fica guardado na memória de arquivos, junto com as fotos. Não é preciso regravar o firmware.
 
 Exemplos prontos: [`faces/`](../faces) (`bebas-gigante.json`, `cafe-pixel.json`, `radar-analogico.json`).
