@@ -306,6 +306,13 @@ static void paintFocusPill(void *c) {
   const UiState &s = *(const UiState *)c;
   G->fillRect(FL_X1, PL_Y, FL_W, PL_H, BG);
   pill(FL_X1);
+  if (uiFocusHide) {  // chave dos focos desligada: umidade
+    char h[8];
+    humText(s, h, sizeof h);
+    textC(FL_X1 + FL_W / 2, PL_Y + 9, 1, MUTED, tr("UMIDADE", "HUMIDITY", "HUMEDAD"));
+    textC(FL_X1 + FL_W / 2, PL_Y + 22, 3, TEXT, h);
+    return;
+  }
   mascot(FL_X1 + 8, PL_Y + PL_H / 2 - 16, 2, s.today >= s.dailyGoal ? FACE_CHEER : FACE_HAPPY);
   char f[16];
   snprintf(f, sizeof f, "%u/%u", s.today, s.dailyGoal);
@@ -342,7 +349,9 @@ void themeFlip(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
   } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
     uiOffscreen(WI_X, WI_GY, WI_W, WI_H, paintWxIcon, (void *)&s);  // sem memória: pula o passo
-  if (full || lastToday != s.today || lastGoal != s.dailyGoal) {
+  static int fk = -1 << 30;
+  if (full || fk != focusKey(s)) {
+    fk = focusKey(s);
     uiPaint(full, FL_X1, PL_Y, FL_W, PL_H, paintFocusPill, (void *)&s);
     lastToday = s.today;
     lastGoal = s.dailyGoal;

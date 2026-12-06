@@ -538,6 +538,8 @@ static void sendState() {
     j += cfg.lcdGreen;
     j += F(",\"animoff\":");
     j += cfg.animOff;
+    j += F(",\"focushide\":");
+    j += cfg.focusHide;
     j += F(",\"alexa\":");
     j += cfg.alexa;
     j += F(",\"rotmin\":");
@@ -1554,6 +1556,9 @@ void setupWeb() {
     uint8_t animOff = argRange("animoff", cfg.animOff, 0, 1);
     if (animOff != cfg.animOff) uiInvalidate();  // o mostrador troca na hora entre animado e o quadro fixo
     cfg.animOff = animOff;
+    uint8_t focusHide = argRange("focushide", cfg.focusHide, 0, 1);
+    if (focusHide != cfg.focusHide) uiInvalidate();  // a contagem de focos e a umidade trocam na hora
+    cfg.focusHide = focusHide;
     cfg.rotMin = argRange("rotmin", cfg.rotMin, 0, 240);
     cfg.alexa = argRange("alexa", cfg.alexa, 0, 1);
     alexaBegin();  // ligada agora: começa a responder à descoberta sem reiniciar
@@ -1606,8 +1611,8 @@ void setupWeb() {
     static const char Q0[] PROGMEM = "bri", Q1[] PROGMEM = "non", Q2[] PROGMEM = "nstart", Q3[] PROGMEM = "nend";
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
-    static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff";
-    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14};
+    static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15};
     bool quiet = true;
     for (int i = 0; quiet && i < server.args(); i++) {
       bool q = false;

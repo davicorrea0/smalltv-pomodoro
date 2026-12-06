@@ -301,6 +301,7 @@ static void renderClock() {
   // "não animar": tela apagada (brilho 0, ninguém vê) ou a chave Animação desligada no painel. Os ícones do clima
   // param de redesenhar e de pedir memória; num desenho completo saem no quadro fixo
   uiAnimPaused = screenDark() || cfg.animOff;
+  uiFocusHide = cfg.focusHide;  // chave "Focos do dia nos mostradores" desligada: umidade no lugar dos focos
   uiRenderClock(s);
 }
 
