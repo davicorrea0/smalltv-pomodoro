@@ -1,0 +1,74 @@
+{
+  "format": 2,
+  "author": "davicorrea0",
+  "id": "musica-vidro",
+  "name": "Musica Vidro",
+  "name_en": "Now playing (Glass)",
+  "name_es": "Musica Cristal",
+  "desc": "Capa em tela cheia com desfoque sutil de baixo para cima e texto direto por cima, sem caixas",
+  "desc_en": "Full-bleed cover with subtle bottom-up blur gradient and borderless overlay text",
+  "desc_es": "Portada completa con desenfoque sutil inferior y texto directo sin cajas",
+  "bg": "#0b0d14",
+  "sprites": {
+    "nota": {
+      "pal": {"g": "#1db954", "l": "#6ee79a"},
+      "px": [
+        "......gg...",
+        ".....gllg..",
+        ".....gllgg.",
+        ".....gg.gg.",
+        ".....gg..g.",
+        ".....gg....",
+        ".....gg....",
+        "..ggggg....",
+        ".gllllg....",
+        "glllllg....",
+        "glllllg....",
+        ".ggggg....."
+      ]
+    },
+    "play": {
+      "pal": {"g": "#1db954", "l": "#8cf2b0"},
+      "px": [
+        ".g.......",
+        ".lg......",
+        ".llg.....",
+        ".lllg....",
+        ".llllg...",
+        ".lllg....",
+        ".llg.....",
+        ".lg......",
+        ".g......."
+      ]
+    },
+    "pause": {
+      "pal": {"w": "#edf2fc"},
+      "px": [
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww.",
+        ".ww...ww."
+      ]
+    }
+  },
+  "layers": [
+    {"type": "image", "x": 0, "y": 0, "w": 240, "h": 240, "file": "$live", "when": "x.mu_st"},
+    {"type": "text", "x": 230, "y": 10, "font": "pixel", "size": 2, "color": "#ffffff", "text": "{HH}:{MM}", "align": "right", "when": "x.mu_st"},
+    {"type": "sprite", "sprite": "play", "x": 10, "y": 13, "size": 1, "when": "x.mu_st=PLAY"},
+    {"type": "sprite", "sprite": "pause", "x": 10, "y": 13, "size": 1, "when": "x.mu_st=PAUSE"},
+    {"type": "text", "x": 12, "y": 194, "font": "pixel", "size": 2, "color": "#ffffff", "text": "{x.mu_tit}", "when": "x.mu_st"},
+    {"type": "text", "x": 12, "y": 214, "font": "pixel", "size": 1, "color": "#dde5f5", "text": "{x.mu_art}", "when": "x.mu_st"},
+    {"type": "bar", "x": 12, "y": 230, "w": 216, "h": 2, "r": 0, "value": "x.mu_pos", "max": "x.mu_dur", "color": "#1db954", "track": "#2a3242", "when": "x.mu_st=PLAY"},
+    {"type": "bar", "x": 12, "y": 230, "w": 216, "h": 2, "r": 0, "value": "x.mu_pos", "max": "x.mu_dur", "color": "#b8c4d8", "track": "#2a3242", "when": "x.mu_st=PAUSE"},
+    {"type": "sprite", "x": 103, "y": 36, "sprite": "nota", "size": 3, "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 90, "font": "bebas", "size": 52, "color": "#ffffff", "text": "{HH}:{MM}", "align": "center", "bg": "#0b0d14", "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 152, "font": "pixel", "size": 2, "color": "#8c96ab", "text": "{WD} {DD}/{MO}", "align": "center", "when": "!x.mu_st"},
+    {"type": "rect", "x": 36, "y": 184, "w": 168, "h": 28, "r": 12, "color": "#171c28", "when": "!x.mu_st"},
+    {"type": "text", "x": 120, "y": 191, "font": "pixel", "size": 2, "color": "#6ee79a", "text": {"pt": "NADA TOCANDO", "en": "NOTHING PLAYING", "es": "NADA SONANDO"}, "align": "center", "when": "!x.mu_st"}
+  ]
+}
