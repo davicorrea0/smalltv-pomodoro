@@ -440,7 +440,7 @@ void loop() {
     return;
   }
   if (portalMode) {
-    dns.processNextRequest();
+    if (dns) dns->processNextRequest();
     server.handleClient();
     setupQrScreen(false);
     // sem configuração em 5 min (ex.: roteador estava desligado): reinicia e tenta a rede salva de novo

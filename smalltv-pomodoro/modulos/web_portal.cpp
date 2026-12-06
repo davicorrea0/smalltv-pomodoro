@@ -615,6 +615,9 @@ static bool mediaPath(const String &p) {
   return (p.startsWith(F("/image/")) || p.startsWith("/gif/")) && p.indexOf("..") < 0;
 }
 
+// Arquivo de envio único (foto, pacote e painel) e SHA-256 único (firmware e painel, uploadSha em ota_update.cpp).
+// Invariante: um envio por vez. O ESP8266WebServer lê o multipart inteiro dentro de um handleClient e cada handler
+// reinicia o seu estado no UPLOAD_FILE_START. Se o servidor um dia virar assíncrono, isto precisa voltar a ser separado.
 File uploadFile;
 
 static String uploadPath, uploadError;
@@ -871,18 +874,14 @@ static bool showVisto;
 // PANEL_HASH desta versão (web.h); sem ele, manda o carregador, que baixa o painel do site (com SRI) e
 // envia para /api/panel. Um arquivo qualquer enviado ali só ganha outro nome e nunca é servido; aceitar
 // outros hashes deixa o painel instalar o da próxima versão antes de gravar o firmware novo.
-File panelUpload;
-
 static UploadGate panelGate;
-
-static br_sha256_context panelSha;
 
 static String panelResult;
 
 static void handlePanelUpload() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     panelGate.begin(false, 0);
     panelResult = "";
     if (!panelOk() || !uploadAuthed()) {
@@ -891,29 +890,29 @@ static void handlePanelUpload() {
     }
     if (!fsOk) return;
     if (!LittleFS.exists("/www")) LittleFS.mkdir("/www");
-    panelUpload = LittleFS.open(F("/www/_novo"), "w");
-    if (!panelUpload) return;
-    br_sha256_init(&panelSha);
+    uploadFile = LittleFS.open(F("/www/_novo"), "w");
+    if (!uploadFile) return;
+    br_sha256_init(&uploadSha);
     panelGate.begin(true, 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!panelGate.active) return;
-    if (!panelGate.take(up.currentSize) || panelUpload.write(up.buf, up.currentSize) != up.currentSize) {
+    if (!panelGate.take(up.currentSize) || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
       panelGate.stop();
-      panelUpload.close();
+      uploadFile.close();
       LittleFS.remove(F("/www/_novo"));
       return;
     }
-    br_sha256_update(&panelSha, up.buf, up.currentSize);
+    br_sha256_update(&uploadSha, up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
     bool ok = panelGate.active && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
     panelGate.stop();
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     if (!ok) {
       LittleFS.remove(F("/www/_novo"));
       return;
     }
     uint8_t d[32];
-    br_sha256_out(&panelSha, d);
+    br_sha256_out(&uploadSha, d);
     char hex[25];
     for (int i = 0; i < 12; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
     String name = String("/www/") + hex + ".gz";
@@ -1406,11 +1405,14 @@ void setupWeb() {
     if (panelChanged) applyPanel();
     // Brilho, horário noturno e opções que não aparecem na tela: sem apagar e redesenhar tudo, que piscaria
     // a cada movimento do controle (junto com a rampa do brilho)
-    static const char *const QUIET[] = {"bri", "non", "nstart", "nend", "nbri", "nsun", "warm", "lcdg", "beta", "alexa", "rotmin", "cycles"};
+    static const char Q0[] PROGMEM = "bri", Q1[] PROGMEM = "non", Q2[] PROGMEM = "nstart", Q3[] PROGMEM = "nend";
+    static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
+    static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11};
     bool quiet = true;
     for (int i = 0; quiet && i < server.args(); i++) {
       bool q = false;
-      for (const char *k : QUIET) q |= server.argName(i) == k;
+      for (size_t k = 0; k < sizeof QUIET / sizeof QUIET[0]; k++) q |= server.argName(i) == FPSTR(pgm_read_ptr(&QUIET[k]));
       quiet = q || server.argName(i) == "plain";
     }
     if (!quiet) {
@@ -1616,7 +1618,7 @@ void setupWeb() {
 
 // ---------- Wi-Fi: rede salva ou portal de configuração ----------
 // Portal próprio no lugar do WiFiManager (~45 KB): o binário precisa caber ao lado do firmware atual.
-DNSServer dns;
+DNSServer *dns = nullptr;
 
 bool portalMode = false;
 
@@ -1760,7 +1762,9 @@ void wifiHintSave() {
   int32_t ch = WiFi.channel();
   if (!ssid.length() || ch < 1 || ch > 13) return;
   WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, 0}, old;
-  memcpy(h.bssid, WiFi.BSSID(), 6);
+  struct station_config conf;
+  if (!wifi_station_get_config(&conf)) return;
+  memcpy(h.bssid, conf.bssid, sizeof h.bssid);
   EEPROM.get(WIFIH_OFF, old);
   if (!memcmp(&old, &h, sizeof h)) return;
   EEPROM.put(WIFIH_OFF, h);
@@ -1820,7 +1824,8 @@ void startPortal() {
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
-  dns.start(53, "*", WiFi.softAPIP());
+  if (!dns) dns = new (std::nothrow) DNSServer();
+  if (dns) dns->start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
   setupQrScreen(false);
   server.collectHeaders("Accept-Language");
