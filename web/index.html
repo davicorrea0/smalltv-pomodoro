@@ -579,12 +579,24 @@ function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr')
   d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
+function rleRow(u,p,dst,off,w){let x=0;while(x<w&&p<u.length){const c=u[p++];if(c<128){for(let k=0;k<=c&&x<w;k++)dst[off+x++]=u[p++]}else{const v=u[p++];for(let k=0;k<c-126&&x<w;k++)dst[off+x++]=v}}return p}
+async function pxsPreview(f){try{const u=new Uint8Array(await f.arrayBuffer()),dv=new DataView(u.buffer);if(u.length<74||u[0]!=80||u[1]!=88||u[2]!=83||u[3]!=49)return null;
+ const w=dv.getUint16(8,true),h=dv.getUint16(10,true),pc=u[14],nc=u[15]||256,no=u[16],nl=u[17];if(!w||!h||w>240||h>240)return null;
+ let pos=74;const pal=[];for(let i=0;i<nc;i++){const v=dv.getUint16(pos+i*2,true),r5=v>>11,g6=(v>>5)&63,b5=v&31;pal.push([(r5<<3)|(r5>>2),(g6<<2)|(g6>>4),(b5<<3)|(b5>>2)])}
+ pos+=pc*nc*2+no*6;const g=new Uint8Array(w*h).fill(1),row=new Uint8Array(240);
+ for(let li=0;li<nl;li++){const t=u[pos],lx=dv.getInt16(pos+1,true),ly=dv.getInt16(pos+3,true),lw=dv.getUint16(pos+5,true),lh=dv.getUint16(pos+7,true),df=dv.getUint32(pos+14,true);pos+=22;
+  if(t<2){for(let r=0;r<lh;r++){const gy=t?ly+r:ly+r;if(gy<0||gy>=h)continue;rleRow(u,df+lh*2+dv.getUint16(df+r*2,true),row,0,lw);for(let x=0;x<w;x++){const v=t?row[x%lw]:(x>=lx&&x<lx+lw?row[x-lx]:0);if(v&&(!li||v))g[gy*w+x]=v}}}
+  else{const fo=df+dv.getUint16(df+3,true),x0=u[fo],y0=u[fo+1],cw=u[fo+2],ch=u[fo+3];let rp=fo+4;for(let r=0;r<ch;r++){rp=rleRow(u,rp,row,0,cw);const gy=ly+y0+r;if(gy>=0&&gy<h)for(let x=0;x<cw;x++){const gx=lx+x0+x;if(row[x]&&gx>=0&&gx<w)g[gy*w+gx]=row[x]}}}}
+ const cv=document.createElement('canvas');cv.width=120;cv.height=120;const cx=cv.getContext('2d'),s=document.createElement('canvas');s.width=w;s.height=h;const sx=s.getContext('2d'),im=sx.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=pal[g[i]]||[0,0,0];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}
+ sx.putImageData(im,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(s,0,0,120,120);return await new Promise(r=>cv.toBlob(r,'image/png'))}catch(e){return null}}
 function install(json,png){const fd=new FormData();fd.append('face',json,(json&&json.name)||'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
  return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save({pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.(json|pxs)$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
+ if(/\.pxs$/i.test(j.name))return (p?Promise.resolve(p):pxsPreview(j)).then(pv=>install(j,pv));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
- if(p||/\.pxs$/i.test(j.name))return install(j,p);j.text().then(async t=>{let pv=null;try{const k=JSON.parse(t),id=safeId(k.id||k.name);
+ if(p)return install(j,p);j.text().then(async t=>{let pv=null;try{const k=JSON.parse(t),id=safeId(k.id||k.name);
    if(id)for(const u of [CATALOG+id+'.png',SITE+'miniapps/'+id+'.png']){const r=await fetch(u).catch(()=>null);if(r&&r.ok){pv=await r.blob();break}}}catch(x){}install(j,pv)})};
 // o pacote pede uma versão mínima do firmware (campo fw do catálogo)?
 const vnum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0),old=e=>e.fw&&st&&vnum(st.ver)<vnum(e.fw);

@@ -155,25 +155,25 @@ struct PxHudCtx {
   const UiState *s;
   char hhmm[8];
   char sub[28];
-  int16_t degX;
+  int16_t tx, ty, subX, subY, degX;
+  uint16_t fgTime;
   bool hasDeg;
 };
 
 static void drawPxHud(void *p) {
   const PxHudCtx &ctx = *(const PxHudCtx *)p;
   const uint16_t shadow = uiRgb(14, 24, 38);
-  const uint16_t fgTime = 0xFFFF;
   const uint16_t fgSub = uiRgb(224, 246, 255);
   const VecFont &vf = ctx.s->timeOk ? VF_OUTFIT : VF_OUTFIT_TXT;
-  vecTextOver(vf, 15, 11, 38, ctx.hhmm, shadow);
-  vecTextOver(vf, 14, 12, 38, ctx.hhmm, shadow);
-  vecTextOver(vf, 14, 10, 38, ctx.hhmm, fgTime);
+  vecTextOver(vf, ctx.tx + 1, ctx.ty + 1, 38, ctx.hhmm, shadow);
+  vecTextOver(vf, ctx.tx, ctx.ty + 2, 38, ctx.hhmm, shadow);
+  vecTextOver(vf, ctx.tx, ctx.ty, 38, ctx.hhmm, ctx.fgTime);
   if (ctx.sub[0]) {
-    text(15, 53, 1, shadow, ctx.sub);
-    text(14, 52, 1, fgSub, ctx.sub);
+    text(ctx.subX + 1, ctx.subY + 1, 1, shadow, ctx.sub);
+    text(ctx.subX, ctx.subY, 1, fgSub, ctx.sub);
     if (ctx.hasDeg) {
-      degree(ctx.degX + 1, 53, 1, shadow);
-      degree(ctx.degX, 52, 1, fgSub);
+      degree(ctx.degX + 1, ctx.subY + 1, 1, shadow);
+      degree(ctx.degX, ctx.subY, 1, fgSub);
     }
   }
 }
@@ -183,32 +183,61 @@ void pxSceneRender(const UiState &s, bool full) {
   if (!pxSceneLoaded()) return;
   PxCore *c = pxHost->core;
 
-  // Selecao automatica de paleta Dia / Noite quando o .pxs tiver >= 2 paletas
+  // Selecao automatica de paleta: Dia (0), Noite (1), Chuva Dia (2) e Chuva Noite (3)
   bool isDay = (s.weatherOn && s.wx.ok) ? s.wx.day : (!s.timeOk || (s.now.tm_hour >= 6 && s.now.tm_hour < 18));
   bool night = (s.nightMode == 2) || (s.nightMode == 0 && !isDay);
-  uint8_t palIdx = (c->palCount >= 2 && night) ? 1 : 0;
+  bool rainy = (c->flags & 0x10u) && s.weatherOn && s.wx.ok && (s.wx.code >= 51 || s.wx.rainIn > 0);
+  uint8_t palIdx = rainy
+                       ? ((night && c->palCount >= 4) ? 3 : (c->palCount >= 3 ? 2 : (night && c->palCount >= 2 ? 1 : 0)))
+                       : ((c->palCount >= 2 && night) ? 1 : 0);
   pxCoreEvalPalette(c, palIdx, s.ms);
 
-  // Prepara texto do HUD uma vez por quadro
+  // Configuracao opcional do HUD em header.flags (0 = padrao topo-esquerda branco)
+  uint8_t hudMode = (uint8_t)(c->flags & 0x07u);
+  int16_t hudY0 = 0, hudY1 = 0;
   PxHudCtx hud;
   hud.s = &s;
   hud.hasDeg = false;
-  hud.degX = 0;
-  if (s.timeOk) snprintf(hud.hhmm, sizeof hud.hhmm, "%02d:%02d", displayHour(s), s.now.tm_min);
-  else strcpy(hud.hhmm, "--:--");
+  hud.fgTime = (c->flags & 0x08u) ? s.accent : 0xFFFF;
+  hud.hhmm[0] = 0;
+  hud.sub[0] = 0;
 
-  if (s.timeOk) {
-    if (s.weatherOn && s.wx.ok) {
-      snprintf(hud.sub, sizeof hud.sub, "%s %02d %s  %d",
-               WD[s.now.tm_wday % 7], s.now.tm_mday, MO[s.now.tm_mon % 12], (int)lroundf(s.wx.t));
-      hud.hasDeg = true;
-      hud.degX = (int16_t)(14 + textW(hud.sub, 1) + 2);
-    } else {
-      snprintf(hud.sub, sizeof hud.sub, "%s %02d %s",
-               WD[s.now.tm_wday % 7], s.now.tm_mday, MO[s.now.tm_mon % 12]);
+  if (hudMode < 5) {
+    if (s.timeOk) snprintf(hud.hhmm, sizeof hud.hhmm, "%02d:%02d", displayHour(s), s.now.tm_min);
+    else strcpy(hud.hhmm, "--:--");
+
+    const VecFont &vf = s.timeOk ? VF_OUTFIT : VF_OUTFIT_TXT;
+    int16_t tw = (int16_t)vecWidth(vf, hud.hhmm, 38);
+    hud.ty = (hudMode == 3 || hudMode == 4) ? 174 : 10;
+    hud.subY = (int16_t)(hud.ty + 42);
+    hudY0 = (int16_t)(hud.ty - 2);
+    hudY1 = (int16_t)(hud.ty + 56);
+
+    if (hudMode == 1) hud.tx = (int16_t)(226 - tw);
+    else if (hudMode == 2 || hudMode == 4) hud.tx = (int16_t)(120 - tw / 2);
+    else hud.tx = 14;
+    if (hud.tx < 4) hud.tx = 4;
+
+    if (s.timeOk) {
+      const char *wday = WD[s.now.tm_wday % 7];
+      const char *mon = MO[s.now.tm_mon % 12];
+      bool hasTemp = s.weatherOn && s.wx.ok;
+      int tempI = hasTemp ? (int)lroundf(s.wx.t) : 0;
+      if (uiLang == 1) {
+        if (hasTemp) snprintf(hud.sub, sizeof hud.sub, "%s %s %02d  %d", wday, mon, s.now.tm_mday, tempI);
+        else snprintf(hud.sub, sizeof hud.sub, "%s %s %02d", wday, mon, s.now.tm_mday);
+      } else {
+        if (hasTemp) snprintf(hud.sub, sizeof hud.sub, "%s %02d %s  %d", wday, s.now.tm_mday, mon, tempI);
+        else snprintf(hud.sub, sizeof hud.sub, "%s %02d %s", wday, s.now.tm_mday, mon);
+      }
+      int16_t sw = (int16_t)textW(hud.sub, 1) + (hasTemp ? 6 : 0);
+      if (hudMode == 1) hud.subX = (int16_t)(226 - sw);
+      else if (hudMode == 2 || hudMode == 4) hud.subX = (int16_t)(120 - sw / 2);
+      else hud.subX = 14;
+      if (hud.subX < 4) hud.subX = 4;
+      hud.hasDeg = hasTemp;
+      hud.degX = (int16_t)(hud.subX + textW(hud.sub, 1) + 2);
     }
-  } else {
-    hud.sub[0] = 0;
   }
 
   // Escolhe altura da faixa de composicao conforme a memoria livre (8, 4 ou 1 linha logica)
@@ -243,6 +272,9 @@ void pxSceneRender(const UiState &s, bool full) {
   }
 #endif
 
+  // Leitor sequencial mantido entre todas as faixas do quadro para reaproveitar o ioBuf de 512 B
+  PxSeqReader rd{rfn, rctx, c->ioBuf, 0, 0, 0};
+
   const uint16_t physH = c->h * c->scale;
   const int16_t offY = physH < 240 ? (int16_t)((240 - physH) / 2) : 0;
   if (full && offY > 0) G->fillScreen(0);
@@ -251,25 +283,26 @@ void pxSceneRender(const UiState &s, bool full) {
     uint16_t bh = y0 + bandLog <= c->h ? bandLog : (c->h - y0);
     uint16_t bPhysH = bh * c->scale;
     int16_t physY = offY + (int16_t)(y0 * c->scale);
+    bool bandHud = (hudY1 > hudY0) && (physY < hudY1) && (physY + (int16_t)bPhysH > hudY0);
 
-    pxCoreComposeBand(c, rfn, rctx, y0, bh, s.ms, strip, 240);
-
-    // Sobrepoe o HUD apenas nas faixas que cruzam o canto superior (y = 8..64)
-    if (physY < 66 && physY + (int16_t)bPhysH > 8) {
-      uiDrawOnBuf(strip, 0, physY, 240, bPhysH, drawPxHud, &hud);
-    }
-
-    if (uiBlitBE) {
-      size_t n = (size_t)240 * bPhysH;
-      for (size_t i = 0; i < n; i++) {
-        uint16_t v = strip[i];
-        strip[i] = (uint16_t)((v << 8) | (v >> 8));
-      }
+    if (uiBlitBE && !bandHud) {
+      pxCoreComposeBand(c, rd, y0, bh, s.ms, strip, 240, true);
       uiBlitBE(0, physY, strip, 240, bPhysH);
-    } else if (uiBlit) {
-      uiBlit(0, physY, strip, 240, bPhysH);
     } else {
-      G->drawRGBBitmap(0, physY, strip, 240, bPhysH);
+      pxCoreComposeBand(c, rd, y0, bh, s.ms, strip, 240, false);
+      if (bandHud) uiDrawOnBuf(strip, 0, physY, 240, bPhysH, drawPxHud, &hud);
+      if (uiBlitBE) {
+        size_t n = (size_t)240 * bPhysH;
+        for (size_t i = 0; i < n; i++) {
+          uint16_t v = strip[i];
+          strip[i] = (uint16_t)((v << 8) | (v >> 8));
+        }
+        uiBlitBE(0, physY, strip, 240, bPhysH);
+      } else if (uiBlit) {
+        uiBlit(0, physY, strip, 240, bPhysH);
+      } else {
+        G->drawRGBBitmap(0, physY, strip, 240, bPhysH);
+      }
     }
     if (uiFrameHook) uiFrameHook();
   }

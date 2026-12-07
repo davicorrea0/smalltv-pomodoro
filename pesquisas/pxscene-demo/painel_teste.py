@@ -9,17 +9,184 @@ from __future__ import annotations
 import argparse
 import base64
 import http.client
+import io
 import ipaddress
 import json
 import os
 import pathlib
+import re
 import struct
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from PIL import Image, ImageSequence
+
 DEMO_DIR = pathlib.Path(__file__).resolve().parent
 DEFAULT_TV = "192.168.1.103"
+
+
+def _rgb565(r: int, g: int, b: int) -> tuple[int, int, int, int]:
+    r5 = (max(0, min(255, int(r))) >> 3) & 0x1F
+    g6 = (max(0, min(255, int(g))) >> 2) & 0x3F
+    b5 = (max(0, min(255, int(b))) >> 3) & 0x1F
+    val = (r5 << 11) | (g6 << 5) | b5
+    return (r5 << 3) | (r5 >> 2), (g6 << 2) | (g6 >> 4), (b5 << 3) | (b5 >> 2), val
+
+
+def _rle_row(row: list[int]) -> bytes:
+    out = bytearray()
+    n, i = len(row), 0
+    while i < n:
+        if i + 1 < n and row[i] == row[i + 1]:
+            v, run = row[i], 2
+            while i + run < n and row[i + run] == v and run < 129:
+                run += 1
+            out.append(128 + run - 2)
+            out.append(v)
+            i += run
+        else:
+            lit = []
+            while i < n and len(lit) < 128:
+                if i + 1 < n and row[i] == row[i + 1]:
+                    break
+                lit.append(row[i])
+                i += 1
+            out.append(len(lit) - 1)
+            out.extend(lit)
+    return bytes(out)
+
+
+def _encode_grid(grid: list[list[int]]) -> bytes:
+    offs, blob = bytearray(), bytearray()
+    for row in grid:
+        offs += struct.pack("<H", len(blob))
+        blob += _rle_row(row)
+    return bytes(offs + blob)
+
+
+def _encode_sprite(frames: list[list[list[int]]]) -> bytes:
+    nf, sh, sw = len(frames), len(frames[0]), len(frames[0][0])
+    out = bytearray(struct.pack("<BBB", sw, sh, nf))
+    blobs = []
+    for fr in frames:
+        x0, y0, x1, y1 = sw, sh, -1, -1
+        for y in range(sh):
+            for x in range(sw):
+                if fr[y][x]:
+                    if x < x0: x0 = x
+                    if x > x1: x1 = x
+                    if y < y0: y0 = y
+                    if y > y1: y1 = y
+        if x1 < 0:
+            blobs.append(struct.pack("<BBBB", 0, 0, 0, 0))
+        else:
+            fb = bytearray(struct.pack("<BBBB", x0, y0, x1 - x0 + 1, y1 - y0 + 1))
+            for y in range(y0, y1 + 1):
+                fb += _rle_row(fr[y][x0:x1 + 1])
+            blobs.append(bytes(fb))
+    cur = 3 + nf * 2
+    for b in blobs:
+        out += struct.pack("<H", cur)
+        cur += len(b)
+    for b in blobs:
+        out += b
+    return bytes(out)
+
+
+def convert_image_to_pxs(raw_img: bytes, name: str, res: int = 120, colors: int = 256, hud: int = 0, auto_night: bool = True, fps: int = 10) -> tuple[str, bytes, str]:
+    res = 240 if int(res) >= 200 else 120
+    scale = 1 if res == 240 else 2
+    max_cols = 256 if int(colors) > 64 else 64
+    hud = max(0, min(5, int(hud)))
+    fps = max(2, min(15, int(fps)))
+    clean_name = (re.sub(r"[\r\n\x00-\x1f]", " ", (name or "Minha Cena")).strip() or "Minha Cena")[:31]
+    pid = re.sub(r"[^a-z0-9_-]+", "-", clean_name.lower()).strip("-") or "minha-cena"
+    pid = pid[:20]
+
+    im = Image.open(io.BytesIO(raw_img))
+    raw_frames = [f.convert("RGB").resize((res, res), Image.Resampling.LANCZOS) for f in ImageSequence.Iterator(im)]
+    if len(raw_frames) > 24:
+        step = max(1, len(raw_frames) // 24)
+        raw_frames = raw_frames[::step][:24]
+
+    n_quant = max_cols - 1
+    q0 = raw_frames[0].quantize(colors=n_quant, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal_raw = q0.getpalette()[:n_quant * 3]
+    day_rgb = [(0, 0, 0)] * max_cols
+    for i in range(n_quant):
+        day_rgb[i + 1] = _rgb565(pal_raw[i * 3], pal_raw[i * 3 + 1], pal_raw[i * 3 + 2])[:3]
+
+    night_rgb = [(0, 0, 0)] * max_cols
+    for i in range(1, max_cols):
+        r, g, b = day_rgb[i]
+        luma = 0.299 * r + 0.587 * g + 0.114 * b
+        if luma > 180:
+            nr, ng, nb = min(255, int(r * 0.92)), min(255, int(g * 0.94)), min(255, int(b * 0.98))
+        else:
+            nr, ng, nb = int(r * 0.36 + 3), int(g * 0.42 + 6), min(255, int(b * 0.58 + 14))
+        night_rgb[i] = _rgb565(nr, ng, nb)[:3]
+
+    def to_grid(img_rgb: Image.Image) -> list[list[int]]:
+        qi = img_rgb.quantize(palette=q0, dither=Image.Dither.NONE)
+        px = qi.load()
+        return [[px[x, y] + 1 for x in range(res)] for y in range(res)]
+
+    l0 = to_grid(raw_frames[0])
+    # Garante L0 RLE < 65535 B
+    for thresh in (12, 24, 38):
+        l0_bytes = _encode_grid(l0)
+        if len(l0_bytes) - res * 2 <= 58000:
+            break
+        for y in range(res):
+            row = l0[y]
+            for x in range(1, res):
+                ra, ga, ba = day_rgb[row[x - 1]]
+                rb, gb, bb = day_rgb[row[x]]
+                if abs(ra - rb) + abs(ga - gb) + abs(ba - bb) <= thresh:
+                    row[x] = row[x - 1]
+    l0_blob = _encode_grid(l0)
+    warn = ""
+    layers_meta = [(0, 0, 0, res, res, 0, 0, 0, l0_blob)]
+
+    if len(raw_frames) > 1 and res == 120:
+        spr_frames = []
+        for idx_f, rf in enumerate(raw_frames):
+            g = to_grid(rf)
+            if idx_f == 0:
+                spr_frames.append([[0] * res for _ in range(res)])
+            else:
+                spr_frames.append([[g[y][x] if g[y][x] != l0[y][x] else 0 for x in range(res)] for y in range(res)])
+        spr_blob = _encode_sprite(spr_frames)
+        if len(spr_blob) <= 7800:
+            layers_meta.append((2, 0, 0, res, res, 0, 0, fps, spr_blob))
+        else:
+            warn = f"GIF grande demais ({len(spr_blob)} B > 7800 B de cache); salvo apenas o 1o quadro"
+    elif len(raw_frames) > 1 and res == 240:
+        warn = "Em 240x240 so o 1o quadro e salvo; use 120x120 @ 2x para GIF animado"
+
+    day_565 = [_rgb565(*c)[3] for c in day_rgb]
+    night_565 = [_rgb565(*c)[3] for c in night_rgb]
+    pal_list = [day_565, night_565] if auto_night else [day_565]
+    pal_bytes = bytearray()
+    for arr in pal_list:
+        for v in arr:
+            pal_bytes += struct.pack("<H", v)
+
+    hdr_fmt = "<4sHHHHBBBBBB24s32s"
+    ld_fmt = "<BhhHHhhBII"
+    data_start = struct.calcsize(hdr_fmt) + len(pal_bytes) + len(layers_meta) * struct.calcsize(ld_fmt)
+    ld_bytes, blob = bytearray(), bytearray()
+    for lt, lx, ly, lw, lh, vx, vy, lf, lb in layers_meta:
+        ld_bytes += struct.pack(ld_fmt, lt, lx, ly, lw, lh, vx, vy, lf, data_start + len(blob), len(lb))
+        blob += lb
+
+    hdr = struct.pack(
+        hdr_fmt, b"PXS1", 1, hud, res, res, scale, fps, len(pal_list),
+        0 if max_cols == 256 else max_cols, 0, len(layers_meta),
+        pid.encode("ascii"), clean_name.encode("ascii", "replace"),
+    )
+    return pid + ".pxs", hdr + bytes(pal_bytes) + bytes(ld_bytes) + bytes(blob), warn
 
 
 def valid_tv_host(host: str) -> str:
@@ -198,6 +365,29 @@ HTML_PAGE = r"""<!doctype html>
       <div id="tvStats" class="stats" style="margin-top:10px;">Consultando relógio...</div>
       <h2 style="margin-top:14px;">Troca rápida no relógio</h2>
       <div id="tvFaces" class="chips"></div>
+    </div>
+
+    <div class="card">
+      <h2>Criar <code>.pxs</code> a partir de PNG / GIF</h2>
+      <div class="sub">Converta uma imagem ou GIF direto no navegador e teste antes de enviar ao SmallTV.</div>
+      <div class="row">
+        <input id="convFile" type="file" accept=".png,.jpg,.jpeg,.gif,.webp">
+        <input id="convName" type="text" placeholder="Nome da cena" value="Minha Cena" style="width:140px;">
+      </div>
+      <div class="row">
+        <select id="convRes"><option value="120">120×120 (2×)</option><option value="240">240×240 (1×)</option></select>
+        <select id="convCols"><option value="256">256 cores</option><option value="64">64 cores</option></select>
+        <select id="convHud">
+          <option value="0">HUD Topo-Esq</option>
+          <option value="1">HUD Topo-Dir</option>
+          <option value="2">HUD Topo-Centro</option>
+          <option value="3">HUD Base-Esq</option>
+          <option value="4">HUD Base-Centro</option>
+          <option value="5">Sem HUD</option>
+        </select>
+        <label style="font-size:12px;"><input type="checkbox" id="convNight" checked> Noite automática</label>
+        <button class="accent" onclick="convertImage()">Gerar .pxs</button>
+      </div>
     </div>
   </div>
 </div>
@@ -540,6 +730,31 @@ async function previewCurrent() {
   else toast('Erro ao iniciar prévia', true);
 }
 
+async function convertImage() {
+  const fin = document.getElementById('convFile');
+  const f = fin.files && fin.files[0];
+  if (!f) return toast('Escolha um arquivo PNG ou GIF primeiro', true);
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  toast('Convertendo para PXS1...');
+  const r = await fetch('/api/convert', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      img_b64: bytesToB64(bytes),
+      name: document.getElementById('convName').value.trim() || f.name.replace(/\.[^.]+$/, ''),
+      res: +document.getElementById('convRes').value,
+      colors: +document.getElementById('convCols').value,
+      hud: +document.getElementById('convHud').value,
+      auto_night: document.getElementById('convNight').checked
+    })
+  });
+  const res = await r.json();
+  if (!r.ok) return toast('Erro na conversão: ' + (res.error || r.status), true);
+  toast((res.warn ? res.warn + ' · ' : '') + 'Gerado: ' + res.file + ' (' + (res.size / 1024).toFixed(1) + ' KB)');
+  await loadScenes();
+  await selectScene(res.file);
+}
+
 loadScenes();
 refreshTv();
 setInterval(refreshTv, 4000);
@@ -635,6 +850,20 @@ class Handler(BaseHTTPRequestHandler):
                 form = {"pkg": body["pkg"]} if "pkg" in body else {"theme": str(body["theme"])}
                 st, _ = tv_post_form(host, "/api/settings", form)
                 self.send_json(st, {"ok": 1})
+                return
+            if u.path == "/api/convert":
+                img_raw = base64.b64decode(body["img_b64"])
+                fn, pxs_out, warn = convert_image_to_pxs(
+                    img_raw,
+                    body.get("name", "Minha Cena"),
+                    res=body.get("res", 120),
+                    colors=body.get("colors", 256),
+                    hud=body.get("hud", 0),
+                    auto_night=body.get("auto_night", True),
+                    fps=body.get("fps", 10),
+                )
+                (DEMO_DIR / fn).write_bytes(pxs_out)
+                self.send_json(200, {"ok": 1, "file": fn, "size": len(pxs_out), "warn": warn})
                 return
             if u.path == "/tv/preview":
                 form = {"c": "preview", "pkg": body["pkg"]} if "pkg" in body else {"c": "preview", "t": str(body.get("t", 0))}

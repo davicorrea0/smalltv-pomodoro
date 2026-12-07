@@ -171,6 +171,39 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  // 2b. HUD configuravel por flags (0=topo-esq, 1=topo-dir, 5=oculto)
+  {
+    std::vector<uint8_t> b = data;
+    b[6] = 5;  // oculta HUD
+    if (!facePackLoad((char *)b.data(), b.size(), err, sizeof err)) {
+      fprintf(stderr, "ERRO ao testar flags=5: %s\n", err);
+      return 1;
+    }
+    uiInvalidate();
+    uiRenderClock(makeUi(14, 25, true, 23.4f, 0));
+    int diffHudHidden = 0;
+    for (int i = 0; i < 240 * 240; i++) if (tela.px[i] != day0[i]) diffHudHidden++;
+    if (diffHudHidden < 300) {
+      fprintf(stderr, "ERRO: flags=5 nao ocultou o HUD (diff=%d)\n", diffHudHidden);
+      return 1;
+    }
+    facePackUnload();
+    b[6] = 1;  // topo-direita
+    if (!facePackLoad((char *)b.data(), b.size(), err, sizeof err)) {
+      fprintf(stderr, "ERRO ao testar flags=1: %s\n", err);
+      return 1;
+    }
+    uiInvalidate();
+    uiRenderClock(makeUi(14, 25, true, 23.4f, 0));
+    int diffHudRight = 0;
+    for (int i = 0; i < 240 * 240; i++) if (tela.px[i] != day0[i]) diffHudRight++;
+    if (diffHudRight < 500) {
+      fprintf(stderr, "ERRO: flags=1 nao moveu o HUD (diff=%d)\n", diffHudRight);
+      return 1;
+    }
+    facePackUnload();
+  }
+
   // 3. Recusas explicitas de entradas invalidas
   {
     std::vector<uint8_t> b(data.begin(), data.begin() + 32);

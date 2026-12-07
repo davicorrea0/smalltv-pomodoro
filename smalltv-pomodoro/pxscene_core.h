@@ -54,12 +54,13 @@ struct PxLayer {
 };
 
 struct PxCore {
-  uint16_t w, h, palColors;
+  uint16_t w, h, palColors, flags;
   uint8_t scale, fps, palCount, nPalOps, nLayers;
   char id[24];
   char name[32];
   uint16_t *palBase;
   uint16_t *palActive;
+  uint16_t *palActiveBE;
   PxPalOp ops[PX_MAX_OPS];
   PxLayer *layers;
   uint32_t fileSize;
@@ -103,6 +104,14 @@ struct PxSeqReader {
     pos = avail = 0;
   }
 
+  void seekSmart(uint32_t off) {
+    if (off >= baseOff && off < baseOff + avail) {
+      pos = (uint16_t)(off - baseOff);
+    } else {
+      seek(off);
+    }
+  }
+
   uint32_t tell() const { return baseOff + pos; }
 
   bool next(uint8_t &out) {
@@ -129,6 +138,7 @@ static inline void pxCoreFree(PxCore *c) {
   }
   free(c->palBase);
   free(c->palActive);
+  free(c->palActiveBE);
   free(c);
 }
 
@@ -218,6 +228,7 @@ static inline PxCore *pxCoreLoad(PxReadFn readFn, void *readCtx, size_t fileSize
     return nullptr;
   }
   uint16_t w = pxRd16(hdr + 8), h = pxRd16(hdr + 10);
+  uint16_t flags = pxRd16(hdr + 6);
   uint8_t scale = hdr[12], fps = hdr[13], palCount = hdr[14];
   uint16_t palColors = hdr[15] ? hdr[15] : 256;
   uint8_t nPalOps = hdr[16], nLayers = hdr[17];
@@ -245,6 +256,7 @@ static inline PxCore *pxCoreLoad(PxReadFn readFn, void *readCtx, size_t fileSize
   }
   c->w = w;
   c->h = h;
+  c->flags = flags;
   c->scale = scale;
   c->fps = fps;
   c->palCount = palCount;
@@ -259,12 +271,13 @@ static inline PxCore *pxCoreLoad(PxReadFn readFn, void *readCtx, size_t fileSize
 
   c->palBase = (uint16_t *)malloc(palBytes);
   c->palActive = (uint16_t *)malloc((size_t)palColors * 2);
+  c->palActiveBE = (uint16_t *)malloc((size_t)palColors * 2);
   c->layers = (PxLayer *)calloc(nLayers, sizeof(PxLayer));
-  if (!c->palBase || !c->palActive || !c->layers) {
+  if (!c->palBase || !c->palActive || !c->palActiveBE || !c->layers) {
     pxFail(c, err, errLen, "sem memoria para o pacote");
     return nullptr;
   }
-  c->heapBytes += (uint16_t)(palBytes + (size_t)palColors * 2 + nLayers * sizeof(PxLayer));
+  c->heapBytes += (uint16_t)(palBytes + (size_t)palColors * 4 + nLayers * sizeof(PxLayer));
 
   uint32_t pos = 74;
   // Paletas (RGB565 little-endian no arquivo)
@@ -451,6 +464,12 @@ static inline void pxCoreEvalPalette(PxCore *c, uint8_t palIdx, uint32_t ms) {
       }
     }
   }
+  if (c->palActiveBE) {
+    for (uint16_t i = 0; i < c->palColors; i++) {
+      uint16_t v = c->palActive[i];
+      c->palActiveBE[i] = (uint16_t)((v << 8) | (v >> 8));
+    }
+  }
 }
 
 static inline int16_t pxScrollPos(int16_t v_q8, uint16_t dim, uint32_t ms) {
@@ -476,15 +495,14 @@ static inline uint8_t pxSprFrameIdx(uint8_t nf, uint8_t fps, uint32_t ms) {
   return (uint8_t)(((sec % nf) * (fps % nf) + (rem * fps) / 1000u) % nf);
 }
 
-// Compoe uma faixa logica [y0, y0 + bh) e expande em `strip565` (largura `physW` <= 240, RGB565 LE).
-static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
+// Compoe uma faixa logica [y0, y0 + bh) reutilizando `rd` entre faixas para leitura sequencial
+// e expande em `strip565` (largura `physW` <= 240, RGB565 LE ou BE quando `outBE=true`).
+static inline void pxCoreComposeBand(PxCore *c, PxSeqReader &rd,
                                      uint16_t y0, uint16_t bh, uint32_t ms,
-                                     uint16_t *strip565, uint16_t physW) {
+                                     uint16_t *strip565, uint16_t physW, bool outBE = false) {
   const uint16_t w = c->w;
   if (!bh || (uint32_t)bh * w > PX_BAND_BYTES) return;
   memset(c->bandIdx, 1, (size_t)bh * w);
-
-  PxSeqReader rd{readFn, readCtx, c->ioBuf, 0, 0, 0};
 
   for (uint8_t li = 0; li < c->nLayers; li++) {
     const PxLayer &L = c->layers[li];
@@ -493,10 +511,10 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
       int32_t r1 = (int32_t)(y0 + bh) < (int32_t)L.y + L.h ? (int32_t)(y0 + bh) - L.y : L.h;
       if (r0 >= r1) continue;
       uint32_t rowBase = L.dataOff + (uint32_t)L.h * 2;
-      rd.seek(rowBase + L.rowOffs[r0]);
+      rd.seekSmart(rowBase + L.rowOffs[r0]);
       for (int32_t r = r0; r < r1; r++) {
         uint32_t want = rowBase + L.rowOffs[r];
-        if (rd.tell() != want) rd.seek(want);
+        if (rd.tell() != want) rd.seekSmart(want);
         if (!pxDecodeRleSeq(rd, c->tmpRow, L.w)) break;
         uint8_t *dst = c->bandIdx + ((uint16_t)(L.y + r) - y0) * w;
         if (li == 0 && L.x == 0 && L.w == w) {
@@ -524,7 +542,7 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
           size_t ro = tabBytes + pxRd16(L.cache + ty * 2);
           ok = pxDecodeRleMem(L.cache, L.dataLen, ro, c->tmpRow, L.w);
         } else {
-          rd.seek(L.dataOff + tabBytes + L.rowOffs[ty]);
+          rd.seekSmart(L.dataOff + tabBytes + L.rowOffs[ty]);
           ok = pxDecodeRleSeq(rd, c->tmpRow, L.w);
         }
         if (!ok) continue;
@@ -546,12 +564,12 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
         x0 = L.cache[fo]; y0s = L.cache[fo + 1]; cw = L.cache[fo + 2]; ch = L.cache[fo + 3];
       } else {
         uint8_t hdr3[3], fb[2], fh[4];
-        if (readFn(readCtx, L.dataOff, hdr3, 3) != 3) continue;
+        if (rd.fn(rd.ctx, L.dataOff, hdr3, 3) != 3) continue;
         nf = hdr3[2];
         uint8_t fi = pxSprFrameIdx(nf, L.fps, ms);
-        if (readFn(readCtx, L.dataOff + 3 + fi * 2, fb, 2) != 2) continue;
+        if (rd.fn(rd.ctx, L.dataOff + 3 + fi * 2, fb, 2) != 2) continue;
         fo = pxRd16(fb);
-        if (readFn(readCtx, L.dataOff + fo, fh, 4) != 4) continue;
+        if (rd.fn(rd.ctx, L.dataOff + fo, fh, 4) != 4) continue;
         x0 = fh[0]; y0s = fh[1]; cw = fh[2]; ch = fh[3];
       }
       if (!cw || !ch) continue;
@@ -560,7 +578,7 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
       if (sy1 <= (int32_t)y0 || sy0 >= (int32_t)(y0 + bh)) continue;
 
       size_t moff = (size_t)fo + 4;
-      if (!L.cache) rd.seek(L.dataOff + (uint32_t)fo + 4);
+      if (!L.cache) rd.seekSmart(L.dataOff + (uint32_t)fo + 4);
       for (uint8_t r = 0; r < ch; r++) {
         bool ok = L.cache ? pxDecodeRleMem(L.cache, L.dataLen, moff, c->tmpRow, cw)
                           : pxDecodeRleSeq(rd, c->tmpRow, cw);
@@ -578,7 +596,8 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
     }
   }
 
-  // Expande bandIdx para strip565 (RGB565 LE) na escala inteira
+  // Expande bandIdx para strip565 na escala inteira usando palActive (LE) ou palActiveBE (BE SPI)
+  const uint16_t *pal = (outBE && c->palActiveBE) ? c->palActiveBE : c->palActive;
   const uint8_t sc = c->scale;
   const uint16_t offX = physW > w * sc ? (physW - w * sc) / 2 : 0;
   const uint16_t rowStride = physW;
@@ -589,13 +608,13 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
     if (sc == 1) {
       for (uint16_t x = 0; x < w; x++) {
         uint8_t idx = src[x];
-        row0[offX + x] = idx < c->palColors ? c->palActive[idx] : 0;
+        row0[offX + x] = idx < c->palColors ? pal[idx] : 0;
       }
     } else if (sc == 2) {
       uint16_t *d = row0 + offX;
       for (uint16_t x = 0; x < w; x++) {
         uint8_t idx = src[x];
-        uint16_t col = idx < c->palColors ? c->palActive[idx] : 0;
+        uint16_t col = idx < c->palColors ? pal[idx] : 0;
         d[0] = col;
         d[1] = col;
         d += 2;
@@ -604,7 +623,7 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
       uint16_t *d = row0 + offX;
       for (uint16_t x = 0; x < w; x++) {
         uint8_t idx = src[x];
-        uint16_t col = idx < c->palColors ? c->palActive[idx] : 0;
+        uint16_t col = idx < c->palColors ? pal[idx] : 0;
         for (uint8_t k = 0; k < sc; k++) *d++ = col;
       }
     }
@@ -612,4 +631,11 @@ static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
       memcpy(row0 + (size_t)sy * rowStride, row0, rowStride * 2);
     }
   }
+}
+
+static inline void pxCoreComposeBand(PxCore *c, PxReadFn readFn, void *readCtx,
+                                     uint16_t y0, uint16_t bh, uint32_t ms,
+                                     uint16_t *strip565, uint16_t physW) {
+  PxSeqReader rd{readFn, readCtx, c->ioBuf, 0, 0, 0};
+  pxCoreComposeBand(c, rd, y0, bh, ms, strip565, physW, false);
 }
