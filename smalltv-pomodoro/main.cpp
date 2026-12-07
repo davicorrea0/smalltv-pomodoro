@@ -26,8 +26,14 @@
 #include "modulos/weather.cpp"
 #include "modulos/storage_stats.cpp"
 #include "modulos/album.cpp"
+#include "modulos/face_store.cpp"
+#include "modulos/rotation.cpp"
 #include "modulos/ota_update.cpp"
-#include "modulos/web_portal.cpp"
+#include "modulos/diag.cpp"
+#include "modulos/web_auth.cpp"
+#include "modulos/web_files.cpp"
+#include "modulos/web_api.cpp"
+#include "modulos/wifi_portal.cpp"
 
 Adafruit_ST7789 tft(-1, PIN_DC, PIN_RST);
 

@@ -8,8 +8,8 @@ const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '../smalltv-pomodoro');
 const app = fs.readFileSync(path.join(dir, 'app.h'), 'utf8');
 const main = fs.readFileSync(path.join(dir, 'main.cpp'), 'utf8');
-// a prévia dura 15 s (web_portal.cpp, previewUntil): com noite 0 a tela acesa pelo comando também precisa durar 15 s
-if (!fs.readFileSync(path.join(dir, 'modulos/pomodoro.cpp'), 'utf8').includes('wakeScreen(c == "preview" ? 15000 : 10000)') || !fs.readFileSync(path.join(dir, 'modulos/web_portal.cpp'), 'utf8').includes('previewUntil = millis() + 15000')) throw Error('o command("preview") deve acender a tela pelo tempo da prévia (15 s)');
+// a prévia dura 15 s (web_api.cpp, previewUntil): com noite 0 a tela acesa pelo comando também precisa durar 15 s
+if (!fs.readFileSync(path.join(dir, 'modulos/pomodoro.cpp'), 'utf8').includes('wakeScreen(c == "preview" ? 15000 : 10000)') || !fs.readFileSync(path.join(dir, 'modulos/web_api.cpp'), 'utf8').includes('previewUntil = millis() + 15000')) throw Error('o command("preview") deve acender a tela pelo tempo da prévia (15 s)');
 let bl = fs.readFileSync(path.join(dir, 'modulos/backlight.cpp'), 'utf8');
 if (!bl.includes('#include "../app.h"')) throw Error('backlight.cpp sem o include de app.h');
 bl = bl.replace('#include "../app.h"', '');

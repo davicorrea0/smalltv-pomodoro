@@ -1,7 +1,7 @@
 // Sessões guardadas no relógio: modelo real do painel, backup/restauração, traduções, XSS e ligação das rotas.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
-const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');
+const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_api.cpp'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/diag.cpp'), 'utf8');
 const storage = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/storage_stats.cpp'), 'utf8');
 const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
 
@@ -76,14 +76,19 @@ const make = resposta => {
 
   // Não há shim completo do LittleFS/ESP8266WebServer para executar estas rotas; cobre a ligação do handler real.
   const get = portal.slice(portal.indexOf('server.on(F("/api/sessoes"), HTTP_GET'), portal.indexOf('server.on(F("/api/sessoes"), HTTP_POST'));
-  const post = portal.slice(portal.indexOf('server.on(F("/api/sessoes"), HTTP_POST'), portal.indexOf('server.on(F("/api/statsimport"'));
+  const postRoute = portal.slice(portal.indexOf('server.on(F("/api/sessoes"), HTTP_POST'), portal.indexOf('server.on(F("/api/statsimport"'));
+  const hsp = portal.indexOf('static void handleSessoesPost() {');
+  const post = postRoute + (hsp >= 0 ? portal.slice(hsp, portal.indexOf('\n}', hsp) + 2) : '');
   assert(get.includes('readOk()') && !get.includes('guard()'));
-  assert(post.includes('guard()') && post.includes('sessoesValidar') && post.includes('/sessoes.tmp') && post.includes('LittleFS.rename') && post.includes('sendSessoes()'));
+  assert(postRoute.includes('guard()') && post.includes('sessoesValidar') && post.includes('/sessoes.tmp') && post.includes('LittleFS.rename') && post.includes('sendSessoes()'));
   assert(portal.includes('{\\"set\\":0,\\"l\\":[]}') && portal.includes('memoria indisponivel'));
   assert(storage.includes('p == "/sessoes.txt"') && storage.includes('p == "/sessoes.tmp"'));
   assert(line('const STG=').includes("'/sessoes.txt'"));
   const del = portal.slice(portal.indexOf('server.on(F("/api/delete")'), portal.indexOf('server.on(F("/api/storage")'));
-  const fsdel = portal.slice(portal.indexOf('server.on(F("/api/fsdelete")'), portal.indexOf('server.on(F("/api/show")'));
+  const fsdelRoute = portal.slice(portal.indexOf('server.on(F("/api/fsdelete")'), portal.indexOf('server.on(F("/api/show")'));
+  const hfd = portal.indexOf('static void handleFsDelete() {');
+  const fsdel = fsdelRoute + (hfd >= 0 ? portal.slice(hfd, portal.indexOf('\n}', hfd) + 2) : '');
+  assert(fsdelRoute.includes('guard()') && fsdelRoute.includes('handleFsDelete()'));
   assert(del.includes('mediaPath(f)') && fsdel.includes('fsKeep(f)'));
   console.log('sessoes_lista_painel: ok (estados, backup/restauração, idiomas, XSS e rotas)');
 })().catch(e => { console.error(e); process.exit(1); });

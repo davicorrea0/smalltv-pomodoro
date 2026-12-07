@@ -46,7 +46,7 @@ console.log('faceinstall: o .json novo substitui o antigo só pelo rename, sem r
     throw Error('/api/faces: a 4ª linha é gravada só depois do laço do diretório');
   const sc = source.slice(source.indexOf('static String facesFieldsScan('), source.indexOf('static void facesFieldsSave('));
   if (!sc.includes('FieldScan sc;') || /loadPack|facePackLoad/.test(sc) || !sc.includes('".json", "r"')) throw Error('facesFieldsScan: só lê o .json, sem o motor');
-  const sv = source.slice(source.indexOf('static void facesFieldsSave('), source.indexOf('void setupWeb() {'));
-  if (!sv.includes('".txt", "a"') || /remove|"w"/.test(sv)) throw Error('facesFieldsSave: acrescenta a linha, sem apagar nem reescrever o .txt');
+  const sva = source.indexOf('static void facesFieldsSave('), sv = source.slice(sva, source.indexOf('\n}', sva) + 2);
+  if (sva < 0 || !sv.includes('".txt", "a"') || /remove|"w"/.test(sv)) throw Error('facesFieldsSave: acrescenta a linha, sem apagar nem reescrever o .txt');
   console.log('faceinstall: .txt antigo ganha a 4ª linha (campos lidos do .json, sem o motor) uma vez, depois da listagem');
 }

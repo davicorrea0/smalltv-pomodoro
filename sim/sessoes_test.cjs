@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const fw = path.join(__dirname, '../smalltv-pomodoro');
 const pomo = fs.readFileSync(path.join(fw, 'modulos/pomodoro.cpp'), 'utf8');
 const settings = fs.readFileSync(path.join(fw, 'modulos/settings.cpp'), 'utf8');
-const portal = fs.readFileSync(path.join(fw, 'modulos/web_portal.cpp'), 'utf8');
+const portal = fs.readFileSync(path.join(fw, 'modulos/web_api.cpp'), 'utf8') + '\n' + fs.readFileSync(path.join(fw, 'modulos/web_files.cpp'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
 const out = process.argv[2];
 if (!out) throw Error('output.cpp required');

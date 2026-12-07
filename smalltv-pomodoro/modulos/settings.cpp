@@ -51,10 +51,13 @@ void crashUpTick(uint32_t sec) {
 }
 
 void setBootCount(uint8_t n) {
+  bootCount = n;
+  BootCount cur;
+  EEPROM.get(BOOT_OFF, cur);
+  if (cur.magic == BOOT_MAGIC && cur.n == n) return;
   BootCount b = {BOOT_MAGIC, n};
   EEPROM.put(BOOT_OFF, b);
   EEPROM.commit();
-  bootCount = n;
 }
 
 void safeRestart() {

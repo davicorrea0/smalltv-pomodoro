@@ -22,6 +22,7 @@ fs.writeFileSync(out, `#include <cstdint>
 #define yield() ((void)0)
 using std::min;
 static std::map<std::string, std::vector<uint8_t>> disk;
+static size_t writeOpens = 0;
 struct File {
   std::vector<uint8_t> *d = nullptr; size_t pos = 0;
   operator bool() const { return d; }
@@ -30,13 +31,19 @@ struct File {
   size_t write(const uint8_t *b, size_t n) { if (pos + n > d->size()) d->resize(pos + n); memcpy(d->data() + pos, b, n); pos += n; return n; }
   size_t write(uint8_t b) { return write(&b, 1); }
   size_t read(uint8_t *b, size_t n) { n = min(n, d->size() - pos); memcpy(b, d->data() + pos, n); pos += n; return n; }
+  void flush() {}
   void close() { d = nullptr; }
 };
-struct { File open(const char *n, const char *m) {
-  File f; std::string s = m;
-  if (s[0] == 'w') disk[n].clear();
-  else if (!disk.count(n)) return f;
-  f.d = &disk[n]; return f; } } LittleFS;
+struct {
+  File open(const char *n, const char *m) {
+    File f; std::string s = m;
+    if (s[0] == 'w') { disk[n].clear(); writeOpens++; }
+    else if (!disk.count(n)) return f;
+    f.d = &disk[n]; return f;
+  }
+  bool remove(const char *n) { return disk.erase(n) > 0; }
+  bool rename(const char *a, const char *b) { if (!disk.count(a)) return false; disk[b] = std::move(disk[a]); disk.erase(a); return true; }
+} LittleFS;
 static bool fsOk = true;
 struct { uint8_t dailyGoal = 2; } cfg;
 ${source.match(/struct StatsHead [^\n]*\n/)[0]}${source.match(/const uint32_t STATS_MAGIC[^\n]*\n/)[0]}${source.match(/const uint16_t STATS_DAYS[^\n]*\n/)[0]}StatsHead stats = {0, 0, 0, 0};
@@ -74,6 +81,7 @@ bool deny() { return false; }
 ${fn('void jsonBegin() {')}
 ${fn('void jsonFlush(')}
 ${fn('void jsonEnd(')}
+${fn('bool fsWriteAtomic(')}
 ${fn('bool statsRead(')}
 ${fn('void statsCompute(')}
 ${fn('void statsWrite(')}
@@ -92,10 +100,11 @@ int main() {
   assert(stats.magic == STATS_MAGIC && stats.lastDay == D + 9);
   for (int i = 0; i < 10; i++) assert(dayCount(D + i) == 3);
   assert(statsStreak == 10);
-  // dias desligado viram zero; o anel dá a volta sem perder o recente
+  // dias desligado viram zero; o anel dá a volta sem perder o recente (e grava em 1 abertura atomica)
   statsWrite(D + 12, 1); boot();
   assert(dayCount(D + 10) == 0 && dayCount(D + 11) == 0 && dayCount(D + 12) == 1 && dayCount(D + 9) == 3);
-  for (int i = 13; i < 400; i++) statsWrite(D + i, i % 5);
+  { size_t w0 = writeOpens; statsWrite(D + 42, 4); assert(writeOpens - w0 == 1); }
+  for (int i = 43; i < 400; i++) statsWrite(D + i, i % 5);
   boot();
   assert(dayCount(D + 399) == 399 % 5 && dayCount(D + 300) == 300 % 5);
   // hora no passado (NTP forjado): nada é apagado nem gravado (1.19.1+; antes zerava o histórico)
