@@ -101,7 +101,7 @@ Para miniapps (telas com dados de fora, `{x.campo}`), veja também a [diretriz d
 
 `°` pode ser escrito direto no texto (`"{TEMP}°"`).
 
-**Valores de fora** (formato 2, beta 1.27.0+): `{x.campo}` mostra um valor que o Home Assistant ou um script mandou
+**Valores de fora** (formato 2, firmware 1.26.2+): `{x.campo}` mostra um valor que o Home Assistant ou um script mandou
 ao relógio (`POST /api/apps/data`), por exemplo `"{x.temp}°"`. Mostra `--` quando o valor nunca chegou, venceu (cada
 envio tem prazo) ou o campo não existe. O nome tem até 8 caracteres `a-z`, `0-9` e `_`, e o valor até 15 bytes.
 Números grandes ficam melhor na fonte `pixel`: `outfit`, `bebas` e `righteous` só têm dígitos, e `--`, `.` e `%`
@@ -117,7 +117,7 @@ somem nelas. Como configurar o Home Assistant e o contrato completo: [HOME-ASSIS
 
 Toda camada aceita `"when"` para aparecer só em certas condições: `day`, `night`, `rain`, `dry`, `weather` (clima disponível), `noweather`, `goal` (meta do dia batida), `nogoal`, `streak` (sequência de pelo menos 1 dia).
 
-**Condições com valores de fora** (formato 2, beta 1.27.0+; ver [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
+**Condições com valores de fora** (formato 2, firmware 1.26.2+; ver [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
 
 | `when` | Aparece quando |
 |---|---|
