@@ -21,7 +21,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  const antes=t=>{const k=ota.indexOf(t);return k>=0&&k<cp;};
  if(cp<0||!antes('server.arg("old")')||!antes('sizeof(cfg.otaPass)'))throw Error('/api/otapass must check the old password and the length before strlcpy');
  if(ota.split('\n').some(l=>l.includes('send')&&/otaPass|c_str\(\)/.test(l)))throw Error('/api/otapass must never send the password back');
- if(/otaPass|apPass/.test(blk('/api/settings')))throw Error('/api/settings must not touch the passwords');
+ if(/otaPass|apPass/.test(blk('/api/settings'))||/otaPass|apPass/.test(fn('handleSettingsApply')))throw Error('/api/settings must not touch the passwords');
 }
 { // escritas de miniapps: chave dedicada (nunca a senha do painel), Host e X-SmallTV, espera por IP na chave errada
  const handler=route=>{const i=source.indexOf(`server.on(F("${route}"), HTTP_POST`);if(i<0)throw Error(route+' POST expected');return source.slice(i,source.indexOf('\n  });',i));};
@@ -134,7 +134,7 @@ if(!sigOk.includes('if (recoveryMode) return true;')||!sigOk.includes('stack_thu
  throw Error('otaSigOk: recovery escape, thunk stack and heap check are required');
 if(!update.includes('br_sha256_update(&otaHash, up.buf, up.currentSize);')||!update.includes('otaSigBegin();'))throw Error('upload must hash every byte');
 // 1.26.1: prazos em millis() guardados com 0 inicial parecem "no futuro" depois de 24,8 dias ligado (conta com sinal)
-const alb=fs.readFileSync(path.join(__dirname,'../smalltv-pomodoro/modulos/album.cpp'),'utf8');
+const alb=['album.cpp','face_store.cpp','rotation.cpp'].map(f=>fs.readFileSync(path.join(__dirname,'../smalltv-pomodoro/modulos/'+f),'utf8')).join('\n');
 const albumLimits=(alb.match(/static constexpr size_t ALBUM_MAX_UPLOAD = \d+;/)||[])[0]+'\n'+(alb.match(/static constexpr size_t ALBUM_MAX_LISTA = \d+;/)||[])[0];
 if(albumLimits.includes('undefined'))throw Error('limites do album esperados em album.cpp');
 if(alb.split(String.fromCharCode(10)).some(l=>l.trim().startsWith('nextFrameAt = 0;')))throw Error('album: nextFrameAt = 0 deixa o GIF parado depois de 24,8 dias ligado (use millis())');

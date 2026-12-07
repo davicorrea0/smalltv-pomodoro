@@ -143,8 +143,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert.deepStrictEqual(rotMerge(['t:1', 'p:koi'], known, []), []);
   // teto igual ao do firmware (as ocorrências de 300 no código do rotSet, sem comentários)
   const ROTMAX = +html.match(/const ROTMAX=(\d+);/)[1];
-  const album = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/album.cpp'), 'utf8');
-  const rs = album.slice(album.indexOf('void rotSet('), album.indexOf('void rotLoop(')).replace(/\/\/.*$/gm, '');  // sem os comentários
+  const rot = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/rotation.cpp'), 'utf8');
+  const rs = rot.slice(rot.indexOf('void rotSet('), rot.indexOf('void rotLoop(')).replace(/\/\/.*$/gm, '');  // sem os comentários
   assert.deepStrictEqual(rs.match(/\b\d{3}\b/g), [String(ROTMAX), String(ROTMAX), String(ROTMAX)], 'ROTMAX do painel diferente do rotSet');
   // limite conferido no toque, ao salvar e no incluir de um: nunca grava pela metade
   const ed = html.slice(html.indexOf('function rotEdit('), html.indexOf('function rotToggle('));

@@ -77,6 +77,25 @@ static uint16_t dayNumber(const struct tm &t) {
   return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
 }
 
+bool fsWriteAtomic(const char *path, const void *data, size_t len) {
+  if (!fsOk) return false;
+  LittleFS.remove("/_w.tmp");
+  File f = LittleFS.open("/_w.tmp", "w");
+  bool ok = f && f.write((const uint8_t *)data, len) == len;
+  if (f) {
+    f.flush();
+    f.close();
+  }
+  if (ok) {
+    File v = LittleFS.open("/_w.tmp", "r");
+    ok = v && v.size() == len;
+    if (v) v.close();
+  }
+  if (ok) ok = LittleFS.rename("/_w.tmp", path);
+  if (!ok) LittleFS.remove("/_w.tmp");
+  return ok;
+}
+
 // lê os 371 dias em ordem (o mais antigo primeiro); false sem arquivo
 static bool statsRead(uint8_t *days) {
   File f = fsOk ? LittleFS.open("/stats.bin", "r") : File();
@@ -113,38 +132,28 @@ static void statsWrite(uint16_t day, uint8_t count) {
     statsWritePending = true;
     return;
   }
-  File f = LittleFS.open("/stats.bin", "r+");
-  bool fresh = !f || f.size() != sizeof(StatsHead) + STATS_DAYS;  // sem arquivo (ou memória formatada)
-  if (fresh) {
-    if (f) f.close();
-    f = LittleFS.open("/stats.bin", "w+");
-  }
-  if (!f) return;
-  if (!fresh && stats.magic == STATS_MAGIC && day < stats.lastDay) {  // hora voltou para trás: não apaga nada
-    f.close();
-    return;
-  }
-  if (fresh || stats.magic != STATS_MAGIC || day - stats.lastDay >= STATS_DAYS) {
-    if (stats.magic != STATS_MAGIC) stats = {STATS_MAGIC, day, 0, 0};
-    // cabeçalho e os 371 dias em sequência desde o começo: o LittleFS não deixa pular para além do fim
-    // do arquivo (o seek falha). Até a 1.18.2 este trecho pulava o cabeçalho num arquivo vazio, o arquivo
-    // ficava com 371 bytes e o boot seguinte descartava o histórico (ver statsLoad).
-    uint8_t zero[64] = {0};
-    f.seek(0);
-    f.write((const uint8_t *)&stats, sizeof stats);
-    for (int i = 0; i < STATS_DAYS; i += sizeof zero) f.write(zero, min((int)sizeof zero, STATS_DAYS - i));
-  } else
-    for (uint16_t d = stats.lastDay + 1; d < day; d++) {  // dias com o relógio desligado: zero
-      f.seek(sizeof(StatsHead) + d % STATS_DAYS);
-      f.write((uint8_t)0);
-      yield();  // lacuna de semanas: cada seek+write no LittleFS apaga um bloco, e sem ceder tempo o watchdog reiniciava
+  uint8_t raw[sizeof(StatsHead) + STATS_DAYS];
+  uint8_t *ring = raw + sizeof(StatsHead);
+  memset(ring, 0, STATS_DAYS);
+  File f = LittleFS.open("/stats.bin", "r");
+  bool valid = f && f.size() == sizeof raw;
+  if (valid && stats.magic == STATS_MAGIC) {
+    if (day < stats.lastDay) {  // hora voltou para trás: não apaga nada
+      f.close();
+      return;
     }
-  f.seek(sizeof(StatsHead) + day % STATS_DAYS);
-  f.write(count);
-  stats.lastDay = day;
-  f.seek(0);
-  f.write((const uint8_t *)&stats, sizeof stats);
-  f.close();
+    if (day - stats.lastDay < STATS_DAYS) {
+      f.seek(sizeof(StatsHead));
+      if (f.read(ring, STATS_DAYS) != STATS_DAYS) memset(ring, 0, STATS_DAYS);
+      for (uint16_t d = stats.lastDay + 1; d < day; d++) ring[d % STATS_DAYS] = 0;  // dias desligado: zero em RAM
+    }
+  }
+  if (f) f.close();
+  if (stats.magic != STATS_MAGIC) stats = {STATS_MAGIC, day, 0, 0};
+  else stats.lastDay = day;
+  ring[day % STATS_DAYS] = count;
+  memcpy(raw, &stats, sizeof stats);
+  fsWriteAtomic("/stats.bin", raw, sizeof raw);
 }
 
 // histórico (o mais antigo primeiro) para o jardim, as conquistas, o cartão de compartilhar e o backup
@@ -189,30 +198,29 @@ void handleStatsImport() {
   }
   const String &d = server.arg("days");
   uint16_t day = server.arg("day").toInt();
-  std::vector<uint8_t> v;
-  v.reserve(min((size_t)STATS_DAYS, d.length() / 2 + 1));
-  for (int i = 0; i < (int)d.length();) {
-    int e = d.indexOf(',', i);
-    if (e < 0) e = d.length();
-    int n = d.substring(i, e).toInt();
-    if (v.size() >= STATS_DAYS) v.erase(v.begin());
-    v.push_back(n < 0 ? 0 : n > 255 ? 255 : n);
-    i = e + 1;
+  uint8_t vals[STATS_DAYS];
+  size_t count = 0;
+  if (d.length()) {
+    for (const char *p = d.c_str();;) {
+      long n = strtol(p, nullptr, 10);
+      vals[count++ % STATS_DAYS] = (uint8_t)(n < 0 ? 0 : n > 255 ? 255 : n);
+      const char *comma = strchr(p, ',');
+      if (!comma) break;
+      p = comma + 1;
+    }
   }
-  if (v.empty()) {
+  if (!count) {
     server.send_P(400, PSTR("text/plain"), PSTR("Backup invalido"));
     return;
   }
   stats = {STATS_MAGIC, day, (uint16_t)server.arg("best").toInt(), (uint32_t)server.arg("total").toInt()};
-  File fh = LittleFS.open("/stats.bin", "w");
-  bool saved = fh;  // close() zera o arquivo: o resultado precisa ser lido antes
-  if (fh) {
-    uint8_t ring[STATS_DAYS] = {0};
-    for (size_t i = 0; i < v.size(); i++) ring[(day - (v.size() - 1) + i) % STATS_DAYS] = v[i];
-    fh.write((const uint8_t *)&stats, sizeof stats);
-    fh.write(ring, STATS_DAYS);
-    fh.close();
-  }
+  uint8_t raw[sizeof(StatsHead) + STATS_DAYS];
+  uint8_t *ring = raw + sizeof(StatsHead);
+  memset(ring, 0, STATS_DAYS);
+  size_t kept = min(count, (size_t)STATS_DAYS), start = count - kept;
+  for (size_t i = 0; i < kept; i++) ring[(day - (kept - 1) + i) % STATS_DAYS] = vals[(start + i) % STATS_DAYS];
+  memcpy(raw, &stats, sizeof stats);
+  bool saved = fsWriteAtomic("/stats.bin", raw, sizeof raw);
   statsCompute();
   server.send_P(saved ? 200 : 500, PSTR("text/plain"), saved ? PSTR("ok") : PSTR("falhou"));
 }
@@ -224,15 +232,15 @@ void statsLoad() {
   else if (n >= STATS_DAYS && n < sizeof(StatsHead) + STATS_DAYS) {
     // arquivo curto gravado até a 1.18.2 (ver statsWrite): mesmo cabeçalho e os dias a partir do byte 12,
     // só que faltando o fim. Recupera o que tem e regrava no tamanho certo.
-    uint8_t ring[STATS_DAYS] = {0};
+    uint8_t raw[sizeof(StatsHead) + STATS_DAYS];
+    uint8_t *ring = raw + sizeof(StatsHead);
+    memset(ring, 0, STATS_DAYS);
     f.read((uint8_t *)&stats, sizeof stats);
     f.read(ring, n - sizeof(StatsHead));
     f.close();
-    File w = stats.magic == STATS_MAGIC ? LittleFS.open("/stats.bin", "w") : File();
-    if (w) {
-      w.write((const uint8_t *)&stats, sizeof stats);
-      w.write(ring, STATS_DAYS);
-      w.close();
+    if (stats.magic == STATS_MAGIC) {
+      memcpy(raw, &stats, sizeof stats);
+      fsWriteAtomic("/stats.bin", raw, sizeof raw);
     }
   }
   if (f) f.close();
