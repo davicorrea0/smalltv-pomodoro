@@ -8,7 +8,8 @@
       { "t": "Sessões de foco", "d": "Sessões que terminam sozinhas depois de N focos, como Deep focus (3h15) e Gentle focus (1h15), e seus próprios modelos de sessão.", "i": "focado" },
       { "t": "Uso de IA", "d": "Os limites do Claude e do Codex no relógio, enviados por um programinha no PC que manda só os números.", "i": "notebook" },
       { "t": "Mais idiomas", "d": "Letras alemãs e russas nos mostradores. Painel e relógio em alemão, russo e francês como idiomas extras, baixados só por quem escolher.", "i": "globo" },
-      { "t": "Memória em Ajustes", "d": "Quanto o firmware, os arquivos e a RAM ocupam e quanto ainda cabe, explicado para quem não é técnico.", "i": "prancheta" }
+      { "t": "Memória em Ajustes", "d": "Quanto o firmware, os arquivos e a RAM ocupam e quanto ainda cabe, explicado para quem não é técnico.", "i": "prancheta" },
+      { "t": "Cenas animadas em pixel art", "d": "Motor leve (PXS1) para cenas vivas em tela cheia — até 256 cores, nuvens em parallax, sprites animados e troca automática de dia e noite — sem quebrar os pacotes JSON atuais.", "i": "paleta" }
     ],
     "link": { "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152", "texto": "Debater as próximas novidades" }
   },
@@ -21,7 +22,8 @@
       { "t": "Focus sessions", "d": "Sessions that end by themselves after N focuses, like Deep focus (3h15) and Gentle focus (1h15), plus your own session templates.", "i": "focado" },
       { "t": "AI usage", "d": "Claude and Codex limits on the clock, sent by a small PC companion that only sends the numbers.", "i": "notebook" },
       { "t": "More languages", "d": "German and Russian letters in faces. Panel and clock in German, Russian and French as extra languages, downloaded only by those who pick them.", "i": "globo" },
-      { "t": "Memory in Settings", "d": "How much the firmware, files and RAM use and how much is left, explained for non-technical people.", "i": "prancheta" }
+      { "t": "Memory in Settings", "d": "How much the firmware, files and RAM use and how much is left, explained for non-technical people.", "i": "prancheta" },
+      { "t": "Animated pixel-art scenes", "d": "Lightweight scene engine (PXS1) for full-screen living pixel art — up to 256 colors, parallax clouds, multi-frame sprites and automatic day/night palettes — keeping full compatibility with JSON face packs.", "i": "paleta" }
     ],
     "link": { "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152", "texto": "Discuss what comes next" }
   }

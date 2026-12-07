@@ -309,6 +309,7 @@ int32_t localOffset();
 void warmFlush();
 void setLcdView(bool lcd);
 void briFade();
+bool isNightTime(const struct tm &t);
 void updateBrightness(bool force = false);
 void startPhase(Phase p, bool run);
 void tickPomodoro();

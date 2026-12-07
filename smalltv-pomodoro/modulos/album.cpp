@@ -434,25 +434,41 @@ bool loadPackFile(const String &path, String &msg) {
     return false;
   }
   size_t n = f.size();
-  if (n == 0 || n > 24576) {
+  char mag[4] = {0, 0, 0, 0};
+  if (n >= 4) f.readBytes(mag, 4);
+  bool pxs = n >= 4 && !memcmp(mag, "PXS1", 4);
+  if (n == 0 || n > (pxs ? 131072u : 24576u)) {
     f.close();
-    msg = F("pacote vazio ou maior que 24 KB");
+    msg = pxs ? F("cena pxs maior que 128 KB") : F("pacote vazio ou maior que 24 KB");
     return false;
   }
   char err[96];
   diagBlkSample();  // minblk: o maior bloco antes de o pacote ocupar a RAM
   uint32_t t0 = millis();
-  bool ok = facePackLoadFile(f, err, sizeof err);  // em passadas: o JSON não cabe inteiro na RAM
+  bool ok = false;
+  if (pxs) {
+    f.close();
+    ok = facePackLoadPath(path.c_str(), err, sizeof err);
+  } else {
+    f.seek(0);
+    ok = facePackLoadFile(f, err, sizeof err);  // em passadas: o JSON não cabe inteiro na RAM
+    f.close();
+  }
   if (ok) packLoadMs = min<uint32_t>(millis() - t0, 65535);  // diag.pack
-  f.close();
   if (!ok) msg = err;
   uiInvalidate();
   return ok;
 }
 
+static String packPathForId(const String &id) {
+  String pxs = String("/faces/") + id + ".pxs";
+  if (fsOk && LittleFS.exists(pxs)) return pxs;
+  return String("/faces/") + id + ".json";
+}
+
 bool loadPack(const String &id) {
   String msg;
-  return idOk(id) && loadPackFile("/faces/" + id + ".json", msg);
+  return idOk(id) && loadPackFile(packPathForId(id), msg);
 }
 
 static uint32_t packRetryAt;  // próxima tentativa de packEnsureLoaded() depois de faltar memória (só vale com packRetryWait)
@@ -463,7 +479,7 @@ static bool packRetryWait;  // sem isso, o 0 inicial parecia "no futuro" depois 
 // uma falta de RAM passageira depois de instalar um pacote trocava o mostrador da pessoa pelo Matriz).
 void restoreActivePack() {
   String msg;
-  if (cfg.theme == THEME_PACK && idOk(cfg.facePkg) && loadPackFile("/faces/" + String(cfg.facePkg) + ".json", msg)) return;
+  if (cfg.theme == THEME_PACK && idOk(cfg.facePkg) && loadPackFile(packPathForId(cfg.facePkg), msg)) return;
   facePackUnload();
   if (cfg.theme == THEME_PACK && (msg.indexOf(F("sem memoria")) >= 0 || msg.indexOf(F("NoMemory")) >= 0)) {
     packRetryAt = millis() + 2000;
@@ -516,7 +532,7 @@ void handlePackUpload() {
     if (up.name == "face") { LittleFS.remove("/faces/_novo.json"); LittleFS.remove("/faces/_novo.png"); }
     packUpload = LittleFS.open(up.name == "preview" ? "/faces/_novo.png" : "/faces/_novo.json", "w");
     if (!packUpload) { packUploadError = F("Falha ao criar arquivo"); return; }
-    packGate.begin(true, up.name == "face" ? 24576 : 65536);
+    packGate.begin(true, up.name == "face" ? ((up.filename.endsWith(".pxs") || up.filename.endsWith(".PXS")) ? 131072 : 24576) : 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!packGate.active) return;
     if (!packGate.take(up.currentSize)) packUploadError = F("Arquivo grande demais");

@@ -263,6 +263,7 @@ static UiState makeState() {
   s.ip = ipString();
   s.ms = millis();
   appDataExpire(s.ms);  // dados de fora: o campo vencido é descartado já, senão a aritmética com sinal o reviveria após 24,8 dias
+  s.nightMode = (cfg.nightOn && s.timeOk) ? (isNightTime(s.now) ? 2 : 1) : 0;
   s.celebrate = alertUntil != 0;  // fase acabou de terminar: animação de fim no Pomodoro
   return s;
 }
@@ -379,6 +380,7 @@ void setup() {
   uiMillis = [] { return (uint32_t)millis(); };
   // linhas de pixels pelo caminho rápido do ST7789 (drawRGBBitmap não é virtual no Adafruit_GFX)
   uiBlit = tftBitmap;
+  uiBlitBE = tftBitmapBE;
   uiScrollHw = tftScroll;
   applyPanel();
   // A tela de início aparece já: montar a memória de arquivos, o histórico, o mostrador e a lista de fotos leva
@@ -536,7 +538,9 @@ void loop() {
     viewUntil = 0;
   }
 
-  if (now - lastRender < 100) return;
+  uint8_t activeTheme = previewActive() ? previewTheme : cfg.theme;
+  uint32_t renderMs = (!inAlbum && activeTheme == THEME_PACK && facePackIsScene()) ? facePackFrameMs() : 100;
+  if (now - lastRender < renderMs) return;
   lastRender = now;
 
   if (alertUntil) {

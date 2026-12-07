@@ -12,9 +12,13 @@ bool facePackLoad(char *json, size_t len, char *err, size_t errLen);
 #include <FS.h>
 // Idem, lendo o arquivo em passadas (sem carregá-lo inteiro na memória). A posição do arquivo é redefinida.
 bool facePackLoadFile(File &f, char *err, size_t errLen);
+bool facePackLoadPath(const char *path, char *err, size_t errLen);
 #endif
 void facePackUnload();
 bool facePackLoaded();
+bool facePackIsScene();
+uint16_t facePackFrameMs();
+void facePackRelocate(const char *path);
 uint16_t facePackSpriteBytes();  // bytes dos sprites na RAM (compactados), para testes e diagnóstico
 const char *facePackId();
 const char *facePackName();
