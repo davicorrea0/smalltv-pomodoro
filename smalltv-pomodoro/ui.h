@@ -49,6 +49,7 @@ struct UiState {
   bool running;
   uint32_t remainingMs, totalMs;
   uint8_t cycleDone, longEvery;
+  uint8_t sessionFoci, sessionCycles;  // focos na sessão atual e meta da sessão (0 = sem fim)
   uint16_t today;
   uint8_t dailyGoal;
   uint8_t activity;  // UiActivity
