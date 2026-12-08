@@ -286,9 +286,9 @@ static void albumMakeRoom(uint32_t totalNeed, uint32_t maxBlockNeed) {
 // Pedidos reais por quadro em GIF_PROFILE_TRANSIENT: 8.192 + 4.096 + 768 + 2.537 = 15.593 B (−3.345 B frente ao fileBuf 4K).
 // No umm_malloc do core 3.1.2, o pedido de 8.192 B ocupa 8.200 B: 8 B medidos de cabeçalho/arredondamento.
 static constexpr uint32_t GIF_WORK_TOTAL = 15593;
+static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 static_assert(GIF_WORK_TOTAL == GIF_TABLE_BYTES + GIF_PIXELS_BYTES + FILE_BUF_SIZE + GIF_SMALL_WORK_BYTES,
               "os temporários do GIF mudaram: refaça a conta acima (e a do sim/jpg_nomem_test.cjs)");
-static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 
 bool showAlbumItem(const String &f) {
   stopAlbum();
