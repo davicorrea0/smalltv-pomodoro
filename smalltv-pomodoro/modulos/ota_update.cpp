@@ -189,25 +189,31 @@ void setupUpdate() {
     if (!recoveryMode && !authed()) return;
     secHeaders();
     server.sendHeader(F("Cache-Control"), F("no-store"));
+    PageLang lang;
     String p = F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>SmallTV</title>"
                  "<style>body{font:16px system-ui;background:#111;color:#eee;max-width:420px;margin:auto;padding:20px}"
-                 "input,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit}"
-                 "button{background:#ff5a47;border:0;font-weight:700}</style><h2>");
+                 "a{color:#8fb4ff;text-decoration:none;font-size:14px}h2{margin-top:12px}"
+                 "input,button{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit}"
+                 "button{background:#ff5a47;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.55}"
+                 "#st{min-height:20px;font-size:14px;color:#ffb4a8}</style><a href=/>&larr; SmallTV</a><h2>");
     p += tr("Atualizar firmware", "Update firmware", "Actualizar firmware");
     p += F("</h2><form method=post enctype=multipart/form-data><input type=file name=firmware accept=.bin,.gz required>");
     if (!recoveryMode) {  // fora do modo de recuperação só entra firmware assinado: o .sig vem junto no site
       p += tr("Assinatura (.sig)", "Signature (.sig)", "Firma (.sig)");
       p += F("<input type=file name=sig accept=.sig required>");
     }
-    p += F("<button>");
+    p += F("<button id=go>");
     p += tr("Enviar", "Upload", "Enviar");
     // Só o firmware vai no corpo; a assinatura segue em base64 no cabeçalho X-Firmware-Sig.
-    p += F("</button></form><small>v" FW_VERSION "</small>"
-           "<script>document.forms[0].onsubmit=async e=>{e.preventDefault();const f=e.target,h={'X-SmallTV':'1'},d=new FormData();"
+    p += F("</button></form><p id=st></p><small>v" FW_VERSION "</small>"
+           "<script>document.forms[0].onsubmit=async e=>{e.preventDefault();const f=e.target,b=document.getElementById('go'),st=document.getElementById('st'),h={'X-SmallTV':'1'},d=new FormData();"
            "d.append('firmware',f.firmware.files[0]);"
            "if(f.sig&&f.sig.files[0])h['X-Firmware-Sig']=btoa(String.fromCharCode(...new Uint8Array(await f.sig.files[0].arrayBuffer())));"
-           "document.body.textContent='...';"
-           "fetch('/update',{method:'POST',body:d,headers:h}).then(async r=>{const t=await r.text();if(r.ok){document.body.textContent='Update Success! Rebooting...';setTimeout(()=>location='/',20000)}else document.body.textContent=t})}</script>");
+           "b.disabled=true;st.style.color='#bbb';st.textContent='...';"
+           "try{const r=await fetch('/update',{method:'POST',body:d,headers:h}),t=await r.text();"
+           "if(r.ok){st.style.color='#3ecf7a';st.textContent='Update Success! Rebooting...';setTimeout(()=>location='/',20000)}"
+           "else{b.disabled=false;st.style.color='#ffb4a8';st.textContent=t||'Update error'}}"
+           "catch(x){b.disabled=false;st.style.color='#ffb4a8';st.textContent=String(x)}};</script>");
     server.send(200, "text/html", p);
   });
   server.on("/update", HTTP_POST, [authOk] {
