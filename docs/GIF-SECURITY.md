@@ -24,7 +24,12 @@ upgrading the dependency alone was insufficient.
   incorrect results for pointer expressions. `gif.inl` is renamed `gif_inl.h` for Arduino's source copier.
 
 No new persistent buffers or framebuffer were added. Third-party files remain Apache-2.0;
-local parser changes are marked in `src/AnimatedGIF/safe_parse.h`.
+the local changes are listed at the top of `src/AnimatedGIF/gif_inl.h`.
+
+The decoder now comes from our fork [davicorrea0/AnimatedGIF-LowMem](https://github.com/davicorrea0/AnimatedGIF-LowMem)
+(`GIF_PROFILE_TRANSIENT`, set in `src/AnimatedGIF/AnimatedGIF_config.h`). The checked sequential parser that used to
+live in `safe_parse.h` (`GIFReadExact`, `GIFSkipExact`, `GIFReadPalette`, `GIFParseInfo`, `GIFGetMoreData`) and the
+LZW bounds are part of `gif_inl.h` in the fork; the fuzz and GIF tests in `sim/testes.sh` run against it.
 
 ## Verification on 2026-10-22
 
