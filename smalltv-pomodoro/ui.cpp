@@ -999,7 +999,7 @@ void uiRenderPomodoro(const UiState &s) {
   int m = secs / 60 > 99 ? 99 : secs / 60, sec = secs % 60;
   // pausado: mantém os dígitos legíveis (suavizados) enquanto os dois pontos piscam devagar
   bool colonOn = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
-  uint16_t digitCol = s.running ? col : mix(col, BG, 0.55f);
+  uint16_t digitCol = s.running ? col : mix16(col, BG, 9);
   drawTime4(TL_POMO, m / 10, m % 10, sec / 10, sec % 10, colonOn, digitCol, BG);
 
   int total = s.longEvery ? s.longEvery : 1;

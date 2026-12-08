@@ -4,44 +4,8 @@
 Settings cfg;
 
 void defaultSettings() {
-  memset(&cfg, 0, sizeof cfg);
-  cfg.magic = SETTINGS_MAGIC;
-  cfg.work = 25;
-  cfg.shortBreak = 5;
-  cfg.longBreak = 15;
-  cfg.longEvery = 4;
-  cfg.brightness = 80;
-  cfg.autoStart = 0;
-  cfg.hour12 = 0;
-  strcpy(cfg.tz, "<-03>3");  // padrão POSIX de Brasília (caba em char tz[48] e compila sem strlcpy no host)
-  cfg.todayYday = -1;
-  cfg.theme = THEME_MATRIX;
-  cfg.mode = 0;
-  cfg.albumDelay = 10;
-  cfg.nightOn = 0;
-  cfg.nightStart = 22;
-  cfg.nightEnd = 7;
-  cfg.nightBri = 15;
-  cfg.weatherOn = 1;
-  cfg.colR = cfg.colG = cfg.colB = 242;
-  cfg.bgr = 0;
-  cfg.invert = 1;
-  cfg.flip = 0;
-  cfg.dailyGoal = 8;
-  cfg.activity = ACT_READ;
-  cfg.lang = 1;  // inglês por padrão de fábrica (site/painel em pt no localStorage ou idioma salvo)
-  cfg.nightSun = 0;
-  cfg.rotMin = 0;
-  cfg.alexa = 1;
-  cfg.vcom = UI_VCOM_DEFAULT;
-  cfg.vcomChk = 0;
-  cfg.fahr = 0;
-  cfg.rainAlert = 1;
-  cfg.beta = 0;
-  cfg.spi80 = 0;
-  cfg.warm = 0;
-  cfg.lcdGreen = 1;
-  cfg.cycles = 0;
+  cfg = Settings{SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
+                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0};
 }
 
 uint8_t bootCount = 0;
