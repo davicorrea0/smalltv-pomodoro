@@ -36,6 +36,13 @@ plus one local addition that is not in the fork yet: `GIFDRAW::ucIsInterlaced` (
 which `album_gif_renderer.h` uses to skip the block window on interlaced frames. `AnimatedGIF.cpp` is identical to the fork.
 The transient profile also lowers the file buffer from 4,096 to 768 bytes, so each frame does more, smaller LittleFS reads.
 
+`AnimatedGIF_config.h` keeps the two `safe_parse.h` limits the fork does not set by default: canvas height up to 480
+(`GIF_MAX_HEIGHT`, the fork allows 32,767) and RGB565 palettes only (`GIF_RGB565_ONLY`). `sim/gif_fuzz.cpp safe`, run by
+`sim/test-gif.sh`, feeds 19 hand-built GIFs straight to the decoder (truncated header, palette, frame and LZW; bad
+signature; zero or oversized canvas and frame; frame outside the canvas; no palette; code size 1 and 9; unknown
+extension; bad graphic control block; first code at or above clear; code above the next free one; RGB888 palette)
+and expects each to be rejected, plus one valid 1-pixel GIF that must draw.
+
 ## Verification on 2026-10-22
 
 - ESP8266 Arduino core 3.1.2, generic board, 4M3M flash, 160 MHz, `ip=lm2n`, `build.float=`: compiled.
