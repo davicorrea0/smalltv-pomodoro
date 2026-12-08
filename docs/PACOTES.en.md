@@ -1,6 +1,6 @@
 # Face packages (install without updating the firmware)
 
-Translation of [PACOTES.md](PACOTES.md) at commit 409fd04. The Portuguese file is the reference: if they disagree, it wins.
+Translation of [PACOTES.md](PACOTES.md) at commit 08f11ec. The Portuguese file is the reference: if they disagree, it wins.
 
 A **package** is a small `.json` file (a few KB) that describes a face in layers. It is installed from the clock panel (*Clock → More faces*) and stored in file memory, alongside the photos. You do not need to flash the firmware again.
 
@@ -101,7 +101,7 @@ For miniapps (screens with outside data, `{x.campo}`), also see the [miniapp des
 
 You can write `°` directly in the text (`"{TEMP}°"`).
 
-**Outside values** (format 2, beta 1.27.0+): `{x.campo}` shows a value sent to the clock by Home Assistant or a script
+**Outside values** (format 2, firmware 1.26.2+): `{x.campo}` shows a value sent to the clock by Home Assistant or a script
 (`POST /api/apps/data`), for example `"{x.temp}°"`. It shows `--` when the value has never arrived, has expired (each
 submission has a deadline), or the field does not exist. The name can have up to 8 characters `a-z`, `0-9`, and `_`, and the value up to 15 bytes.
 Large numbers look better in the `pixel` font: `outfit`, `bebas`, and `righteous` only have digits, and `--`, `.`, and `%`
@@ -117,7 +117,7 @@ disappear in them. For Home Assistant setup and the full contract, see [HOME-ASS
 
 Every layer accepts `"when"` so it appears only under certain conditions: `day`, `night`, `rain`, `dry`, `weather` (weather available), `noweather`, `goal` (daily goal met), `nogoal`, `streak` (a streak of at least 1 day).
 
-**Conditions with outside values** (format 2, beta 1.27.0+; see [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
+**Conditions with outside values** (format 2, firmware 1.26.2+; see [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
 
 | `when` | Appears when |
 |---|---|
