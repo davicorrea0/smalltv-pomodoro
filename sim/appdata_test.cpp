@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 #include <dirent.h>
@@ -15,6 +16,7 @@
 #include <ArduinoJson.h>
 #include "../smalltv-pomodoro/ui_kit.h"
 #include "../smalltv-pomodoro/facepack.h"
+#include "../smalltv-pomodoro/face_calendar.h"
 #include "../smalltv-pomodoro/appdata.h"
 
 static int falhas = 0;
@@ -309,6 +311,84 @@ static bool carregarTexto(const std::string &js, char *err, size_t n) {
   std::vector<char> buf(js.begin(), js.end());
   buf.push_back(0);
   return facePackLoad(buf.data(), js.size(), err, n);
+}
+
+static tm dataCivil(int year, int month, int day) {
+  tm date = {};
+  date.tm_year = year - 1900;
+  date.tm_mon = month - 1;
+  date.tm_mday = day;
+  date.tm_hour = 12;
+  date.tm_isdst = -1;
+  mktime(&date);
+  return date;
+}
+
+static void calendarioPacote(Tela *tela) {
+  const int weeks[][4] = {
+    {2015, 12, 31, 53}, {2016, 1, 1, 53}, {2016, 1, 4, 1},
+    {2018, 12, 31, 1}, {2021, 1, 1, 53}, {2022, 1, 1, 52},
+    {2026, 12, 31, 53}, {2027, 1, 1, 53}, {2027, 1, 4, 1}
+  };
+  for (const auto &w : weeks)
+    CHECK(isoWeek(dataCivil(w[0], w[1], w[2])) == w[3], "semana ISO em %d-%02d-%02d", w[0], w[1], w[2]);
+
+  // USNO, fases principais de dezembro de 2026 (UTC): https://aa.usno.navy.mil/calculated/moon/phases?year=2026
+  const int moons[][4] = {
+    {1, 6, 40, 60}, {9, 0, 0, 5}, {17, 2, 40, 60},
+    {23, 4, 96, 100}, {24, 4, 99, 100}, {25, 4, 96, 100}, {30, 6, 40, 60}
+  };
+  for (const auto &m : moons) {
+    const MoonPhase moon = moonForDate(dataCivil(2026, 12, m[0]));
+    CHECK(moon.phase == m[1] && moon.percent >= m[2] && moon.percent <= m[3],
+          "lua em 2026-12-%02d: fase %d, iluminação %d", m[0], moon.phase, moon.percent);
+  }
+
+  const std::string start = R"({"format":1,"id":"calendario","bg":"#000000","sprites":{"cheia":{"pal":{"x":"#ff0000"},"px":["x"]},"nova":{"pal":{"x":"#0000ff"},"px":["x"]}},"layers":[)";
+  const std::string layer = R"({"type":"text","x":0,"y":20,"size":1,"text":")";
+  const std::string second = R"("},{"type":"text","x":0,"y":40,"size":1,"text":")";
+  const std::string end = R"("},{"type":"sprite","x":0,"y":0,"sprite":"cheia","when":"time.moon=4"},{"type":"sprite","x":0,"y":0,"sprite":"nova","when":"time.moon=0"}]})";
+  char err[128];
+  for (const char *bad : {"time.moon=", "time.moon=8", "time.moon=40", "!time.moon=4"}) {
+    const std::string invalid = start + R"({"type":"rect","w":10,"h":10,"when":")" + bad + R"("}]})";
+    CHECK(!carregarTexto(invalid, err, sizeof err), "recusa when inválido: %s", bad);
+    facePackUnload();
+  }
+
+  UiState st = {};
+  st.timeOk = st.weatherOn = st.wx.ok = true;
+  st.now = dataCivil(2026, 12, 24);
+  st.wx.press = 1013;
+  const std::string calendar = start + layer + "{WK}/{time.week}/{time.moon}" + second + "{time.illum}/{PRESS}/{wx.press}" + end;
+  const std::string literal = start + layer + "52/52/4" + second + "100/1013/1013" + end;
+  if (!carregarTexto(literal, err, sizeof err)) {
+    CHECK(false, "pacote de referência: %s", err);
+    return;
+  }
+  facePackRender(st, true);
+  const std::vector<uint16_t> expected(std::begin(tela->px), std::end(tela->px));
+  if (!carregarTexto(calendar, err, sizeof err)) {
+    CHECK(false, "pacote de calendário: %s", err);
+    return;
+  }
+  facePackRender(st, true);
+  CHECK(std::equal(expected.begin(), expected.end(), tela->px) && tela->px[0] == 0xf800, "texto e camada de lua cheia");
+  st.now = dataCivil(2026, 12, 9);
+  st.wx.press = 0;
+  facePackRender(st, false);
+  CHECK(tela->px[0] == 0x001f, "sprite da Lua nova substitui o da Lua cheia na mudança de data");
+  const std::vector<uint16_t> incremental(std::begin(tela->px), std::end(tela->px));
+  const std::string moonNew = start + layer + "50/50/0" + second + "0/--/--" + end;
+  if (!carregarTexto(moonNew, err, sizeof err)) {
+    CHECK(false, "pacote de referência da Lua nova: %s", err);
+    return;
+  }
+  facePackRender(st, true);
+  CHECK(std::equal(incremental.begin(), incremental.end(), tela->px), "Lua nova e pressão ausente no redesenho incremental");
+  st.timeOk = false;
+  facePackRender(st, false);
+  CHECK(tela->px[0] == 0, "camadas da Lua somem sem hora válida");
+  facePackUnload();
 }
 
 static void referencias(Tela *tela) {
@@ -614,6 +694,7 @@ int main(int argc, char **argv) {
   parcial_e_atomico();
   volta_do_millis();
   pacote(tela, arq);
+  calendarioPacote(tela);
   referencias(tela);
   campos();
   varredura();
