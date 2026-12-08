@@ -44,45 +44,45 @@
   "gzsig": "fuo96nZdEgjKA76k1EfGbTT2nfa9TBJcdHftz4MmhnOUzSMInMu2PjyLDnLMUULRy6Kccfq+6sgmOjPBmLa9xpaX8pl4YtLpPRyluNeMJPJDXKilJ9UE6lRZh+w85L/4J2vDtujj7jJW6ZGNBRTJNMEqprcm9M2BpqM4aJivvDR6Rp6vBmHqvBcnx2yoYolQ/X9o5RHU9hs0e/LDVogb+QYYlICFyZZKVvjR2w/+PYqN4rqYfOWFiUyG0UfwHX9v/QVOgdwBWOHL183r71Haf4KQUe3uZ+D6QVHfaKIqTAPI+cSynx28/Iqn6MxjU7PjHh1/n6yXQgzNE+aancuKbQ==",
   "ponte": 1,
   "l2": {
-    "version": "1.26.5",
-    "date": "2026-12-02",
+    "version": "1.26.10",
+    "date": "2026-12-08",
     "file": "l2/smalltv-pomodoro.bin",
-    "size": 618880,
+    "size": 622784,
     "notes": {
       "pt": [
-        "Versão 1.26.5 estável. Mais segurança, clima mais confiável e menos falhas no álbum.",
-        "Se o relógio ainda usa o layout antigo de memória, o painel oferece primeiro a 1.26.1. Ela faz a troca de layout. Depois, o painel oferece a 1.26.5. Antes de atualizar, baixe uma cópia de segurança em Ajustes.",
-        "Segurança: envios de arquivo lentos demais são interrompidos sem travar o relógio, o painel avisa quando está sem senha e a chave do Home Assistant tem o próprio limite de tentativas.",
-        "Se o serviço de clima cair por pouco tempo, o relógio mostra a última leitura por até uma hora.",
-        "Com um mostrador de pacote em uso, fotos e GIFs falham menos por falta de memória. Com a aba em segundo plano e o relógio parado, o painel deixa de consultá-lo.",
-        "O projeto ganhou uma política de segurança (SECURITY.md) e instruções para apagar seus dados antes de doar ou vender o relógio.",
-        "Inclui tudo das versões de teste anteriores: francês, alemão e russo em teste, mais acentos na tela, cores mais fiéis, GIFs na velocidade certa, sessões de foco criadas por você, miniapps com dados do Home Assistant e a previsão do tempo carregando de novo."
+        "Versão 1.26.10 estável. Wi-Fi que conecta em mais roteadores, troca de rede pelo painel e Ajustes mais simples.",
+        "Se o relógio ainda usa o layout antigo de memória, o painel oferece primeiro a 1.26.1. Ela faz a troca de layout. Depois, o painel oferece a 1.26.10. Antes de atualizar, baixe uma cópia de segurança em Ajustes.",
+        "Wi-Fi: nova forma de conectar, para roteadores que recusavam o relógio, como alguns UniFi (#250). A tela de configuração do Wi-Fi não reinicia mais a cada 5 minutos e tenta a rede salva sozinha quando ninguém está conectado nela.",
+        "Wi-Fi em Ajustes: procure redes, veja a força do sinal em barras e troque de rede pelo painel. A rede nova só fica salva se conectar.",
+        "Ajustes mais simples: os textos longos ficam em \"Como funciona\", o cartão \"Estado do relógio\" resume Wi-Fi, memória e a última queda, e o mapa da memória abre quando você toca. O diagnóstico copiado mostra por que o Wi-Fi caiu.",
+        "Fotos: cada mostrador baixado aparece numa linha só, com um botão que apaga todos os arquivos dele.",
+        "Painel: aba Miniapps nova, no mesmo formato da aba Relógio, e um botão de olho para ver as senhas enquanto digita."
       ],
       "en": [
-        "Stable version 1.26.5. Better security, more reliable weather and fewer album errors.",
-        "If your clock still uses the old memory layout, the panel offers 1.26.1 first. That version switches the layout. The panel then offers 1.26.5. Download a backup in Settings before updating.",
-        "Security: uploads that take too long are stopped without freezing the clock, the panel warns you when it has no password, and the Home Assistant key has its own limit on attempts.",
-        "If the weather service goes down briefly, the clock shows the last reading for up to an hour.",
-        "When a face from a pack is active, photos and GIFs are less likely to fail for lack of memory. When the tab is in the background and the clock is idle, the panel stops checking it.",
-        "The project now has a security policy (SECURITY.md) and instructions for erasing your data before giving away or selling your clock.",
-        "Includes everything from the previous test versions: French, German and Russian in beta, more accents on screen, more accurate colours, GIFs at the right speed, your own focus sessions, miniapps with Home Assistant data and the forecast loading again."
+        "Stable version 1.26.10. Wi-Fi that works with more routers, switching networks from the panel and simpler Settings.",
+        "If your clock still uses the old memory layout, the panel offers 1.26.1 first. That version switches the layout. The panel then offers 1.26.10. Download a backup in Settings before updating.",
+        "Wi-Fi: a new way to connect, for routers that refused the clock, such as some UniFi models (#250). The Wi-Fi setup screen no longer restarts every 5 minutes and retries the saved network by itself when nobody is connected to it.",
+        "Wi-Fi in Settings: scan for networks, see the signal strength as bars and switch networks from the panel. The new network is only saved if it connects.",
+        "Simpler Settings: long texts are under \"How it works\", the \"Clock status\" card sums up Wi-Fi, memory and the last crash, and the memory map opens when you tap it. The copied diagnostics show why the Wi-Fi dropped.",
+        "Photos: each downloaded face shows as a single row, with one button that deletes all of its files.",
+        "Panel: new Miniapps tab, in the same layout as the Clock tab, and an eye button to see passwords while you type them."
       ],
       "es": [
-        "Versión 1.26.5 estable. Más seguridad, un pronóstico más fiable y menos fallos en el álbum.",
-        "Si tu reloj aún usa la distribución de memoria antigua, el panel ofrece primero la 1.26.1. Esa versión cambia la distribución. Luego, el panel ofrece la 1.26.5. Descarga una copia de seguridad en Ajustes antes de actualizar.",
-        "Seguridad: los envíos de archivos demasiado lentos se interrumpen sin congelar el reloj, el panel avisa cuando no tiene contraseña y la clave de Home Assistant tiene su propio límite de intentos.",
-        "Si el servicio del clima se cae por poco tiempo, el reloj muestra el último dato durante una hora como máximo.",
-        "Con una esfera de paquete en uso, las fotos y los GIF fallan menos por falta de memoria. Con la pestaña en segundo plano y el reloj inactivo, el panel deja de consultarlo.",
-        "El proyecto ahora tiene una política de seguridad (SECURITY.md) e instrucciones para borrar tus datos antes de regalar o vender el reloj.",
-        "Incluye todo lo de las versiones de prueba anteriores: francés, alemán y ruso en beta, más acentos en pantalla, colores más fieles, GIF a la velocidad correcta, tus propias sesiones de enfoque, miniapps con datos de Home Assistant y el pronóstico cargando de nuevo."
+        "Versión 1.26.10 estable. Wi-Fi que conecta con más routers, cambio de red desde el panel y Ajustes más simples.",
+        "Si tu reloj aún usa la distribución de memoria antigua, el panel ofrece primero la 1.26.1. Esa versión cambia la distribución. Luego, el panel ofrece la 1.26.10. Descarga una copia de seguridad en Ajustes antes de actualizar.",
+        "Wi-Fi: nueva forma de conectarse, para routers que rechazaban el reloj, como algunos UniFi (#250). La pantalla de configuración del Wi-Fi ya no se reinicia cada 5 minutos y reintenta la red guardada sola cuando nadie está conectado a ella.",
+        "Wi-Fi en Ajustes: busca redes, mira la intensidad de la señal en barras y cambia de red desde el panel. La red nueva solo se guarda si conecta.",
+        "Ajustes más simples: los textos largos están en \"Cómo funciona\", la tarjeta \"Estado del reloj\" resume Wi-Fi, memoria y el último fallo, y el mapa de la memoria se abre al tocarlo. El diagnóstico copiado muestra por qué se cayó el Wi-Fi.",
+        "Fotos: cada esfera descargada aparece en una sola fila, con un botón que borra todos sus archivos.",
+        "Panel: nueva pestaña Miniapps, con el mismo formato que la pestaña Reloj, y un botón de ojo para ver las contraseñas mientras las escribes."
       ]
     },
     "gz": "l2/smalltv-pomodoro.bin.gz",
-    "gzsize": 458169,
+    "gzsize": 460440,
     "layout": "4m2m",
-    "panel": "panel-b2dbe342b1e0e89e4a98964d.html.gz",
-    "psri": "sha256-stvjQrHg6J5KmJZNhxckwRSUb1evzU0MzTrKx+icI7E=",
-    "sig": "C23KkKZV/5jMbod4VPPP4hXanadwUoX1tc7o+CC5x8Gh0g+Hns0aiMJQ8lbdPKSnazzhdjTlLSjoOkRgMGZXdyRrS/hUXl4cH93WV9eaup/yjygXOlVgsbCWZu7nGgU1XwZN8QQIknTZY0Ujm8ItUx8GPhUmWIqrqfg0LgRNs/hgABCqs3vlHY8JWBxhnWPPdqJNmij1sP+uMx4dMmHp6AYcbTM3LvIuKPjLK7d4ewvV4lpm28lV+UMYr3vM+C6GD7iRzLkEIz3TOP6pPqDICYRDnWyaFiI3Rltk9OaLFy+26lmnPy36bFS7D0D1D3X7H70mVg18TpCnOi4Uqovbhw==",
-    "gzsig": "TIqfikvrtC5BOEUjds7Ft/XPHdKh7o1l9lbiHjrFapg62OYzS4/TO3TrmgxqvmF1Zwqi0DaiLKMVhuLBD7pVAO+6Ld8NWk0+PfzOBD7+MmuZv8kEgnt2XFhRjTfYNy6RbknOX72KD7ZvHDbRUWhsuf8lHVci9LcV+6opOAB8dmzvnQ0iHuwjW1HTie1VVVMfInXEXXATeGCk4QW67z9Erirb6jty4oPs5LKPTcmI3Mk8YpYEClFaF7WrKGIssr0Md7uZjQ5ivvvww9CgMx+AG2h8jbbWvZqxmQEMM1DeIlO7NZnmYiPDAeb9upw+kx9PMWIWqP9tlK4n5QPv1RseQw=="
+    "panel": "panel-8586f37d02e7c40e18cf6f24.html.gz",
+    "psri": "sha256-hYbzfQLnxA4Yz28kkrvGUM3Kge06u1V/zk22RQU/yro=",
+    "sig": "g0EBCnGoOrBdgWagqlnNGHsy81NC9r+Pbnqec+2ymuIh6Ruy7PpGuCi2HaREOObROTmcvfEEwqX8LwhtWOSgZu371Db0AbSof6J7/IfmcXEtzNdytOpJOmF3SNaV/tuAZmexsWwPur5CKdC7Hq5dq6mY3jkzLmKPxdcWbtwZShgdJD8y13vt1fN6RWC++obczvQ+93ieNGWqHx4FKe8xzHhs1hfeAmo9+jNgI0BYCRRGoxP62z16StwbuyyzPjMm2qefoUBpDWtzH3xEoqTkSXvRbcrEXU5eiBvEGLNNnPurJN3+6l+0fiQLNwpVjD2hIXqf2QGtr/d9ofrUOp925A==",
+    "gzsig": "djrFTH9GpcbZ5s3GV4u1CJxP+7b7V6OvK59WGvYZ43hyDXcEIEcVyQwhDygyYGlJ7eXCoDX2cXmUGG9OAiVx+vgIK8CuFAK/9KayDC2chUNn3JBOiLLPDFD0xJ0gOh4a8GUI9jjtXBfcE6gRpbOTqBxZqsUW2keiv7lNJw5rOftEBoz9KGpIXllFsa7B5sRHicApbouDB39IXh8wMZmd63P4WaLn8me6WZnHzGcX+oPXtZ151cxALul8PgbvRXIXkYa+Xw0Em6mnlRRHLqGL7QIkur1GN+QSKlykxvrV7maIuqLVVY3BnyoJ/jc66yl8WhCUOsZtFGit5Qkd5W4JsA=="
   }
 }
