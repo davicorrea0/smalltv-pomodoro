@@ -31,6 +31,11 @@ The decoder now comes from our fork [davicorrea0/AnimatedGIF-LowMem](https://git
 live in `safe_parse.h` (`GIFReadExact`, `GIFSkipExact`, `GIFReadPalette`, `GIFParseInfo`, `GIFGetMoreData`) and the
 LZW bounds are part of `gif_inl.h` in the fork; the fuzz and GIF tests in `sim/testes.sh` run against it.
 
+Copied from the fork at [e7a1703](https://github.com/davicorrea0/AnimatedGIF-LowMem/commit/e7a1703b3548abe4140b3902c6069b992da2cd6c)
+plus one local addition that is not in the fork yet: `GIFDRAW::ucIsInterlaced` (`AnimatedGIF.h`, set in `gif_inl.h`),
+which `album_gif_renderer.h` uses to skip the block window on interlaced frames. `AnimatedGIF.cpp` is identical to the fork.
+The transient profile also lowers the file buffer from 4,096 to 768 bytes, so each frame does more, smaller LittleFS reads.
+
 ## Verification on 2026-10-22
 
 - ESP8266 Arduino core 3.1.2, generic board, 4M3M flash, 160 MHz, `ip=lm2n`, `build.float=`: compiled.
