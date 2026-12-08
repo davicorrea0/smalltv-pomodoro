@@ -119,22 +119,28 @@ static void mediaClose(void *) {
   if (mediaFile) mediaFile.close();
 }
 
-static int32_t jpgRead(JPEGFILE *f, uint8_t *buf, int32_t len) {
-  yield();
-  File *fl = (File *)f->fHandle;
-  int32_t n = len;
-  if (f->iSize - f->iPos < len) n = f->iSize - f->iPos;
+static int32_t mediaRead(File *fl, int32_t &iPos, int32_t iSize, uint8_t *buf, int32_t len) {
+  yield();  // inclusive arquivos que gastam muito tempo em códigos LZW sem produzir pixels
+  int32_t n = iSize - iPos;
+  if (n > len) n = len;
   if (n <= 0) return 0;
   n = fl->read(buf, n);
-  f->iPos = fl->position();
+  iPos = fl->position();
   return n;
 }
 
+static int32_t mediaSeek(File *fl, int32_t &iPos, int32_t iSize, int32_t pos) {
+  if (pos < 0 || pos > iSize || !fl->seek(pos)) return -1;
+  iPos = fl->position();
+  return iPos;
+}
+
+static int32_t jpgRead(JPEGFILE *f, uint8_t *buf, int32_t len) {
+  return mediaRead((File *)f->fHandle, f->iPos, f->iSize, buf, len);
+}
+
 static int32_t jpgSeek(JPEGFILE *f, int32_t pos) {
-  File *fl = (File *)f->fHandle;
-  if (pos < 0 || pos > f->iSize || !fl->seek(pos)) return -1;
-  f->iPos = fl->position();
-  return f->iPos;
+  return mediaSeek((File *)f->fHandle, f->iPos, f->iSize, pos);
 }
 
 static int jpgDraw(JPEGDRAW *p) {
@@ -217,21 +223,11 @@ static JpgResult drawJpg(const String &f) {
 }
 
 static int32_t gifRead(GIFFILE *f, uint8_t *buf, int32_t len) {
-  yield();  // inclusive arquivos que gastam muito tempo em códigos LZW sem produzir pixels
-  File *fl = (File *)f->fHandle;
-  int32_t n = len;
-  if (f->iSize - f->iPos < len) n = f->iSize - f->iPos;
-  if (n <= 0) return 0;
-  n = fl->read(buf, n);
-  f->iPos = fl->position();
-  return n;
+  return mediaRead((File *)f->fHandle, f->iPos, f->iSize, buf, len);
 }
 
 static int32_t gifSeek(GIFFILE *f, int32_t pos) {
-  File *fl = (File *)f->fHandle;
-  fl->seek(pos);
-  f->iPos = fl->position();
-  return f->iPos;
+  return mediaSeek((File *)f->fHandle, f->iPos, f->iSize, pos);
 }
 
 static int gifCheckRead(void *ctx, uint8_t *buf, int n) {
@@ -278,17 +274,18 @@ void stopAlbum() {
   uiInvalidate();  // o relógio redesenha tudo ao voltar
 }
 
-// O pacote de mostrador ativo (até ~6,6 KB) disputa o heap com o GIF (668 B residentes + ~18,9 KB temporários
-// por quadro em 4 blocos) e o JPEG (~7,7 KB + 2x4 KB em blocos separados). Esta triagem evita despejos óbvios;
-// se a fragmentação ainda causar OOM, o pacote sai e o decodificador repete uma vez antes de contar a tentativa.
+// O pacote de mostrador ativo (até ~6,6 KB) disputa o heap com o GIF (~676 B residentes + ~15,6 KB temporários
+// por quadro em 4 blocos do nosso fork davicorrea0/AnimatedGIF-LowMem com GIF_PROFILE_TRANSIENT) e o JPEG (~7,7 KB + 2x4 KB
+// em blocos separados). Esta triagem evita despejos óbvios; se a fragmentação ainda causar OOM, o pacote sai e o decodificador
+// repete uma vez antes de contar a tentativa.
 static void albumMakeRoom(uint32_t totalNeed, uint32_t maxBlockNeed) {
   if (facePackLoaded() && (ESP.getFreeHeap() < totalNeed || ESP.getMaxFreeBlockSize() < maxBlockNeed))
     facePackUnload();
 }
 
-// Pedidos reais por quadro: 8.192 + 4.096 + 4.104 + 2.546 = 18.938 B.
+// Pedidos reais por quadro em GIF_PROFILE_TRANSIENT: 8.192 + 4.096 + 768 + 2.537 = 15.593 B (−3.345 B frente ao fileBuf 4K).
 // No umm_malloc do core 3.1.2, o pedido de 8.192 B ocupa 8.200 B: 8 B medidos de cabeçalho/arredondamento.
-static constexpr uint32_t GIF_WORK_TOTAL = 18938;
+static constexpr uint32_t GIF_WORK_TOTAL = 15593;
 static constexpr uint32_t GIF_WORK_MAX_BLOCK = 8192 + 8;
 
 bool showAlbumItem(const String &f) {
@@ -306,7 +303,7 @@ bool showAlbumItem(const String &f) {
     }
     diagBlkSample();  // minblk: o maior bloco antes do GIF (e antes de albumMakeRoom soltar o pacote)
     albumMakeRoom(sizeof(AnimatedGIF) + 1024 + GIF_WORK_TOTAL + 768, GIF_WORK_MAX_BLOCK);
-    gif = new (std::nothrow) AnimatedGIF();  // ~668 B residentes (~18,9 KB temporários só durante playFrame())
+    gif = new (std::nothrow) AnimatedGIF();  // ~676 B residentes (~15,6 KB temporários só durante playFrame())
     // tabela de cores do filtro (768 B) junto com o GIF, antes dos temporários de cada quadro: alocada no meio de um
     // quadro, ficaria presa entre eles e picotaria o heap. Sem memória, o GIF toca sem o filtro.
     if (gif && !gifRender.rgb) gifRender.rgb = (uint8_t *)malloc(256 * 3);
