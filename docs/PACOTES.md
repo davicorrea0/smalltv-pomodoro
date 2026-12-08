@@ -36,6 +36,7 @@ A tela tem **240 × 240** pixels; `x` cresce para a direita e `y` para baixo.
 ## Diretrizes de design
 
 Vale para qualquer mostrador, em qualquer formato. Os números de limite (camadas, sprites, bytes) ficam só em [Limites](#limites).
+Técnica de desenho e animação (rampas, linhas, dithering, ciclos) e o verificador `sim/pixel_lint.py`: [PIXEL-ART.md](PIXEL-ART.md).
 
 | Assunto | Diretriz |
 |---|---|
