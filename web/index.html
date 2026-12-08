@@ -286,8 +286,7 @@ body.noscr{overflow:hidden}
    <small id="nbrinfo"></small>
    <label>Cor quente à noite<span class="rng"><input data-k="warm" type="range" min="0" max="100"><span class="rv"></span></span></label>
    <details class="how"><summary>Como funciona</summary><small>0 desliga. À noite, a tela perde um pouco do azul (junto do brilho noturno), sem mudar a imagem.</small></details>
-   <p><button class="btn" onclick="warmPrev()">Ver agora por 15 s</button> <button class="btn" onclick="warmPrev(1)">Ver agora (tabela invertida)</button></p>
-   <details class="how"><summary>Como funciona</summary><small>Se a tela ficar com a cor errada (verde, ou o azul aumenta), compare as duas prévias e avise qual está certa.</small></details>
+   <p style="margin-bottom:0"><button class="btn" onclick="warmPrev()">Ver agora por 15 s</button></p>
   </div>
  </div>
  </div>
@@ -975,7 +974,7 @@ function vcomStart(){const r=$('vcom');r.value=st&&st.cfg.vcom!=null?st.cfg.vcom
 function vcomSet(now){const v=$('vcom').value;$('vcomv').textContent=vcomTxt(v);clearTimeout(vcT);vcT=setTimeout(()=>post('/api/vcom',new URLSearchParams({v})),now?0:150)}
 function vcomEnd(save){clearTimeout(vcT);$('vcombox').style.display='none';$('vcomgo').style.display='';
  post('/api/vcom',new URLSearchParams(save?{v:$('vcom').value,save:1}:{stop:1})).then(r=>r.json()).then(j=>{if(st)st.cfg.vcom=j.vcom;toast(t(save?'Ajuste salvo':'Ajuste cancelado'))})}
-function warmPrev(c){const v=document.querySelector('[data-k=warm]').value;if(v=='0'){toast(t('Aumente a intensidade para ver a prévia'));return}post('/api/warm',new URLSearchParams(c?{v,c:1}:{v})).then(()=>toast(t('Prévia por 15 s')))}
+function warmPrev(){const v=document.querySelector('[data-k=warm]').value;if(v=='0'){toast(t('Aumente a intensidade para ver a prévia'));return}post('/api/warm',new URLSearchParams({v})).then(()=>toast(t('Prévia por 15 s')))}
 function cmdSafe(c){if(st&&st.phase!='idle'){const m=c=='reset'?t('Zerar o timer atual?'):c!=st.phase&&(c=='focus'&&st.phase!='work'||c=='short'&&st.phase!='short'||c=='long'&&st.phase!='long')?t('Trocar de fase agora?'):'';if(m&&!confirm(m))return}cmd(c)}
 function cmd(c){try{actx=actx||new AudioContext()}catch(e){}post('/api/cmd',new URLSearchParams({c})).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(load).catch(()=>toast(t('O relógio não respondeu')))}
 function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state',o).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,o))}
