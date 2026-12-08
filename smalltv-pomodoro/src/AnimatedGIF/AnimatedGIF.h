@@ -8,6 +8,11 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Modified 2026 in AnimatedGIF-LowMem (https://github.com/davicorrea0/AnimatedGIF-LowMem):
+//   - Hardened sequential parser, bounds-checked I/O/LZW decoding, UB-free unaligned reads
+//   - Optional LowMem, cooperative, and transient per-frame heap profiles + C++ lifecycle safety
+//   - Prefixed GIF_INTELSHORT/GIF_INTELLONG macros to prevent collisions (e.g. with JPEGDEC.h)
 //===========================================================================
 
 #ifndef __ANIMATEDGIF__
@@ -21,6 +26,13 @@
 #include <stdlib.h>
 #define memcpy_P memcpy
 #define PROGMEM
+#endif
+
+// Optional project-local configuration header (ensures consistent ABI across all TUs)
+#ifdef __has_include
+#if __has_include("AnimatedGIF_config.h")
+#include "AnimatedGIF_config.h"
+#endif
 #endif
 
 // Cortex-M4/M7 allow unaligned access to SRAM
@@ -64,26 +76,159 @@
 #define MAX_CODE_SIZE 12
 
 #define MAX_COLORS 256
+#ifndef MAX_WIDTH
+#ifdef __LINUX__
+#define MAX_WIDTH 2048
+#else
 #define MAX_WIDTH 480
-#define LZW_BUF_SIZE (6*MAX_CHUNK_SIZE)
-#define LZW_HIGHWATER (4*MAX_CHUNK_SIZE)
-// This buffer is used to store the pixel sequence in reverse order
-// it needs to be large enough to hold the longest possible
-// sequence (1<<MAX_CODE_SIZE)
-#define FILE_BUF_SIZE (1<<MAX_CODE_SIZE)
+#endif // __LINUX__
+#endif // MAX_WIDTH
+#ifndef GIF_MAX_HEIGHT
+#define GIF_MAX_HEIGHT 32767
+#endif
 
-#define GIF_TABLE_BYTES ((1<<MAX_CODE_SIZE) * sizeof(uint16_t)) // 8192 B: prefixos LZW uint16_t (0 B residentes)
-#define GIF_PIXELS_BYTES (1<<MAX_CODE_SIZE)                    // 4096 B: PIXEL_LAST apenas (PIXEL_FIRST removido)
-#define GIF_SMALL_WORK_BYTES (MAX_COLORS * sizeof(uint16_t) + LZW_BUF_SIZE + MAX_WIDTH + 16 + 8) // 512 + 1530 + 480 + 24 = 2546 B
+//
+// LowMem & Experimental Compile-Time Profiles
+// Define at most one GIF_PROFILE_* macro (individually overridable via #define/-D):
+//   GIF_PROFILE_FAST        (default) Standard upstream tables + Turbo support
+//   GIF_PROFILE_BALANCED    16-bit prefix + 8-bit suffix, FILE_BUF=768, LZW_BUF=768, no Turbo
+//   GIF_PROFILE_MINIMAL     Packed 12-bit prefix + 8-bit suffix, FILE_BUF=768, LZW_BUF=512, RGB565_ONLY, no Turbo
+//   GIF_PROFILE_COOPERATIVE BALANCED defaults + incremental decodeStep()/decodeLines() API
+//   GIF_PROFILE_TRANSIENT   Resident struct ~676 B; 16-bit prefix + LZW_BUF=1530 allocated per-frame
+//
+#if (defined(GIF_PROFILE_FAST) + defined(GIF_PROFILE_BALANCED) + defined(GIF_PROFILE_MINIMAL) + defined(GIF_PROFILE_COOPERATIVE) + defined(GIF_PROFILE_TRANSIENT)) > 1
+#error "Define at most one GIF_PROFILE_* preset; combine features with GIF_ENABLE_COOPERATIVE=1 etc."
+#endif
+
+//
+// Compile-time configuration (each macro overridable via -D or AnimatedGIF_config.h)
+//
+#ifndef GIF_TRANSIENT_WORK
+#ifdef GIF_PROFILE_TRANSIENT
+#define GIF_TRANSIENT_WORK 1
+#else
+#define GIF_TRANSIENT_WORK 0
+#endif
+#endif
+#if GIF_TRANSIENT_WORK
+#ifndef GIF_MALLOC
+#define GIF_MALLOC(sz) malloc(sz)
+#endif
+#ifndef GIF_CALLOC
+#define GIF_CALLOC(n, sz) calloc((n), (sz))
+#endif
+#ifndef GIF_FREE
+#define GIF_FREE(p) free(p)
+#endif
+#endif
+
+// 0 = standard (16 KB), 16 = 16-bit prefix + 8-bit suffix (12 KB), 12 = 12-bit split-plane + 8-bit suffix (10 KB)
+#ifndef GIF_DICT_MODE
+#if defined(GIF_PROFILE_MINIMAL)
+#define GIF_DICT_MODE 12
+#elif defined(GIF_PROFILE_BALANCED) || defined(GIF_PROFILE_COOPERATIVE) || defined(GIF_PROFILE_TRANSIENT)
+#define GIF_DICT_MODE 16
+#else
+#define GIF_DICT_MODE 0
+#endif
+#endif
+#if GIF_DICT_MODE != 0 && GIF_DICT_MODE != 16 && GIF_DICT_MODE != 12
+#error "GIF_DICT_MODE must be 0, 16, or 12"
+#endif
+
+#ifndef GIF_LAZY_RESET
+#define GIF_LAZY_RESET 1
+#endif
+#if GIF_DICT_MODE != 0 && !GIF_LAZY_RESET
+#error "Compact dictionary (GIF_DICT_MODE != 0) requires GIF_LAZY_RESET=1"
+#endif
+
+#ifndef GIF_RGB565_ONLY
+#if defined(GIF_PROFILE_MINIMAL) || defined(GIF_PROFILE_TRANSIENT)
+#define GIF_RGB565_ONLY 1
+#else
+#define GIF_RGB565_ONLY 0
+#endif
+#endif
+
+#ifndef GIF_LZW_BUF_SIZE
+#if defined(GIF_PROFILE_MINIMAL)
+#define GIF_LZW_BUF_SIZE 512
+#elif defined(GIF_PROFILE_BALANCED) || defined(GIF_PROFILE_COOPERATIVE)
+#define GIF_LZW_BUF_SIZE 768
+#else
+#define GIF_LZW_BUF_SIZE (6*MAX_CHUNK_SIZE)
+#endif
+#endif
+#if GIF_LZW_BUF_SIZE < 260
+#error "GIF_LZW_BUF_SIZE must be >= 260"
+#endif
+#define LZW_BUF_SIZE GIF_LZW_BUF_SIZE
+#define LZW_HIGHWATER ((LZW_BUF_SIZE * 2) / 3)
+
+#ifndef GIF_FILE_BUF_SIZE
+#if defined(GIF_PROFILE_MINIMAL) || defined(GIF_PROFILE_BALANCED) || defined(GIF_PROFILE_COOPERATIVE) || defined(GIF_PROFILE_TRANSIENT)
+#define GIF_FILE_BUF_SIZE 768
+#else
+#define GIF_FILE_BUF_SIZE (1<<MAX_CODE_SIZE)
+#endif
+#endif
+#if GIF_FILE_BUF_SIZE < 768
+#error "GIF_FILE_BUF_SIZE must be >= 768 (max 256-color RGB palette size)"
+#endif
+#define FILE_BUF_SIZE GIF_FILE_BUF_SIZE
+
+#ifndef GIF_DISABLE_TURBO
+#if (GIF_DICT_MODE != 0) || (GIF_FILE_BUF_SIZE < (1<<MAX_CODE_SIZE)) || (GIF_LZW_BUF_SIZE < (6*MAX_CHUNK_SIZE)) || GIF_TRANSIENT_WORK
+#define GIF_DISABLE_TURBO 1
+#else
+#define GIF_DISABLE_TURBO 0
+#endif
+#endif
+#if !GIF_DISABLE_TURBO && ((GIF_DICT_MODE != 0) || (GIF_FILE_BUF_SIZE < (1<<MAX_CODE_SIZE)) || (GIF_LZW_BUF_SIZE < (6*MAX_CHUNK_SIZE)) || GIF_TRANSIENT_WORK)
+#error "Turbo mode overlays ucLZW across standard usGIFTable/ucGIFPixels/ucLineBuf; set GIF_DISABLE_TURBO=1 when using LowMem dictionary, smaller buffers, or transient work buffers."
+#endif
+
+#ifndef GIF_ENABLE_COOPERATIVE
+#ifdef GIF_PROFILE_COOPERATIVE
+#define GIF_ENABLE_COOPERATIVE 1
+#else
+#define GIF_ENABLE_COOPERATIVE 0
+#endif
+#endif
+
+// Cooperative decode status codes
+enum {
+    GIF_DECODE_MORE = 0,       // Budget reached; call decodeStep()/decodeLines() again
+    GIF_DECODE_FRAME_DONE = 1, // Current frame finished
+    GIF_DECODE_END = 2,        // End of GIF stream (trailer / no frame decoded)
+    GIF_DECODE_ERR = -1        // Decode or I/O error (inspect getLastError())
+};
 
 #define PIXEL_FIRST 0
 #define PIXEL_LAST (1<<MAX_CODE_SIZE)
-#define LINK_UNUSED 5911 // kept for compatibility; bounds checked via validLim = nextcode
+#define LINK_UNUSED 5911 // 0x1717 to use memset
 #define LINK_END 5912
-#define MAX_HASH 5003
 // expanded LZW buffer for Turbo mode
 #define LZW_BUF_SIZE_TURBO (LZW_BUF_SIZE + (2<<MAX_CODE_SIZE) + (PIXEL_LAST*2) + MAX_WIDTH)
 #define LZW_HIGHWATER_TURBO ((LZW_BUF_SIZE_TURBO * 14) / 16)
+
+// Exact work-buffer byte sizes (safe across static and transient pointer layouts)
+#define GIF_TABLE_BYTES ((size_t)(1U << MAX_CODE_SIZE) * sizeof(uint16_t))
+#if GIF_DICT_MODE == 0
+#define GIF_PIXELS_BYTES ((size_t)(PIXEL_LAST * 2))
+#else
+#define GIF_PIXELS_BYTES ((size_t)(1U << MAX_CODE_SIZE))
+#endif
+#if GIF_DICT_MODE == 12
+#define GIF_PREFIX12_BYTES ((size_t)(((1U << MAX_CODE_SIZE) * 3U + 1U) / 2U))
+#endif
+#if GIF_RGB565_ONLY
+#define GIF_PAL_BYTES ((size_t)MAX_COLORS * sizeof(uint16_t))
+#else
+#define GIF_PAL_BYTES ((size_t)((MAX_COLORS * 3) / 2) * sizeof(uint16_t))
+#endif
+#define GIF_SMALL_WORK_BYTES (GIF_PAL_BYTES + (size_t)LZW_BUF_SIZE + (size_t)(MAX_WIDTH + 15))
 
 //
 // Pixel types
@@ -172,6 +317,19 @@ typedef void * (GIF_OPEN_CALLBACK)(const char *szFilename, int32_t *pFileSize);
 typedef void (GIF_CLOSE_CALLBACK)(void *pHandle);
 typedef void * (GIF_ALLOC_CALLBACK)(uint32_t iSize);
 typedef void (GIF_FREE_CALLBACK)(void *buffer);
+typedef struct gif_lzw_state_tag {
+    uint16_t oldcode;
+    uint16_t nextcode;
+    uint16_t nextlim;
+    uint16_t sMask;
+    uint16_t cc;
+    uint16_t eoi;
+    uint8_t codesize;
+    uint8_t ucBitCount;
+    uint8_t state;
+    uint8_t firstChar;
+} GIFLZWState;
+
 //
 // our private structure to hold a GIF image decode state
 //
@@ -202,20 +360,71 @@ typedef struct gif_image_tag
     GIFFILE GIFFile;
     void *pUser;
     unsigned char *pFrameBuffer;
+#if !GIF_DISABLE_TURBO
     unsigned char *pTurboBuffer;
+#endif
     unsigned char *pPixels, *pOldPixels;
-    uint16_t pPalette[MAX_COLORS]; // 512 B resident global palette (RGB565 or 1-bpp)
+#if GIF_TRANSIENT_WORK
+#if GIF_RGB565_ONLY
+    uint16_t pPalette[MAX_COLORS];
+#else
+    unsigned short pPalette[(MAX_COLORS * 3)/2]; // can hold RGB565 or RGB888 - set in begin()
+#endif
     int iLocalPalSize, iGlobalPalSize;
-    // Buffers de trabalho por quadro: alocados no inicio de playFrame() e liberados ao sair
-    // (mantem o objeto residente em 668 B e o maior bloco contiguo em 8.192 B).
-    uint8_t *ucFileBuf;       // 4.096 + 8 B (pilha reversa de pixels LZW)
-    uint16_t *usGIFTable;     // 8.192 B (links LZW 16 bits p/ lookup direto em 1 instrucao)
-    uint8_t *ucGIFPixels;     // 4.096 B (PIXEL_LAST apenas)
-    void    *pSmallWork;      // 2.546 B: bloco unico para pLocalPalette + ucLZW + ucLineBuf
-    uint16_t *pLocalPalette;  // 512 B dentro de pSmallWork
-    uint8_t *ucLZW;           // 1.530 B dentro de pSmallWork
-    uint8_t *ucLineBuf;       // MAX_WIDTH + 24 B dentro de pSmallWork
+    // Per-frame transient work buffers (allocated during decode, freed immediately after)
+    uint8_t *ucFileBuf;
+    void *pSmallWork;
+    uint16_t *pLocalPalette;
+    uint8_t *ucLZW;
+    uint8_t *ucLineBuf;
+#if GIF_DICT_MODE == 12
+    uint8_t *ucGIFPrefix12;
+    uint8_t *ucGIFPixels;
+#else
+    uint16_t *usGIFTable;
+    uint8_t *ucGIFPixels;
+#endif
+#else // !GIF_TRANSIENT_WORK
+    unsigned char ucFileBuf[FILE_BUF_SIZE]; // holds temp data and pixel expansion stack
+#if GIF_RGB565_ONLY
+    uint16_t pPalette[MAX_COLORS];
+    uint16_t pLocalPalette[MAX_COLORS];
+#else
+    unsigned short pPalette[(MAX_COLORS * 3)/2]; // can hold RGB565 or RGB888 - set in begin()
+    unsigned short pLocalPalette[(MAX_COLORS * 3)/2]; // color palettes for GIF images
+#endif
+    int iLocalPalSize, iGlobalPalSize;
+#if !GIF_DISABLE_TURBO
+    union {
+        struct {
+            uint8_t ucLZW[LZW_BUF_SIZE]; // holds de-chunked LZW data
+            // These next 3 are reused as ucTurboLZW when Turbo mode is active
+            uint16_t usGIFTable[1<<MAX_CODE_SIZE];
+            uint8_t ucGIFPixels[(PIXEL_LAST*2)];
+            uint8_t ucLineBuf[MAX_WIDTH+15]; // current line
+        };
+        uint8_t ucTurboLZW[LZW_BUF_SIZE_TURBO];
+    };
+#else
+    uint8_t ucLZW[LZW_BUF_SIZE]; // holds de-chunked LZW data
+#if GIF_DICT_MODE == 0
+    uint16_t usGIFTable[1<<MAX_CODE_SIZE];
+    uint8_t ucGIFPixels[(PIXEL_LAST*2)];
+#elif GIF_DICT_MODE == 16
+    uint16_t usGIFTable[1<<MAX_CODE_SIZE]; // 16-bit prefix table (8192 B)
+    uint8_t ucGIFPixels[1<<MAX_CODE_SIZE]; // 8-bit suffix table (4096 B)
+#elif GIF_DICT_MODE == 12
+    // Packed 12-bit prefix table: 2 entries per 3 bytes (6144 B)
+    uint8_t ucGIFPrefix12[((1<<MAX_CODE_SIZE) * 3 + 1) / 2];
+    uint8_t ucGIFPixels[1<<MAX_CODE_SIZE]; // 8-bit suffix table (4096 B)
+#endif
+    uint8_t ucLineBuf[MAX_WIDTH+15]; // current line
+#endif
+#endif // GIF_TRANSIENT_WORK
     uint8_t *pLineBufAligned;
+#if GIF_ENABLE_COOPERATIVE
+    GIFLZWState coop;
+#endif
 } GIFIMAGE;
 
 #ifdef __cplusplus
@@ -240,11 +449,17 @@ class AnimatedGIF
     void begin(uint8_t ucPaletteType = GIF_PALETTE_RGB565_LE);
     void begin(int iEndian, uint8_t ucPaletteType) { begin(ucPaletteType); };
     int playFrame(bool bSync, int *delayMilliseconds, void *pUser = NULL);
-    int getCanvasWidth();
-    int getFrameWidth();
-    int getFrameHeight();
-    int getFrameXOff();
-    int getFrameYOff();
+#if GIF_ENABLE_COOPERATIVE
+    int beginFrame(void *pUser = NULL);
+    int decodeStep(uint32_t u32BudgetUs, int *delayMilliseconds = NULL);
+    int decodeLines(int iMaxLines, int *delayMilliseconds = NULL);
+    bool frameComplete() const;
+#endif
+    int getCanvasWidth() { return _gif.iCanvasWidth; }
+    int getFrameWidth() { return _gif.iWidth; }
+    int getFrameHeight() { return _gif.iHeight; }
+    int getFrameXOff() { return _gif.iX; }
+    int getFrameYOff() { return _gif.iY; }
     int allocTurboBuf(GIF_ALLOC_CALLBACK *pfnAlloc = nullptr);
     int allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc = nullptr);
     void setTurboBuf(void *pTurboBuffer);
@@ -252,12 +467,18 @@ class AnimatedGIF
     int setDrawType(int iType);
     int freeFrameBuf(GIF_FREE_CALLBACK *pfnFree);
     int freeTurboBuf(GIF_FREE_CALLBACK *pfnFree);
-    uint8_t *getFrameBuf();
-    uint8_t *getTurboBuf();
-    int getCanvasHeight();
-    int getLoopCount();
+    uint8_t *getFrameBuf() { return _gif.pFrameBuffer; }
+    uint8_t *getTurboBuf() {
+#if GIF_DISABLE_TURBO
+        return NULL;
+#else
+        return _gif.pTurboBuffer;
+#endif
+    }
+    int getCanvasHeight() { return _gif.iCanvasHeight; }
+    int getLoopCount() { return _gif.iRepeatCount; }
     int getInfo(GIFINFO *pInfo);
-    int getLastError();
+    int getLastError() { return _gif.iError; }
     int getComment(char *destBuffer);
     void mergeTransparent(uint8_t *pSrc, uint8_t *pDst, uint8_t ucTrans, int iLen);
     void cookPixels(uint8_t *pSrc, uint8_t *pDst, int iTrans, int iLen, uint32_t *pPalette, uint16_t *pRGB565);
@@ -273,6 +494,12 @@ class AnimatedGIF
     void GIF_begin(GIFIMAGE *pGIF, unsigned char ucPaletteType);
     void GIF_reset(GIFIMAGE *pGIF);
     int GIF_playFrame(GIFIMAGE *pGIF, int *delayMilliseconds, void *pUser);
+#if GIF_ENABLE_COOPERATIVE
+    int GIF_beginFrame(GIFIMAGE *pGIF, void *pUser);
+    int GIF_decodeStep(GIFIMAGE *pGIF, uint32_t u32BudgetUs, int *delayMilliseconds);
+    int GIF_decodeLines(GIFIMAGE *pGIF, int iMaxLines, int *delayMilliseconds);
+    int GIF_frameComplete(const GIFIMAGE *pGIF);
+#endif
     int GIF_getCanvasWidth(GIFIMAGE *pGIF);
     int GIF_getCanvasHeight(GIFIMAGE *pGIF);
     int GIF_getComment(GIFIMAGE *pGIF, char *destBuffer);
@@ -284,24 +511,17 @@ class AnimatedGIF
 #endif // __cplusplus
 
 #if (INTPTR_MAX == INT64_MAX)
-#define ALLOWS_UNALIGNED
-#define GIF_INTELSHORT(p) (*(uint16_t *)(p))
-#define GIF_INTELLONG(p) (*(uint64_t *)(p))
 #define REGISTER_WIDTH 64
 #define BIGINT int64_t
 #define BIGUINT uint64_t
 #else
 #define REGISTER_WIDTH 32
-#ifdef ALLOWS_UNALIGNED
-#define GIF_INTELSHORT(p) (*(uint16_t *)(p))
-#define GIF_INTELLONG(p) (*(uint32_t *)(p))
-#else
-// Due to unaligned memory causing an exception, we have to do these macros the slow way
-#define GIF_INTELSHORT(p) ((uint16_t)(p)[0] | ((uint16_t)(p)[1] << 8))
-#define GIF_INTELLONG(p) ((uint32_t)(p)[0] | ((uint32_t)(p)[1] << 8) | ((uint32_t)(p)[2] << 16) | ((uint32_t)(p)[3] << 24))
-#endif // ALLOWS_UNALIGNED
 #define BIGINT int32_t
 #define BIGUINT uint32_t
 #endif // 64 vs 32-bit native register size
+
+// Portable, strict-aliasing and alignment-safe little-endian readers
+#define GIF_INTELSHORT(p) ((uint16_t)((uint16_t)((const uint8_t *)(p))[0] | ((uint16_t)((const uint8_t *)(p))[1] << 8)))
+#define GIF_INTELLONG(p) ((uint32_t)((uint32_t)((const uint8_t *)(p))[0] | ((uint32_t)((const uint8_t *)(p))[1] << 8) | ((uint32_t)((const uint8_t *)(p))[2] << 16) | ((uint32_t)((const uint8_t *)(p))[3] << 24)))
 
 #endif // __ANIMATEDGIF__

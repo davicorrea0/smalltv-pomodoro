@@ -113,7 +113,7 @@ int main() {
   CHECK(showAlbumItem("/a.jpg") && lastErr.empty() && g_decodes == 1);
   // ---- pacote de mostrador × álbum: só sai da RAM sob pressão, e a ordem importa (liberar ANTES de alocar) ----
   const uint32_t JPG_NEED = sizeof(JPEGDEC) + 1024 + 8192, JPG_BLK = sizeof(JPEGDEC) + 1024;
-  const uint32_t GIF_NEED = sizeof(AnimatedGIF) + 1024 + 18938 + 768, GIF_BLK = 8192 + 8;  // pedidos reais + overhead medido do umm_malloc (album.cpp)
+  const uint32_t GIF_NEED = sizeof(AnimatedGIF) + 1024 + GIF_WORK_TOTAL + 768, GIF_BLK = 8192 + 8;  // pedidos reais + overhead medido do umm_malloc (album.cpp)
   reset(); g_packLoaded = true; g_freeHeap = g_maxBlock = JPG_NEED; CHECK(showAlbumItem("/a.jpg") && g_unloads == 0 && g_packLoaded && lastErr.empty());  // folga: o pacote fica
   reset(); g_packLoaded = true; g_freeHeap = JPG_NEED; g_maxBlock = JPG_BLK; CHECK(showAlbumItem("/a.jpg") && g_unloads == 0 && g_packLoaded && lastErr.empty());  // heap fragmentado mas cabe: pacote fica
   reset(); g_packLoaded = true; g_freeHeap = JPG_NEED - 1; g_maxBlock = JPG_BLK; CHECK(showAlbumItem("/a.jpg") && g_unloads == 1 && !g_packLoaded && !g_packAtAlloc && lastErr.empty()); // aperto no total: libera antes
