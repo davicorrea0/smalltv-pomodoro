@@ -34,18 +34,24 @@ args = ["/absolute/path/to/smalltv-pomodoro/tools/pomo-desk-mcp/server.mjs"]
 
 If the client cannot find Node, use the absolute path to the Node executable as `command`. Node resolves the project files relative to the server script, so the working directory does not matter.
 
+## Design before generating
+
+The server advertises the authoring workflow to clients when they connect. Start with **get_authoring_brief** and select **clock_face**, **animated_scene** or **miniapp**. The result covers hierarchy, typography, safe areas, night tint, pixel art, animation and memory budgets. It links tool IDs for the project's original guides and examples (such as Bento, the Aquarium and the washing machine), plus the cases the design must pass in the firmware simulator.
+
+**create_visualizer** builds a starter, not a gallery-ready design. Its response includes the relevant brief, examples and a review checklist. Use **get_guidelines** for the full package, pixel art and miniapp specifications; use **validate_face_package** as a partial preflight, not proof of visual quality. Retest a live view with a normal value, zero, no data and errors actually reported by its sender.
+
 ## What to ask for
 
 > Make me a mint room-temperature miniapp called Bedroom. Bind it to `rm_temp`, show the unit as `C`, and preview it with 22. Give me the file to install and the sample body to send from Home Assistant.
 
 1. **`list_visualizers`** lists the clock, numeric metric, gauge and text status templates.
-2. **`create_visualizer`** takes a template, short title, package ID and optionally a palette and sample. Miniapps also need a unique, prefixed field name. It returns `packageJson` (save it as the given `filename`), `previewSvg` (save it as an SVG to inspect in a browser) and a sample data body if needed. The SVG shows the layout; it does not reproduce the device's fonts or tint.
+2. **`create_visualizer`** takes a template, short title, package ID and optionally a palette and sample. Miniapps also need a unique, prefixed field name. It returns `packageJson` (save it as the given `filename`), `previewSvg` (save it as an SVG to inspect in a browser) and a sample data body if needed. The SVG shows the layout; it does not reproduce device fonts or tint. Its `--` is only a placeholder: these starters still require an explicit missing-data treatment if you want one on the Ultra.
 3. Import the package in your Pomo Desk web panel: **Miniapps → Install miniapp from a file**, or **Clock → More faces → Install from a file** for the clock template. The generated live-data miniapps require firmware 1.26.2 or later. Use the [Home Assistant setup guide](../../docs/HOME-ASSISTANT.md) to wire up real values. A sample is never sent by the MCP.
 
 ### Guides and preflight
 
-- **`get_guidelines`** takes an ID: `face_format` (English), `face_format_pt` (authoritative), `miniapp_design`, `native_faces`, `home_assistant`, or `firmware`.
-- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, or `undefined`.
+- **`get_guidelines`** takes an ID: `face_format` (English), `face_format_pt` (authoritative), `miniapp_design`, `native_faces`, `home_assistant`, `pixel_art`, `contributing`, or `firmware`.
+- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, `smart_plugs`, `washer`, `bento_clock`, `room_clock`, or `animated_aquarium`.
 - **`validate_face_package`** takes the exact package text as `json` and an optional `filename`. It checks JSON, format, ID, UTF-8 file size, basic layer rules and sprite budgets. `valid: true` means these checks passed, not that the firmware will accept or render the face. Check remaining constraints in [the guide](../../docs/PACOTES.en.md), then use the [simulator](../../docs/TECHNICAL.md#screen-simulator) and test on the device before claiming compatibility.
 
 PXS1 `.pxs` scenes use a separate binary format; do not treat them as JSON. This server does not build, convert or validate them.
