@@ -1043,6 +1043,59 @@ void uiRenderPomodoro(const UiState &s) {
   }
 }
 
+// Raster de texto de 1 bit (384 B na pilha). Enviar linhas prontas evita piscar o texto ao repintar
+// o cartão por cima de um mostrador animado. Reusa a linha RGB565 já compartilhada pelo TFT.
+namespace {
+class NoticeMask final : public Adafruit_GFX {
+ public:
+  static constexpr int W = 192, H = 16;
+  NoticeMask() : Adafruit_GFX(W, H) { setTextWrap(false); }
+  void drawPixel(int16_t x, int16_t y, uint16_t color) override {
+    if (color && x >= 0 && x < W && y >= 0 && y < H) bits[y][x >> 3] |= uint8_t(1u << (x & 7));
+  }
+  bool ink(int x, int y) const { return bits[y][x >> 3] & (1u << (x & 7)); }
+ private:
+  uint8_t bits[H][W / 8]{};
+};
+}
+
+void uiNoticeRows(const char *msg, void (*sendRow)(uint16_t *, int)) {
+  // A API limita a sequência a 48 bytes UTF-8. A quebra conta glifos, não bytes.
+  const unsigned char *p = reinterpret_cast<const unsigned char *>(msg);
+  NoticeMask mask;
+  Adafruit_GFX *display = G;
+  G = &mask;
+  for (int line = 0; *p && line < 2; ++line) {
+    char buf[49];
+    size_t n = 0;
+    for (int cell = 0; *p && cell < NoticeMask::W / 6; ++cell) {
+      const unsigned char *begin = p;
+      const uint16_t glyph = utf8ToCp437(p);
+      const size_t k = size_t(p - begin);
+      if (n + k >= sizeof buf) break;
+      if (glyph) {
+        memcpy(buf + n, begin, k);
+        n += k;
+      } else buf[n++] = '?';
+    }
+    buf[n] = 0;
+    text(0, (!line && !*p) ? 4 : line * 8, 1, 1, buf);
+  }
+  G = display;
+
+  uint16_t *row = uiRowBuf();
+  for (int y = 0; y < UI_NOTICE_H; ++y) {
+    for (int x = 0; x < UI_NOTICE_W; ++x) {
+      if (x < 3) row[x] = WORK;
+      else if (x == 3 || x == UI_NOTICE_W - 1 || y == 0 || y == UI_NOTICE_H - 1) row[x] = DIM;
+      else if (x >= 12 && x < 12 + NoticeMask::W && y >= 10 && y < 10 + NoticeMask::H && mask.ink(x - 12, y - 10))
+        row[x] = TEXT;
+      else row[x] = CARD;
+    }
+    sendRow(row, UI_NOTICE_W);
+  }
+}
+
 // ---------- telas avulsas ----------
 static int8_t bootLast = -1;  // posição desenhada da barra do início (-1: tela nova, desenha a moldura)
 void uiMessage(const char *title, const char *l1, const char *l2, const char *l3) {

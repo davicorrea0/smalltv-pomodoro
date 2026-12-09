@@ -13,6 +13,11 @@
 
 
 #include "app.h"
+#include "notify_overlay.h"
+
+// Compartilhado com o handler HTTP (incluído abaixo); só o loop escreve na tela.
+static NotifySlot notice;
+static bool noticePainted = false;
 // Os módulos ficam em modulos/ (fora da raiz do sketch, o arduino-cli não os compila sozinhos) e entram aqui,
 // numa só unidade de compilação: assim o compilador ainda junta as funções pequenas entre eles, e o binário fica
 // do tamanho de quando tudo estava neste arquivo. Separados em 11 .cpp, o firmware crescia ~1,8 KB (inlining
@@ -278,6 +283,15 @@ struct DrawProbe {
   }
 };
 
+static void paintNotice() {
+  if (!notice.active() || uiScrollActive()) return;
+  tft.startWrite();
+  tft.setAddrWindow(UI_NOTICE_X, UI_NOTICE_Y, UI_NOTICE_W, UI_NOTICE_H);
+  uiNoticeRows(notice.text(), tftPixels);
+  tft.endWrite();
+  noticePainted = true;
+}
+
 static void renderClock() {
   packEnsureLoaded();  // o álbum ou o OTA podem ter tirado o pacote da RAM (modulos/album.cpp)
   DrawProbe probe;
@@ -286,6 +300,7 @@ static void renderClock() {
     syncHintOn = true;
     uiRenderClock(s);
     uiSyncHint(s.ms);
+    paintNotice();
     return;
   }
   if (syncHintOn) {  // a hora chegou: apaga o indicador redesenhando o mostrador
@@ -298,6 +313,7 @@ static void renderClock() {
     s.today = cfg.todayCount;
   }
   uiRenderClock(s);
+  paintNotice();
 }
 
 // Quanto a tela leva para desenhar o Pomodoro inteiro ao entrar (anel e números): o painel segura o tempo
@@ -452,7 +468,12 @@ void loop() {
   alexaLoop();
   tickPomodoro();
   weatherLoop();
-  rotLoop();
+  notice.tick(millis(), telaLivre());
+  if (noticePainted && !notice.active()) {
+    noticePainted = false;
+    uiInvalidate();  // restaura os pixels atrás do aviso sem trocar de modo
+  }
+  if (!notice.active()) rotLoop();
   hookLoop();
 
   uint32_t now = millis();
@@ -527,7 +548,7 @@ void loop() {
   if (previewActive()) {
     if (inAlbum) stopAlbum();
   } else if (phase == IDLE) {
-    scheduleView();
+    if (!notice.active()) scheduleView();
     albumLoop();  // quadros de GIF precisam rodar fora do limite de 100 ms
   } else if (inAlbum) {
     stopAlbum();

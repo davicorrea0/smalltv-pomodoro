@@ -830,6 +830,7 @@ static char appsKeyCache[33];
 static int8_t appsKeyState = 0;  // 0 = não lida, -1 = ausente/inválida, 1 = válida
 
 static void appsKeyInvalidate() {
+  notice.clear();  // descarta o aviso ao revogar ou trocar a chave
   appsKeyState = 0;
   memset(appsKeyCache, 0, sizeof appsKeyCache);
 }
@@ -1244,6 +1245,26 @@ void setupWeb() {
     const char *err = appDataPut(b.c_str(), b.length(), millis());
     if (err) server.send_P(400, PSTR("text/plain"), err);
     else server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
+  });
+  // Aviso de texto por cima do relógio, independente do pacote e sem mexer em brilho/estado.
+  server.on(F("/api/notify"), HTTP_POST, [] {
+    if (!appsWriteAuth()) return;  // mesmo Bearer de /api/apps/data; desligado sem chave
+    uint32_t now = millis();
+    if (!telaLivre() || uiScrollActive()) { server.send_P(409, PSTR("text/plain"), PSTR("ocupado")); return; }
+    if (notice.rateLimited(now)) {
+      server.sendHeader(F("Retry-After"), F("3"));
+      server.send_P(429, PSTR("text/plain"), PSTR("aguarde 3 segundos"));
+      return;
+    }
+    const String &body = server.arg("plain");
+    if (body.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
+    NotifyMessage msg;
+    if (!notifyParse(body.c_str(), body.length(), msg)) {
+      server.send_P(400, PSTR("text/plain"), PSTR("use text UTF-8 de ate 48 bytes e s de 3 a 30"));
+      return;
+    }
+    notice.replace(msg, now);
+    server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
   });
   // Mostra agora um pacote instalado usando a mesma prévia que o painel; não grava configuração nem acorda a tela.
   server.on(F("/api/apps/show"), HTTP_POST, [] {

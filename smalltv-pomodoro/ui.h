@@ -94,6 +94,10 @@ void uiSprite(const UiSprite *s, int x, int y, uint8_t scale = 1, uint8_t frame 
 uint8_t uiSpriteFrame(const UiSprite *s, uint32_t ms);  // quadro da animação no instante ms
 
 void uiBegin(Adafruit_GFX *gfx);
+// Faixa inferior: preserva o mostrador; o dono da tela envia cada linha por uma única janela SPI.
+constexpr int16_t UI_NOTICE_X = 12, UI_NOTICE_Y = 192, UI_NOTICE_W = 216, UI_NOTICE_H = 36;
+void uiNoticeRows(const char *msg, void (*sendRow)(uint16_t *, int));
+
 void uiDrawCyr(int x, int y, int i, uint16_t fg, int sz);  // glifo cirílico 5x8 compartilhado
 // Chamado entre os quadros de animação (ex.: virada do Flip) para ceder tempo ao Wi-Fi.
 extern void (*uiFrameHook)();
