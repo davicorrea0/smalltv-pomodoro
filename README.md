@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="SmallTV Pomodoro" width="96" />
+  <img src="docs/logo.svg" alt="Smalltv Pomo Desk" width="96" />
 </p>
 
-<h1 align="center">SmallTV Pomodoro</h1>
+<h1 align="center">Smalltv Pomo Desk</h1>
 
 <p align="center">
   <a href="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml"><img src="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml/badge.svg?branch=main&amp;event=push" alt="Build"></a>
@@ -19,7 +19,7 @@
 **Open-source firmware for the GeekMagic SmallTV Ultra (ESP8266), and it keeps growing.** A focus timer, many animated clock faces, weather, a photo and GIF album and Home Assistant miniapps, in six languages, with signed updates. No account, no cloud, no cable to install. The pixel art tomato is the mascot.
 
 <!-- GIF: rendered by the firmware simulator (same drawing code as the clock, 2x nearest neighbour). When the video of the real clock exists, replace docs/hero.gif (same name) and link the video below it. -->
-<p align="center"><img src="docs/hero.gif" width="327" alt="Simulated SmallTV Ultra running SmallTV Pomodoro, in a loop: a focus session ends and the short break starts; the World face scrolls into Flip (turning to the next minute); then the animated faces of 1.26.0: a spinning globe (Globo), a little room (Quartinho), a koi pond and two spaceship scenes"></p>
+<p align="center"><img src="docs/hero.gif" width="327" alt="Simulated SmallTV Ultra running Smalltv Pomo Desk, in a loop: a focus session ends and the short break starts; the World face scrolls into Flip (turning to the next minute); then the animated faces of 1.26.0: a spinning globe (Globo), a little room (Quartinho), a koi pond and two spaceship scenes"></p>
 
 <p align="center"><sub>Rendered by the firmware simulator: the same drawing code as the clock, pixel for pixel.</sub></p>
 

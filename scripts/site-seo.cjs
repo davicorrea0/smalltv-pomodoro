@@ -66,40 +66,40 @@ ${embutidos.map(f => `  { id: ${q(f.id)}, tags: ${q(f.tags)}, name: ${q(f.name)}
 // Cada linha é um par PT/EN. title e desc podem usar {version}; contagens (builtin, catalog) ficam de fora de propósito: o projeto cresce e número fixo envelhece.
 const PAGES = [
   { pt: 'index.html', en: 'en/index.html', img: 'img/mostradores.png',
-    title: { pt: 'SmallTV Pomodoro — firmware para o GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro — firmware for the GeekMagic SmallTV Ultra' },
+    title: { pt: 'Smalltv Pomo Desk — firmware para o GeekMagic SmallTV Ultra', en: 'Smalltv Pomo Desk — firmware for the GeekMagic SmallTV Ultra' },
     desc: {
       pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.',
       en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.' },
-    alt: { pt: 'Os mostradores do SmallTV Pomodoro no relógio GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro clock faces on the GeekMagic SmallTV Ultra' }, home: true },
+    alt: { pt: 'Os mostradores do Smalltv Pomo Desk no relógio GeekMagic SmallTV Ultra', en: 'Smalltv Pomo Desk clock faces on the GeekMagic SmallTV Ultra' }, home: true },
   { pt: 'galeria.html', en: 'en/gallery.html', img: 'img/mostradores.png',
-    title: { pt: 'Recursos para o SmallTV Ultra: mostradores e mais — SmallTV Pomodoro', en: 'Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV Pomodoro' },
+    title: { pt: 'Recursos para o SmallTV Ultra: mostradores e mais — Smalltv Pomo Desk', en: 'Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — Smalltv Pomo Desk' },
     desc: {
-      pt: 'Mostradores para instalar no GeekMagic SmallTV Ultra com o firmware SmallTV Pomodoro, além dos que já vêm no firmware. Prévia em tamanho real e download do .json.',
-      en: 'Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV Pomodoro firmware, plus the ones built into the firmware. Full-size previews and .json download.' },
-    alt: { pt: 'Prévias dos mostradores embutidos do SmallTV Pomodoro', en: 'Previews of the SmallTV Pomodoro built-in clock faces' } },
+      pt: 'Mostradores para instalar no GeekMagic SmallTV Ultra com o firmware Smalltv Pomo Desk, além dos que já vêm no firmware. Prévia em tamanho real e download do .json.',
+      en: 'Clock faces to install on the GeekMagic SmallTV Ultra with the Smalltv Pomo Desk firmware, plus the ones built into the firmware. Full-size previews and .json download.' },
+    alt: { pt: 'Prévias dos mostradores embutidos do Smalltv Pomo Desk', en: 'Previews of the Smalltv Pomo Desk built-in clock faces' } },
   { pt: 'docs.html', en: 'en/docs.html', img: 'img/mostradores.png',
-    title: { pt: 'Como instalar e usar o SmallTV Pomodoro — guia passo a passo', en: 'How to install and use SmallTV Pomodoro — step-by-step guide' },
+    title: { pt: 'Como instalar e usar o Smalltv Pomo Desk — guia passo a passo', en: 'How to install and use Smalltv Pomo Desk — step-by-step guide' },
     desc: {
-      pt: 'Guia passo a passo do SmallTV Pomodoro: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.',
-      en: 'Step by step guide to SmallTV Pomodoro: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.' },
-    alt: { pt: 'Os mostradores do SmallTV Pomodoro', en: 'SmallTV Pomodoro clock faces' } },
+      pt: 'Guia passo a passo do Smalltv Pomo Desk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.',
+      en: 'Step by step guide to Smalltv Pomo Desk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.' },
+    alt: { pt: 'Os mostradores do Smalltv Pomo Desk', en: 'Smalltv Pomo Desk clock faces' } },
   { pt: 'versoes.html', en: 'en/releases.html', img: 'img/mostradores.png',
-    title: { pt: 'Versões e downloads do firmware — SmallTV Pomodoro', en: 'Firmware releases and downloads — SmallTV Pomodoro' },
+    title: { pt: 'Versões e downloads do firmware — Smalltv Pomo Desk', en: 'Firmware releases and downloads — Smalltv Pomo Desk' },
     desc: {
-      pt: 'Versões do firmware SmallTV Pomodoro (atual: {version}): o que mudou em cada uma e os arquivos .bin.gz com assinatura para atualizar o GeekMagic SmallTV Ultra.',
-      en: 'SmallTV Pomodoro firmware releases (current: {version}): what changed in each one and the signed .bin.gz files to update the GeekMagic SmallTV Ultra.' },
-    alt: { pt: 'Os mostradores do SmallTV Pomodoro', en: 'SmallTV Pomodoro clock faces' } },
+      pt: 'Versões do firmware Smalltv Pomo Desk (atual: {version}): o que mudou em cada uma e os arquivos .bin.gz com assinatura para atualizar o GeekMagic SmallTV Ultra.',
+      en: 'Smalltv Pomo Desk firmware releases (current: {version}): what changed in each one and the signed .bin.gz files to update the GeekMagic SmallTV Ultra.' },
+    alt: { pt: 'Os mostradores do Smalltv Pomo Desk', en: 'Smalltv Pomo Desk clock faces' } },
   { pt: 'novidades.html', en: 'en/news.html', img: 'img/mostradores.png',
-    title: { pt: 'Novidades e o que vem por aí — SmallTV Pomodoro', en: 'News and what is coming — SmallTV Pomodoro' },
+    title: { pt: 'Novidades e o que vem por aí — Smalltv Pomo Desk', en: 'News and what is coming — Smalltv Pomo Desk' },
     desc: {
-      pt: 'Novidades do SmallTV Pomodoro: versões em teste, novos idiomas e o que vem por aí no firmware do GeekMagic SmallTV Ultra.',
-      en: 'SmallTV Pomodoro news: test versions, new languages and what is coming to the GeekMagic SmallTV Ultra firmware.' },
-    alt: { pt: 'Os mostradores do SmallTV Pomodoro', en: 'SmallTV Pomodoro clock faces' } },
+      pt: 'Novidades do Smalltv Pomo Desk: versões em teste, novos idiomas e o que vem por aí no firmware do GeekMagic SmallTV Ultra.',
+      en: 'Smalltv Pomo Desk news: test versions, new languages and what is coming to the GeekMagic SmallTV Ultra firmware.' },
+    alt: { pt: 'Os mostradores do Smalltv Pomo Desk', en: 'Smalltv Pomo Desk clock faces' } },
   { pt: 'jogo.html', en: 'en/game.html', img: { pt: 'img/jogo/cartao-pt.png', en: 'img/jogo/cartao-en.png' },
-    title: { pt: 'Jogo do foco: sequência, planta e horta — SmallTV Pomodoro', en: 'Focus game: streaks, plant and garden — SmallTV Pomodoro' },
+    title: { pt: 'Jogo do foco: sequência, planta e horta — Smalltv Pomo Desk', en: 'Focus game: streaks, plant and garden — Smalltv Pomo Desk' },
     desc: {
-      pt: 'Sequência de dias, planta que cresce até o tomate dourado, horta do ano, 10 conquistas e cartão do dia para compartilhar: o jogo do foco do SmallTV Pomodoro.',
-      en: 'Day streaks, a plant that grows into the golden tomato, a yearly garden, 10 achievements and a shareable day card: the SmallTV Pomodoro focus game.' },
+      pt: 'Sequência de dias, planta que cresce até o tomate dourado, horta do ano, 10 conquistas e cartão do dia para compartilhar: o jogo do foco do Smalltv Pomo Desk.',
+      en: 'Day streaks, a plant that grows into the golden tomato, a yearly garden, 10 achievements and a shareable day card: the Smalltv Pomo Desk focus game.' },
     alt: { pt: 'Cartão do dia do jogo do foco', en: 'Day card from the focus game' } },
 ];
 const LANG = { pt: { html: 'pt-BR', og: 'pt_BR', other: 'en', otherOg: 'en_US' }, en: { html: 'en', og: 'en_US', other: 'pt', otherOg: 'pt_BR' } };
@@ -115,9 +115,9 @@ const jsonld = (page, lang) => {
   const L = LANG[lang], desc = fill(page.desc, lang), home = url(page[lang]);
   const autor = { '@type': 'Person', name: 'Davi Mattos', url: 'https://github.com/davicorrea0' };
   const grafo = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'WebSite', '@id': BASE + '#site', name: 'SmallTV Pomodoro', url: home, description: desc, inLanguage: L.html,
+    { '@type': 'WebSite', '@id': BASE + '#site', name: 'Smalltv Pomo Desk', url: home, description: desc, inLanguage: L.html,
       publisher: autor },
-    { '@type': 'SoftwareSourceCode', '@id': BASE + '#codigo', name: 'SmallTV Pomodoro', url: home, description: desc,
+    { '@type': 'SoftwareSourceCode', '@id': BASE + '#codigo', name: 'Smalltv Pomo Desk', url: home, description: desc,
       codeRepository: `https://github.com/${REPO}`, license: 'https://www.gnu.org/licenses/gpl-3.0.html',
       programmingLanguage: ['C++', 'JavaScript'], runtimePlatform: 'ESP8266', version: F.version, dateModified: F.date,
       author: autor, inLanguage: L.html, isPartOf: { '@id': BASE + '#site' } },
@@ -137,7 +137,7 @@ function headSeo(page, lang) {
 <link rel="alternate" hreflang="pt-BR" href="${url(page.pt)}">
 <link rel="alternate" hreflang="en" href="${url(page.en)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="SmallTV Pomodoro">
+<meta property="og:site_name" content="Smalltv Pomo Desk">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${self}">

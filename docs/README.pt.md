@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="logo.svg" alt="SmallTV Pomodoro" width="96" />
+  <img src="logo.svg" alt="Smalltv Pomo Desk" width="96" />
 </p>
 
-<h1 align="center">SmallTV Pomodoro</h1>
+<h1 align="center">Smalltv Pomo Desk</h1>
 
 <p align="center">
   <a href="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml"><img src="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml/badge.svg?branch=main&amp;event=push" alt="Build"></a>
