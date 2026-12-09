@@ -1,5 +1,6 @@
 // Servidor web: Wi-Fi, portal de configuração, proteções, envios e rotas /api.
 #include "../wifi_fallback.h"
+#include "../redes_salvas.h"
 #include "../app.h"
 #include <bearssl/bearssl_hash.h>
 #include <lwip/tcp.h>  // tcp_abort (tcpTwPurge)
@@ -240,7 +241,8 @@ static void diagFlashBoot() {
   diagFlashSize = ESP.getFlashChipSize();
 }
 
-static bool prevWifiHas();
+static uint8_t prevWifiCount();
+static bool prevWifiKnows(const char *name);
 static void diagJson(String &j, uint8_t frag) {
   const rst_info *r = ESP.getResetInfoPtr();
   char epc[12];
@@ -301,8 +303,8 @@ static void diagJson(String &j, uint8_t frag) {
   j += wifiLastReason;
   j += F(",\"wfn\":");
   j += wifiDiscN;
-  j += F(",\"pw\":");  // 1 = há rede anterior guardada (PrevWifi); só a existência, nunca o nome nem a senha
-  j += prevWifiHas();
+  j += F(",\"pw\":");  // quantas redes conhecidas há (0 a 3); só a contagem, nunca o nome nem a senha
+  j += prevWifiCount();
   j += F(",\"wfr0\":");  // motivo com que a rede atual desistiu no boot (0 = conectou; com a anterior conectando, fica o da atual)
   j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
@@ -1628,6 +1630,8 @@ void setupWeb() {
     jsonEscapeAppend(j, WiFi.SSID().c_str());
     j += F("\",\"scanning\":");
     j += n == WIFI_SCAN_RUNNING ? F("true") : F("false");
+    j += F(",\"saved\":");  // quantas redes conhecidas há (só a contagem)
+    j += prevWifiCount();
     j += F(",\"nets\":[");
     if (n >= 0) {
       uint8_t pick[12];
@@ -1638,6 +1642,7 @@ void setupWeb() {
         jsonEscapeAppend(j, WiFi.SSID(pick[i]).c_str());
         j += F("\",");
         j += WiFi.RSSI(pick[i]);
+        if (prevWifiKnows(WiFi.SSID(pick[i]).c_str())) j += F(",1");  // [nome, dBm, 1]: já é uma rede conhecida
         j += ']';
       }
       WiFi.scanDelete();  // os resultados não ficam no heap
@@ -1657,6 +1662,11 @@ void setupWeb() {
     sendOk();
     delay(300);
     wifiTryNew(ssid, psk);
+  });
+  server.on(F("/api/wififorget"), HTTP_POST, [] {  // esquece só as redes conhecidas; a atual continua
+    if (!guard()) return;
+    prevWifiClear();
+    sendOk();
   });
   server.on(F("/api/wifireset"), HTTP_POST, [] {
     if (!guard()) return;
@@ -1767,59 +1777,125 @@ static void wifiRadioDefaults() {
   WiFi.setOutputPower(20.5f);
 }
 
-// Rede anterior (PrevWifi na EEPROM, ver app.h). Vale só com a marca e os dois textos terminados dentro do registro.
-static bool prevWifiLoad(PrevWifi &p) {
-  EEPROM.get(PREVW_OFF, p);
+// Redes conhecidas (vagas PrevWifi na EEPROM, ver app.h). Uma vaga vale só com a marca e os dois textos terminados dentro do
+// registro; vaga com lixo, ou com 0xFF, é vaga vazia.
+static bool prevWifiLoad(int i, PrevWifi &p) {
+  EEPROM.get(prevWifiOff(i), p);
   return p.magic == PREVW_MAGIC && p.ssid[0] && !p.ssid[sizeof p.ssid - 1] && !p.psk[sizeof p.psk - 1];
 }
 
-static void prevWifiPut(const char *ssid, const char *psk) {
+static uint8_t prevWifiCount() {
   PrevWifi p;
+  uint8_t n = 0;
+  for (int i = 0; i < PREVW_N; i++) n += prevWifiLoad(i, p);
   memset(&p, 0, sizeof p);
-  p.magic = PREVW_MAGIC;
-  strlcpy(p.ssid, ssid, sizeof p.ssid);
-  strlcpy(p.psk, psk, sizeof p.psk);
-  EEPROM.put(PREVW_OFF, p);
-  EEPROM.commit();
+  return n;
 }
 
-static bool prevWifiHas() {
+static bool prevWifiKnows(const char *name) {
   PrevWifi p;
-  bool ok = prevWifiLoad(p);
+  bool sim = false;
+  for (int i = 0; i < PREVW_N; i++)
+    if (prevWifiLoad(i, p) && !strcmp(p.ssid, name)) sim = true;
   memset(&p, 0, sizeof p);
-  return ok;
+  return sim;
 }
 
-// "Esquecer a rede" esquece as duas: nenhuma senha fica na EEPROM. Sem rede anterior guardada não grava a flash.
+// A rede que deixou de ser a atual entra na frente da lista; a que passou a ser a atual (nowCur) sai dela, nome repetido
+// também, e a mais antiga cai se a lista estiver cheia. Uma gravação só, e nenhuma se a lista não mudou.
+static void prevWifiRemember(const char *old, const char *oldPsk, const char *nowCur) {
+  PrevWifi cur[PREVW_N], nova[PREVW_N];
+  bool v[PREVW_N];
+  memset(nova, 0, sizeof nova);
+  int k = 0;
+  if (old[0] && strcmp(old, nowCur)) {
+    nova[k].magic = PREVW_MAGIC;
+    strlcpy(nova[k].ssid, old, sizeof nova[k].ssid);
+    strlcpy(nova[k].psk, oldPsk, sizeof nova[k].psk);
+    k++;
+  }
+  for (int i = 0; i < PREVW_N; i++) {
+    v[i] = prevWifiLoad(i, cur[i]);
+    if (!v[i] || k >= PREVW_N || !strcmp(cur[i].ssid, nowCur)) continue;
+    bool repetida = false;
+    for (int j = 0; j < k; j++)
+      if (!strcmp(nova[j].ssid, cur[i].ssid)) repetida = true;
+    if (!repetida) nova[k++] = cur[i];
+  }
+  bool igual = true;
+  for (int i = 0; i < PREVW_N; i++) {
+    PrevWifi g;
+    EEPROM.get(prevWifiOff(i), g);
+    if (memcmp(&g, &nova[i], sizeof g)) igual = false;
+    memset(&g, 0, sizeof g);
+  }
+  if (!igual) {
+    for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), nova[i]);
+    EEPROM.commit();
+  }
+  memset(cur, 0, sizeof cur);
+  memset(nova, 0, sizeof nova);
+}
+
+// "Esquecer a rede" esquece também as conhecidas: nenhuma senha fica na EEPROM. Sem vaga com a marca não grava a flash.
 void prevWifiClear() {
   PrevWifi p;
-  EEPROM.get(PREVW_OFF, p);
-  if (p.magic != PREVW_MAGIC) return;
+  bool algum = false;
+  for (int i = 0; i < PREVW_N; i++) {
+    EEPROM.get(prevWifiOff(i), p);
+    if (p.magic == PREVW_MAGIC) algum = true;
+  }
+  if (!algum) return;
   memset(&p, 0, sizeof p);
-  EEPROM.put(PREVW_OFF, p);
+  for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), p);
   EEPROM.commit();
 }
 
-// Boot, depois de a rede atual não conectar no prazo: a anterior, com o mesmo prazo e só na RAM. Conectando, as duas
-// trocam de lugar: a anterior é gravada no SDK sem reassociar (como no wifiTryNew) e só então a atual vai para a EEPROM
-// (faltando energia entre as duas gravações, a rede que funcionou fica no SDK). Sem rede anterior, ou com o mesmo nome
-// da atual, não faz nada. Falhando, a atual volta para a RAM sem conectar (o portalRetryLoop tenta o WiFi.SSID(), que é
-// a da RAM) e o motivo volta a ser o dela (a frase do portal e o wfr falam da rede salva).
-static bool connectPrev(const String &cur, const String &curPsk, uint32_t timeoutMs) {
-  PrevWifi p;
-  if (!prevWifiLoad(p) || cur == p.ssid) return false;
-  WiFi.disconnect(false, false);
-  WiFi.begin(p.ssid, p.psk);
-  if (!waitWifi(timeoutMs)) {
-    WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
-    wifiLastReason = wifiNormalReason;
-    return false;
+// Boot, depois de a rede atual não conectar no prazo: uma varredura (repetida uma vez se vier sem rede nenhuma, o rádio pode
+// estar instável) e, das redes conhecidas, só as que apareceram, da de sinal mais forte para a mais fraca, no máximo duas, 20 s
+// cada e só na RAM. Rede oculta nunca aparece na varredura e por isso não é tentada. Conectando, a que funcionou é gravada no
+// SDK sem reassociar (como no wifiTryNew) e só então a atual entra na lista (faltando energia entre as duas gravações, a rede
+// que funcionou fica no SDK). Sem rede conhecida, ou só com o nome da atual, não varre nem faz nada. Falhando, a atual volta
+// para a RAM sem conectar (o portalRetryLoop tenta o WiFi.SSID(), que é a da RAM) e o motivo volta a ser o dela (a frase do
+// portal e o wfr falam da rede salva).
+static bool connectSaved(const String &cur, const String &curPsk) {
+  PrevWifi s[PREVW_N];
+  char nomes[PREVW_N][33];
+  int tem = 0;
+  for (int i = 0; i < PREVW_N; i++) {
+    nomes[i][0] = 0;
+    if (prevWifiLoad(i, s[i]) && cur != s[i].ssid) {
+      strlcpy(nomes[i], s[i].ssid, sizeof nomes[i]);
+      tem++;
+    }
   }
-  WiFi.persistent(true);
-  WiFi.begin(p.ssid, p.psk, 0, nullptr, false);  // grava sem reassociar
-  WiFi.persistent(false);
-  prevWifiPut(cur.c_str(), curPsk.c_str());
-  return true;
+  bool ok = false;
+  if (tem) {
+    WiFi.disconnect(false, false);
+    int n = WiFi.scanNetworks();
+    if (n <= 0) n = WiFi.scanNetworks();
+    uint8_t pick[2];
+    int k = salvasPick(nomes, PREVW_N, n > 0 ? n : 0, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
+                       [](int i) { return (int)WiFi.RSSI(i); }, pick, 2);
+    WiFi.scanDelete();
+    for (int t = 0; t < k && !ok; t++) {
+      const PrevWifi &c = s[pick[t]];
+      WiFi.disconnect(false, false);
+      WiFi.begin(c.ssid, c.psk);
+      if (!waitWifi(20000)) continue;
+      WiFi.persistent(true);
+      WiFi.begin(c.ssid, c.psk, 0, nullptr, false);  // grava sem reassociar
+      WiFi.persistent(false);
+      prevWifiRemember(cur.c_str(), curPsk.c_str(), c.ssid);
+      ok = true;
+    }
+    if (!ok) {
+      WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
+      wifiLastReason = wifiNormalReason;
+    }
+  }
+  memset(s, 0, sizeof s);
+  return ok;
 }
 
 // Rede salva no SDK, do jeito do smalltv-mod (giovi321/smalltv-mod, src/Net.cpp), que conecta no UniFi U7 da issue #250
@@ -1829,7 +1905,8 @@ static bool connectPrev(const String &cur, const String &curPsk, uint32_t timeou
 //  2. varredura com o resultado descartado (~2 s), que no smalltv-mod fez parte do conserto de uma recusa 203;
 //  3. begin(ssid, senha) do zero, só na RAM, sem os outros campos que o firmware anterior gravou na flash do SDK;
 //  4. um prazo só (main: 30 s), com ou sem a rede na varredura: rede oculta nunca aparece nela;
-//  5. sem conectar, a rede anterior (connectPrev) com o mesmo prazo, se houver; só depois o portal.
+//  5. sem conectar, as redes conhecidas (connectSaved) que a varredura achar, da de sinal mais forte, 20 s cada, no máximo
+//     duas; só depois o portal.
 // A exigência de WPA (wifiHarden) continua valendo antes de tudo.
 // O persistent fica desligado (padrão do núcleo 3.1.2) desde o boot e só é ligado logo antes de uma gravação de
 // propósito (/save, a troca pelo painel, a volta para a rede anterior, /api/wifireset, /rec/wifi, /rec/wipe). Ligado,
@@ -1856,9 +1933,9 @@ bool connectStored(uint32_t timeoutMs) {
   bool ok = waitWifi(timeoutMs);
   if (!ok) {
     wifiNormalReason = wifiLastReason;  // o motivo é o da rede atual, mesmo que a anterior conecte
-    if (ssid.length() && connectPrev(ssid, psk, timeoutMs)) {
+    if (ssid.length() && connectSaved(ssid, psk)) {
       ok = true;
-      bootWifiPath |= 32;  // conectou pela rede anterior (e ela virou a atual)
+      bootWifiPath |= 32;  // conectou por uma rede conhecida (e ela virou a atual)
     }
   }
   if (bootWifiIpOnly) bootWifiPath |= 8;  // conectou pelo IP, com o SDK dizendo que não (ver waitWifi)
@@ -1867,7 +1944,7 @@ bool connectStored(uint32_t timeoutMs) {
 
 // Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
 // Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
-// A rede que estava gravada vira a anterior (PrevWifi) quando a nova conecta e tem outro nome: é lida da configuração
+// A rede que estava gravada entra na lista de conhecidas (PrevWifi) quando a nova conecta e tem outro nome: é lida da configuração
 // gravada do SDK (a da flash, que o boot usa), não do WiFi.SSID(), que é a da RAM.
 void wifiTryNew(const String &ssid, const String &psk) {
   message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
@@ -1887,7 +1964,7 @@ void wifiTryNew(const String &ssid, const String &psk) {
   if (ok) {
     WiFi.persistent(true);
     WiFi.begin(ssid.c_str(), psk.c_str(), 0, nullptr, false);  // grava sem reassociar
-    if (oldSsid[0] && ssid != oldSsid) prevWifiPut(oldSsid, oldPsk);
+    prevWifiRemember(oldSsid, oldPsk, ssid.c_str());  // a antiga entra na lista, a nova sai dela se estava lá
     delay(500);
   }
   memset(oldPsk, 0, sizeof oldPsk);
