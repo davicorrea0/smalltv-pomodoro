@@ -1669,7 +1669,37 @@ static int testTraducoes() {
 }
 #include "out/tint_test.inc"
 
+static Frame *notifyPreviewFrame;
+static int notifyPreviewY;
+
+static void previewNotifyRow(uint16_t *pixels, int width) {
+  memcpy(notifyPreviewFrame->px + notifyPreviewY++ * 240 + UI_NOTICE_X, pixels, width * sizeof(uint16_t));
+}
+
+static void previewNotice() {
+  Frame *frame = new Frame();
+  notifyPreviewFrame = frame;
+  uiBegin(frame);
+  UiState s = base(14, 37, 25);
+  s.theme = THEME_TOMATO;
+  uiRenderClock(s);
+  save(*frame, "notice_before");
+  notifyPreviewY = UI_NOTICE_Y;
+  uiNoticeRows("Máquina pronta", previewNotifyRow);
+  save(*frame, "notice_visible");
+  uiInvalidate();
+  uiRenderClock(s);
+  save(*frame, "notice_after");
+  s.theme = THEME_ANALOG;
+  uiRenderClock(s);
+  notifyPreviewY = UI_NOTICE_Y;
+  uiNoticeRows("Lavadora terminou. As roupas estão prontas.", previewNotifyRow);
+  save(*frame, "notice_analog");
+  delete frame;
+}
+
 int main() {
+  previewNotice();
   if (const char *l = getenv("SIM_LANG")) uiSetLang(atoi(l));  // 1 inglês, 2 espanhol, 3 alemão, 4 russo
   // ---- relógio: temas ----
   UiState s = base(14, 37, 25);
