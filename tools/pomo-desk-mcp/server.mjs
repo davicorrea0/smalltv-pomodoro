@@ -6,6 +6,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { validateFace } from './validate-face.mjs';
 import { createVisualizer, designInput, visualizerCatalog } from './visualizers.mjs';
+import { authoringKinds, authoringInstructions, getAuthoringBrief, getDraftReview } from './authoring.mjs';
 
 const repo = new URL('../../', import.meta.url);
 const guides = {
@@ -14,14 +15,20 @@ const guides = {
   miniapp_design: 'docs/DESIGN-MINIAPPS.md',
   native_faces: 'docs/CRIAR_MOSTRADOR.md',
   firmware: 'docs/TECHNICAL.md',
-  home_assistant: 'docs/HOME-ASSISTANT.md'
+  home_assistant: 'docs/HOME-ASSISTANT.md',
+  pixel_art: 'docs/PIXEL-ART.md',
+  contributing: 'AGENTS.md'
 };
 const examples = {
   large_clock: 'faces/bebas-gigante.json',
   animated_campfire: 'faces/fogueira.json',
   animated_tomato: 'faces/tomate-pulando.json',
   live_lights: 'docs/exemplos/casa-luzes.json',
-  smart_plugs: 'docs/exemplos/casa-tomadas.json'
+  smart_plugs: 'docs/exemplos/casa-tomadas.json',
+  washer: 'docs/exemplos/casa-lavadora.json',
+  bento_clock: 'faces/bento.json',
+  room_clock: 'faces/quartinho.json',
+  animated_aquarium: 'faces/aquario.json'
 };
 const text = (value, isError = false) => ({
   content: [{ type: 'text', text: value }],
@@ -57,11 +64,16 @@ function addReferenceTool(server, name, description, files) {
 }
 
 serveStdio(() => {
-  const server = new McpServer({ name: 'pomo-desk', version: '0.1.0' });
+  const server = new McpServer({ name: 'pomo-desk', version: '0.1.0' }, { instructions: authoringInstructions });
   addReferenceTool(server, 'get_guidelines',
     'Read an official Pomo Desk guide. face_format covers JSON, sprites and animation; face_format_pt is authoritative. Select miniapp_design, native_faces or firmware for the corresponding workflow.', guides);
   addReferenceTool(server, 'get_face_example',
     'Read the original JSON of a bundled Pomo Desk clock face. Choose a clock, animated sprites, or a live-data miniapp example.', examples);
+  server.registerTool('get_authoring_brief', {
+    description: 'Read this first for a Smalltv Pomo Desk clock face, animated scene, or miniapp. Returns the official project design guidance, supported limits, original examples, and the visual checks to perform.',
+    inputSchema: z.strictObject({ kind: z.enum(authoringKinds) }),
+    annotations: { readOnlyHint: true, openWorldHint: false }
+  }, ({ kind }) => text(JSON.stringify(getAuthoringBrief(kind), null, 2)));
   server.registerTool('validate_face_package', {
     description: 'Check a Pomo Desk clock-face JSON package before previewing it. Accepts raw JSON text, not a file path. Checks key format and sprite limits, not device compatibility or PXS1 .pxs scenes.',
     inputSchema: z.strictObject({
@@ -76,12 +88,13 @@ serveStdio(() => {
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, () => text(JSON.stringify(visualizerCatalog, null, 2)));
   server.registerTool('create_visualizer', {
-    description: 'Create a complete installable Pomo Desk JSON package from a clock, metric, gauge, or status layout. Returns the package, an approximate SVG preview with optional sample data, and live miniapp field instructions. Does not connect to the clock or save files.',
+    description: 'Create a complete installable Pomo Desk JSON package from a clock, metric, gauge, or status layout. Returns the package, an approximate SVG preview with optional sample data, and live miniapp field instructions. A starter layout only. Use get_authoring_brief before designing. Does not connect to the clock or save files.',
     inputSchema: designInput,
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, (args) => {
     const result = createVisualizer(args);
-    return text(JSON.stringify(result, null, 2), Boolean(result.error));
+    if (result.error) return text(JSON.stringify(result, null, 2), true);
+    return text(JSON.stringify({ ...result, review: getDraftReview(result.kind) }, null, 2));
   });
   return server;
 });
