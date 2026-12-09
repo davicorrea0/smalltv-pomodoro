@@ -26,7 +26,8 @@ já usada na tela; glifos que ela não tem aparecem como ?. O texto pode ocupar
 duas linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10).
 
 - 200: aceito. Só se aceita um envio a cada três segundos.
-- 400: texto ou duração inválida. 413: corpo passa de 320 bytes.
+- 400: texto ou duração inválida. 413: o handler recusa corpos acima de 320 bytes.
+  A camada HTTP ainda aplica seu próprio limite antes de entregar o corpo ao handler.
 - 401: chave inválida. 403: sem chave ou sem o cabeçalho exigido.
 - 409: tela ocupada. Não aparece em fotos/GIFs, no Pomodoro (incluindo pausas
   e intervalos), em prévias/testes, na configuração inicial ou com a tela apagada.

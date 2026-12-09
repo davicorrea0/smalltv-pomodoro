@@ -603,11 +603,52 @@ static void fuzz(long casos) {
   printf("appdata_test: fuzz do parser: %ld casos, %ld aceitos\n", casos, aceitos);
 }
 
+static Tela *noticeScreen;
+static int noticeY;
+
+static void noticeRow(uint16_t *row, int width) {
+  CHECK(width == UI_NOTICE_W && noticeY < UI_NOTICE_Y + UI_NOTICE_H, "retangulo do aviso fora da faixa");
+  if (width != UI_NOTICE_W || noticeY >= UI_NOTICE_Y + UI_NOTICE_H) return;
+  std::copy(row, row + width, noticeScreen->px + noticeY * 240 + UI_NOTICE_X);
+  ++noticeY;
+}
+
+static void notice_pixels(Tela *tela) {
+  noticeScreen = tela;
+  for (uint8_t theme : {THEME_ANALOG, THEME_TOMATO}) {
+    UiState st = estado();
+    st.theme = theme;
+    st.ms = 9300;
+    uiInvalidate();
+    uiRenderClock(st);
+    std::vector<uint16_t> under(tela->px, tela->px + 240 * 240);
+
+    // Força UTF-8 de 2, 3 e 4 bytes no limite entre linhas, além de acentos na segunda linha.
+    noticeY = UI_NOTICE_Y;
+    uiNoticeRows("123456789012345678901234567890ç€😊 Já", noticeRow);
+    CHECK(noticeY == UI_NOTICE_Y + UI_NOTICE_H, "aviso nao enviou todas as linhas");
+    int outside = 0, changed = 0, ink[2] = {};
+    for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x) {
+      const bool in = y >= UI_NOTICE_Y && y < UI_NOTICE_Y + UI_NOTICE_H &&
+                      x >= UI_NOTICE_X && x < UI_NOTICE_X + UI_NOTICE_W;
+      const uint16_t c = tela->px[y * 240 + x];
+      if (c != under[y * 240 + x]) in ? ++changed : ++outside;
+      if (in && y >= UI_NOTICE_Y + 10 && y < UI_NOTICE_Y + 26 && c == TEXT)
+        ++ink[y >= UI_NOTICE_Y + 18];
+    }
+    CHECK(!outside && changed && ink[0] && ink[1], "aviso precisa desenhar duas linhas apenas dentro da faixa");
+    uiInvalidate();
+    uiRenderClock(st);
+    CHECK(std::equal(under.begin(), under.end(), tela->px), "redesenho deixou pixels do aviso no mostrador");
+  }
+}
+
 int main(int argc, char **argv) {
   const char *arq = argc > 1 ? argv[1] : "apps-seeds/bento-casa.json";
   long casos = argc > 2 ? atol(argv[2]) : 5000;
   Tela *tela = new Tela();
   uiBegin(tela);
+  notice_pixels(tela);
   show_parser_basico();
   invalidos();
   limites();

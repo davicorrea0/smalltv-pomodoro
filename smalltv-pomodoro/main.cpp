@@ -284,7 +284,7 @@ struct DrawProbe {
 };
 
 static void paintNotice() {
-  if (!notice.active() || uiScrollActive()) return;
+  if (!notice.active() || screenDark() || uiScrollActive()) return;
   tft.startWrite();
   tft.setAddrWindow(UI_NOTICE_X, UI_NOTICE_Y, UI_NOTICE_W, UI_NOTICE_H);
   uiNoticeRows(notice.text(), tftPixels);
