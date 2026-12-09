@@ -152,6 +152,8 @@ Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data
 
 ## Contributing
 
+**Using an AI assistant?** Start with [`AGENTS.md`](AGENTS.md). It points to the face, pixel art, animation, miniapp and firmware guides, and explains how to test a contribution.
+
 Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 
 - **New face without compiling:** a small `.json` package, see [docs/PACOTES.en.md](docs/PACOTES.en.md) (Portuguese original: [PACOTES.md](docs/PACOTES.md)) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.en.md#design-guidelines](docs/PACOTES.en.md#design-guidelines).
