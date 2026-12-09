@@ -1,0 +1,15 @@
+✔ authoring tools through the official MCP stdio client (324.32776ms)
+✔ sprite palette rejects extra colors, non-ASCII keys and unpainted pixels (2.262436ms)
+✔ motion keys must follow the native timeline; loop jumps are warnings (1.363609ms)
+✔ text budget includes byte length and copies for untranslated languages (0.769698ms)
+✔ live reference table counts comparisons, not negations or text substitutions (0.712765ms)
+✔ overlay must use a supported digits font in format 2 (0.272179ms)
+✔ bundled gallery clock faces still pass the stricter checks (35.720609ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 613.996577
