@@ -1,0 +1,19 @@
+Experimental SmallTV Ultra loader for Smalltv Pomo Desk.
+
+loader.cpp, board_esp8266.h and the chosen PlatformIO configuration are
+derived from smalltv-mod by giovi321 and contributors under WTFPL v2, as
+published at the pinned source below. The screen/progress candidate is
+the contribution by Davi Corrêa (davicorrea0), upstream PR #109.
+License: LICENSE.smalltv-mod
+Source: https://github.com/davicorrea0/smalltv-mod/tree/2d3b3f10c489f93857386cdde01968d2d5287410
+PR: https://github.com/giovi321/smalltv-mod/pull/109
+
+loader_font.h includes Adafruit GFX classic font glyphs (Adafruit
+Industries). Their BSD notice is retained at the top of the source and
+in the artifact as Adafruit-font-source-and-notice.h.
+
+Toolchain: PlatformIO espressif8266@4.2.1 uses the ESP8266 Arduino core
+(https://github.com/esp8266/Arduino/tree/3.1.2), which contains code under
+several licenses. Upstream Core/SPI/WiFi/WebServer sources and notices
+are available in that release. SDK and toolchain package references:
+https://github.com/platformio/platform-espressif8266/tree/v4.2.1
