@@ -830,7 +830,7 @@ static char appsKeyCache[33];
 static int8_t appsKeyState = 0;  // 0 = não lida, -1 = ausente/inválida, 1 = válida
 
 static void appsKeyInvalidate() {
-  notice.clear();  // descarta o aviso ao revogar ou trocar a chave
+  notifyClear();  // descarta o aviso ao revogar ou trocar a chave
   appsKeyState = 0;
   memset(appsKeyCache, 0, sizeof appsKeyCache);
 }
@@ -1246,25 +1246,30 @@ void setupWeb() {
     if (err) server.send_P(400, PSTR("text/plain"), err);
     else server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
   });
-  // Aviso de texto por cima do relógio, independente do pacote e sem mexer em brilho/estado.
+  // Mensagem curta na tela, só na RAM e sem acordar o aparelho.
   server.on(F("/api/notify"), HTTP_POST, [] {
-    if (!appsWriteAuth()) return;  // mesmo Bearer de /api/apps/data; desligado sem chave
+    if (!appsWriteAuth()) return;
+    const String &b = server.arg("plain");
+    if (b.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
+    char text[49];
+    uint8_t secs, pause;
+    const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause);
+    if (err) { server.send_P(400, PSTR("text/plain"), err); return; }
     uint32_t now = millis();
-    if (!telaLivre() || uiScrollActive()) { server.send_P(409, PSTR("text/plain"), PSTR("ocupado")); return; }
-    if (notice.rateLimited(now)) {
+    if (!telaLivre(false, pause != 0) || uiScrollActive()) {
+      server.send_P(409, PSTR("text/plain"), PSTR("ocupado"));
+      return;
+    }
+    if (notifyRateLimited(now)) {
       server.sendHeader(F("Retry-After"), F("3"));
-      server.send_P(429, PSTR("text/plain"), PSTR("aguarde 3 segundos"));
+      server.send_P(429, PSTR("text/plain"), PSTR("devagar"));
       return;
     }
-    const String &body = server.arg("plain");
-    if (body.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
-    NotifyMessage msg;
-    if (!notifyParse(body.c_str(), body.length(), msg)) {
-      server.send_P(400, PSTR("text/plain"), PSTR("use text UTF-8 de ate 48 bytes e s de 3 a 30"));
-      return;
-    }
-    notice.replace(msg, now);
-    server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
+    notifyStart(text, secs, pause != 0, now);  // substitui a anterior
+    memset(text, 0, sizeof text);
+    alignas(4) char reply[24];
+    snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
+    server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
   // Mostra agora um pacote instalado usando a mesma prévia que o painel; não grava configuração nem acorda a tela.
   server.on(F("/api/apps/show"), HTTP_POST, [] {
@@ -1291,6 +1296,7 @@ void setupWeb() {
       server.send_P(503, PSTR("text/plain"), PSTR("sem memoria"));
       return;
     }
+    notifyClear();  // prévia explícita tem prioridade sobre a faixa
     previewTheme = THEME_PACK;
     previewUntil = millis() + (uint32_t)secs * 1000UL;
     if (!previewUntil) previewUntil = 1;

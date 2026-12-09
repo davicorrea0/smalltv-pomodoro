@@ -21,16 +21,15 @@ X-SmallTV: 1 e Authorization: Bearer <chave>:
       -H 'Content-Type: application/json' \
       --data '{"text":"Máquina pronta","s":10}'
 
-text é uma linha de 1 a 48 bytes UTF-8. Acentos e cirílico seguem a fonte
+text é uma linha de 1 a 48 bytes UTF-8, sem aspas, barras invertidas ou escapes. Acentos e cirílico seguem a fonte
 já usada na tela; glifos que ela não tem aparecem como ?. O texto pode ocupar
-duas linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10).
+duas linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10). O campo opcional pause aceita 0 (padrão) ou 1 para permitir a faixa nos intervalos curtos/longos, sem alterar a contagem. Nunca aparece durante o foco, mesmo pausado.
 
-- 200: aceito. Só se aceita um envio a cada três segundos.
-- 400: texto ou duração inválida. 413: o handler recusa corpos acima de 320 bytes.
+- 200: aceito; retorna ok e s. Só se aceita um envio a cada três segundos.
+- 400: texto ou duração inválida. 413: o handler recusa corpos acima de 128 bytes.
   A camada HTTP ainda aplica seu próprio limite antes de entregar o corpo ao handler.
 - 401: chave inválida. 403: sem chave ou sem o cabeçalho exigido.
-- 409: tela ocupada. Não aparece em fotos/GIFs, no Pomodoro (incluindo pausas
-  e intervalos), em prévias/testes, na configuração inicial ou com a tela apagada.
+- 409: tela ocupada. Não aparece em fotos/GIFs, no foco (mesmo pausado) ou em intervalos sem pause:1, em prévias/testes, na configuração inicial ou com a tela apagada.
 - 429: limite de envio ou de autenticação. Respeite Retry-After.
 
 Se o Pomodoro começar ou a tela apagar enquanto o aviso estiver na tela, ele
@@ -46,5 +45,6 @@ ou flash. Não há mudança de brilho nem de configuração do mostrador.
    expiração, e confirme que o segundo texto substitui o primeiro.
 4. Inicie o foco com um aviso em exibição. Confirme que o novo envio dá 409 e o
    aviso antigo não volta ao encerrar o foco. Repita com o brilho noturno em zero.
-5. Repita com uma face importada e com rotação de tela de 180°, e compare memória
+5. Envie pause:1 durante um intervalo e confira que a contagem continua; envie durante o foco e confira 409.
+6. Repita com uma face importada e com rotação de tela de 180°, e compare memória
    livre e o comportamento da animação com e sem a faixa.

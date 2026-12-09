@@ -131,5 +131,3 @@ else
   echo "pixel_lint: AVISO, algum arquivo não foi lido (ver $T/pixel_lint.log; não falha)"
 fi
 echo "testes: ok (handlers, histórico, cor quente, render dourado, $N casos de fuzzing de mostrador de pacote, de GIF e de JPEG)"
-g++ -std=c++17 -fsanitize=address,undefined -g -Wall -Wextra notify_overlay_test.cpp -o "$T/notify_overlay"
-"$T/notify_overlay"

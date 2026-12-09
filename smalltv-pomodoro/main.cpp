@@ -13,11 +13,6 @@
 
 
 #include "app.h"
-#include "notify_overlay.h"
-
-// Compartilhado com o handler HTTP (incluído abaixo); só o loop escreve na tela.
-static NotifySlot notice;
-static bool noticePainted = false;
 // Os módulos ficam em modulos/ (fora da raiz do sketch, o arduino-cli não os compila sozinhos) e entram aqui,
 // numa só unidade de compilação: assim o compilador ainda junta as funções pequenas entre eles, e o binário fica
 // do tamanho de quando tudo estava neste arquivo. Separados em 11 .cpp, o firmware crescia ~1,8 KB (inlining
@@ -32,6 +27,7 @@ static bool noticePainted = false;
 #include "modulos/storage_stats.cpp"
 #include "modulos/album.cpp"
 #include "modulos/ota_update.cpp"
+#include "modulos/notify.cpp"
 #include "modulos/web_portal.cpp"
 
 Adafruit_ST7789 tft(-1, PIN_DC, PIN_RST);
@@ -284,12 +280,11 @@ struct DrawProbe {
 };
 
 static void paintNotice() {
-  if (!notice.active() || screenDark() || uiScrollActive()) return;
+  if (!notifyActive(millis()) || screenDark() || uiScrollActive()) return;
   tft.startWrite();
   tft.setAddrWindow(UI_NOTICE_X, UI_NOTICE_Y, UI_NOTICE_W, UI_NOTICE_H);
-  uiNoticeRows(notice.text(), tftPixels);
+  uiNoticeRows(notifyMessage(), tftPixels);
   tft.endWrite();
-  noticePainted = true;
 }
 
 static void renderClock() {
@@ -468,12 +463,7 @@ void loop() {
   alexaLoop();
   tickPomodoro();
   weatherLoop();
-  notice.tick(millis(), telaLivre());
-  if (noticePainted && !notice.active()) {
-    noticePainted = false;
-    uiInvalidate();  // restaura os pixels atrás do aviso sem trocar de modo
-  }
-  if (!notice.active()) rotLoop();
+
   hookLoop();
 
   uint32_t now = millis();
@@ -495,6 +485,8 @@ void loop() {
     rtcTimeSave();
   }
   briFade();
+  notifyTick(millis());
+  if (!notifyActive(millis())) rotLoop();
   // O SNTP não respondeu: pergunta de novo (com outro servidor na frente) em vez de esperar o lwIP, que leva ~15 s
   if (ntpAskAt && !bootNtpMs && ntpTries < 4 && now - ntpAskAt > 6000 && WiFi.status() == WL_CONNECTED) {
     ntpAskAt = now;
@@ -548,7 +540,7 @@ void loop() {
   if (previewActive()) {
     if (inAlbum) stopAlbum();
   } else if (phase == IDLE) {
-    if (!notice.active()) scheduleView();
+    if (!notifyActive(millis())) scheduleView();
     albumLoop();  // quadros de GIF precisam rodar fora do limite de 100 ms
   } else if (inAlbum) {
     stopAlbum();
@@ -562,8 +554,10 @@ void loop() {
     if ((int32_t)(now - alertUntil) < 0) renderAlert();
     else { alertUntil = 0; tft.invertDisplay(cfg.invert); }  // volta ao ajuste do painel
   }
-  if (phase != IDLE) renderPomodoro();
-  else {
+  if (phase != IDLE) {
+    renderPomodoro();
+    paintNotice();  // apenas se o envio optou pelos intervalos; preserva contagem e estado
+  } else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();
   }
