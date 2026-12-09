@@ -5,6 +5,16 @@ inferior da tela, sem abrir outro mostrador. Relógio e animações continuam so
 cartão; no fim, os pixels dessa área voltam ao mostrador. Não há fila, som, histórico
 nem envio para a nuvem. Um aviso novo substitui o anterior.
 
+## Prévia no simulador
+
+Da esquerda para a direita: mostrador antes do envio, aviso na faixa inferior e
+mostrador restaurado ao expirar. O primeiro e o último quadro são idênticos.
+Capturas produzidas pelo renderizador do firmware, não por um aparelho físico.
+
+![Mostrador Tomate antes, durante e depois do aviso Máquina pronta](img/avisos/aviso-tomato.png)
+
+![Mostrador Analógico antes, durante e depois do aviso Máquina pronta](img/avisos/aviso-analog.png)
+
 ## Enviar um aviso
 
 No painel, abra **Mini apps** e crie a **chave de escrita** usada nas integrações.
