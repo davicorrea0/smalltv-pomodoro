@@ -146,6 +146,8 @@ Em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), em portugu�
 
 ## Como contribuir
 
+**Vai usar uma IA?** Peça para ela ler o [`AGENTS.md`](../AGENTS.md) primeiro. Ele aponta as regras de mostradores, pixel art, animação, miniapps e código, com os testes de cada contribuição.
+
 Relatos de problemas, ideias e "funcionou na minha unidade" são bem-vindos em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 
 - **Mostrador novo sem compilar:** um pacote `.json` pequeno; veja [PACOTES.md](PACOTES.md) e a pasta [`faces/`](../faces). Antes de criar, leia as [diretrizes de design](PACOTES.md#diretrizes-de-design): área segura, legibilidade, cores RGB565, noite âmbar, animação calma, o que não usar e como compartilhar na issue #84 (`.json` mais imagem). Para telas de miniapp (dados de fora), siga também a [diretriz de design dos miniapps](DESIGN-MINIAPPS.md).
