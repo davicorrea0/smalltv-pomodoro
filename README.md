@@ -63,6 +63,8 @@ You need the clock, a phone or computer on the same Wi-Fi, and a **2.4 GHz** net
 3. **Connect it to Wi-Fi.** If it does not join your network by itself, scan the QR code on its screen with your phone and pick your network. If it does not connect, do not unplug the clock to try again: 3 restarts in a row, each under 30 s, open [recovery mode](#if-something-goes-wrong) (safe, but confusing).
 4. **Open the panel** at the IP shown on the screen (or `http://smalltv.local/`). Later updates are one tap in the panel.
 
+> **Ultra testers:** the separate [experimental display loader](loader/) is for hardware validation only. It does not replace the stable steps above.
+
 > Installing formats the clock's file storage, so photos from the factory firmware are not kept. The saved Wi-Fi stays; settings start from scratch.
 
 The [step-by-step guide](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html#primeiros-passos) has screenshots, how to find the panel and what to do if something fails.
