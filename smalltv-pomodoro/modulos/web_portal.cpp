@@ -170,6 +170,7 @@ static void sessoesGravaLinha(const SessaoLinha *s, void *contexto) {
 // Motivo do último reinício (e, se foi travamento, a causa e o endereço), sinal do Wi-Fi, menor memória livre
 // desde que ligou e tempo ligado: se o relógio reiniciar sozinho, dá para ver o porquê em vez de adivinhar.
 static uint32_t diagMinHeap = 0xFFFFFFFF, diagLastMs = 0;
+static uint32_t diagMinBlk = 0xFFFFFFFF;  // ver diagBlkSample
 
 static uint16_t diagWraps = 0;  // millis() volta a zero a cada ~49,7 dias
 
@@ -197,7 +198,7 @@ void diagLoop() {
     diagStall = now - diagLastMs;
     diagStallAt = diagWhere;
   }
-  if (sec) crashUpTick((uint32_t)((((uint64_t)diagWraps << 32) | now) / 1000));  // depois da volta do millis(): mesmo relógio do diag.up
+  if (sec) crashUpTick((uint32_t)((((uint64_t)diagWraps << 32) | now) / 1000), diagMinHeap, diagMinBlk);  // depois da volta do millis(): mesmo relógio do diag.up
   diagWhere = 0;
   diagLastMs = now;
   if (h < diagMinHeap) diagMinHeap = h;
@@ -206,7 +207,6 @@ void diagLoop() {
 // Menor "maior bloco livre" visto desde que ligou. ESP.getHeapStats()/getMaxFreeBlockSize() percorrem o heap com as
 // interrupções desligadas (atrapalham o Wi-Fi), então só rodam no /api/state (uma passada por pedido) e em amostras
 // pontuais antes de gastar blocos grandes (foto, GIF, pacote, OTA). NUNCA no diagLoop nem a cada volta do laço.
-static uint32_t diagMinBlk = 0xFFFFFFFF;
 
 void diagBlkSample() {
   uint32_t m = ESP.getMaxFreeBlockSize();
@@ -329,13 +329,20 @@ static void diagJson(String &j, uint8_t frag) {
   j += F("}}");
 }
 
-// "crash" só existe depois de uma queda: n = quantas, r = motivo (como diag.rst), x/epc/va = causa e endereços
+// "crash" só existe depois de uma queda: n = quantas, r = motivo (como diag.rst; 253 pilha estourada, 254 abort ou falta
+// de memória), x/epc/va = causa e endereços (com r >= 253: chamador e tamanho da última alocação recusada).
+// mh/mb: menor heap e menor bloco antes da queda, só no início logo depois dela (ficam na RTC, não na EEPROM).
 static void crashJson(String &j) {
   if (!crashRec.magic) return;
-  char b[112];
-  snprintf_P(b, sizeof b, PSTR(",\"crash\":{\"n\":%u,\"r\":%u,\"x\":%u,\"epc\":\"%08x\",\"va\":\"%08x\",\"up\":%u,\"ver\":\"%.7s\"}"),
-           crashRec.n, crashRec.reason, crashRec.exc, (unsigned)crashRec.epc, (unsigned)crashRec.vaddr, (unsigned)crashRec.up, crashRec.ver);
+  char b[144];
+  int n = snprintf_P(b, sizeof b, PSTR(",\"crash\":{\"n\":%u,\"r\":%u,\"x\":%u,\"epc\":\"%08x\",\"va\":\"%08x\",\"up\":%u,\"ver\":\"%.7s\""),
+                     crashRec.n, crashRec.reason, crashRec.exc, (unsigned)crashRec.epc, (unsigned)crashRec.vaddr,
+                     (unsigned)crashRec.up, crashRec.ver);
+  uint32_t mh = crashMins >> 16, mb = crashMins & 0xFFFF;
+  if (crashMins && n > 0 && n < (int)sizeof b)
+    snprintf_P(b + n, sizeof b - n, PSTR(",\"mh\":%u,\"mb\":%u"), (unsigned)(mh == 0xFFFF ? 0 : mh), (unsigned)(mb == 0xFFFF ? 0 : mb));
   j += b;
+  j += '}';
 }
 
 static void fnvMix(uint32_t &h, const void *data, size_t len) {
@@ -1008,6 +1015,7 @@ void setupWeb() {
   server.on(F("/api/crash"), HTTP_POST, [] {  // "Limpar" do painel
     if (!guard()) return;
     crashRec.magic = 0;
+    crashMins = 0;
     EEPROM.put(CRASH_OFF, crashRec);
     EEPROM.commit();
     sendOk();

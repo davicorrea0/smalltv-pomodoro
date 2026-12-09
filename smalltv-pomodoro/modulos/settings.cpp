@@ -16,22 +16,42 @@ FsMark fsMark;
 
 CrashRec crashRec;  // magic != CRASH_MAGIC: nenhuma queda guardada
 
-// roda no travamento (o core chama no lugar do aviso extra): guarda há quanto tempo estava ligado
-extern "C" void custom_crash_callback(struct rst_info *, uint32_t, uint32_t) {
+uint32_t crashMins;
+
+extern "C" {
+extern void *umm_last_fail_alloc_addr;  // core 3.1.2 (heap.cpp): chamador e tamanho da última alocação recusada
+extern int umm_last_fail_alloc_size;
+}
+
+// Roda no travamento (o core chama antes de reiniciar), com o sistema quebrado: só variáveis globais e escrita na RTC,
+// nada de String, malloc ou printf. Guarda há quanto tempo estava ligado e, no bloco CRSX, o motivo que o core passou
+// (2 exceção, 3 watchdog, 253 pilha estourada, 254 abort/panic/new sem memória) e a última alocação recusada.
+extern "C" void custom_crash_callback(struct rst_info *ri, uint32_t, uint32_t) {
   uint32_t v[2] = {CRASH_RTC_TAG, millis() / 1000};
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
+  CrashRtcX x = {CRASHX_RTC_TAG, ri ? ri->reason : 0, (uint32_t)(uintptr_t)umm_last_fail_alloc_addr,
+                 (uint32_t)umm_last_fail_alloc_size};
+  ESP.rtcUserMemoryWrite(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
 }
 
 void crashLoad() {
   EEPROM.get(CRASH_OFF, crashRec);
   if (crashRec.magic != CRASH_MAGIC) crashRec.magic = 0;
   const rst_info *r = ESP.getResetInfoPtr();
-  uint32_t v[2] = {0, 0};
-  if (r && (r->reason == REASON_WDT_RST || r->reason == REASON_EXCEPTION_RST || r->reason == REASON_SOFT_WDT_RST)) {
+  uint32_t v[3] = {0, 0, 0};  // marca, segundos ligado, mínimos
+  CrashRtcX x = {};
+  ESP.rtcUserMemoryRead(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
+  uint8_t why = r ? crashReason(r->reason, x) : 0;
+  if (why) {
     ESP.rtcUserMemoryRead(RTC_CRASH_BLOCK, v, sizeof v);
+    bool tagged = v[0] == CRASH_RTC_TAG;
+    crashMins = tagged ? v[2] : 0;
     uint8_t n = crashRec.magic ? crashRec.n : 0;
-    crashRec = {CRASH_MAGIC, (uint8_t)(n < 255 ? n + 1 : n), (uint8_t)r->reason, (uint8_t)r->exccause, 0,
-                r->epc1, r->excvaddr, v[0] == CRASH_RTC_TAG ? v[1] : 0, {}};
+    // abort/pilha (motivo >= 253): o epc e o va do rst_info são de um reinício por software e não dizem nada;
+    // no lugar vão o chamador e o tamanho da última alocação recusada (0 = nenhuma desde que ligou)
+    bool ab = why >= CRASH_STACK_SMASH;
+    crashRec = {CRASH_MAGIC, (uint8_t)(n < 255 ? n + 1 : n), why, ab ? (uint8_t)0 : (uint8_t)r->exccause, 0,
+                ab ? x.failAddr : r->epc1, ab ? x.failSize : r->excvaddr, tagged ? v[1] : 0, {}};
     strlcpy(crashRec.ver, FW_VERSION, sizeof crashRec.ver);
     EEPROM.put(CRASH_OFF, crashRec);
     EEPROM.commit();
@@ -40,13 +60,16 @@ void crashLoad() {
   if (ebootPending()) return;
   v[0] = CRASH_RTC_TAG;
   v[1] = 0;
+  v[2] = crashMinsPack(0xFFFF, 0xFFFF);
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
+  x = {};  // sem a marca CRSX, o próximo reinício por software é só um reinício
+  ESP.rtcUserMemoryWrite(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
 }
 
 // Segundos ligado na memória RTC (diagLoop, 1x/s): o crash.up do watchdog de hardware, que não chama o callback.
-void crashUpTick(uint32_t sec) {
+void crashUpTick(uint32_t sec, uint32_t minHeap, uint32_t minBlk) {
   if (ebootPending()) return;
-  uint32_t v[2] = {CRASH_RTC_TAG, sec};
+  uint32_t v[3] = {CRASH_RTC_TAG, sec, crashMinsPack(minHeap, minBlk)};
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
 }
 

@@ -861,6 +861,8 @@ $('tzsel').onchange=e=>{const v=e.target.value;if(v=='#'){$('tzadv').open=true;r
  const z=v||(st.wx&&st.wx.tzn);tzSet(z).then(()=>toast(t('Fuso ajustado: {0}',z)),x=>{toast(tzMsg(x,z));tzUi(1)})}
 // ---------- diagnóstico ----------
 const RST=['ligado na tomada','travou (watchdog de hardware)','travou (erro {0} em {1})','travou (watchdog)','reiniciado pelo próprio relógio (atualização, ajuste ou comando)','saiu do modo de economia','reiniciado por fora'];
+function crashTxt(k){const va=parseInt(k.va,16)||0;let x=k.r==254?t('parou (abort ou falta de memória)'):k.r==253?t('parou (pilha estourada)'):t(RST[k.r]||'?',k.x,'0x'+k.epc);
+ if(k.r>=253&&va)x+=' · '+t('última alocação recusada: {0} bytes em {1}',va,'0x'+k.epc);if(k.mh)x+=' · '+t('antes da queda: {0} B livres, maior bloco {1} B',k.mh,k.mb);return x}
 function dur(x){const d=x/86400|0,h=x%86400/3600|0,m=x%3600/60|0;return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
 function bootTxt(b){if(!b)return'—';const f=x=>x?(x/1000).toFixed(1)+' s':'—';return t('tela')+' '+f(b.scr)+' · Wi-Fi '+f(b.wifi)+(b.wf==1?' ('+t('rápido')+')':'')+' · '+t('hora')+' '+f(b.time)+' · NTP '+f(b.ntp)}
 function diagShow(s){const d=s.diag,c=$('diag'),q=d.rssi>=-60?'bom':d.rssi>=-72?'médio':'fraco';c.innerHTML='';
@@ -877,7 +879,7 @@ function estadoShow(s){const d=s.diag,c=$('est');if(!d){$('estgrp').hidden=true;
  const r=d.rssi;wfCur();add(!r||r<-70,t('Wi-Fi'),!r?t('desconectado'):t(faixa(r)[1])+' · '+r+' dBm',!r||r<-70?t('Aproxime o relógio do roteador. O clima e a atualização podem falhar.'):'');
  const ap=(n.jpg||0)+(n.gif||0)+(n.strip||0)>0||(d.minblk>0&&d.minblk<14336);add(ap,t('Memória'),t(ap?'Apertada':'Normal'),ap?t('Faltou memória para alguma foto, GIF ou desenho. Use arquivos menores ou reinicie o relógio.'):'');
  if(f.total>0){const ch=f.used/f.total>.9;add(ch,t('Fotos e mostradores'),kb(f.used||0)+' / '+kb(f.total),ch?t('Quase cheio: apague o que não usa na aba Fotos.'):'')}
- const k=s.crash;if(k)add(true,t('Última queda'),t(RST[k.r]||'?',k.x,'0x'+k.epc),'v'+k.ver+(k.up?' · '+t('após {0} ligado',dur(k.up)):'')+' · #'+k.n);
+ const k=s.crash;if(k)add(true,t('Última queda'),crashTxt(k),'v'+k.ver+(k.up?' · '+t('após {0} ligado',dur(k.up)):'')+' · #'+k.n);
  const q=L.filter(x=>x.w).length,h=el('div','er '+(q?'w':'ok'));h.append(el('b',null,q?t('{0} coisa(s) para ver',q):t('Tudo funcionando')),el('small',null,t('Ligado há')+' '+dur(d.up)+(s.ver?' · v'+s.ver:'')));c.appendChild(h);
  L.sort((a,b)=>b.w-a.w).forEach(x=>{const e=el('div','er '+(x.w?'w':'ok')),l=el('div'),nm=el('span',null,x.nome);if(x.nome==t('Wi-Fi'))nm.append(' ',sinal(r));if(x.nome==t('Fotos e mostradores')){nm.append(' ›');e.style.cursor='pointer';e.onclick=()=>{tab(2);storage()}}l.append(nm,el('b',null,x.val));e.appendChild(l);if(x.dica)e.appendChild(el('small',null,x.dica));
   c.appendChild(e)})}
@@ -915,7 +917,7 @@ function memShow(s){const d=s.diag||{},m=memCalc(s),f=s.fs||{},flash=$('flashmem
  $('mem').hidden=flash.hidden&&ram.hidden;$('memgrp').hidden=$('mem').hidden}
 // "Copiar diagnóstico": LISTA BRANCA. Só estas chaves saem; nada de cfg (cidade, latitude, longitude, fuso, nome), IP (nem o da Alexa), rede ou arquivo.
 // q() ainda tira tudo que não seja letra, número, ponto ou hífen: um campo novo nunca vira texto livre.
-const DKEY=['rst','exc','epc','rssi','minheap','minblk','frag','stack','ramfix','sk','fr','fl','lps','up','draw','pack','stall','stallAt','tw','twmax','wfr','wfn','wfr0','phy'],NKEY=['jpg','gif','strip'],BKEY=['scr','wifi','wf','time','src','ntp'],CKEY=['n','r','x','epc','va','up','ver'],PKEY=['heap','blk','rssi'];
+const DKEY=['rst','exc','epc','rssi','minheap','minblk','frag','stack','ramfix','sk','fr','fl','lps','up','draw','pack','stall','stallAt','tw','twmax','wfr','wfn','wfr0','phy'],NKEY=['jpg','gif','strip'],BKEY=['scr','wifi','wf','time','src','ntp'],CKEY=['n','r','x','epc','va','up','ver','mh','mb'],PKEY=['heap','blk','rssi'];
 function diagText(s,w){const q=v=>String(v==null?'':v).replace(/[^\w.-]/g,''),kv=(o,K)=>K.map(k=>k+'='+q((o||{})[k])).join(' '),d=s.diag||{};
  return['SmallTV Pomodoro '+q(s.ver),'heap='+q(s.heap)+' blk='+q(s.blk),'diag '+kv(d,DKEY),'nomem '+kv(d.nomem,NKEY),'boot '+kv(d.boot,BKEY)].concat(s.wx&&(s.wx.fail||s.wx.err)?['wx fail='+q(s.wx.fail)+' err='+q(s.wx.err)+' ok='+q(s.wx.ok)]:[],s.crash?['crash '+kv(s.crash,CKEY)]:[],['page-min '+kv(w,PKEY)]).join('\n')}
 function diagCopy(){if(!st||!st.diag)return;const a=$('dgt'),x=diagText(st,HW);a.value=x;a.hidden=false;a.rows=x.split('\n').length;a.select();  // o texto fica à vista: dá para conferir o que foi copiado
