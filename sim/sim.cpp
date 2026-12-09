@@ -1669,7 +1669,43 @@ static int testTraducoes() {
 }
 #include "out/tint_test.inc"
 
+static Frame *notifyPreviewFrame;
+static UiNoticeCard notifyPreviewCard;
+static int notifyPreviewY;
+
+static void previewNotifyRow(uint16_t *pixels, int width) {
+  memcpy(notifyPreviewFrame->px + notifyPreviewY++ * 240 + notifyPreviewCard.x, pixels, width * sizeof(uint16_t));
+}
+
+static void previewNotice() {
+  Frame *frame = new Frame();
+  notifyPreviewFrame = frame;
+  uiBegin(frame);
+  const char *msg[] = {"Máquina pronta", "Lavadora terminou. As roupas estão prontas para tirar da máquina."};
+  const uint8_t theme[] = {THEME_TOMATO, THEME_ANALOG};
+  for (int i = 0; i < 2; ++i) {
+    UiState s = base(14, 37, 25);
+    s.theme = theme[i];
+    uiInvalidate();
+    uiRenderClock(s);
+    char name[32];
+    snprintf(name, sizeof name, "notice_%d_before", i);
+    save(*frame, name);
+    uiNoticeLayout(msg[i], 300, 2000, notifyPreviewCard);
+    notifyPreviewY = notifyPreviewCard.y;
+    uiNoticeRows(notifyPreviewCard, previewNotifyRow);
+    snprintf(name, sizeof name, "notice_%d_visible", i);
+    save(*frame, name);
+    uiInvalidate();
+    uiRenderClock(s);
+    snprintf(name, sizeof name, "notice_%d_after", i);
+    save(*frame, name);
+  }
+  delete frame;
+}
+
 int main() {
+  previewNotice();
   if (const char *l = getenv("SIM_LANG")) uiSetLang(atoi(l));  // 1 inglês, 2 espanhol, 3 alemão, 4 russo
   // ---- relógio: temas ----
   UiState s = base(14, 37, 25);
