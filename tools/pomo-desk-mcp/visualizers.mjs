@@ -10,7 +10,7 @@ export const visualizerCatalog = {
     status: 'One text status (e.g. READY, OFF or WASHING).'
   },
   palettes: ['mint', 'warm', 'violet'],
-  liveData: 'Miniapps use format 2 (firmware 1.26.0+) and one field from /api/apps/data. Data remains -- when absent.',
+  liveData: 'Miniapps use format 2 (firmware 1.26.2+) and one field from /api/apps/data. Data remains -- when absent.',
   preview: 'SVG layout mockup only; on-device fonts, rendering and tint differ.'
 };
 const copy = z.string().regex(/^[A-Za-z0-9 .%+_/-]+$/);
@@ -96,9 +96,9 @@ export function createVisualizer({ template, id, title, author, palette: color, 
     packageJson,
     kind: live ? 'miniapp' : 'clock_face',
     ...(live ? {
-      data: { field, exampleBody: { ttl: 120, values: { [field]: sample ?? (template === 'status' ? 'READY' : 42) } },
+      data: { field, endpoint: 'POST /api/apps/data', exampleBody: { ttl: 120, values: { [field]: sample ?? (template === 'status' ? 'READY' : 42) } },
         source: 'Home Assistant or a local script; see get_guidelines(home_assistant).',
-        valueLimits: template === 'status' ? 'Up to 15 ASCII characters.' : 'Keep values within four characters (including minus sign); integer values only.',
+        valueLimits: template === 'status' ? 'Up to 15 ASCII characters.' : (template === 'gauge' ? 'Use a nonnegative integer in up to four digits.' : 'Use an integer in up to four characters (including a minus sign).'),
         empty: 'If the field has not been sent or has expired, the value is --.' },
     } : {}),
     previewSvg: preview(face, example, ceiling),
