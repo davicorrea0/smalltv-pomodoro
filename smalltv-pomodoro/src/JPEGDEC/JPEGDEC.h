@@ -73,8 +73,6 @@
 #define JPEG_SCALE_QUARTER 4
 #define JPEG_SCALE_EIGHTH 8
 #define JPEG_LE_PIXELS 16
-#define JPEG_EXIF_THUMBNAIL 32
-#define JPEG_LUMA_ONLY 64
 #define JPEG_USES_DMA 128
 
 #define MCU0 (DCTSIZE * 0)
@@ -105,17 +103,7 @@ enum {
 enum {
     RGB565_LITTLE_ENDIAN = 0,
     RGB565_BIG_ENDIAN,
-    RGB8888,
-    EIGHT_BIT_GRAYSCALE,
-    FOUR_BIT_DITHERED,
-    TWO_BIT_DITHERED,
-    ONE_BIT_DITHERED,
     INVALID_PIXEL_TYPE
-};
-
-enum {
-    JPEG_MEM_RAM=0,
-    JPEG_MEM_FLASH
 };
 
 // Error codes returned by getLastError()
@@ -139,7 +127,9 @@ typedef struct jpeg_file_tag
 {
   int32_t iPos; // current file position
   int32_t iSize; // file size
-  uint8_t *pData; // memory file pointer
+#ifdef __LINUX__
+  const uint8_t *pData; // in-memory input for the simulator
+#endif
   void * fHandle; // class pointer to File/SdFat or whatever you want
 } JPEGFILE;
 
@@ -148,7 +138,7 @@ typedef struct jpeg_draw_tag
     int x, y; // upper left corner of current MCU
     int iWidth, iHeight; // size of this pixel block
     int iWidthUsed; // clipped size for odd/edges
-    int iBpp; // bit depth of the pixels (8 or 16)
+    int iBpp; // bit depth of the RGB565 pixels (16)
     uint16_t *pPixels; // 16-bit pixels
     void *pUser;
 } JPEGDRAW;
@@ -191,9 +181,6 @@ unsigned char ac_tbl_no;        /* AC entropy table selector (0..3) */
 // the MCU dimensions; these are the working dimensions of the array
 // as it is passed through the DCT or IDCT step.  NOTE: these values
 // differ depending on whether the component is interleaved or not!!
-// This flag is used only for decompression.  In cases where some of the
-// components will be ignored (eg grayscale output from YCbCr image),
-// we can skip IDCT etc. computations for the unused components.
 } JPEGCOMPINFO;
 
 //
@@ -202,18 +189,15 @@ unsigned char ac_tbl_no;        /* AC entropy table selector (0..3) */
 typedef struct jpeg_image_tag
 {
     int iWidth, iHeight; // image size
-    int iThumbWidth, iThumbHeight; // thumbnail size (if present)
-    int iThumbData; // offset to image data
     int iXOffset, iYOffset; // placement on the display
     int iCropX, iCropY, iCropCX, iCropCY; // crop area
     uint8_t ucBpp, ucSubSample, ucHuffTableUsed;
-    uint8_t ucMode, ucOrientation, ucHasThumb, b11Bit;
+    uint8_t ucMode, ucOrientation, b11Bit;
     uint8_t ucComponentsInScan, cApproxBitsLow, cApproxBitsHigh;
     uint8_t iScanStart, iScanEnd, ucFF, ucNumComponents;
     uint8_t ucACTable, ucDCTable;
-    uint8_t ucMemType, ucPixelType;
+    uint8_t ucPixelType;
     uint16_t u16MCUFlags;
-    int iEXIF; // Offset to EXIF 'TIFF' file
     int iError;
     int iOptions;
     int iVLCOff; // current VLC data offset
@@ -229,7 +213,6 @@ typedef struct jpeg_image_tag
     JPEGFILE JPEGFile;
     BUFFERED_BITS bb;
     void *pUser;
-    uint8_t *pDitherBuffer; // provided externally to do Floyd-Steinberg dithering
     uint16_t *usPixels; // needs to be 16-byte aligned for S3 SIMD
     uint16_t usUnalignedPixels[MAX_BUFFERED_PIXELS+8];
     int16_t *sMCUs; // needs to be 16-byte aligned for S3 SIMD
@@ -256,8 +239,9 @@ class JPEGDEC
     ~JPEGDEC() { close(); }
     JPEGDEC(const JPEGDEC &) = delete;
     JPEGDEC &operator=(const JPEGDEC &) = delete;
+#ifdef __LINUX__
     int openRAM(uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw);
-    int openFLASH(const uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw);
+#endif
     int open(const char *szFilename, JPEG_OPEN_CALLBACK *pfnOpen, JPEG_CLOSE_CALLBACK *pfnClose, JPEG_READ_CALLBACK *pfnRead, JPEG_SEEK_CALLBACK *pfnSeek, JPEG_DRAW_CALLBACK *pfnDraw);
 #ifdef __LINUX__
     int open(const char *szFilename, JPEG_DRAW_CALLBACK *pfnDraw);
@@ -272,8 +256,6 @@ class JPEGDEC
 #endif
     void close();
     int decode(int x, int y, int iOptions);
-    int decodeDither(uint8_t *pDither, int iOptions);
-    int decodeDither(int x, int y, uint8_t *pDither, int iOptions);
     int getOrientation();
     int getWidth();
     int getHeight();
@@ -281,9 +263,6 @@ class JPEGDEC
     void setUserPointer(void *p);
     int getSubSample();
     int getJPEGType();
-    int hasThumb();
-    int getThumbWidth();
-    int getThumbHeight();
     int getLastError();
     void setPixelType(int iType); // defaults to little endian
     int getPixelType();
@@ -294,7 +273,6 @@ class JPEGDEC
 };
 #else
 #define JPEG_STATIC
-int JPEG_openRAM(JPEGIMAGE *pJPEG, uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw);
 void JPEG_setFramebuffer(JPEGIMAGE *pJPEG, void *pFramebuffer);
 void JPEG_setCropArea(JPEGIMAGE *pJPEG, int x, int y, int w, int h);
 void JPEG_getCropArea(JPEGIMAGE *pJPEG, int *x, int *y, int *w, int *h);
@@ -302,15 +280,11 @@ int JPEG_openFile(JPEGIMAGE *pJPEG, const char *szFilename, JPEG_DRAW_CALLBACK *
 int JPEG_getWidth(JPEGIMAGE *pJPEG);
 int JPEG_getHeight(JPEGIMAGE *pJPEG);
 int JPEG_decode(JPEGIMAGE *pJPEG, int x, int y, int iOptions);
-int JPEG_decodeDither(JPEGIMAGE *pJPEG, uint8_t *pDither, int iOptions);
 void JPEG_close(JPEGIMAGE *pJPEG);
 int JPEG_getLastError(JPEGIMAGE *pJPEG);
 int JPEG_getOrientation(JPEGIMAGE *pJPEG);
 int JPEG_getBpp(JPEGIMAGE *pJPEG);
 int JPEG_getSubSample(JPEGIMAGE *pJPEG);
-int JPEG_hasThumb(JPEGIMAGE *pJPEG);
-int JPEG_getThumbWidth(JPEGIMAGE *pJPEG);
-int JPEG_getThumbHeight(JPEGIMAGE *pJPEG);
 int JPEG_getLastError(JPEGIMAGE *pJPEG);
 void JPEG_setPixelType(JPEGIMAGE *pJPEG, int iType); // defaults to little endian
 void JPEG_setMaxOutputSize(JPEGIMAGE *pJPEG, int iMaxMCUs);

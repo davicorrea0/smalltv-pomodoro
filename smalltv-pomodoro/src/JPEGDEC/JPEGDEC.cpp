@@ -24,7 +24,7 @@
 
 // forward references
 JPEG_STATIC int JPEGInit(JPEGIMAGE *pJPEG);
-JPEG_STATIC int JPEGParseInfo(JPEGIMAGE *pPage, int bExtractThumb);
+JPEG_STATIC int JPEGParseInfo(JPEGIMAGE *pPage);
 JPEG_STATIC void JPEGGetMoreData(JPEGIMAGE *pPage);
 JPEG_STATIC int DecodeJPEG(JPEGIMAGE *pImage);
 JPEG_STATIC void JPEG_setFramebuffer(JPEGIMAGE *pPage, void *pFramebuffer);
@@ -58,14 +58,12 @@ void JPEGDEC::setMaxOutputSize(int iMaxMCUs)
         iMaxMCUs = 1; // don't allow invalid value
     _jpeg.iMaxMCUs = iMaxMCUs;
 } /* setMaxOutputSize() */
-//
-// Memory initialization
-//
+#ifdef __LINUX__
+// In-memory input for sim/jpeg_fuzz.cpp.
 int JPEGDEC::openRAM(uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw)
 {
     close();
     memset(&_jpeg, 0, sizeof(JPEGIMAGE));
-    _jpeg.ucMemType = JPEG_MEM_RAM;
     _jpeg.pfnRead = readRAM;
     _jpeg.pfnSeek = seekMem;
     _jpeg.pfnDraw = pfnDraw;
@@ -76,22 +74,7 @@ int JPEGDEC::openRAM(uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw)
     _jpeg.iMaxMCUs = 1000; // set to an unnaturally high value to start
     return JPEGInit(&_jpeg);
 } /* openRAM() */
-
-int JPEGDEC::openFLASH(const uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw)
-{
-    close();
-    memset(&_jpeg, 0, sizeof(JPEGIMAGE));
-    _jpeg.ucMemType = JPEG_MEM_FLASH;
-    _jpeg.pfnRead = readFLASH;
-    _jpeg.pfnSeek = seekMem;
-    _jpeg.pfnDraw = pfnDraw;
-    _jpeg.pfnOpen = NULL;
-    _jpeg.pfnClose = NULL;
-    _jpeg.JPEGFile.iSize = iDataSize;
-    _jpeg.JPEGFile.pData = (uint8_t *)pData;
-    _jpeg.iMaxMCUs = 1000; // set to an unnaturally high value to start
-    return JPEGInit(&_jpeg);
-} /* openFLASH() */
+#endif
 
 int JPEGDEC::getOrientation()
 {
@@ -112,21 +95,6 @@ int JPEGDEC::getHeight()
 {
     return _jpeg.iHeight;
 } /* getHeight() */
-
-int JPEGDEC::hasThumb()
-{
-    return (int)_jpeg.ucHasThumb;
-} /* hasThumb() */
-
-int JPEGDEC::getThumbWidth()
-{
-    return _jpeg.iThumbWidth;
-} /* getThumbWidth() */
-
-int JPEGDEC::getThumbHeight()
-{
-    return _jpeg.iThumbHeight;
-} /* getThumbHeight() */
 
 int JPEGDEC::getBpp()
 {
@@ -264,20 +232,4 @@ int JPEGDEC::decode(int x, int y, int iOptions)
 void JPEGDEC::setUserPointer(void *p)
 {
     _jpeg.pUser = p;
-}
-
-int JPEGDEC::decodeDither(int x, int y, uint8_t *pDither, int iOptions)
-{
-    _jpeg.iXOffset = x;
-    _jpeg.iYOffset = y;
-    _jpeg.iOptions = iOptions;
-    _jpeg.pDitherBuffer = pDither;
-    return DecodeJPEG(&_jpeg);
-}
-
-int JPEGDEC::decodeDither(uint8_t *pDither, int iOptions)
-{
-    _jpeg.iOptions = iOptions;
-    _jpeg.pDitherBuffer = pDither;
-    return DecodeJPEG(&_jpeg);
 }

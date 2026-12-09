@@ -18,6 +18,11 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// SmallTV Pomodoro: arquivo modificado a partir do JPEGDEC 1.8.4 (https://github.com/bitbank2/JPEGDEC). Além das
+// correções marcadas com "SmallTV", saíram os modos que o relógio não usa: saídas RGB8888, 8 bits de cinza e
+// pontilhadas (1/2/4 bits), miniatura EXIF e openFLASH. Ficam só as duas ordens de bytes do RGB565 e as escalas
+// 1, 1/2, 1/4 e 1/8.
 //===========================================================================
 //
 #include "JPEGDEC.h"
@@ -61,17 +66,18 @@ int16_t i16_Consts[8] = {0x80, 113, 90, 22, 46, 1,32,2048};
 
 // forward references
 static int JPEGInit(JPEGIMAGE *pJPEG);
-static int JPEGParseInfo(JPEGIMAGE *pPage, int bExtractThumb);
+static int JPEGParseInfo(JPEGIMAGE *pPage);
 static void JPEGGetMoreData(JPEGIMAGE *pPage);
 static int DecodeJPEG(JPEGIMAGE *pImage);
+#ifdef __LINUX__
 static int32_t readRAM(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen);
 static int32_t seekMem(JPEGFILE *pFile, int32_t iPosition);
+#endif
 #if defined (__MACH__) || defined( __LINUX__ ) || defined( __MCUXPRESSO ) || defined(_WIN64)
 static int32_t readFile(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen);
 static int32_t seekFile(JPEGFILE *pFile, int32_t iPosition);
 static void closeFile(void *handle);
 #endif
-static void JPEGDither(JPEGIMAGE *pJPEG, int iWidth, int iHeight);
 /* JPEG tables */
 // SmallTV Pomodoro: as 5 tabelas de faixa e de cor (7,7 KB) foram substituídas por aritmética
 // inline idêntica bit a bit (0 B de heap e 0 B de flash para tabelas).
@@ -208,27 +214,12 @@ static const int iScaleBits[64] PROGMEM = {16384, 22725, 21407, 19266, 16384, 12
 //
 // Memory initialization
 //
-int JPEG_openRAM(JPEGIMAGE *pJPEG, uint8_t *pData, int iDataSize, JPEG_DRAW_CALLBACK *pfnDraw)
-{
-    memset(pJPEG, 0, sizeof(JPEGIMAGE));
-    pJPEG->ucMemType = JPEG_MEM_RAM;
-    pJPEG->pfnRead = readRAM;
-    pJPEG->pfnSeek = seekMem;
-    pJPEG->pfnDraw = pfnDraw;
-    pJPEG->pfnOpen = NULL;
-    pJPEG->pfnClose = NULL;
-    pJPEG->JPEGFile.iSize = iDataSize;
-    pJPEG->JPEGFile.pData = pData;
-    pJPEG->iMaxMCUs = 1000; // set to an unnaturally high value to start
-    return JPEGInit(pJPEG);
-} /* JPEG_openRAM() */
 //
 // File initialization
 //
 int JPEG_openFile(JPEGIMAGE *pJPEG, const char *szFilename, JPEG_DRAW_CALLBACK *pfnDraw)
 {
     memset(pJPEG, 0, sizeof(JPEGIMAGE));
-    pJPEG->ucMemType = JPEG_MEM_RAM;
     pJPEG->pfnRead = readFile;
     pJPEG->pfnSeek = seekFile;
     pJPEG->pfnDraw = pfnDraw;
@@ -272,24 +263,13 @@ int JPEG_getSubSample(JPEGIMAGE *pJPEG)
 {
     return (int)pJPEG->ucSubSample;
 } /* JPEG_getSubSample() */
-int JPEG_hasThumb(JPEGIMAGE *pJPEG)
-{
-    return (int)pJPEG->ucHasThumb;
-} /* JPEG_hasThumb() */
-
-int JPEG_getThumbWidth(JPEGIMAGE *pJPEG)
-{
-    return pJPEG->iThumbWidth;
-} /* JPEG_getThumbWidth() */
-
-int JPEG_getThumbHeight(JPEGIMAGE *pJPEG)
-{
-    return pJPEG->iThumbHeight;
-} /* JPEG_getThumbHeight() */
 
 void JPEG_setPixelType(JPEGIMAGE *pJPEG, int iType)
 {
-    pJPEG->ucPixelType = (uint8_t)iType;
+    if (iType >= 0 && iType < INVALID_PIXEL_TYPE)
+        pJPEG->ucPixelType = (uint8_t)iType;
+    else
+        pJPEG->iError = JPEG_INVALID_PARAMETER;
 } /* JPEG_setPixelType() */
 
 void JPEG_setMaxOutputSize(JPEGIMAGE *pJPEG, int iMaxMCUs)
@@ -306,13 +286,6 @@ int JPEG_decode(JPEGIMAGE *pJPEG, int x, int y, int iOptions)
     pJPEG->iOptions = iOptions;
     return DecodeJPEG(pJPEG);
 } /* JPEG_decode() */
-
-int JPEG_decodeDither(JPEGIMAGE *pJPEG, uint8_t *pDither, int iOptions)
-{
-    pJPEG->iOptions = iOptions;
-    pJPEG->pDitherBuffer = pDither;
-    return DecodeJPEG(pJPEG);
-} /* JPEG_decodeDither() */
 
 void JPEG_close(JPEGIMAGE *pJPEG)
 {
@@ -391,6 +364,7 @@ void JPEG_setFramebuffer(JPEGIMAGE *pJPEG, void *pFramebuffer)
 //
 // Helper functions for memory based images
 //
+#ifdef __LINUX__
 static int32_t readRAM(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen)
 {
     int32_t iBytesRead;
@@ -405,20 +379,6 @@ static int32_t readRAM(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen)
     return iBytesRead;
 } /* readRAM() */
 
-static int32_t readFLASH(JPEGFILE *pFile, uint8_t *pBuf, int32_t iLen)
-{
-    int32_t iBytesRead;
-
-    iBytesRead = iLen;
-    if ((pFile->iSize - pFile->iPos) < iLen)
-       iBytesRead = pFile->iSize - pFile->iPos;
-    if (iBytesRead <= 0)
-       return 0;
-    memcpy_P(pBuf, &pFile->pData[pFile->iPos], iBytesRead);
-    pFile->iPos += iBytesRead;
-    return iBytesRead;
-} /* readFLASH() */
-
 static int32_t seekMem(JPEGFILE *pFile, int32_t iPosition)
 {
     if (iPosition < 0) iPosition = 0;
@@ -426,6 +386,7 @@ static int32_t seekMem(JPEGFILE *pFile, int32_t iPosition)
     pFile->iPos = iPosition;
     return iPosition;
 } /* seekMem() */
+#endif
 
 #if defined (__MACH__) || defined( __LINUX__ ) || defined( __MCUXPRESSO ) || defined(_WIN64)
 
@@ -487,7 +448,7 @@ static int JPEGInit(JPEGIMAGE *pJPEG)
         pJPEG->iError = JPEG_ERROR_MEMORY;
         return 0;
     }
-    if (!JPEGParseInfo(pJPEG, 0)) { // gather info for image
+    if (!JPEGParseInfo(pJPEG)) { // gather info for image
         JPEGFreeHuffAC(pJPEG);
         return 0;
     }
@@ -547,194 +508,12 @@ static int JPEGGetHuffTables(uint8_t *pBuf, int iLen, JPEGIMAGE *pJPEG)
 // Create 11-bit lookup tables for some images where it doesn't work
 // for 10-bit tables
 //
-static int JPEGMakeHuffTables_Slow(JPEGIMAGE *pJPEG, int bThumbnail)
-{
-    int code, repeat, count, codestart;
-    int j;
-    int iLen, iTable;
-    unsigned short *pTable, *pShort, *pLong;
-    unsigned char *pucTable, *pucShort, *pucLong;
-    uint32_t ul, *pLongTable;
-    int iBitNum; // current code bit length
-    int cc; // code
-    unsigned char *p, *pBits, ucCode;
-    int iMaxLength, iMaxMask;
-
-    pJPEG->b11Bit = 1; // indicate we're using the bigger A/C decode tables
-    // first do DC components (up to 4 tables of 12-bit codes)
-    // we can save time and memory for the DC codes by knowing that there exist short codes (<= 6 bits)
-    // and long codes (>6 bits, but the first 5 bits are 1's).  This allows us to create 2 tables: a 6-bit and 7 or 8-bit
-    // to handle any DC codes
-    iMaxLength = 12; // assume DC codes can be 12-bits
-    iMaxMask = 0x7f; // lower 7 bits after truncate 5 leading 1's
-    if (pJPEG->ucMode == 0xc3) // create 13-bit tables for lossless mode
-    {
-        iMaxLength = 13;
-        iMaxMask = 0xff;
-    }
-    for (iTable = 0; iTable < 2; iTable++)
-    {
-        if (pJPEG->ucHuffTableUsed & (1<<iTable))
-        {
-            //         pJPEG->huffdcFast[iTable] = (int *)PILIOAlloc(0x180); // short table = 128 bytes, long table = 256 bytes
-            pucShort = (unsigned char *)&pJPEG->ucHuffDC[iTable*DC_TABLE_SIZE];
-            //         pJPEG->huffdc[iTable] = pJPEG->huffdcFast[iTable] + 0x20; // 0x20 longs = 128 bytes
-            pucLong = (unsigned char *)&pJPEG->ucHuffDC[iTable*DC_TABLE_SIZE + 128];
-            pBits = &pJPEG->ucHuffVals[iTable * HUFF_TABLEN];
-            p = pBits;
-            p += 16; // point to bit data
-            cc = 0; // start with a code of 0
-            for (iBitNum = 1; iBitNum <= 16; iBitNum++)
-            {
-                iLen = *pBits++; // get number of codes for this bit length
-                if (iBitNum > iMaxLength && iLen > 0) // we can't handle codes longer a certain length
-                {
-                    return -1;
-                }
-                while (iLen)
-                {
-                    //               if (iBitNum > 6) // do long table
-                    if (iBitNum >= 5 && (cc >> (iBitNum-5)) == 0x1f) // first 5 bits are 1 - use long table
-                    {
-                        count = iMaxLength - iBitNum;
-                        codestart = cc << count;
-                        pucTable = &pucLong[codestart & iMaxMask]; // use lower 7/8 bits of code
-                    }
-                    else // do short table
-                    {
-                        count = 6 - iBitNum;
-                        if (count < 0)
-                            return -1; // DEBUG - something went wrong
-                        codestart = cc << count;
-                        pucTable = &pucShort[codestart];
-                    }
-                    ucCode = *p++;  // get actual huffman code
-                    if (ucCode == 16 && pJPEG->ucMode == 0xc3) // lossless mode
-                    {
-                        // in lossless mode, this code won't fit in 4 bits, so save it's length in the next slot
-                        ucCode = 255;
-                        pucLong[256] = (unsigned char)iBitNum;
-                    }
-                    // does precalculating the DC value save time on ARM?
-#ifndef USE_ARM_ASM
-                    if (ucCode != 0 && (ucCode + iBitNum) <= 6 && pJPEG->ucMode != 0xc2) // we can fit the magnitude value in the code lookup (not for progressive)
-                    {
-                        int k, iLoop;
-                        unsigned char ucCoeff;
-                        unsigned char *d = &pucTable[512];
-                        unsigned char ucMag = ucCode;
-                        ucCode |= ((iBitNum+ucCode) << 4); // add magnitude bits to length
-                        repeat = 1<<ucMag;
-                        iLoop = 1<<(count-ucMag);
-                        for (j=0; j<repeat; j++)
-                        { // calcuate the magnitude coeff already
-                            if (j & 1<<(ucMag-1)) // positive number
-                                ucCoeff = (unsigned char)j;
-                            else // negative number
-                                ucCoeff = (unsigned char)(j - ((1<<ucMag)-1));
-                            for (k=0; k<iLoop; k++)
-                            {
-                                *d++ = ucCoeff;
-                            } // for k
-                        } // for j
-                    }
-#endif
-                    else
-                    {
-                        ucCode |= (iBitNum << 4);
-                    }
-                    if (count) // do it as dwords to save time
-                    {
-                        repeat = (1<<count);
-                        memset(pucTable, ucCode, repeat);
-                        //                  pLongTable = (uint32_t *)pTable;
-                        //                  repeat = 1 << (count-2); // store as dwords (/4)
-                        //                  ul = code | (code << 16);
-                        //                  for (j=0; j<repeat; j++)
-                        //                     *pLongTable++ = ul;
-                    }
-                    else
-                    {
-                        pucTable[0] = ucCode;
-                    }
-                    cc++;
-                    iLen--;
-                }
-                cc <<= 1;
-            }
-        } // if table defined
-    }
-    // now do AC components (up to 2 tables of 16-bit codes)
-    // We split the codes into a short table (9 bits or less) and a long table (first 5 bits are 1)
-    for (iTable = 0; iTable < 2; iTable++)
-    {
-        if (pJPEG->ucHuffTableUsed & (1<<(iTable+4)))  // if this table is defined
-        {
-            pBits = &pJPEG->ucHuffVals[(iTable+4) * HUFF_TABLEN];
-            p = pBits;
-            p += 16; // point to bit data
-            pShort = pJPEG->usHuffAC[iTable];
-            pLong = pShort + 1024; // long codes start here
-            cc = 0; // start with a code of 0
-            // construct the decode table
-            for (iBitNum = 1; iBitNum <= 16; iBitNum++)
-            {
-                iLen = *pBits++; // get number of codes for this bit length
-                while (iLen)
-                {
-                    if ((cc >> (iBitNum-4)) == 0xf) // first 4 bits are 1 - use long table
-                    {
-                        count = 16 - iBitNum;
-                        codestart = cc << count;
-                        pTable = &pLong[codestart & 0xfff]; // use lower 12 bits of code
-                    }
-                    else
-                    {
-                        count = 12 - iBitNum;
-                        if (count < 0) // a 13-bit? code - that doesn't fit our optimized scheme, see if we can do a bigger table version
-                        {
-                            return -1; // DEBUG - fatal error, we currently don't support it
-                        }
-                        codestart = cc << count;
-                        pTable = &pShort[codestart]; // 11 bits or shorter
-                    }
-                    code = *p++;  // get actual huffman code
-                    if (bThumbnail && code != 0) // add "extra" bits to code length since we skip these codes
-                    {
-                        // get rid of extra bits in code and add increment (1) for AC index
-                        code = ((iBitNum+(code & 0xf)) << 8) | ((code >> 4)+1);
-                    }
-                    else
-                    {
-                        code |= (iBitNum << 8);
-                    }
-                    if (count) // do it as dwords to save time
-                    {
-                        repeat = 1 << (count-1); // store as dwords (/2)
-                        ul = code | (code << 16);
-                        pLongTable = (uint32_t *)pTable;
-                        for (j=0; j<repeat; j++)
-                            *pLongTable++ = ul;
-                    }
-                    else
-                    {
-                        pTable[0] = (unsigned short)code;
-                    }
-                    cc++;
-                    iLen--;
-                }
-                cc <<= 1;
-            } // for each bit length
-        } // if table defined
-    }
-    return 0;
-} /* JPEGMakeHuffTables_Slow() */
 #endif // FUTURE
 //
 // Expand the Huffman tables for fast decoding
 // returns 1 for success, 0 for failure
 //
-static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
+static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG)
 {
     int code, repeat, count, codestart;
     int j;
@@ -821,8 +600,8 @@ static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
                             } // for k
                         } // for j
                     }
-#endif
                     else
+#endif
                     {
                         ucCode |= (iBitNum << 4);
                     }
@@ -880,7 +659,6 @@ static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
                         {
                             if (count == -1 && iTablesUsed <= 4) // we need to create "slow" tables
                             { // DEBUG
-//                                j = JPEGMakeHuffTables_Slow(pJPEG, bThumbnail);
                                 return 0;
                             }
                             else
@@ -890,13 +668,8 @@ static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
                         pTable = &pShort[codestart]; // 10 bits or shorter
                     }
                     code = *p++;  // get actual huffman code
-                    if (bThumbnail && code != 0) // add "extra" bits to code length since we skip these codes
-                    {
-                        // get rid of extra bits in code and add increment (1) for AC index
-                        code = ((iBitNum+(code & 0xf)) << 8) | ((code >> 4)+1);
-                    }
 #ifdef BOGUS // precalculating the AC coeff makes it run slightly slower
-                    else if ((code & 0xf) != 0 && (code + iBitNum) <= 10) // we can fit the magnitude value + huffman code in a single read
+                    if ((code & 0xf) != 0 && (code + iBitNum) <= 10) // we can fit the magnitude value + huffman code in a single read
                     {
                         int k, iLoop;
                         unsigned short usCoeff;
@@ -917,8 +690,8 @@ static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
                             } // for k
                         } // for j
                     }
-#endif
                     else
+#endif
                     {
                         code |= (iBitNum << 8);
                     }
@@ -943,107 +716,6 @@ static int JPEGMakeHuffTables(JPEGIMAGE *pJPEG, int bThumbnail)
     }
     return 1;
 } /* JPEGMakeHuffTables() */
-
-//
-// TIFFSHORT
-// read a 16-bit unsigned integer from the given pointer
-// and interpret the data as big endian (Motorola) or little endian (Intel)
-//
-static uint16_t TIFFSHORT(unsigned char *p, int bMotorola)
-{
-    unsigned short s;
-
-    if (bMotorola)
-        s = *p * 0x100 + *(p+1); // big endian (AKA Motorola byte order)
-    else
-        s = *p + *(p+1)*0x100; // little endian (AKA Intel byte order)
-    return s;
-} /* TIFFSHORT() */
-//
-// TIFFLONG
-// read a 32-bit unsigned integer from the given pointer
-// and interpret the data as big endian (Motorola) or little endian (Intel)
-//
-static uint32_t TIFFLONG(unsigned char *p, int bMotorola)
-{
-    uint32_t l;
-
-    if (bMotorola)
-        l = *p * 0x1000000 + *(p+1) * 0x10000 + *(p+2) * 0x100 + *(p+3); // big endian
-    else
-        l = *p + *(p+1) * 0x100 + *(p+2) * 0x10000 + *(p+3) * 0x1000000; // little endian
-    return l;
-} /* TIFFLONG() */
-//
-// TIFFVALUE
-// read an integer value encoded in a TIFF TAG (12-byte structure)
-// and interpret the data as big endian (Motorola) or little endian (Intel)
-//
-static int TIFFVALUE(unsigned char *p, int bMotorola)
-{
-    int i, iType;
-    
-    iType = TIFFSHORT(p+2, bMotorola);
-    /* If pointer to a list of items, must be a long */
-    if (TIFFSHORT(p+4, bMotorola) > 1)
-    {
-        iType = 4;
-    }
-    switch (iType)
-    {
-        case 3: /* Short */
-            i = TIFFSHORT(p+8, bMotorola);
-            break;
-        case 4: /* Long */
-        case 7: // undefined (treat it as a long since it's usually a multibyte buffer)
-            i = TIFFLONG(p+8, bMotorola);
-            break;
-        case 6: // signed byte
-            i = (signed char)p[8];
-            break;
-        case 2: /* ASCII */
-        case 5: /* Unsigned Rational */
-        case 10: /* Signed Rational */
-            i = TIFFLONG(p+8, bMotorola);
-            break;
-        default: /* to suppress compiler warning */
-            i = 0;
-            break;
-    }
-    return i;
-    
-} /* TIFFVALUE() */
-static void GetTIFFInfo(JPEGIMAGE *pPage, int bMotorola, int iOffset)
-{
-    int iTag, iTagCount, i;
-    uint8_t *cBuf = pPage->ucFileBuf;
-    
-    iTagCount = TIFFSHORT(&cBuf[iOffset], bMotorola);  /* Number of tags in this dir */
-    if (iTagCount < 1 || iTagCount > 256) // invalid tag count
-        return; /* Bad header info */
-    /*--- Search the TIFF tags ---*/
-    for (i=0; i<iTagCount; i++)
-    {
-        unsigned char *p = &cBuf[iOffset + (i*12) +2];
-        iTag = TIFFSHORT(p, bMotorola);  /* current tag value */
-        if (iTag == 274) // orientation tag
-        {
-            pPage->ucOrientation = TIFFVALUE(p, bMotorola);
-        }
-        else if (iTag == 256) // width of thumbnail
-        {
-            pPage->iThumbWidth = TIFFVALUE(p, bMotorola);
-        }
-        else if (iTag == 257) // height of thumbnail
-        {
-            pPage->iThumbHeight = TIFFVALUE(p, bMotorola);
-        }
-        else if (iTag == 513) // offset to JPEG data
-        {
-            pPage->iThumbData = TIFFVALUE(p, bMotorola);
-        }
-    }
-} /* GetTIFFInfo() */
 
 static int JPEGGetSOS(JPEGIMAGE *pJPEG, int *iOff)
 {
@@ -1239,7 +911,7 @@ static void JPEGGetMoreData(JPEGIMAGE *pPage)
 // Parse the JPEG header, gather necessary info to decode the image
 // Returns 1 for success, 0 for failure
 //
-static int JPEGParseInfo(JPEGIMAGE *pPage, int bExtractThumb)
+static int JPEGParseInfo(JPEGIMAGE *pPage)
 {
     int iBytesRead;
     int i, iOffset, iTableOffset;
@@ -1259,11 +931,6 @@ static int JPEGParseInfo(JPEGIMAGE *pPage, int bExtractThumb)
     if (i == 0) i = 16;
     pPage->sMCUs = &pPage->sUnalignedMCUs[(16-i)>>1];
 
-    if (bExtractThumb) // seek to the start of the thumbnail image
-    {
-        iFilePos = pPage->iThumbData;
-        (*pPage->pfnSeek)(&pPage->JPEGFile, iFilePos);
-    }
     iBytesRead = (*pPage->pfnRead)(&pPage->JPEGFile, s, JPEG_FILE_BUF_SIZE);
     if (iBytesRead < 256) // a JPEG file this tiny? probably bad
     {
@@ -1419,7 +1086,7 @@ static int JPEGParseInfo(JPEGIMAGE *pPage, int bExtractThumb)
             iOffset -= usLen;
             if (JPEGGetSOS(pPage, &iOffset)) { pPage->iError = JPEG_INVALID_FILE; return 0; }
 //        }
-        if (!JPEGMakeHuffTables(pPage, 0)) //int bThumbnail) DEBUG
+        if (!JPEGMakeHuffTables(pPage))
         {
             pPage->iError = JPEG_UNSUPPORTED_FEATURE;
             return 0;
@@ -2460,243 +2127,6 @@ int16x8_t mmxZ5, mmxZ10, mmxZ11, mmxZ12, mmxZ13;
         pOutput += 8;
     } // for each row
 } /* JPEGIDCT() */
-static void JPEGPutMCU8BitGray(JPEGIMAGE *pJPEG, int x, int iPitch)
-{
-    int i, j, xcount, ycount;
-    uint8_t *pDest, *pSrc = (uint8_t *)&pJPEG->sMCUs[0];
-    
-    if (pJPEG->pDitherBuffer) {
-        pDest = &pJPEG->pDitherBuffer[x];
-    } else {
-        pDest = (uint8_t *)&pJPEG->usPixels[0];
-        pDest += x;
-    }
-    if (pJPEG->ucSubSample <= 0x11) // single Y
-    {
-        if (pJPEG->iOptions & JPEG_SCALE_HALF) // special handling of 1/2 size (pixel averaging)
-        {
-            int pix;
-            for (i=0; i<4; i++)
-            {
-                for (j=0; j<4; j++)
-                {
-                    pix = (pSrc[0] + pSrc[1] + pSrc[8] + pSrc[9] + 2) >> 2; // average 2x2 block
-                    pDest[j] = (uint8_t)pix;
-                    pSrc += 2;
-                }
-                pSrc += 8; // skip extra line
-                pDest += iPitch;
-            }
-            return;
-        }
-        xcount = ycount = 8; // debug
-        if (pJPEG->iOptions & JPEG_SCALE_QUARTER)
-            xcount = ycount = 2;
-        else if (pJPEG->iOptions & JPEG_SCALE_EIGHTH)
-            xcount = ycount = 1;
-        for (i=0; i<ycount; i++) // do up to 8 rows
-        {
-            for (j=0; j<xcount; j++)
-                *pDest++ = *pSrc++;
-            pDest -= xcount;
-            pDest += iPitch; // next line
-        }
-        return;
-    } // single Y source
-    if (pJPEG->ucSubSample == 0x21) // stacked horizontally
-    {
-        if (pJPEG->iOptions & JPEG_SCALE_EIGHTH)
-        {
-            // only 2 pixels emitted
-            pDest[0] = pSrc[0];
-            pDest[1] = pSrc[128];
-            return;
-        } /* 1/8 */
-        if (pJPEG->iOptions & JPEG_SCALE_HALF)
-        {
-            for (i=0; i<4; i++)
-            {
-                for (j=0; j<4; j++)
-                {
-                    int pix;
-                    pix = (pSrc[j*2] + pSrc[j*2+1] + pSrc[j*2 + 8] + pSrc[j*2 + 9] + 2) >> 2;
-                    pDest[j] = (uint8_t)pix;
-                    pix = (pSrc[j*2 + 128] + pSrc[j*2+129] + pSrc[j*2 + 136] + pSrc[j*2 + 137] + 2) >> 2;
-                    pDest[j+4] = (uint8_t)pix;
-                }
-                pSrc += 16;
-                pDest += iPitch;
-            }
-            return;
-        }
-        if (pJPEG->iOptions & JPEG_SCALE_QUARTER)
-        {
-            // each MCU contributes a 2x2 block
-            pDest[0] = pSrc[0]; // Y0
-            pDest[1] = pSrc[1];
-            pDest[iPitch] = pSrc[2];
-            pDest[iPitch+1] = pSrc[3];
-
-            pDest[2] = pSrc[128]; // Y`
-            pDest[3] = pSrc[129];
-            pDest[iPitch+2] = pSrc[130];
-            pDest[iPitch+3] = pSrc[131];
-            return;
-        }
-        for (i=0; i<8; i++)
-        {
-            for (j=0; j<8; j++)
-            {
-                pDest[j] = pSrc[j];
-                pDest[j+8] = pSrc[128 + j];
-            }
-            pSrc += 8;
-            pDest += iPitch;
-        }
-    } // 0x21
-    if (pJPEG->ucSubSample == 0x12) // stacked vertically
-    {
-        if (pJPEG->iOptions & JPEG_SCALE_EIGHTH)
-        {
-            // only 2 pixels emitted
-            pDest[0] = pSrc[0];
-            pDest[iPitch] = pSrc[128];
-            return;
-        } /* 1/8 */
-        if (pJPEG->iOptions & JPEG_SCALE_HALF)
-        {
-            for (i=0; i<4; i++)
-            {
-                for (j=0; j<4; j++)
-                {
-                    int pix;
-                    pix = (pSrc[j*2] + pSrc[j*2+1] + pSrc[j*2 + 8] + pSrc[j*2 + 9] + 2) >> 2;
-                    pDest[j] = (uint8_t)pix;
-                    pix = (pSrc[j*2 + 128] + pSrc[j*2+129] + pSrc[j*2 + 136] + pSrc[j*2 + 137] + 2) >> 2;
-                    pDest[4*iPitch+j] = (uint8_t)pix;
-                }
-                pSrc += 16;
-                pDest += iPitch;
-            }
-            return;
-        }
-        if (pJPEG->iOptions & JPEG_SCALE_QUARTER)
-        {
-            // each MCU contributes a 2x2 block
-            pDest[0] = pSrc[0]; // Y0
-            pDest[1] = pSrc[1];
-            pDest[iPitch] = pSrc[2];
-            pDest[iPitch+1] = pSrc[3];
-
-            pDest[iPitch*2] = pSrc[128]; // Y`
-            pDest[iPitch*2+1] = pSrc[129];
-            pDest[iPitch*3] = pSrc[130];
-            pDest[iPitch*3+1] = pSrc[131];
-            return;
-        }
-        for (i=0; i<8; i++)
-        {
-            for (j=0; j<8; j++)
-            {
-                pDest[j] = pSrc[j];
-                pDest[8*iPitch + j] = pSrc[128 + j];
-            }
-            pSrc += 8;
-            pDest += iPitch;
-        }
-    } // 0x12
-    if (pJPEG->ucSubSample == 0x22)
-    {
-        if (pJPEG->iOptions & JPEG_SCALE_EIGHTH)
-        {
-            // each MCU contributes 1 pixel
-            pDest[0] = pSrc[0]; // Y0
-            pDest[1] = pSrc[128]; // Y1
-            pDest[iPitch] = pSrc[256]; // Y2
-            pDest[iPitch + 1] = pSrc[384]; // Y3
-            return;
-        }
-        if (pJPEG->iOptions & JPEG_SCALE_QUARTER)
-        {
-            // each MCU contributes 2x2 pixels
-            pDest[0] = pSrc[0]; // Y0
-            pDest[1] = pSrc[1];
-            pDest[iPitch] = pSrc[2];
-            pDest[iPitch+1] = pSrc[3];
-            
-            pDest[2] = pSrc[128]; // Y1
-            pDest[3] = pSrc[129];
-            pDest[iPitch+2] = pSrc[130];
-            pDest[iPitch+3] = pSrc[131];
-            
-            pDest[iPitch*2] = pSrc[256]; // Y2
-            pDest[iPitch*2+1] = pSrc[257];
-            pDest[iPitch*3] = pSrc[258];
-            pDest[iPitch*3+1] = pSrc[259];
-            
-            pDest[iPitch*2+2] = pSrc[384]; // Y3
-            pDest[iPitch*2+3] = pSrc[385];
-            pDest[iPitch*3+2] = pSrc[386];
-            pDest[iPitch*3+3] = pSrc[387];
-            return;
-        }
-        if (pJPEG->iOptions & JPEG_SCALE_HALF)
-        {
-            for (i=0; i<4; i++)
-            {
-                for (j=0; j<4; j++)
-                {
-                    int pix;
-                    pix = (pSrc[j*2] + pSrc[j*2+1] + pSrc[j*2 + 8] + pSrc[j*2 + 9] + 2) >> 2;
-                    pDest[j] = (uint8_t)pix; // Y0
-                    pix = (pSrc[j*2+128] + pSrc[j*2+129] + pSrc[j*2 + 136] + pSrc[j*2 + 137] + 2) >> 2;
-                    pDest[j+4] = (uint8_t)pix; // Y1
-                    pix = (pSrc[j*2+256] + pSrc[j*2+257] + pSrc[j*2 + 264] + pSrc[j*2 + 265] + 2) >> 2;
-                    pDest[iPitch*4 + j] = (uint8_t)pix; // Y2
-                    pix = (pSrc[j*2+384] + pSrc[j*2+385] + pSrc[j*2 + 392] + pSrc[j*2 + 393] + 2) >> 2;
-                    pDest[iPitch*4 + j + 4] = (uint8_t)pix; // Y3
-                }
-                pSrc += 16;
-                pDest += iPitch;
-            }
-            return;
-        }
-#ifdef ALLOWS_UNALIGNED
-        if (x + 16 <= iPitch) { // no cropping needed
-            for (i=0; i<8; i++) {
-                *(uint32_t *)pDest = *(uint32_t *)pSrc; // Y0
-                *(uint32_t *)&pDest[4] = *(uint32_t *)&pSrc[4]; // Y0
-                *(uint32_t *)&pDest[8] = *(uint32_t *)&pSrc[128]; // Y1
-                *(uint32_t *)&pDest[12] = *(uint32_t *)&pSrc[132]; // Y1
-                *(uint32_t *)&pDest[iPitch*8] = *(uint32_t *)&pSrc[256]; // Y2
-                *(uint32_t *)&pDest[(iPitch*8)+4] = *(uint32_t *)&pSrc[260]; // Y2
-                *(uint32_t *)&pDest[(iPitch*8) + 8] = *(uint32_t *)&pSrc[384]; // Y3
-                *(uint32_t *)&pDest[(iPitch*8) + 12] = *(uint32_t *)&pSrc[388]; // Y3
-                pSrc += 8;
-                pDest += iPitch;
-            }
-            return;
-        }
-#endif
-        xcount = iPitch - x;
-        for (i=0; i<8; i++)
-        {
-            for (j=0; j<8; j++)
-            {
-                if (j < xcount) {
-                    pDest[j] = pSrc[j]; // Y0
-                    pDest[iPitch*8 + j] = pSrc[j+256]; // Y2
-                }
-                if (j+8 < xcount) {
-                    pDest[j+8] = pSrc[j+128]; // Y1
-                    pDest[iPitch*8 + j + 8] = pSrc[j + 384]; // Y3
-                }
-            }
-            pSrc += 8;
-            pDest += iPitch;
-        }
-    } // 0x22
-} /* JPEGMPutMCU8BitGray() */
 
 static void JPEGPutMCUGray(JPEGIMAGE *pJPEG, int x, int iPitch)
 {
@@ -2813,32 +2243,6 @@ static void JPEGPixelBE(uint16_t *pDest, int iY, int iCb, int iCr)
     pDest[0] = __builtin_bswap16(usPixel);
 } /* JPEGPixelBE() */
 
-static void JPEGPixelRGB(uint32_t *pDest, int iY, int iCb, int iCr)
-{
-    int iCBB, iCBG, iCRG, iCRR;
-    uint32_t u32Pixel;
-    int32_t i32;
-
-    iCBB = 7258  * (iCb-0x80);
-    iCBG = -1409 * (iCb-0x80);
-    iCRG = -2925 * (iCr-0x80);
-    iCRR = 5742  * (iCr-0x80);
-    u32Pixel = 0xff000000; // Alpha = 0xff
-    i32 = ((iCBB + iY) >> 12);
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel |= (uint32_t)(i32<<16); // blue
-    i32 = ((iCBG + iCRG + iY) >> 12); // green pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel |= (uint32_t)(i32 << 8);
-    i32 = ((iCRR + iY) >> 12); // red pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel |= (uint32_t)(i32);
-    pDest[0] = u32Pixel;
-} /* JPEGPixelRGB() */
-
 static void JPEGPixel2LE(uint16_t *pDest, int iY1, int iY2, int iCb, int iCr)
 {
     uint32_t ulPixel1, ulPixel2;
@@ -2901,46 +2305,6 @@ static void JPEGPixel2BE(uint16_t *pDest, int32_t iY1, int32_t iY2, int32_t iCb,
     *(uint32_t *)&pDest[0] = __builtin_bswap16(ulPixel1) | ((uint32_t)__builtin_bswap16(ulPixel2)<<16);
 } /* JPEGPixel2BE() */
 
-static void JPEGPixel2RGB(uint32_t *pDest, int32_t iY1, int32_t iY2, int32_t iCb, int32_t iCr)
-{
-    int32_t iCBB, iCBG, iCRG, iCRR;
-    uint32_t u32Pixel1, u32Pixel2;
-    int32_t i32;
-
-    iCBB = 7258L  * (iCb-0x80);
-    iCBG = -1409L * (iCb-0x80);
-    iCRG = -2925L * (iCr-0x80);
-    iCRR = 5742L  * (iCr-0x80);
-    i32 = ((iCBB + iY1) >> 12); // blue pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel1 = u32Pixel2 = 0xff000000; // Alpha = 255
-    u32Pixel1 |= (uint32_t)(i32<<16); // blue
-    i32 = ((iCBG + iCRG + iY1) >> 12); // green pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel1 |= (uint32_t)(i32 << 8); // green
-    i32 = ((iCRR + iY1) >> 12); // red pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel1 |= (uint32_t)i32; // red
-
-    i32 = ((iCBB + iY2) >> 12); // blue pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel2 |= (uint32_t)(i32<<16);
-    i32 = ((iCBG + iCRG + iY2) >> 12); // green pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel2 |= (uint32_t)(i32 << 8);
-    i32 = ((iCRR + iY2) >> 12); // red pixel
-    if (i32 < 0) i32 = 0;
-    else if (i32 > 255) i32 = 255;
-    u32Pixel2 |= (uint32_t)i32;
-    pDest[0] = u32Pixel1;
-    pDest[1] = u32Pixel2;
-} /* JPEGPixel2RGB() */
-
 static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
 {
     int iCr, iCb;
@@ -2950,9 +2314,6 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
     uint8_t *pY, *pCr, *pCb;
     uint16_t *pOutput = &pJPEG->usPixels[x];
 
-    if (pJPEG->ucPixelType == RGB8888) {
-        pOutput += x; // 4 bytes per pixel, not 2
-    }   
 
     pY  = (unsigned char *)&pJPEG->sMCUs[0*DCTSIZE];
     pCb = (unsigned char *)&pJPEG->sMCUs[1*DCTSIZE];
@@ -2969,10 +2330,9 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
                 Y = (pY[0] + pY[1] + pY[8] + pY[9]) << 10;
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol, Y, iCb, iCr);
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol, Y, iCb, iCr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y, iCb, iCr);
+                    JPEGPixelBE(pOutput+iCol, Y, iCb, iCr);
+
                 pCr += 2;
                 pCb += 2;
                 pY += 2;
@@ -2980,7 +2340,7 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
             pCr += 8;
             pCb += 8;
             pY += 8;
-            pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+            pOutput += iPitch;
         } // for row
         return;
     }
@@ -2992,10 +2352,9 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y = (int)(pY[0]) << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixelLE(pOutput, Y, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixelBE(pOutput, Y, iCb, iCr);
         else
-            JPEGPixelRGB((uint32_t *)pOutput, Y, iCb, iCr);
+            JPEGPixelBE(pOutput, Y, iCb, iCr);
+
         return;
     }
     if (pJPEG->iOptions & JPEG_SCALE_QUARTER) // special case for 1/4 scaling
@@ -3020,7 +2379,7 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
             Y = (int)(*pY++) << 12;
             JPEGPixelLE(pOutput+1+iPitch, Y, iCb, iCr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             iCr = *pCr++;
             iCb = *pCb++;
@@ -3038,30 +2397,13 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
             iCb = *pCb++;
             Y = (int)(*pY++) << 12;
             JPEGPixelBE(pOutput+1+iPitch, Y, iCb, iCr);
-        } else { // RGB8888
-            iCr = *pCr++;
-            iCb = *pCb++;
-            Y = (int)(*pY++) << 12;
-            JPEGPixelRGB((uint32_t *)pOutput, Y, iCb, iCr);
-            iCr = *pCr++;
-            iCb = *pCb++;
-            Y = (int)(*pY++) << 12;
-            JPEGPixelRGB((uint32_t *)&pOutput[2], Y, iCb, iCr);
-            iCr = *pCr++;
-            iCb = *pCb++;
-            Y = (int)(*pY++) << 12;
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*2], Y, iCb, iCr);
-            iCr = *pCr++;
-            iCb = *pCb++;
-            Y = (int)(*pY++) << 12;
-            JPEGPixelRGB((uint32_t *)&pOutput[2+iPitch*2], Y, iCb, iCr);
         }
         return;
     }
 // full size
 #ifdef ESP32S3_SIMD
     if (x + 8 <= iPitch && (iPitch & 15) == 0) { // only for non-clipped MCUs
-        if (pJPEG->ucPixelType == RGB8888) iPitch *= 2;
+
         for (iRow=0; iRow<8; iRow++) {
             s3_ycbcr_convert_444(pY, pCb, pCr, pOutput, i16_Consts, pJPEG->ucPixelType);
             pCb += 8; pCr += 8; pY += 8; pOutput += iPitch;
@@ -3076,56 +2418,7 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
 // G = Y - 0.34414 * Cb + 0.28586 * Cr - Cr
 // B = Y - 0.22800 * Cb + Cb + Cb
 
- if (pJPEG->ucPixelType == RGB8888) {
-    __m128i mmxY, mmxCr, mmxCb, mmxTemp;
-    __m128i mmxTemp2, mmxR, mmxG, mmxB;
-        iPitch *= 2; // points to 32-bit values, not 16-bit
-      mmxTemp2 = _mm_cmpeq_epi16(_mm_setzero_si128(), _mm_setzero_si128()); // fix Cr/Cb values by subtracting 0x80
-      mmxTemp2 = _mm_slli_epi16 (mmxTemp2, 15); // now has 0x8000, 0x8000...
-      for (iRow=0; iRow<8; iRow++) { // do 8 rows
-         mmxCr = _mm_loadl_epi64((__m128i *)pCr); // load 1 row of Cr
-         mmxCb = _mm_loadl_epi64((__m128i *)pCb); // load 1 row of Cb
-         mmxY = _mm_loadl_epi64((__m128i *)pY); // load 1 row of Y
-         pCr += 8;
-         pCb += 8;
-         pY += 8;
-         mmxCr = _mm_unpacklo_epi8 (_mm_setzero_si128(), mmxCr); // zero-extend 8 Cr values to 16-bits
-         mmxCb = _mm_unpacklo_epi8 (_mm_setzero_si128(), mmxCb); // zero-extend 8 Cb values to 16-bits
-         mmxY = _mm_unpacklo_epi8 (mmxY, _mm_setzero_si128()); // zero-extend 8 Y values to 16-bits
-         mmxCr = _mm_add_epi16(mmxCr, mmxTemp2); // subtract 0x80
-         mmxCb = _mm_add_epi16(mmxCb, mmxTemp2);  // subtract 0x80
-         mmxY = _mm_slli_epi16(mmxY, 4); // x16 to put on par with Cr/Cb values
-         mmxTemp =  _mm_loadu_si128((__m128i *)&s1402[0]); // load the 1.402 constant
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxTemp); // almost ready with R
-         mmxR = _mm_add_epi16(mmxTemp, mmxY); // now we have 8 R values
-         mmxTemp = _mm_loadu_si128((__m128i *)&s0714[0]);
-         mmxR = _mm_srai_epi16(mmxR, 4);
-         mmxR = _mm_packus_epi16 (mmxR, mmxR); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxTemp); // Y-0.71414*Cr
-         mmxG = _mm_add_epi16(mmxY, mmxTemp);
-         mmxTemp = _mm_loadu_si128((__m128i *)&s0344[0]); // Y -= 0.34414*Cb
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxTemp);
-         mmxG = _mm_add_epi16(mmxG, mmxTemp); // now we have 8 G values
-         mmxG = _mm_srai_epi16(mmxG, 4);
-         mmxG = _mm_packus_epi16 (mmxG, mmxG); // i16->u8 bit and saturate
-         mmxTemp = _mm_loadu_si128((__m128i *)&s1772[0]); // B = Y - 1.772*Cb
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxTemp);
-         mmxB = _mm_add_epi16(mmxY, mmxTemp); // now we have 8 B values
-         mmxB = _mm_srai_epi16(mmxB, 4);
-         mmxB = _mm_packus_epi16 (mmxB, mmxB); // i16->u8 bit and saturate
-         mmxTemp = _mm_cmpeq_epi16(mmxTemp, mmxTemp); // Alpha set to FFFF
-         mmxCr = _mm_unpacklo_epi8(mmxB, mmxG); // interleave 8 B's and 8 G's
-         mmxCb = _mm_unpacklo_epi8(mmxR, mmxTemp); // interlave 8 R's and 8 A's
-         mmxTemp = _mm_unpacklo_epi16(mmxCr, mmxCb); // interleave 4 BG's and 4 RA's
-         mmxCr = _mm_unpackhi_epi16(mmxCr, mmxCb); // interleave 4 BG's and 4 RA's
-//         _mm_stream_si128((__m128i*)pOutput, mmxTemp);
-//	_mm_stream_si128((__m128i*)(pOutput+8), mmxCr); 
-         _mm_storeu_si128((__m128i *)pOutput, mmxTemp); // write 4 RGBA pixels
-         _mm_storeu_si128((__m128i *)(pOutput+8), mmxCr); // write 4 RGBA pixels
-         pOutput += iPitch;
-         } // for each row
-     return;
-     } else { // 16-bpp
+ { // 16-bpp
         __m128i mmxY, mmxCr, mmxCb, mmxTemp;
         __m128i mmxTemp2, mmxR, mmxG, mmxB;
       for (iRow=0; iRow<8; iRow++) { // do 8 rows
@@ -3199,7 +2492,7 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
             } // for col
             pCr += delta; pCb += delta;
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             for (iCol=0; iCol<w; iCol++) // up to 4x2 cols to do
             {
@@ -3209,17 +2502,8 @@ static void JPEGPutMCU11(JPEGIMAGE *pJPEG, int x, int iPitch)
                 JPEGPixelBE(pOutput+iCol, Y, iCb, iCr);
             } // for col
             pCr += delta; pCb += delta;
-        } else { // RGB888
-            for (iCol=0; iCol<w; iCol++) // up to 4x2 cols to do
-            {
-                iCr = *pCr++;
-                iCb = *pCb++;
-                Y = (int)(*pY++) << 12;
-                JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y, iCb, iCr);
-            } // for col
-            pCr += delta; pCb += delta;
         }
-        pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+        pOutput += iPitch;
     } // for row
 } /* JPEGPutMCU11() */
 
@@ -3231,9 +2515,6 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
     unsigned char *pY, *pCr, *pCb;
     int bUseOdd1, bUseOdd2; // special case where 24bpp odd sized image can clobber first column
     uint16_t *pOutput = &pJPEG->usPixels[x];
-    if (pJPEG->ucPixelType == RGB8888) {
-        pOutput += x; // 4 bytes per pixel, not 2
-    }
     pY  = (unsigned char *)&pJPEG->sMCUs[0*DCTSIZE];
     pCb = (unsigned char *)&pJPEG->sMCUs[4*DCTSIZE];
     pCr = (unsigned char *)&pJPEG->sMCUs[5*DCTSIZE];
@@ -3249,42 +2530,38 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                 Cr = pCr[iCol];
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol, Y1, Cb, Cr); // top left
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol, Y1, Cb, Cr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y1, Cb, Cr);
+                    JPEGPixelBE(pOutput+iCol, Y1, Cb, Cr);
+
                 Y1 = (pY[iCol*2+(DCTSIZE*2)] + pY[iCol*2+1+(DCTSIZE*2)] + pY[iCol*2+8+(DCTSIZE*2)] + pY[iCol*2+9+(DCTSIZE*2)]) << 10;
                 Cb = pCb[iCol+4];
                 Cr = pCr[iCol+4];
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol+4, Y1, Cb, Cr); // top right
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol+4, Y1, Cb, Cr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iCol*2)+8], Y1, Cb, Cr);
+                    JPEGPixelBE(pOutput+iCol+4, Y1, Cb, Cr);
+
                 Y1 = (pY[iCol*2+(DCTSIZE*4)] + pY[iCol*2+1+(DCTSIZE*4)] + pY[iCol*2+8+(DCTSIZE*4)] + pY[iCol*2+9+(DCTSIZE*4)]) << 10;
                 Cb = pCb[iCol+32];
                 Cr = pCr[iCol+32];
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol+iPitch*4, Y1, Cb, Cr); // bottom left
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol+iPitch*4, Y1, Cb, Cr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iCol+iPitch*4)*2], Y1, Cb, Cr);
+                    JPEGPixelBE(pOutput+iCol+iPitch*4, Y1, Cb, Cr);
+
                 Y1 = (pY[iCol*2+(DCTSIZE*6)] + pY[iCol*2+1+(DCTSIZE*6)] + pY[iCol*2+8+(DCTSIZE*6)] + pY[iCol*2+9+(DCTSIZE*6)]) << 10;
                 Cb = pCb[iCol+32+4];
                 Cr = pCr[iCol+32+4];
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol+4+iPitch*4, Y1, Cb, Cr); // bottom right
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol+4+iPitch*4, Y1, Cb, Cr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iCol+4+iPitch*4)*2], Y1, Cb, Cr);
+                    JPEGPixelBE(pOutput+iCol+4+iPitch*4, Y1, Cb, Cr);
+
             }
             pY += 16;
             pCb += 8;
             pCr += 8;
-            pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+            pOutput += iPitch;
         }
         return;
     }
@@ -3295,34 +2572,30 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
         Cr  = pCr[0];
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixelLE(pOutput, Y1, Cb, Cr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixelBE(pOutput, Y1, Cb, Cr);
         else
-            JPEGPixelRGB((uint32_t *)pOutput, Y1, Cb, Cr);
+            JPEGPixelBE(pOutput, Y1, Cb, Cr);
+
         // top right block
         Y1 =  pY[DCTSIZE*2] << 12; // scale to level of conversion table
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixelLE(pOutput + 1, Y1, Cb, Cr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixelBE(pOutput + 1, Y1, Cb, Cr);
         else
-            JPEGPixelRGB((uint32_t *)&pOutput[2], Y1, Cb, Cr);
+            JPEGPixelBE(pOutput + 1, Y1, Cb, Cr);
+
         // bottom left block
         Y1 =  pY[DCTSIZE*4] << 12;  // scale to level of conversion table
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixelLE(pOutput+iPitch, Y1, Cb, Cr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixelBE(pOutput+iPitch, Y1, Cb, Cr);
         else
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*2], Y1, Cb, Cr);
+            JPEGPixelBE(pOutput+iPitch, Y1, Cb, Cr);
+
         // bottom right block
         Y1 =  pY[DCTSIZE*6] << 12; // scale to level of conversion table
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixelLE(pOutput+ 1 + iPitch, Y1, Cb, Cr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixelBE(pOutput+ 1 + iPitch, Y1, Cb, Cr);
         else
-            JPEGPixelRGB((uint32_t *)&pOutput[2 + iPitch*2], Y1, Cb, Cr);
+            JPEGPixelBE(pOutput+ 1 + iPitch, Y1, Cb, Cr);
+
         return;
     }
     if (pJPEG->iOptions & JPEG_SCALE_QUARTER) // special case of 1/4
@@ -3355,7 +2628,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     JPEGPixelLE(pOutput+iPitch*2 + 2+iCol, Y1, Cb, Cr);
                 } // for each column
             }
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
             {
                 for (iCol=0; iCol<2; iCol++)
                 {
@@ -3380,40 +2653,16 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     Cr  = pCr[3];
                     JPEGPixelBE(pOutput+iPitch*2 + 2+iCol, Y1, Cb, Cr);
                 } // for each column
-            } else { // RGB8888
-                for (iCol=0; iCol<2; iCol++)
-                {
-                    // top left block
-                    Y1 =  pY[iCol] << 12; // scale to level of conversion table
-                    Cb  = pCb[0];
-                    Cr  = pCr[0];
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y1, Cb, Cr);
-                    // top right block
-                    Y1 =  pY[iCol+(DCTSIZE*2)] << 12; // scale to level of conversion table
-                    Cb = pCb[1];
-                    Cr = pCr[1];
-                    JPEGPixelRGB((uint32_t *)&pOutput[(2+iCol)*2], Y1, Cb, Cr);
-                    // bottom left block
-                    Y1 =  pY[iCol+DCTSIZE*4] << 12;  // scale to level of conversion table
-                    Cb = pCb[2];
-                    Cr = pCr[2];
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iPitch*2 + iCol)*2], Y1, Cb, Cr);
-                    // bottom right block
-                    Y1 =  pY[iCol+DCTSIZE*6] << 12; // scale to level of conversion table
-                    Cb  = pCb[3];
-                    Cr  = pCr[3];
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iPitch*2 + 2+iCol)*2], Y1, Cb, Cr);
-                } // for each column
             }
             pY += 2; // skip 1 line of source pixels
-            pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+            pOutput += iPitch;
         }
         return;
     }
 // full size
 #ifdef ESP32S3_SIMD
     if (x + 8 <= iPitch && (iPitch & 15) == 0) { // only for non-clipped MCUs
-        if (pJPEG->ucPixelType == RGB8888) iPitch *= 2;
+
         for (iRow=0; iRow<4; iRow++) { // top L+R, 4 pairs of lines x 16 pixels
             // each call converts 16 pixels
             s3_ycbcr_convert_420(pY, pCb, pCr, pOutput, i16_Consts, pJPEG->ucPixelType);
@@ -3431,116 +2680,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
 #endif // ESP32S3_SIMD
 
 #ifdef HAS_NEON
-    if (pJPEG->ucPixelType == RGB8888) {
-       int8x8_t i88Cr, i88Cb;
-       uint8x16_t u816YL, u816YR;
-       int16x8_t i168Cr, i168Cb, i168Y, i168Temp;
-       int16x4_t i164Constants;
-       int16x8_t i168R, i168G, i168B;
-       uint8x8_t u88R, u88G, u88B, u88A;
-       int16x8x2_t i168Crx2, i168Cbx2;
-       uint8x8x4_t u884Hack;
-       i164Constants = vld1_s16(&sYCCRGBConstants[0]); // 4 different constants used for "lane" multiplications by scalar
-       u88A = vdup_n_u8(0xff); // Alpha set to FF
-
-        for (iRow=0; iRow<8; iRow++) { // do 8 rows
-          i88Cr = vld1_s8((const int8_t *)pCr); // load 1 row of Cr
-          i88Cb = vld1_s8((const int8_t *) pCb); // load 1 row of Cb
-          u816YL = vld1q_u8(pY); // load 2 rows of Y (left block)
-          u816YR = vld1q_u8(pY+128); // load 2 rows of Y (right block)
-          // top left block
-          i168Temp = vdupq_n_s16((int16_t)0x8000); // fix Cr/Cb values by subtracting 0x80
-          i168Cr = vshll_n_s8(i88Cr, 8); // widen 8 Cr values and shift left 8
-          i168Cb = vshll_n_s8(i88Cb, 8); // widen 8 Cb values and shift left 8
-          i168Y = vreinterpretq_s16_u16(vshll_n_u8(vget_low_u8(u816YL), 4)); // widen and x16 to put on par with Cr/Cb values
-          i168Cr = vsubq_s16(i168Cr, i168Temp); // fix Cr/Cb (-0x80)
-          i168Cb = vsubq_s16(i168Cb, i168Temp);
-          i168Crx2 = vzipq_s16(i168Cr, i168Cr); // double elements in horizonal direction
-          i168Cbx2 = vzipq_s16(i168Cb, i168Cb);
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[0], i164Constants, 0); // Cr x 1.402
-          i168R = vaddq_s16(i168Temp, i168Y); // now we have 8 R values
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[0], i164Constants, 1); // Cr x -0.71414
-          u88R = vqshrun_n_s16(i168R, 4); // narrow and saturate to 8-bit unsigned
-          i168G = vaddq_s16(i168Y, i168Temp);
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[0], i164Constants, 2); // Cb x -0.34414
-          i168G = vaddq_s16(i168G, i168Temp); // now we have 8 G values
-          u88G = vqrshrun_n_s16(i168G, 4); // shift right, narrow and saturate to 8-bit unsigned
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[0], i164Constants, 3); // Cb x -1.772
-          i168B = vaddq_s16(i168Y, i168Temp); // now we have 8 B values
-          i168Y = vreinterpretq_s16_u16(vshll_n_u8(vget_low_u8(u816YR), 4)); // widen and x16 to put on par with Cr/Cb values (right block)
-          u88B = vqrshrun_n_s16(i168B, 4); // shift right, narrow and saturate to 8-bit unsigned
-          // ugly hack due to bug in GCC of vst4 intrinsics
-          u884Hack.val[0] = u88B;
-          u884Hack.val[1] = u88G;
-          u884Hack.val[2] = u88R;
-          u884Hack.val[3] = u88A;
-          vst4_u8((uint8_t *)pOutput, u884Hack);
-          // top right block
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[1], i164Constants, 0); // Cr x 1.402
-          i168R = vaddq_s16(i168Temp, i168Y); // now we have 8 R values
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[1], i164Constants, 1); // Cr x -0.71414
-          u88R = vqshrun_n_s16(i168R, 4); // narrow and saturate to 8-bit unsigned
-          i168G = vaddq_s16(i168Y, i168Temp);
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[1], i164Constants, 2); // Cb x -0.34414
-          i168G = vaddq_s16(i168G, i168Temp); // now we have 8 G values
-          u88G = vqrshrun_n_s16(i168G, 4); // shift right, narrow and saturate to 8-bit unsigned
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[1], i164Constants, 3); // Cb x -1.772
-          i168B = vaddq_s16(i168Y, i168Temp); // now we have 8 B values
-          i168Y = vreinterpretq_s16_u16(vshll_n_u8(vget_high_u8(u816YL), 4)); // widen and x16 to put on par with Cr/Cb values (right block)
-          u88B = vqrshrun_n_s16(i168B, 4); // shift right, narrow and saturate to 8-bit unsigned
-          // ugly hack due to bug in GCC of vst4 intrinsics
-          u884Hack.val[0] = u88B;
-          u884Hack.val[1] = u88G;
-          u884Hack.val[2] = u88R;
-          u884Hack.val[3] = u88A;
-          vst4_u8((uint8_t *)(pOutput+16), u884Hack);
-          // bottom left block
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[0], i164Constants, 0); // Cr x 1.402
-          i168R = vaddq_s16(i168Temp, i168Y); // now we have 8 R values
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[0], i164Constants, 1); // Cr x -0.71414
-          u88R = vqshrun_n_s16(i168R, 4); // narrow and saturate to 8-bit unsigned
-          i168G = vaddq_s16(i168Y, i168Temp);
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[0], i164Constants, 2); // Cb x -0.34414
-          i168G = vaddq_s16(i168G, i168Temp); // now we have 8 G values
-          u88G = vqrshrun_n_s16(i168G, 4); // shift right, narrow and saturate to 8-bit unsigned
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[0], i164Constants, 3); // Cb x -1.772
-          i168B = vaddq_s16(i168Y, i168Temp); // now we have 8 B values
-          i168Y = vreinterpretq_s16_u16(vshll_n_u8(vget_high_u8(u816YR), 4)); // widen and x16 to put on par with Cr/Cb values (bottom right block)
-          u88B = vqrshrun_n_s16(i168B, 4); // shift right, narrow and saturate to 8-bit unsigned
-          // ugly hack due to bug in GCC of vst4 intrinsics
-          u884Hack.val[0] = u88B;
-          u884Hack.val[1] = u88G;
-          u884Hack.val[2] = u88R;
-          u884Hack.val[3] = u88A;
-          vst4_u8((uint8_t *)(pOutput+iPitch*2), u884Hack);
-          // bottom right block
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[1], i164Constants, 0); // Cr x 1.402
-          i168R = vaddq_s16(i168Temp, i168Y); // now we have 8 R values
-          i168Temp = vqdmulhq_lane_s16(i168Crx2.val[1], i164Constants, 1); // Cr x -0.71414
-          u88R = vqshrun_n_s16(i168R, 4); // narrow and saturate to 8-bit unsigned
-          i168G = vaddq_s16(i168Y, i168Temp);
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[1], i164Constants, 2); // Cb x -0.34414
-          i168G = vaddq_s16(i168G, i168Temp); // now we have 8 G values
-          u88G = vqrshrun_n_s16(i168G, 4); // shift right, narrow and saturate to 8-bit unsigned
-          i168Temp = vqdmulhq_lane_s16(i168Cbx2.val[1], i164Constants, 3); // Cb x -1.772
-          i168B = vaddq_s16(i168Y, i168Temp); // now we have 8 B values
-          u88B = vqrshrun_n_s16(i168B, 4); // shift right, narrow and saturate to 8-bit unsigned
-          // ugly hack due to bug in GCC of vst4 intrinsics
-          u884Hack.val[0] = u88B;
-          u884Hack.val[1] = u88G;
-          u884Hack.val[2] = u88R;
-          u884Hack.val[3] = u88A;
-          vst4_u8((uint8_t *)(pOutput+iPitch*2+16), u884Hack);
-          pCr += 8;
-          pCb += 8;
-          if (iRow == 3) // bottom 4 rows Y values are in 2 other MCUs
-             pY += 16 + 192; // skip to other 2 Y blocks
-          else
-             pY += 16;
-          pOutput += 4*iPitch;
-          } // for each row
-      return; // 32bpp
-      } else { // 16bpp
+    { // 16bpp
        int8x8_t i88Cr, i88Cb;
        uint8x16_t u816YL, u816YR;
        int16x8_t i168Cr, i168Cb, i168Y, i168Temp;
@@ -3584,7 +2724,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
           u168Temp2 = vshll_n_u8(u88B, 8); // shift blue elements to top of 16-bit words
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 11); // shift blue elements right and insert
           if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes
-             u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp))); 
+             u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp)));
           }
           vst1q_u16((uint16_t *)pOutput, u168Temp); // top left block
           // top right block
@@ -3605,8 +2745,8 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 5); // shift green elements right and insert red elements
           u168Temp2 = vshll_n_u8(u88B, 8); // shift blue elements to top of 16-bit words
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 11); // shift blue elements right and insert
-          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes 
-             u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp))); 
+          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes
+             u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp)));
           }
           vst1q_u16((uint16_t *)(pOutput+8), u168Temp); // top right block
           // bottom left block
@@ -3627,8 +2767,8 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 5); // shift green elements right and insert red elements
           u168Temp2 = vshll_n_u8(u88B, 8); // shift blue elements to top of 16-bit words
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 11); // shift blue elements right and insert
-          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes 
-              u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp))); 
+          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes
+              u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp)));
           }
           vst1q_u16((uint16_t *)(pOutput+iPitch), u168Temp); // bottom left block
           // bottom right block
@@ -3648,7 +2788,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 5); // shift green elements right and insert red elements
           u168Temp2 = vshll_n_u8(u88B, 8); // shift blue elements to top of 16-bit words
           u168Temp = vsriq_n_u16(u168Temp, u168Temp2, 11); // shift blue elements right and insert
-          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes 
+          if (ucPixelType == RGB565_BIG_ENDIAN) { // reverse the bytes
               u168Temp = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(u168Temp)));
           }
           vst1q_u16((uint16_t *)(pOutput+iPitch+8), u168Temp); // bottom right block
@@ -3671,144 +2811,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
 // G = Y - 0.34414 * Cb + 0.28586 * Cr - Cr
 // B = Y - 0.22800 * Cb + Cb + Cb
 
- if (pJPEG->ucPixelType == RGB8888) {
-    __m128i mmxY, mmxCr, mmxCb, mmxTemp;
-    __m128i mmxTemp2, mmxR, mmxG, mmxB;
-    __m128i mmxConst1402, mmxConst0714, mmxConst0344, mmxConst1772;
-	 mmxConst0344 = _mm_load_si128((__m128i *)&s0344[0]);
-	 mmxConst1402 = _mm_load_si128((__m128i *)&s1402[0]);
-	 mmxConst0714 = _mm_load_si128((__m128i *)&s0714[0]);
-	 mmxConst1772 = _mm_load_si128((__m128i *)&s1772[0]);
-     iPitch *= 2; // destination is 32-bit values, not 16
-	 for (iRow = 0; iRow<8; iRow++) // do 8 pairs of rows in 4 quadrants
-         {
-         // left block
-         mmxCr = _mm_loadl_epi64((__m128i *)pCr); // load 1 row of Cr
-         mmxCb = _mm_loadl_epi64((__m128i *)pCb); // load 1 row of Cb
-         mmxY = _mm_loadl_epi64((__m128i *)pY); // load 1 row of Y (top left block)
-         mmxTemp = _mm_cmpeq_epi16(mmxY, mmxY); // fix Cr/Cb values by subtracting 0x80
-         mmxTemp = _mm_slli_epi16 (mmxTemp, 15); // now has 0x8000, 0x8000...
-         mmxTemp2 = _mm_setzero_si128(); // zero it to use to set upper bits to 0
-         mmxCr = _mm_unpacklo_epi8 (mmxTemp2, mmxCr); // zero-extend 8 Cr values to 16-bits
-         mmxCb = _mm_unpacklo_epi8 (mmxTemp2, mmxCb); // zero-extend 8 Cb values to 16-bits (left shifted 8)
-         mmxY = _mm_unpacklo_epi8 (mmxY, mmxTemp2); // zero-extend 8 Y values to 16-bits
-         mmxY = _mm_slli_epi16(mmxY, 4); // x16 to put on par with Cr/Cb values
-         mmxCr = _mm_add_epi16(mmxCr, mmxTemp); // subtract 0x80
-         mmxCb = _mm_add_epi16(mmxCb, mmxTemp);  // subtract 0x80
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst1402); // almost ready with R
-         mmxR = _mm_add_epi16(_mm_unpacklo_epi16(mmxTemp, mmxTemp), mmxY); // now we have 8 R values
-         mmxR = _mm_srai_epi16(mmxR, 4);
-         mmxR = _mm_packus_epi16 (mmxR, mmxR); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst0714); // Y-0.71414*Cr
-         mmxG = _mm_add_epi16(mmxY, _mm_unpacklo_epi16(mmxTemp, mmxTemp));
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst0344);
-         mmxG = _mm_add_epi16(mmxG, _mm_unpacklo_epi16(mmxTemp, mmxTemp)); // now we have 8 G values
-         mmxG = _mm_srai_epi16(mmxG, 4);
-         mmxG = _mm_packus_epi16 (mmxG, mmxG); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst1772);
-         mmxB = _mm_add_epi16(mmxY, _mm_unpacklo_epi16(mmxTemp, mmxTemp)); // now we have 8 B values
-         mmxB = _mm_srai_epi16(mmxB, 4);
-         mmxB = _mm_packus_epi16 (mmxB, mmxB); // i16->u8 bit and saturate
-         mmxTemp = _mm_cmpeq_epi16(mmxTemp, mmxTemp); // Alpha set to FFFF
-         mmxY = _mm_unpacklo_epi8(mmxB, mmxG); // interleave 8 B's and 8 G's
-         mmxTemp2 = _mm_unpacklo_epi8(mmxR, mmxTemp); // interlave 8 R's and 8 A's
-         mmxTemp = _mm_unpacklo_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         mmxTemp2 = _mm_unpackhi_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         // store first row of pair
-         _mm_storeu_si128((__m128i *)pOutput, mmxTemp); // write 4 RGBA pixels
-         _mm_storeu_si128((__m128i *)(pOutput+8), mmxTemp2); // write 4 RGBA pixels
-         // second row of left block
-         mmxY = _mm_loadl_epi64((__m128i *)(pY+8)); // load 1 row of Y (top left block)
-         mmxTemp2 = _mm_setzero_si128(); // zero it to use to set upper bits to 0
-         mmxY = _mm_unpacklo_epi8 (mmxY, mmxTemp2); // zero-extend 8 Y values to 16-bits
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst1402); // almost ready with R
-         mmxY = _mm_slli_epi16(mmxY, 4); // x16 to put on par with Cr/Cb values
-         mmxR = _mm_add_epi16(_mm_unpacklo_epi16(mmxTemp, mmxTemp), mmxY); // now we have 8 R values
-         mmxR = _mm_srai_epi16(mmxR, 4);
-         mmxR = _mm_packus_epi16 (mmxR, mmxR); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst0714); // Y-0.71414*Cr
-         mmxG = _mm_add_epi16(mmxY, _mm_unpacklo_epi16(mmxTemp, mmxTemp));
-		 mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst0344); // Y -= 0.34414*Cb
-         mmxG = _mm_add_epi16(mmxG, _mm_unpacklo_epi16(mmxTemp, mmxTemp)); // now we have 8 G values
-         mmxG = _mm_srai_epi16(mmxG, 4);
-         mmxG = _mm_packus_epi16 (mmxG, mmxG); // i16->u8 bit and saturate
-		 mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst1772); // B = Y - 1.772*Cb
-         mmxB = _mm_add_epi16(mmxY, _mm_unpacklo_epi16(mmxTemp, mmxTemp)); // now we have 8 B values
-         mmxB = _mm_srai_epi16(mmxB, 4);
-         mmxB = _mm_packus_epi16 (mmxB, mmxB); // i16->u8 bit and saturate
-         mmxTemp = _mm_cmpeq_epi16(mmxTemp, mmxTemp); // Alpha set to FFFF
-         mmxY = _mm_unpacklo_epi8(mmxB, mmxG); // interleave 8 B's and 8 G's
-         mmxTemp2 = _mm_unpacklo_epi8(mmxR, mmxTemp); // interlave 8 R's and 8 A's
-         mmxTemp = _mm_unpacklo_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         mmxTemp2 = _mm_unpackhi_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         // store second row of pair
-         _mm_storeu_si128((__m128i *)(pOutput+iPitch), mmxTemp); // write 4 RGBA pixels
-         _mm_storeu_si128((__m128i *)(pOutput+iPitch+8), mmxTemp2); // write 4 RGBA pixels
-         // right block
-         mmxY = _mm_loadl_epi64((__m128i *)(pY+128)); // load 1 row of Y (right block)
-         mmxTemp2 = _mm_setzero_si128(); // zero it to use to set upper bits to 0
-         mmxY = _mm_unpacklo_epi8 (mmxY, mmxTemp2); // zero-extend 8 Y values to 16-bits
-         mmxY = _mm_slli_epi16(mmxY, 4); // x16 to put on par with Cr/Cb values
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst1402); // almost ready with R
-         mmxR = _mm_add_epi16(_mm_unpackhi_epi16(mmxTemp, mmxTemp), mmxY); // now we have 8 R values
-         mmxR = _mm_srai_epi16(mmxR, 4);
-         mmxR = _mm_packus_epi16 (mmxR, mmxR); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst0714); // Y-0.71414*Cr
-         mmxG = _mm_add_epi16(mmxY, _mm_unpackhi_epi16(mmxTemp, mmxTemp));
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst0344);
-         mmxG = _mm_add_epi16(mmxG, _mm_unpackhi_epi16(mmxTemp, mmxTemp)); // now we have 8 G values
-         mmxG = _mm_srai_epi16(mmxG, 4);
-         mmxG = _mm_packus_epi16 (mmxG, mmxG); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst1772);
-         mmxB = _mm_add_epi16(mmxY, _mm_unpackhi_epi16(mmxTemp, mmxTemp)); // now we have 8 B values
-         mmxB = _mm_srai_epi16(mmxB, 4);
-         mmxB = _mm_packus_epi16 (mmxB, mmxB); // i16->u8 bit and saturate
-         mmxTemp = _mm_cmpeq_epi16(mmxTemp, mmxTemp); // Alpha set to FFFF
-         mmxY = _mm_unpacklo_epi8(mmxB, mmxG); // interleave 8 B's and 8 G's
-         mmxTemp2 = _mm_unpacklo_epi8(mmxR, mmxTemp); // interlave 8 R's and 8 A's
-         mmxTemp = _mm_unpacklo_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         mmxTemp2 = _mm_unpackhi_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         // store first row of right block
-         _mm_storeu_si128((__m128i *)(pOutput+16), mmxTemp); // write 4 RGBA pixels
-         _mm_storeu_si128((__m128i *)(pOutput+24), mmxTemp2); // write 4 RGBA pixels
-         // prepare second row of right block
-         mmxY = _mm_loadl_epi64((__m128i *)(pY+136)); // load 1 row of Y (right block)
-         mmxTemp2 = _mm_setzero_si128(); // zero it to use to set upper bits to 0
-         mmxY = _mm_unpacklo_epi8 (mmxY, mmxTemp2); // zero-extend 8 Y values to 16-bits
-         mmxY = _mm_slli_epi16(mmxY, 4); // x16 to put on par with Cr/Cb values
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst1402); // almost ready with R
-         mmxR = _mm_add_epi16(_mm_unpackhi_epi16(mmxTemp, mmxTemp), mmxY); // now we have 8 R values
-         mmxR = _mm_srai_epi16(mmxR, 4);
-         mmxR = _mm_packus_epi16 (mmxR, mmxR); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCr, mmxConst0714); // Y-0.71414*Cr
-         mmxG = _mm_add_epi16(mmxY, _mm_unpackhi_epi16(mmxTemp, mmxTemp));
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst0344);
-         mmxG = _mm_add_epi16(mmxG, _mm_unpackhi_epi16(mmxTemp, mmxTemp)); // now we have 8 G values
-         mmxG = _mm_srai_epi16(mmxG, 4);
-         mmxG = _mm_packus_epi16 (mmxG, mmxG); // i16->u8 bit and saturate
-         mmxTemp = _mm_mulhi_epi16(mmxCb, mmxConst1772);
-         mmxB = _mm_add_epi16(mmxY, _mm_unpackhi_epi16(mmxTemp, mmxTemp)); // now we have 8 B values
-         mmxB = _mm_srai_epi16(mmxB, 4);
-         mmxB = _mm_packus_epi16 (mmxB, mmxB); // i16->u8 bit and saturate
-         mmxTemp = _mm_cmpeq_epi16(mmxTemp, mmxTemp); // Alpha set to FFFF
-         mmxY = _mm_unpacklo_epi8(mmxB, mmxG); // interleave 8 B's and 8 G's
-         mmxTemp2 = _mm_unpacklo_epi8(mmxR, mmxTemp); // interlave 8 R's and 8 A's
-         mmxTemp = _mm_unpacklo_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         mmxTemp2 = _mm_unpackhi_epi16(mmxY, mmxTemp2); // interleave 4 BG's and 4 RA's
-         // store second row of right block
-         _mm_storeu_si128((__m128i *)(pOutput+iPitch+16), mmxTemp); // write 4 RGBA pixels
-         _mm_storeu_si128((__m128i *)(pOutput+iPitch+24), mmxTemp2); // write 4 RGBA pixels
-
-         pOutput += iPitch*2;
-         pCr += 8;
-         pCb += 8;
-         if (iRow == 3) // bottom 4 rows Y values are in 2 other MCUs
-            pY += 16 + 192; // skip to other 2 Y blocks
-         else
-            pY += 16;
-         } // for each row
-     return;
- } else { // 16-bit pixels
+ { // 16-bit pixels
     __m128i mmxY, mmxCr, mmxCb, mmxTemp;
     __m128i mmxTemp2, mmxR, mmxG, mmxB;
     __m128i mmxConst1402, mmxConst0714, mmxConst0344, mmxConst1772;
@@ -4020,7 +3023,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     JPEGPixelLE(pOutput+iPitch + (iCol<<1), Y3, Cb, Cr);
                 }
             }
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
             {
                 if (bUseOdd1 || iCol != (iXCount1-1)) // only render if it won't go off the right edge
                 {
@@ -4032,18 +3035,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     JPEGPixelBE(pOutput + (iCol<<1), Y1, Cb, Cr);
                     JPEGPixelBE(pOutput+iPitch + (iCol<<1), Y3, Cb, Cr);
                 }
-            } else { // RGB8888
-                if (bUseOdd1 || iCol != (iXCount1-1)) // only render if it won't go off the right edge
-                {
-                    JPEGPixel2RGB((uint32_t *)&pOutput[iCol<<2], Y1, Y2, Cb, Cr);
-                    JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch + (iCol<<1))], Y3, Y4, Cb, Cr);
-                }
-                else
-                {
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol<<2], Y1, Cb, Cr);
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iPitch + (iCol<<1))*2], Y3, Cb, Cr);
-                }
-            } // RGB8888
+            }
             // for top right block
             if (iCol < iXCount2)
             {
@@ -4070,7 +3062,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                         JPEGPixelLE(pOutput+iPitch+ 8+(iCol<<1), Y3, Cb, Cr);
                     }
                 }
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+                else
                 {
                     if (bUseOdd2 || iCol != (iXCount2-1)) // only render if it won't go off the right edge
                     {
@@ -4082,18 +3074,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                         JPEGPixelBE(pOutput+ 8+(iCol<<1), Y1, Cb, Cr);
                         JPEGPixelBE(pOutput+iPitch+ 8+(iCol<<1), Y3, Cb, Cr);
                     }
-                } else { // RGB8888
-                    if (bUseOdd2 || iCol != (iXCount2-1)) // only render if it won't go off the right edge
-                    {
-                        JPEGPixel2RGB((uint32_t *)&pOutput[16+(iCol<<2)], Y1, Y2, Cb, Cr);
-                        JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch + 8+(iCol<<1))], Y3, Y4, Cb, Cr);
-                    }
-                    else
-                    {
-                        JPEGPixelRGB((uint32_t *)&pOutput[16+(iCol<<2)], Y1, Cb, Cr);
-                        JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch+ 8+(iCol<<1))], Y3, Cb, Cr);
-                    }
-                } // RGB8888
+                }
             }
             // for bottom left block
             Y1 = pY[iCol*2+DCTSIZE*4];
@@ -4119,7 +3100,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     JPEGPixelLE(pOutput+iPitch*9+ (iCol<<1), Y3, Cb, Cr);
                 }
             }
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
             {
                 if (bUseOdd1 || iCol != (iXCount1-1)) // only render if it won't go off the right edge
                 {
@@ -4131,18 +3112,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                     JPEGPixelBE(pOutput+iPitch*8+ (iCol<<1), Y1, Cb, Cr);
                     JPEGPixelBE(pOutput+iPitch*9+ (iCol<<1), Y3, Cb, Cr);
                 }
-            } else { // RGB8888
-                if (bUseOdd1 || iCol != (iXCount1-1)) // only render if it won't go off the right edge
-                {
-                    JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch*8+ (iCol<<1))], Y1, Y2, Cb, Cr);
-                    JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch*9+ (iCol<<1))], Y3, Y4, Cb, Cr);
-                }
-                else
-                {
-                    JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch*8+(iCol<<1))], Y1, Cb, Cr);
-                    JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch*9+ (iCol<<1))], Y3, Cb, Cr);
-                }
-            } // RGB8888
+            }
             // for bottom right block
             if (iCol < iXCount2)
             {
@@ -4169,7 +3139,7 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                         JPEGPixelLE(pOutput+iPitch*9+ 8+(iCol<<1), Y3, Cb, Cr);
                     }
                 }
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+                else
                 {
                     if (bUseOdd2 || iCol != (iXCount2-1)) // only render if it won't go off the right edge
                     {
@@ -4181,27 +3151,13 @@ static void JPEGPutMCU22(JPEGIMAGE *pJPEG, int x, int iPitch)
                         JPEGPixelBE(pOutput+iPitch*8+ 8+(iCol<<1), Y1, Cb, Cr);
                         JPEGPixelBE(pOutput+iPitch*9+ 8+(iCol<<1), Y3, Cb, Cr);
                     }
-                } else { // RGB8888
-                    if (bUseOdd2 || iCol != (iXCount2-1)) // only render if it won't go off the right edge
-                    {
-                        JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch*8+ 8+(iCol<<1))], Y1, Y2, Cb, Cr);
-                        JPEGPixel2RGB((uint32_t *)&pOutput[2*(iPitch*9+ 8+(iCol<<1))], Y3, Y4, Cb, Cr);
-                    }
-                    else
-                    {
-                        JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch*8+ 8+(iCol<<1))], Y1, Cb, Cr);
-                        JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch*9+ 8+(iCol<<1))], Y3, Cb, Cr);
-                    }
-                } // RGB8888
+                }
             }
         } // for each column
         pY += 16; // skip to next line of source pixels
         pCb += 8;
         pCr += 8;
         pOutput += iPitch*2;
-        if (pJPEG->ucPixelType == RGB8888) {
-            pOutput += iPitch*2;
-        }
     }
 } /* JPEGPutMCU22() */
 
@@ -4213,9 +3169,6 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
     uint8_t *pY, *pCr, *pCb;
     uint16_t *pOutput = &pJPEG->usPixels[x];
     
-    if (pJPEG->ucPixelType == RGB8888) {
-        pOutput += x; // 4 bytes per pixel, not 2
-    }   
 
     pY  = (uint8_t *)&pJPEG->sMCUs[0*DCTSIZE];
     pCb = (uint8_t *)&pJPEG->sMCUs[2*DCTSIZE];
@@ -4232,10 +3185,9 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
                 Cr = (pCr[0] + pCr[1] + 1) >> 1;
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol, Y1, Cb, Cr);
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol, Y1, Cb, Cr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y1, Cb, Cr);
+                    JPEGPixelBE(pOutput+iCol, Y1, Cb, Cr);
+
                 pCb += 2;
                 pCr += 2;
                 pY += 2;
@@ -4243,7 +3195,7 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             pY += 8;
             if (iRow == 3) // skip to next Y MCU block
                pY += 64;
-            pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+            pOutput += iPitch;
         }
         return;
     }
@@ -4258,14 +3210,10 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             JPEGPixelLE(pOutput, Y1, Cb, Cr);
             JPEGPixelLE(pOutput + iPitch, Y2, Cb, Cr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             JPEGPixelBE(pOutput, Y1, Cb, Cr);
             JPEGPixelBE(pOutput + iPitch, Y2, Cb, Cr);
-        }
-        else { // RGB8888
-            JPEGPixelRGB((uint32_t *)pOutput, Y1, Cb, Cr);
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*2], Y2, Cb, Cr);
         }
         return;
     }
@@ -4280,13 +3228,10 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             JPEGPixelLE(pOutput, Y1, Cb, Cr);
             JPEGPixelLE(pOutput + iPitch, Y2, Cb, Cr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             JPEGPixelBE(pOutput, Y1, Cb, Cr);
             JPEGPixelBE(pOutput + iPitch, Y2, Cb, Cr);
-        } else { // RGB8888
-            JPEGPixelRGB((uint32_t *)&pOutput, Y1, Cb, Cr);
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*2], Y2, Cb, Cr);
         }
         Y1 = pY[1] << 12;
         Y2 = pY[3] << 12;
@@ -4297,13 +3242,10 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             JPEGPixelLE(pOutput + 1, Y1, Cb, Cr);
             JPEGPixelLE(pOutput + 1 + iPitch, Y2, Cb, Cr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             JPEGPixelBE(pOutput + 1, Y1, Cb, Cr);
             JPEGPixelBE(pOutput + 1 + iPitch, Y2, Cb, Cr);
-        } else { // RGB8888
-            JPEGPixelRGB((uint32_t *)&pOutput[2], Y1, Cb, Cr);
-            JPEGPixelRGB((uint32_t *)&pOutput[(1 + iPitch)*2], Y2, Cb, Cr);
         }
         pY += DCTSIZE*2; // next Y block below
         Y1 = pY[0] << 12;
@@ -4315,13 +3257,10 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             JPEGPixelLE(pOutput + iPitch*2, Y1, Cb, Cr);
             JPEGPixelLE(pOutput + iPitch*3, Y2, Cb, Cr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             JPEGPixelBE(pOutput + iPitch*2, Y1, Cb, Cr);
             JPEGPixelBE(pOutput + iPitch*3, Y2, Cb, Cr);
-        } else { // RGB8888
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*4], Y1, Cb, Cr);
-            JPEGPixelRGB((uint32_t *)&pOutput[iPitch*6], Y2, Cb, Cr);
         }
         Y1 = pY[1] << 12;
         Y2 = pY[3] << 12;
@@ -4332,14 +3271,10 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
             JPEGPixelLE(pOutput + 1 + iPitch*2, Y1, Cb, Cr);
             JPEGPixelLE(pOutput + 1 + iPitch*3, Y2, Cb, Cr);
         }
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+        else
         {
             JPEGPixelBE(pOutput + 1 + iPitch*2, Y1, Cb, Cr);
             JPEGPixelBE(pOutput + 1 + iPitch*3, Y2, Cb, Cr);
-        }
-        else { // RGB8888
-            JPEGPixelRGB((uint32_t *)&pOutput[2 + iPitch*4], Y1, Cb, Cr);
-            JPEGPixelRGB((uint32_t *)&pOutput[2 + iPitch*6], Y2, Cb, Cr);
         }
         return;
     }
@@ -4362,21 +3297,18 @@ static void JPEGPutMCU12(JPEGIMAGE *pJPEG, int x, int iPitch)
                 JPEGPixelLE(pOutput + iCol, Y1, Cb, Cr);
                 JPEGPixelLE(pOutput + iPitch + iCol, Y2, Cb, Cr);
             }
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
             {
                 JPEGPixelBE(pOutput + iCol, Y1, Cb, Cr);
                 JPEGPixelBE(pOutput + iPitch + iCol, Y2, Cb, Cr);
-            } else { // RGB8888
-                JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y1, Cb, Cr);
-                JPEGPixelRGB((uint32_t *)&pOutput[2*(iPitch + iCol)], Y2, Cb, Cr);
-            } // RGB8888
+            }
         }
         pY += 16; // skip to next 2 lines of source pixels
         if (iRow == 6) // next MCU block, skip ahead to correct spot
             pY += (128-64);
         pCb += 8;
         pCr += 8;
-        pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*4 : iPitch*2; // next 2 lines of dest pixels
+        pOutput += iPitch*2; // next 2 lines of dest pixels
     }
 } /* JPEGPutMCU12() */
 
@@ -4389,9 +3321,6 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
     uint8_t *pY, *pCr, *pCb;
     uint16_t *pOutput = &pJPEG->usPixels[x];
 
-    if (pJPEG->ucPixelType == RGB8888) {
-        pOutput += x; // 4 bytes per pixel, not 2
-    }   
 
     pY  = (uint8_t *)&pJPEG->sMCUs[0*DCTSIZE];
     pCb = (uint8_t *)&pJPEG->sMCUs[2*DCTSIZE];
@@ -4408,20 +3337,18 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
                 Y1 = (signed int)(pY[0] + pY[1] + pY[8] + pY[9]) << 10;
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol, Y1, iCb, iCr);
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol, Y1, iCb, iCr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[iCol*2], Y1, iCb, iCr);
+                    JPEGPixelBE(pOutput+iCol, Y1, iCb, iCr);
+
                 // right block
                 iCr = (pCr[4] + pCr[12] + 1) >> 1;
                 iCb = (pCb[4] + pCb[12] + 1) >> 1;
                 Y1 = (signed int)(pY[128] + pY[129] + pY[136] + pY[137]) << 10;
                 if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                     JPEGPixelLE(pOutput+iCol+4, Y1, iCb, iCr);
-                else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-                    JPEGPixelBE(pOutput+iCol+4, Y1, iCb, iCr);
                 else
-                    JPEGPixelRGB((uint32_t *)&pOutput[(iCol+4)*2], Y1, iCb, iCr);
+                    JPEGPixelBE(pOutput+iCol+4, Y1, iCb, iCr);
+
                 pCb++;
                 pCr++;
                 pY += 2;
@@ -4429,7 +3356,7 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
             pCb += 12;
             pCr += 12;
             pY += 8;
-            pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+            pOutput += iPitch;
         }
         return;
     }
@@ -4441,10 +3368,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y2 = (signed int)(pY[DCTSIZE*2]) << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixel2LE(pOutput, Y1, Y2, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixel2BE(pOutput, Y1, Y2, iCb, iCr);
         else
-            JPEGPixel2RGB((uint32_t *)pOutput, Y1, Y2, iCb, iCr);
+            JPEGPixel2BE(pOutput, Y1, Y2, iCb, iCr);
+
         return;
     }
     if (pJPEG->iOptions & JPEG_SCALE_QUARTER)
@@ -4456,10 +3382,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y2 = (signed int)(pY[1]) << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixel2LE(pOutput, Y1, Y2, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixel2BE(pOutput, Y1, Y2, iCb, iCr);
         else
-            JPEGPixel2RGB((uint32_t *)pOutput, Y1, Y2, iCb, iCr);
+            JPEGPixel2BE(pOutput, Y1, Y2, iCb, iCr);
+
         // top right
         iCr = pCr[1];
         iCb = pCb[1];
@@ -4467,10 +3392,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y2 = (signed int)pY[DCTSIZE*2+1] << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixel2LE(pOutput + 2, Y1, Y2, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixel2BE(pOutput + 2, Y1, Y2, iCb, iCr);
         else
-            JPEGPixel2RGB((uint32_t *)&pOutput[4], Y1, Y2, iCb, iCr);
+            JPEGPixel2BE(pOutput + 2, Y1, Y2, iCb, iCr);
+
         // bottom left
         iCr = pCr[2];
         iCb = pCb[2];
@@ -4478,10 +3402,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y2 = (signed int)(pY[3]) << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixel2LE(pOutput + iPitch, Y1, Y2, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixel2BE(pOutput + iPitch, Y1, Y2, iCb, iCr);
         else
-            JPEGPixel2RGB((uint32_t *)&pOutput[iPitch*2], Y1, Y2, iCb, iCr);
+            JPEGPixel2BE(pOutput + iPitch, Y1, Y2, iCb, iCr);
+
         // bottom right
         iCr = pCr[3];
         iCb = pCb[3];
@@ -4489,10 +3412,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
         Y2 = (signed int)pY[DCTSIZE*2+3] << 12;
         if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
             JPEGPixel2LE(pOutput + iPitch + 2, Y1, Y2, iCb, iCr);
-        else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
-            JPEGPixel2BE(pOutput + iPitch + 2, Y1, Y2, iCb, iCr);
         else
-            JPEGPixel2RGB((uint32_t *)&pOutput[(iPitch+2)*2], Y1, Y2, iCb, iCr);
+            JPEGPixel2BE(pOutput + iPitch + 2, Y1, Y2, iCb, iCr);
+
         return;
     }
 // Full size
@@ -4507,10 +3429,9 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
             Y2 = (signed int)(*pY++) << 12;
             if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                 JPEGPixel2LE(pOutput + iCol*2, Y1, Y2, iCb, iCr);
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
                 JPEGPixel2BE(pOutput + iCol*2, Y1, Y2, iCb, iCr);
-            else // RGB8888
-                JPEGPixel2RGB((uint32_t *)&pOutput[iCol*4], Y1, Y2, iCb, iCr);
+
             // right block
             iCr = pCr[3];
             iCb = pCb[3];
@@ -4518,88 +3439,15 @@ static void JPEGPutMCU21(JPEGIMAGE *pJPEG, int x, int iPitch)
             Y2 = (signed int)pY[127] << 12;
             if (pJPEG->ucPixelType == RGB565_LITTLE_ENDIAN)
                 JPEGPixel2LE(pOutput + 8 + iCol*2, Y1, Y2, iCb, iCr);
-            else if (pJPEG->ucPixelType == RGB565_BIG_ENDIAN)
+            else
                 JPEGPixel2BE(pOutput + 8 + iCol*2, Y1, Y2, iCb, iCr);
-            else // RGB8888
-                JPEGPixel2RGB((uint32_t *)&pOutput[16 + iCol*4], Y1, Y2, iCb, iCr);
+
         } // for col
         pCb += 4;
         pCr += 4;
-        pOutput += (pJPEG->ucPixelType == RGB8888) ? iPitch*2 : iPitch;
+        pOutput += iPitch;
     } // for row
 } /* JPEGPutMCU21() */
-
-// Dither the 8-bit gray pixels into 1, 2, or 4-bit gray
-static void JPEGDither(JPEGIMAGE *pJPEG, int iWidth, int iHeight)
-{
-int x, y, xmask=0, iDestPitch=0;
-int32_t cNew, lFErr, v=0, h;
-int32_t e1,e2,e3,e4;
-uint8_t cOut, ucPixelType; // forward errors for gray
-uint8_t *pSrc, *pDest, *errors, *pErrors=NULL, *d, *pPixels; // destination 8bpp image
-uint8_t pixelmask=0, shift=0;
-    
-    ucPixelType = pJPEG->ucPixelType;
-    errors = (uint8_t *)pJPEG->usPixels; // plenty of space here
-    errors[0] = errors[1] = errors[2] = 0;
-    pDest = pSrc = pJPEG->pDitherBuffer; // write the new pixels over the original
-    switch (ucPixelType)
-    {
-        case FOUR_BIT_DITHERED:
-            iDestPitch = (iWidth+1)/2;
-            pixelmask = 0xf0;
-            shift = 4;
-            xmask = 1;
-            break;
-        case TWO_BIT_DITHERED:
-            iDestPitch = (iWidth+3)/4;
-            pixelmask = 0xc0;
-            shift = 2;
-            xmask = 3;
-            break;
-        case ONE_BIT_DITHERED:
-            iDestPitch = (iWidth+7)/8;
-            pixelmask = 0x80;
-            shift = 1;
-            xmask = 7;
-            break;
-    }
-    for (y=0; y<iHeight; y++)
-    {
-        pPixels = &pSrc[y * iWidth];
-        d = &pDest[y * iDestPitch];
-        pErrors = &errors[1]; // point to second pixel to avoid boundary check
-        lFErr = 0;
-        cOut = 0;
-        for (x=0; x<iWidth; x++)
-        {
-            cNew = *pPixels++; // get grayscale uint8_t pixel
-            // add forward error
-            cNew += lFErr;
-            if (cNew > 255) cNew = 255;     // clip to uint8_t
-            cOut <<= shift;                 // pack new pixels into a byte
-            cOut |= (cNew >> (8-shift));    // keep top N bits
-            if ((x & xmask) == xmask)       // store it when the byte is full
-            {
-                *d++ = cOut;
-                cOut = 0;
-            }
-            // calculate the Floyd-Steinberg error for this pixel
-            v = cNew - (cNew & pixelmask); // new error for N-bit gray output (always positive)
-            h = v >> 1;
-            e1 = (7*h)>>3;  // 7/16
-            e2 = h - e1;  // 1/16
-            e3 = (5*h) >> 3;   // 5/16
-            e4 = h - e3;  // 3/16
-            // distribute error to neighbors
-            lFErr = e1 + pErrors[1];
-            pErrors[1] = (uint8_t)e2;
-            pErrors[0] += e3;
-            pErrors[-1] += e4;
-            pErrors++;
-        } // for x
-    } // for y
-} /* JPEGDither() */
 
 //
 // Decode the image
@@ -4615,14 +3463,13 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
     int iDMASize, iDMAOffset;
     uint16_t *pAlignedPixels = pJPEG->usPixels;
     uint8_t c;
-    int iMCUCount, xoff, iPitch, bThumbnail = 0;
+    int iMCUCount, xoff, iPitch;
     int bContinue = 1; // early exit if the DRAW callback wants to stop
     uint32_t l, *pl;
     unsigned char cDCTable0, cACTable0, cDCTable1, cACTable1, cDCTable2, cACTable2;
     JPEGDRAW jd;
     int iMaxFill = 16, iScaleShift = 0;
 
-    // Requested the Exif thumbnail
     if (pJPEG->ucMode == 0xc2) { // progressive mode - we only decode the first scan (DC values)
         // SmallTV: a valid progressive file starts with the DC-only scan (Ss = Se = 0). Any AC band in
         // the first scan would run the AC decoder of JPEGDecodeMCU_P, whose indexes are for another
@@ -4632,16 +3479,6 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
             return 0;
         }
         pJPEG->iOptions |= JPEG_SCALE_EIGHTH; // return 1/8 sized image
-    }
-    if (pJPEG->iOptions & JPEG_EXIF_THUMBNAIL)
-    {
-        if (pJPEG->iThumbData == 0 || pJPEG->iThumbWidth == 0) // doesn't exist
-        {
-            pJPEG->iError = JPEG_INVALID_PARAMETER;
-            return 0;
-        }
-        if (!JPEGParseInfo(pJPEG, 1)) // parse the embedded thumbnail file header
-            return 0; // something went wrong
     }
     // Fast downscaling options
     if (pJPEG->iOptions & JPEG_SCALE_HALF)
@@ -4655,11 +3492,8 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
     {
         iScaleShift = 3;
         iMaxFill = 1;
-        bThumbnail = 1;
     }
-    if (pJPEG->iOptions & JPEG_LUMA_ONLY && pJPEG->ucPixelType < EIGHT_BIT_GRAYSCALE) {
-        pJPEG->ucPixelType = EIGHT_BIT_GRAYSCALE; // switch to grayscale output
-    }
+    const int bDCOnly = (iScaleShift == 3);
     // reorder and fix the quantization table for decoding
     JPEGFixQuantD(pJPEG);
     pJPEG->bb.ulBits = MOTOLONG(&pJPEG->ucFileBuf[0]); // preload first 4/8 bytes
@@ -4728,12 +3562,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
     pJPEG->iResCount = pJPEG->iResInterval;
     // Calculate how many MCUs we can fit in the pixel buffer to maximize LCD drawing speed
     iMCUCount = MAX_BUFFERED_PIXELS / (mcuCX * mcuCY);
-    if (pJPEG->ucPixelType == RGB8888) {
-        iMCUCount /= 2; // half as many will fit
-    }
     iDMASize = iDMAOffset = 0; // assume no DMA scheme
-    if (pJPEG->ucPixelType == EIGHT_BIT_GRAYSCALE)
-        iMCUCount *= 2; // each pixel is only 1 byte
     if (iMCUCount > cx)
         iMCUCount = cx; // don't go wider than the image
     if (iMCUCount > pJPEG->iMaxMCUs) { // did the user set an upper bound on how many pixels per JPEGDraw callback?
@@ -4742,37 +3571,13 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
         iMCUCount /= 2; // divide the pixel buffer in half
         iDMASize = MAX_BUFFERED_PIXELS / 2; // offset to the second half of the buffer
     }
-    if (pJPEG->ucPixelType > EIGHT_BIT_GRAYSCALE) { // dithered, override the max MCU count
-        iMCUCount = cx; // do the whole row
-    }
     if (pJPEG->iCropCX != pJPEG->iWidth /*(cx * mcuCX)*/) { // crop enabled
         if (iMCUCount * mcuCX > pJPEG->iCropCX) {
             iMCUCount = (pJPEG->iCropCX / mcuCX); // maximum width is the crop width
         }
     }
     jd.iBpp = 16;
-    switch (pJPEG->ucPixelType)
-    {
-        case RGB8888:
-            jd.iBpp = 32;
-            break;
-        case EIGHT_BIT_GRAYSCALE:
-            jd.iBpp = 8;
-            break;
-        case FOUR_BIT_DITHERED:
-            jd.iBpp = 4;
-            break;
-        case TWO_BIT_DITHERED:
-            jd.iBpp = 2;
-            break;
-        case ONE_BIT_DITHERED:
-            jd.iBpp = 1;
-            break;
-    }
-    if (pJPEG->ucPixelType > EIGHT_BIT_GRAYSCALE)
-        jd.pPixels = (uint16_t *)pJPEG->pDitherBuffer;
-    else
-        jd.pPixels = pJPEG->usPixels;
+    jd.pPixels = pJPEG->usPixels;
     jd.iHeight = mcuCY;
     for (y = 0; y < cy && bContinue && iErr == 0; y++)
     {
@@ -4783,13 +3588,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
             int ty = (y * mcuCY) - pJPEG->iCropY;
             iPitch = pJPEG->iCropCX; // size of cropped width
             pJPEG->usPixels = (uint16_t *)pJPEG->pFramebuffer;
-            if (pJPEG->ucPixelType >= EIGHT_BIT_GRAYSCALE) {
-                pJPEG->usPixels += (ty * iPitch/2); // 1 byte per pixel
-            } else  if (pJPEG->ucPixelType == RGB8888) {
-                 pJPEG->usPixels += (ty * iPitch*2); // 4 bytes per pixel
-            } else { // 2 bytes per pixel
-                pJPEG->usPixels += (ty * iPitch);
-            }
+            pJPEG->usPixels += ty * iPitch;
         } else { // use our internal buffer to do it a block at a time
             iPitch = iMCUCount * mcuCX; // pixels per line of LCD buffer
         }
@@ -4811,7 +3610,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
             } else {
                 iErr = JPEGDecodeMCU(pJPEG, iLum0 | iSkipMask, &iDCPred0);
             }
-            if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
+            if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
             {
                 pl = (uint32_t *)&pJPEG->sMCUs[iLum0];
                 c = jpegRange(((iDCPred0 * iQuant1) >> 5) & 0x3ff);
@@ -4832,7 +3631,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                 } else {
                     iErr |= JPEGDecodeMCU(pJPEG, iLum1 | iSkipMask, &iDCPred0);
                 }
-                if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
+                if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
                 {
                     c = jpegRange(((iDCPred0 * iQuant1) >> 5) & 0x3ff);
                     l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
@@ -4852,7 +3651,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                     } else {
                         iErr |= JPEGDecodeMCU(pJPEG, iLum2 | iSkipMask, &iDCPred0);
                     }
-                    if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
+                    if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
                     {
                         c = jpegRange(((iDCPred0 * iQuant1) >> 5) & 0x3ff);
                         l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
@@ -4870,7 +3669,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                     } else {
                         iErr |= JPEGDecodeMCU(pJPEG, iLum3 | iSkipMask, &iDCPred0);
                     }
-                    if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
+                    if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
                     {
                         c = jpegRange(((iDCPred0 * iQuant1) >> 5) & 0x3ff);
                         l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
@@ -4890,79 +3689,64 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                 // first chroma
                 pJPEG->ucACTable = cACTable1;
                 pJPEG->ucDCTable = cDCTable1;
-                if (pJPEG->ucPixelType >= EIGHT_BIT_GRAYSCALE) {
-                    // We're not going to use the color channels, so avoid as much work as possible
-                    if (pJPEG->ucMode == 0xc2) { // progressive
-                        iErr |= JPEGDecodeMCU_P(pJPEG, MCU_SKIP, &iDCPred1);
-                        iErr |= JPEGDecodeMCU_P(pJPEG, MCU_SKIP, &iDCPred2);
-                    } else {
-                        iErr |= JPEGDecodeMCU(pJPEG, MCU_SKIP, &iDCPred1); // decode Cr block
-                        iErr |= JPEGDecodeMCU(pJPEG, MCU_SKIP, &iDCPred2); // decode Cb block
-                    }
+                if (pJPEG->ucMode == 0xc2) { // progressive
+                    iErr |= JPEGDecodeMCU_P(pJPEG, iCr | iSkipMask, &iDCPred1);
                 } else {
-                    if (pJPEG->ucMode == 0xc2) { // progressive
-                        iErr |= JPEGDecodeMCU_P(pJPEG, iCr | iSkipMask, &iDCPred1);
-                    } else {
-                        iErr |= JPEGDecodeMCU(pJPEG, iCr | iSkipMask, &iDCPred1);
-                    }
-                    if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
-                    {
-                        c = jpegRange(((iDCPred1 * iQuant2) >> 5) & 0x3ff);
-                        l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
-                        // dct stores byte values
-                        pl = (uint32_t *)&pJPEG->sMCUs[iCr];
-                        for (i = 0; i<iMaxFill; i++) // 8x8 bytes = 16 longs
-                            pl[i] = l;
-                    }
-                    else
-                    {
-                        JPEGIDCT(pJPEG, iCr, pJPEG->JPCI[1].quant_tbl_no); // second quantization table
-                    }
-                    // second chroma
-                    pJPEG->ucACTable = cACTable2;
-                    pJPEG->ucDCTable = cDCTable2;
-                    if (pJPEG->ucMode == 0xc2) { // progressive
-                        iErr |= JPEGDecodeMCU_P(pJPEG, iCb | iSkipMask, &iDCPred2);
-                    } else {
-                        iErr |= JPEGDecodeMCU(pJPEG, iCb | iSkipMask, &iDCPred2);
-                    }
-                    if (pJPEG->u16MCUFlags == 0 || bThumbnail) // no AC components, save some time
-                    {
-                        c = jpegRange(((iDCPred2 * iQuant3) >> 5) & 0x3ff);
-                        l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
-                        // dct stores byte values
-                        pl = (uint32_t *)&pJPEG->sMCUs[iCb];
-                        for (i = 0; i<iMaxFill; i++) // 8x8 bytes = 16 longs
-                            pl[i] = l;
-                    }
-                    else
-                    {
-                        JPEGIDCT(pJPEG, iCb, pJPEG->JPCI[2].quant_tbl_no);
-                    }
+                    iErr |= JPEGDecodeMCU(pJPEG, iCr | iSkipMask, &iDCPred1);
+                }
+                if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
+                {
+                    c = jpegRange(((iDCPred1 * iQuant2) >> 5) & 0x3ff);
+                    l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
+                    // dct stores byte values
+                    pl = (uint32_t *)&pJPEG->sMCUs[iCr];
+                    for (i = 0; i<iMaxFill; i++) // 8x8 bytes = 16 longs
+                        pl[i] = l;
+                }
+                else
+                {
+                    JPEGIDCT(pJPEG, iCr, pJPEG->JPCI[1].quant_tbl_no); // second quantization table
+                }
+                // second chroma
+                pJPEG->ucACTable = cACTable2;
+                pJPEG->ucDCTable = cDCTable2;
+                if (pJPEG->ucMode == 0xc2) { // progressive
+                    iErr |= JPEGDecodeMCU_P(pJPEG, iCb | iSkipMask, &iDCPred2);
+                } else {
+                    iErr |= JPEGDecodeMCU(pJPEG, iCb | iSkipMask, &iDCPred2);
+                }
+                if (pJPEG->u16MCUFlags == 0 || bDCOnly) // no AC components, save some time
+                {
+                    c = jpegRange(((iDCPred2 * iQuant3) >> 5) & 0x3ff);
+                    l = c | ((uint32_t) c << 8) | ((uint32_t) c << 16) | ((uint32_t) c << 24);
+                    // dct stores byte values
+                    pl = (uint32_t *)&pJPEG->sMCUs[iCb];
+                    for (i = 0; i<iMaxFill; i++) // 8x8 bytes = 16 longs
+                        pl[i] = l;
+                }
+                else
+                {
+                    JPEGIDCT(pJPEG, iCb, pJPEG->JPCI[2].quant_tbl_no);
                 }
             } // if color components present
             if (!iSkipMask) { // this MCU is not skipped
-                if (pJPEG->ucPixelType >= EIGHT_BIT_GRAYSCALE) {
-                    JPEGPutMCU8BitGray(pJPEG, xoff, iPitch); // grayscale or color is being drawn as grayscale
-                } else {
-                    switch (pJPEG->ucSubSample) {
-                        case 0x00: // grayscale
-                            JPEGPutMCUGray(pJPEG, xoff, iPitch);
-                            break;
-                        case 0x11:
-                            JPEGPutMCU11(pJPEG, xoff, iPitch);
-                            break;
-                        case 0x12:
-                            JPEGPutMCU12(pJPEG, xoff, iPitch);
-                            break;
-                        case 0x21:
-                            JPEGPutMCU21(pJPEG, xoff, iPitch);
-                            break;
-                        case 0x22:
-                            JPEGPutMCU22(pJPEG, xoff, iPitch);
-                            break;
-                    } // switch on color option
-                } // normal MCU drawing
+                switch (pJPEG->ucSubSample) {
+                    case 0x00: // grayscale
+                        JPEGPutMCUGray(pJPEG, xoff, iPitch);
+                        break;
+                    case 0x11:
+                        JPEGPutMCU11(pJPEG, xoff, iPitch);
+                        break;
+                    case 0x12:
+                        JPEGPutMCU12(pJPEG, xoff, iPitch);
+                        break;
+                    case 0x21:
+                        JPEGPutMCU21(pJPEG, xoff, iPitch);
+                        break;
+                    case 0x22:
+                        JPEGPutMCU22(pJPEG, xoff, iPitch);
+                        break;
+                } // switch on color option
                 xoff += mcuCX;
             } // if not skipped
             if (pJPEG->pFramebuffer == NULL && (xoff == iPitch || x == cx-1) && !iSkipMask) // time to draw
@@ -4974,9 +3758,6 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                 iCurH = (pJPEG->iHeight + iAdjust) >> iScaleShift;
                 jd.iWidth = jd.iWidthUsed = iPitch; // width of each LCD block group
                 jd.pUser = pJPEG->pUser;
-                if (pJPEG->ucPixelType > EIGHT_BIT_GRAYSCALE) { // dither to 4/2/1 bits
-                    JPEGDither(pJPEG, cx * mcuCX, mcuCY);
-                }
                 if (((jd.x - pJPEG->iXOffset) + iPitch) > iCurW) { // right edge has clipped pixels
                    jd.iWidthUsed = iCurW - (jd.x-pJPEG->iXOffset);
                 } else if (((jd.x-pJPEG->iXOffset) + iPitch) > pJPEG->iCropCX) { // not a full width
@@ -4986,10 +3767,7 @@ static int DecodeJPEGBody(JPEGIMAGE *pJPEG)
                 if ((jd.y - pJPEG->iYOffset + mcuCY) > iCurH) { // last row needs to be trimmed
                    jd.iHeight = iCurH - (jd.y - pJPEG->iYOffset);
                 }
-                if (pJPEG->ucPixelType > EIGHT_BIT_GRAYSCALE)
-                    jd.pPixels = (uint16_t *)pJPEG->pDitherBuffer; 
-                else
-                    jd.pPixels = pJPEG->usPixels;
+                jd.pPixels = pJPEG->usPixels;
                 bContinue = (*pJPEG->pfnDraw)(&jd);
                 iDMAOffset ^= iDMASize; // toggle ping-pong offset
                 jd.x += iPitch;
