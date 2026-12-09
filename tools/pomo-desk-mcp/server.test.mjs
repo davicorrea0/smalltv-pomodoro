@@ -82,9 +82,15 @@ test('authoring tools through the official MCP stdio client', { timeout: 15000 }
     assert.match((await check('PXS1', 'scene.pxs')).errors[0], /separate binary format/);
     assert.match((await check('{')).errors[0], /Invalid JSON/);
     assert.match((await check('{"format":1,"id":"Wrong","layers":[]}')).errors[0], /lowercase/);
-    const face = { format: 2, id: 'demo', name: 'Demo', layers: [{ type: 'text', text: '12:00', overlay: true }] };
+    const face = { format: 2, id: 'demo', name: 'Demo', layers: [{ type: 'text', text: '12:00', font: 'bebas', overlay: true }] };
     assert.equal((await check(JSON.stringify(face))).valid, true);
     assert.match((await check(JSON.stringify({ ...face, format: 1 }))).errors[0], /require format 2/);
+    const brokenMotion = { ...face, layers: [{ type: 'sprite', sprite: 'icon', motion: {
+      period: 1000, keys: [{ t: 0, x: 10, y: 10 }, { t: 900, x: 10, y: 10 }]
+    } }], sprites: { icon: { pal: { a: '#FFFFFF' }, px: ['a'] } } };
+    const motionReport = await check(JSON.stringify(brokenMotion));
+    assert.equal(motionReport.valid, false);
+    assert.match(motionReport.errors[0], /motion key 2/);
     const oversized = JSON.stringify({ ...face, name: 'é'.repeat(13000) });
     assert.match((await check(oversized)).errors[0], /UTF-8 bytes/);
   } finally {

@@ -75,7 +75,7 @@ serveStdio(() => {
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, ({ kind }) => text(JSON.stringify(getAuthoringBrief(kind), null, 2)));
   server.registerTool('validate_face_package', {
-    description: 'Check a Pomo Desk clock-face JSON package before previewing it. Accepts raw JSON text, not a file path. Checks key format and sprite limits, not device compatibility or PXS1 .pxs scenes.',
+    description: 'Check a Pomo Desk clock-face JSON package before previewing it. Accepts raw JSON text, not a file path. Checks size, layers, sprite palettes, motion, text storage and live conditions. Not a renderer, device compatibility check, or PXS1 validator.',
     inputSchema: z.strictObject({
       json: z.string().max(64 * 1024),
       filename: z.string().max(255).optional()

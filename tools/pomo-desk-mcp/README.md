@@ -52,7 +52,7 @@ The server advertises the authoring workflow to clients when they connect. Start
 
 - **`get_guidelines`** takes an ID: `face_format` (English), `face_format_pt` (authoritative), `miniapp_design`, `native_faces`, `home_assistant`, `pixel_art`, `contributing`, or `firmware`.
 - **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, `smart_plugs`, `washer`, `bento_clock`, `room_clock`, or `animated_aquarium`.
-- **`validate_face_package`** takes the exact package text as `json` and an optional `filename`. It checks JSON, format, ID, UTF-8 file size, basic layer rules and sprite budgets. `valid: true` means these checks passed, not that the firmware will accept or render the face. Check remaining constraints in [the guide](../../docs/PACOTES.en.md), then use the [simulator](../../docs/TECHNICAL.md#screen-simulator) and test on the device before claiming compatibility.
+- **`validate_face_package`** takes the exact package text as `json` and an optional `filename`. It checks JSON, format, ID, UTF-8 file size, layer and overlay constraints, sprite dimensions and palettes, motion timelines, text storage, and live conditions. `valid: true` means these checks passed, not that the firmware will accept or render the face. Check remaining constraints in [the guide](../../docs/PACOTES.en.md), then use the [simulator](../../docs/TECHNICAL.md#screen-simulator) and test on the device before claiming compatibility.
 
 PXS1 `.pxs` scenes use a separate binary format; do not treat them as JSON. This server does not build, convert or validate them.
 
