@@ -8,7 +8,7 @@
 #include <base64.h>
 #include <DNSServer.h>
 #include <EEPROM.h>
-#include <LittleFS.h>
+#include "src/littlefs/LittleFS.h"
 #include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
