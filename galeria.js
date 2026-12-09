@@ -107,12 +107,24 @@
 
   // Filtros: tipo (Todos / Novos / Embutidos) esconde as seções com data-kind;
   // estilo (Analógico, Digital...) filtra os cartões das duas grades.
+  // miniapps: cartões estáticos (scripts/site-seo.cjs, de miniapps/index.json); o filtro de estilo não vale para eles
+  var nApps = document.querySelectorAll("#apps .face").length;
+  document.querySelectorAll("#apps .face").forEach(function (c) {
+    var b = c.querySelector(".prev"), im = b && b.querySelector("img"), dl = c.querySelector("a[download]");
+    if (!b || !im) return;
+    b.addEventListener("click", function () {
+      zoom({ kind: dl ? "pkg" : "app", id: c.id, name: c.querySelector("h3").textContent, preview: im.src,
+        desc: (c.querySelector(".desc") || {}).textContent || "", file: dl ? dl.href : "" });
+    });
+  });
+
   function render() {
     var np = fill("packs"), nb = fill("builtin");
     var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
     set("n-pkg", np);
     set("n-builtin", nb);
-    set("n-all", np + nb);
+    set("n-app", nApps);
+    set("n-all", np + nb + nApps);
     document.querySelectorAll("section[data-kind]").forEach(function (s) {
       s.hidden = kind !== "all" && s.dataset.kind !== kind;
     });
