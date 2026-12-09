@@ -1,6 +1,6 @@
 # Avisos sobre o mostrador (experimental)
 
-O Smalltv Pomo Desk aceita avisos da rede local. O cartão sobe pela parte inferior da tela sem abrir outro mostrador. Usa letras de 2×: um texto curto ocupa uma linha, e um longo ganha até cinco. Pouco antes de sumir, o cartão reduz o contraste. O relógio continua sendo desenhado; no fim, a área volta ao mostrador. Não há fila, som, histórico
+O Smalltv Pomo Desk aceita avisos da rede local. O cartão ocupa 224 × 212 px da tela de 240 × 240 px e deixa o mostrador aparecer nas bordas. Textos curtos usam letras de 4×; longos usam 3× quando cabem e só reduzem para 2× quando necessário. Na entrada, a borda superior sobe ligeiramente; na saída, o contraste diminui. O cartão fica estático entre essas transições para poupar redesenhos. O relógio e o timer continuam contando; o mostrador volta quando o aviso expira. Não há fila, som, histórico
 nem envio para a nuvem. Um aviso novo substitui o anterior.
 
 ## Prévia no simulador
@@ -30,7 +30,7 @@ X-SmallTV: 1 e Authorization: Bearer <chave>:
 
 text é uma linha de 1 a 80 bytes UTF-8, sem aspas, barras invertidas ou escapes. Acentos e cirílico seguem a fonte
 já usada na tela; glifos que ela não tem aparecem como ?. O texto pode ocupar
-até cinco linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10). O campo opcional pause aceita 0 (padrão) ou 1 para permitir a faixa nos intervalos curtos/longos, sem alterar a contagem. Nunca aparece durante o foco, mesmo pausado.
+até seis linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10). O campo opcional pause aceita 0 (padrão) ou 1 para permitir o cartão nos intervalos curtos/longos, sem alterar a contagem. Nunca aparece durante o foco, mesmo pausado.
 
 - 200: aceito; retorna ok e s. Só se aceita um envio a cada três segundos.
 - 400: texto ou duração inválida. 413: o handler recusa corpos acima de 128 bytes.
@@ -46,7 +46,7 @@ ou flash. Não há mudança de brilho nem de configuração do mostrador.
 ## Para validar no SmallTV Ultra
 
 1. Com o relógio parado em uma face, confira que sem chave a requisição é recusada.
-2. Com chave válida, envie um aviso com acentos e observe a faixa de texto sem
+2. Com chave válida, envie um aviso com acentos e observe o cartão grande sem
    trocar de mostrador. Confira a volta limpa ao expirar e repita em uma face animada.
 3. Envie duas vezes em menos de 3 s (a segunda dá 429); reenvie após 3 s, antes da
    expiração, e confirme que o segundo texto substitui o primeiro.
@@ -54,4 +54,4 @@ ou flash. Não há mudança de brilho nem de configuração do mostrador.
    aviso antigo não volta ao encerrar o foco. Repita com o brilho noturno em zero.
 5. Envie pause:1 durante um intervalo e confira que a contagem continua; envie durante o foco e confira 409.
 6. Repita com uma face importada e com rotação de tela de 180°, e compare memória
-   livre e o comportamento da animação com e sem a faixa.
+   livre e o comportamento da animação com e sem o cartão.

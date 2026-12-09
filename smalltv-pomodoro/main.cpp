@@ -279,15 +279,32 @@ struct DrawProbe {
   }
 };
 
-static void paintNotice() {
+static bool paintNotice() {
+  static bool painted;
+  static uint32_t paintedAt;
+  static int16_t paintedHeight;
+  static uint8_t paintedEmphasis;
   uint32_t now = millis();
-  if (!notifyActive(now) || screenDark() || uiScrollActive()) return;
+  if (!notifyActive(now) || screenDark() || uiScrollActive()) {
+    painted = false;
+    return false;
+  }
+  const uint32_t age = notifyAge(now), at = now - age;
   UiNoticeCard card;
-  uiNoticeLayout(notifyMessage(), notifyAge(now), notifyLeft(now), card);
+  // Na troca de uma mensagem por outra, mantém a área coberta para não deixar resíduo.
+  uiNoticeLayout(notifyMessage(), painted && at != paintedAt ? 240 : age, notifyLeft(now), card);
+  if (painted && card.h < paintedHeight)
+    uiNoticeLayout(notifyMessage(), 240, notifyLeft(now), card);
+  if (painted && at == paintedAt && card.h == paintedHeight && card.emphasis == paintedEmphasis) return true;
   tft.startWrite();
   tft.setAddrWindow(card.x, card.y, card.w, card.h);
   uiNoticeRows(card, tftPixels);
   tft.endWrite();
+  painted = true;
+  paintedAt = at;
+  paintedHeight = card.h;
+  paintedEmphasis = card.emphasis;
+  return true;
 }
 
 static void renderClock() {
@@ -298,7 +315,6 @@ static void renderClock() {
     syncHintOn = true;
     uiRenderClock(s);
     uiSyncHint(s.ms);
-    paintNotice();
     return;
   }
   if (syncHintOn) {  // a hora chegou: apaga o indicador redesenhando o mostrador
@@ -311,7 +327,6 @@ static void renderClock() {
     s.today = cfg.todayCount;
   }
   uiRenderClock(s);
-  paintNotice();
 }
 
 // Quanto a tela leva para desenhar o Pomodoro inteiro ao entrar (anel e números): o painel segura o tempo
@@ -557,10 +572,10 @@ void loop() {
     if ((int32_t)(now - alertUntil) < 0) renderAlert();
     else { alertUntil = 0; tft.invertDisplay(cfg.invert); }  // volta ao ajuste do painel
   }
-  if (phase != IDLE) {
-    renderPomodoro();
-    paintNotice();  // apenas se o envio optou pelos intervalos; preserva contagem e estado
-  } else {
+  // Enquanto o aviso cobre a tela, não repinta o mostrador por baixo. O timer segue no loop.
+  if (paintNotice()) return;
+  if (phase != IDLE) renderPomodoro();
+  else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();
   }

@@ -685,12 +685,13 @@ static void notice_pixels(Tela *tela) {
   uiNoticeLayout(longMsg, 300, 1000, large);
   uiNoticeLayout(longMsg, 0, 1000, entry);
   uiNoticeLayout(longMsg, 300, 50, exit);
-  CHECK(small.lines == 1 && large.lines >= 3 && small.w <= large.w && small.h < large.h, "cartao adaptativo por texto");
+  CHECK(small.w == 224 && small.h == 212 && large.w == small.w && large.h == small.h &&
+        small.lines == 2 && small.scale == 4 && large.lines >= 3 && large.scale == 3, "cartao grande com tipografia adaptativa");
   CHECK(entry.y > large.y && entry.y + entry.h == large.y + large.h &&
         exit.y == large.y && exit.h == large.h && exit.emphasis < large.emphasis, "entrada com recorte e saida sem sujeira");
   std::string full(NOTIFY_TEXT_MAX, 'X');
   uiNoticeLayout(full.c_str(), 300, 1000, noticeCard);
-  CHECK(noticeCard.lines == UI_NOTICE_LINES, "texto maximo cabe em todas as linhas");
+  CHECK(noticeCard.lines == UI_NOTICE_FALLBACK_LINES && noticeCard.scale == 2, "texto maximo cabe em todas as linhas");
   int printed = 0;
   for (unsigned line = 0; line < noticeCard.lines; ++line) printed += noticeCard.lengths[line];
   CHECK(printed == NOTIFY_TEXT_MAX, "texto no limite nao perde glifos");

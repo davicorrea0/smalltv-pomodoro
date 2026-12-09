@@ -1667,10 +1667,82 @@ static int testTraducoes() {
   printf("traducoes: %s (de/ru/fr, fallback inglês, pt/en/es, NUL e telas por idioma)\n", fails ? "FALHOU" : "ok");
   return fails;
 }
+// Envia as linhas produzidas pelo firmware ao framebuffer RGB565 do simulador.
+static void testNotice(UiState st) {
+  static Frame frame;
+  static UiNoticeCard card;
+  static int dstY;
+  auto row = [](uint16_t *pixels, int width) {
+    if (width != card.w || dstY >= card.y + card.h) abort();
+    memcpy(frame.px + dstY++ * 240 + card.x, pixels, width * sizeof(*pixels));
+  };
+  auto draw = [&](const char *msg, uint32_t age, uint32_t left) {
+    uiNoticeLayout(msg, age, left, card);
+    dstY = card.y;
+    uiNoticeRows(card, row);
+    if (dstY != card.y + card.h) abort();
+  };
+  auto check = [](bool ok) { if (!ok) { fprintf(stderr, "cartão de aviso fora da especificação\n"); abort(); } };
+  const char *label = st.theme == THEME_TOMATO ? "tomato" : "analog";
+  auto saveNotice = [&](const char *label2) {
+    char name[64]; snprintf(name, sizeof name, "aviso-%s-%s", label, label2); save(frame, name);
+  };
+  const char *shortText = "Porta aberta";
+  const char *longText = "Lavadora terminou. As roupas estão prontas para recolher.";
+  uiBegin(&frame);
+  uiRenderClock(st);
+  static uint16_t before[240 * 240];
+  memcpy(before, frame.px, sizeof before);
+  saveNotice("antes");
+  draw(shortText, 0, 10000);
+  check(card.x == 8 && card.w == 224 && card.y == 28 && card.h == 198);
+  draw(shortText, 240, 10000);
+  check(card.y == 14 && card.h == 212 && card.scale == 4 && card.lines == 2);
+  saveNotice("curto");
+  draw("Lavadora terminou", 240, 10000);
+  check(card.scale == 3);
+  draw(longText, 240, 10000);
+  check(card.scale == 3);
+  for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x)
+    if (x < 8 || x >= 232 || y < 14 || y >= 226) check(frame.px[y * 240 + x] == before[y * 240 + x]);
+  saveNotice("longo");
+  draw("01234567890123456789012345678901234567890123456789012345678901234567890123456789", 700, 0);
+  check(card.scale == 2 && card.lines == 5);
+  check(card.emphasis == 10);
+  uiInvalidate();
+  uiRenderClock(st);
+  check(memcmp(before, frame.px, sizeof before) == 0);
+  saveNotice("depois");
+  const char *sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  uint32_t rnd = 1;
+  for (int n = 1; n <= 80; ++n) for (int trial = 0; trial < 25; ++trial) {
+    char text[81]{};
+    for (int x = 0; x < n; ++x) {
+      rnd = rnd * 1664525 + 1013904223;
+      text[x] = (rnd >> 25) % 5 == 0 ? ' ' : sample[rnd % 62];
+    }
+    uiNoticeLayout(text, 240, 10000, card);
+    int src = 0;
+    for (int i = 0; i < card.lines; ++i) {
+      check(card.lengths[i] * card.scale * 6 <= 216);
+      for (int x = 0; x < card.lengths[i]; ++x) {
+        const int ch = card.glyphs[card.starts[i] + x];
+        if (ch == ' ') continue;
+        while (text[src] == ' ') ++src;
+        check(text[src] != 0 && text[src++] == ch);
+      }
+    }
+    while (text[src] == ' ') ++src;
+    check(!text[src]);
+  }
+}
+
 #include "out/tint_test.inc"
 
 int main() {
   if (const char *l = getenv("SIM_LANG")) uiSetLang(atoi(l));  // 1 inglês, 2 espanhol, 3 alemão, 4 russo
+  { UiState notice = base(14, 37, 25); notice.theme = THEME_TOMATO; testNotice(notice);
+    notice.theme = THEME_ANALOG; testNotice(notice); puts("Avisos: dimensões, escalas, texto, borda e restauração OK"); }
   // ---- relógio: temas ----
   UiState s = base(14, 37, 25);
   s.theme = THEME_MATRIX;              shot("01_matriz", s, false);

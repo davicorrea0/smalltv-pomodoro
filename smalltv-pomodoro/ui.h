@@ -94,11 +94,11 @@ void uiSprite(const UiSprite *s, int x, int y, uint8_t scale = 1, uint8_t frame 
 uint8_t uiSpriteFrame(const UiSprite *s, uint32_t ms);  // quadro da animação no instante ms
 
 void uiBegin(Adafruit_GFX *gfx);
-// Cartão adaptativo: envia linhas por uma janela SPI, sem framebuffer RGB.
-constexpr uint8_t UI_NOTICE_LINES = 5, UI_NOTICE_CELLS = 16;
+// Cartão quase tela cheia: envia linhas por uma janela SPI, sem framebuffer RGB.
+constexpr uint8_t UI_NOTICE_LINES = 6, UI_NOTICE_CELLS = 16, UI_NOTICE_FALLBACK_LINES = 5;
 struct UiNoticeCard {
-  uint16_t glyphs[UI_NOTICE_LINES * UI_NOTICE_CELLS];
-  uint8_t starts[UI_NOTICE_LINES], lengths[UI_NOTICE_LINES], lines, emphasis;
+  uint16_t glyphs[UI_NOTICE_FALLBACK_LINES * UI_NOTICE_CELLS];
+  uint8_t starts[UI_NOTICE_LINES], lengths[UI_NOTICE_LINES], lines, scale, emphasis;
   int16_t x, y, w, h;  // h menor durante a entrada; a borda inferior permanece na mesma posição
 };
 void uiNoticeLayout(const char *msg, uint32_t ageMs, uint32_t leftMs, UiNoticeCard &card);
