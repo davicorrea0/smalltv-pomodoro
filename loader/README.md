@@ -1,6 +1,6 @@
 # Loader experimental do Pomo Desk para SmallTV Ultra
 
-É o instalador de duas etapas com tela e barra de progresso do [PR #109](https://github.com/giovi321/smalltv-mod/pull/109), em um projeto separado do firmware principal. Isso permite construir a variante do Pomo Desk sem depender de um binário antigo do outro projeto. O código de dispositivo está preservado no mesmo estado do commit `2d3b3f10c489f93857386cdde01968d2d5287410`; consulte [NOTICE](NOTICE) para origem e licenças. Esse loader de primeira instalação não é o carregador do painel web, nem o atualizador assinado do Pomo Desk.
+É o nosso instalador de duas etapas, com tela e barra de progresso, em um projeto separado do firmware principal. O Pomo Desk consegue gerar seu próprio binário de instalação para o teste no Ultra. Consulte [NOTICE](NOTICE) para os avisos de licença. Esse loader de primeira instalação não é o carregador do painel web, nem o atualizador assinado do Pomo Desk.
 
 **Bancada apenas.** Não substitui a instalação estável do [README](../README.md#install). Ainda falta confirmar o fluxo completo no Ultra físico; não use em ESP32, Pro, SD Pro ou clones. Separe um backup, a imagem original do modelo e um plano de recuperação serial antes de gravar. A troca do firmware pode formatar o armazenamento de fotos.
 
