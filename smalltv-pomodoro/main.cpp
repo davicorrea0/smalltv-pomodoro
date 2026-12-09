@@ -279,31 +279,33 @@ struct DrawProbe {
   }
 };
 
-static bool paintNotice() {
+static bool paintNotice(bool large) {
   static bool painted;
   static uint32_t paintedAt;
   static int16_t paintedHeight;
   static uint8_t paintedEmphasis;
   uint32_t now = millis();
-  if (!notifyActive(now) || screenDark() || uiScrollActive()) {
-    painted = false;
+  if (!notifyActive(now) || screenDark() || uiScrollActive() || notifyLarge() != large) {
+    if (large) painted = false;
     return false;
   }
   const uint32_t age = notifyAge(now), at = now - age;
   UiNoticeCard card;
   // Na troca de uma mensagem por outra, mantém a área coberta para não deixar resíduo.
-  uiNoticeLayout(notifyMessage(), painted && at != paintedAt ? 240 : age, notifyLeft(now), card);
-  if (painted && card.h < paintedHeight)
-    uiNoticeLayout(notifyMessage(), 240, notifyLeft(now), card);
-  if (painted && at == paintedAt && card.h == paintedHeight && card.emphasis == paintedEmphasis) return true;
+  uiNoticeLayout(notifyMessage(), large && painted && at != paintedAt ? 240 : age, notifyLeft(now), card, large);
+  if (large && painted && card.h < paintedHeight)
+    uiNoticeLayout(notifyMessage(), 240, notifyLeft(now), card, true);
+  if (large && painted && at == paintedAt && card.h == paintedHeight && card.emphasis == paintedEmphasis) return true;
   tft.startWrite();
   tft.setAddrWindow(card.x, card.y, card.w, card.h);
   uiNoticeRows(card, tftPixels);
   tft.endWrite();
-  painted = true;
-  paintedAt = at;
-  paintedHeight = card.h;
-  paintedEmphasis = card.emphasis;
+  if (large) {
+    painted = true;
+    paintedAt = at;
+    paintedHeight = card.h;
+    paintedEmphasis = card.emphasis;
+  }
   return true;
 }
 
@@ -573,12 +575,13 @@ void loop() {
     else { alertUntil = 0; tft.invertDisplay(cfg.invert); }  // volta ao ajuste do painel
   }
   // Enquanto o aviso cobre a tela, não repinta o mostrador por baixo. O timer segue no loop.
-  if (paintNotice()) return;
+  if (paintNotice(true)) return;
   if (phase != IDLE) renderPomodoro();
   else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();
   }
+  paintNotice(false);  // faixa compacta sobre o mostrador atualizado
 }
 
 // Sem as tabelas de unwind: o core chama __register_frame_info no início (core_esp8266_main.cpp), o que liga o

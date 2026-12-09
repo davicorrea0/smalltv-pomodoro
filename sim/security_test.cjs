@@ -50,7 +50,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(source.split('server.on(F("/api/notify")').length!==2 || !notice.includes('if (!appsWriteAuth()) return;'))
    throw Error('/api/notify must be registered once as a token-authenticated POST');
  const noticeOrder = ['if (!appsWriteAuth()) return;', 'server.arg("plain")', 'NOTIFY_BODY_MAX', 'notifyParse(',
-   'telaLivre(false, pause != 0)', 'notifyRateLimited(now)', 'notifyStart(text, secs, pause != 0, now)', 'send_P(200'].map(t=>notice.indexOf(t));
+   'telaLivre(false, pause != 0)', 'notifyRateLimited(now)', 'notifyStart(text, secs, pause != 0, large != 0, now)', 'send_P(200'].map(t=>notice.indexOf(t));
  if(noticeOrder.some((i,j)=>i<0||(j&&i<=noticeOrder[j-1])))
    throw Error('/api/notify: allow display and bound rate/body before replacing the current message');
  if(/wakeScreen|LittleFS|EEPROM|Serial|stopAlbum/.test(notice))throw Error('/api/notify must not wake, persist, log or interrupt the album');

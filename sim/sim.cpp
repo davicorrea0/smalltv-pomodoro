@@ -1676,8 +1676,8 @@ static void testNotice(UiState st) {
     if (width != card.w || dstY >= card.y + card.h) abort();
     memcpy(frame.px + dstY++ * 240 + card.x, pixels, width * sizeof(*pixels));
   };
-  auto draw = [&](const char *msg, uint32_t age, uint32_t left) {
-    uiNoticeLayout(msg, age, left, card);
+  auto draw = [&](const char *msg, uint32_t age, uint32_t left, bool large = true) {
+    uiNoticeLayout(msg, age, left, card, large);
     dstY = card.y;
     uiNoticeRows(card, row);
     if (dstY != card.y + card.h) abort();
@@ -1694,17 +1694,20 @@ static void testNotice(UiState st) {
   static uint16_t before[240 * 240];
   memcpy(before, frame.px, sizeof before);
   saveNotice("antes");
+  draw(shortText, 240, 10000, false);
+  check(card.w < 224 && card.h == 32 && card.scale == 2 && !card.large);
+  saveNotice("faixa");
   draw(shortText, 0, 10000);
-  check(card.x == 8 && card.w == 224 && card.y == 28 && card.h == 198);
+  check(card.x == 8 && card.w == 224 && card.y == 30 && card.h == 198);
   draw(shortText, 240, 10000);
-  check(card.y == 14 && card.h == 212 && card.scale == 4 && card.lines == 2);
+  check(card.y == 16 && card.h == 212 && card.scale == 4 && card.lines == 2);
   saveNotice("curto");
   draw("Lavadora terminou", 240, 10000);
   check(card.scale == 3);
   draw(longText, 240, 10000);
   check(card.scale == 3);
   for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x)
-    if (x < 8 || x >= 232 || y < 14 || y >= 226) check(frame.px[y * 240 + x] == before[y * 240 + x]);
+    if (x < 8 || x >= 232 || y < 16 || y >= 228) check(frame.px[y * 240 + x] == before[y * 240 + x]);
   saveNotice("longo");
   draw("01234567890123456789012345678901234567890123456789012345678901234567890123456789", 700, 0);
   check(card.scale == 2 && card.lines == 5);
@@ -1721,7 +1724,7 @@ static void testNotice(UiState st) {
       rnd = rnd * 1664525 + 1013904223;
       text[x] = (rnd >> 25) % 5 == 0 ? ' ' : sample[rnd % 62];
     }
-    uiNoticeLayout(text, 240, 10000, card);
+    uiNoticeLayout(text, 240, 10000, card, true);
     int src = 0;
     for (int i = 0; i < card.lines; ++i) {
       check(card.lengths[i] * card.scale * 6 <= 216);

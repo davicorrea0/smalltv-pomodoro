@@ -1252,8 +1252,8 @@ void setupWeb() {
     const String &b = server.arg("plain");
     if (b.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
     char text[NOTIFY_TEXT_MAX + 1];
-    uint8_t secs, pause;
-    const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause);
+    uint8_t secs, pause, large;
+    const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause, &large);
     if (err) { server.send_P(400, PSTR("text/plain"), err); return; }
     uint32_t now = millis();
     if (!telaLivre(false, pause != 0) || uiScrollActive()) {
@@ -1265,7 +1265,7 @@ void setupWeb() {
       server.send_P(429, PSTR("text/plain"), PSTR("devagar"));
       return;
     }
-    notifyStart(text, secs, pause != 0, now);  // substitui a anterior
+    notifyStart(text, secs, pause != 0, large != 0, now);  // substitui a anterior
     memset(text, 0, sizeof text);
     alignas(4) char reply[24];
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);

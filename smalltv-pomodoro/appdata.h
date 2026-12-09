@@ -24,9 +24,9 @@ const char *appDataPut(const char *body, size_t len, uint32_t now);
 // Devolve nullptr se aceitou, ou uma mensagem curta (PROGMEM) com o motivo da recusa.
 const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap, uint8_t *secs);
 
-// Valida {"text":"...","s":10,"pause":1} sem ArduinoJson. text tem 1..80 bytes de UTF-8 válido;
-// s e pause são opcionais. Só preenche as saídas depois de validar tudo.
-const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause);
+// Valida {"text":"...","s":10,"pause":1,"large":1} sem ArduinoJson. text tem 1..80 bytes de UTF-8 válido;
+// s, pause e large são opcionais. Só preenche as saídas depois de validar tudo.
+const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause, uint8_t *large);
 
 // Valor do campo (nome sem o "x."), ou nullptr se nunca chegou, venceu, ou o campo não foi enviado.
 const char *appDataGet(const char *name, uint32_t now);

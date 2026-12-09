@@ -82,13 +82,13 @@ static bool notifyUtf8Ok(const char *s, size_t n) {
   return true;
 }
 
-const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause) {
+const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause, uint8_t *large) {
   if (len > NOTIFY_BODY_MAX) return PSTR("corpo grande demais");
   const char *p = body, *end = body + len;
-  bool gotText = false, gotSecs = false, gotPause = false;
+  bool gotText = false, gotSecs = false, gotPause = false, gotLarge = false;
   char parsedText[NOTIFY_TEXT_MAX + 1];
   size_t textLen = 0;
-  uint8_t parsedSecs = 10, parsedPause = 0;
+  uint8_t parsedSecs = 10, parsedPause = 0, parsedLarge = 0;
 
   showSpace(p, end);
   if (p == end || *p++ != '{') return PSTR("JSON invalido");
@@ -131,6 +131,11 @@ const char *notifyParse(const char *body, size_t len, char *text, size_t textCap
       gotPause = true;
       if (p == end || (*p != '0' && *p != '1')) return PSTR("pause deve ser 0 ou 1");
       parsedPause = (uint8_t)(*p++ - '0');
+    } else if (keyLen == 5 && !memcmp(key, "large", 5)) {
+      if (gotLarge) return PSTR("JSON invalido");
+      gotLarge = true;
+      if (p == end || (*p != '0' && *p != '1')) return PSTR("large deve ser 0 ou 1");
+      parsedLarge = (uint8_t)(*p++ - '0');
     } else return PSTR("JSON invalido");
 
     showSpace(p, end);
@@ -142,10 +147,11 @@ const char *notifyParse(const char *body, size_t len, char *text, size_t textCap
   showSpace(p, end);
   if (p != end) return PSTR("JSON invalido");
   if (!gotText) return PSTR("text obrigatorio");
-  if (!text || textCap <= textLen || !secs || !pause) return PSTR("text invalido");
+  if (!text || textCap <= textLen || !secs || !pause || !large) return PSTR("text invalido");
   memcpy(text, parsedText, textLen + 1);
   *secs = parsedSecs;
   *pause = parsedPause;
+  *large = parsedLarge;
   return nullptr;
 }
 

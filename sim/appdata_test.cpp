@@ -103,21 +103,27 @@ static void show_parser_fuzz(long casos) {
   printf("appdata_test: fuzz do parser de show: %ld casos, %ld aceitos\n", casos, aceitos);
 }
 
-static const char *notifyParseTest(const std::string &s, char *text, size_t cap, uint8_t *secs, uint8_t *pause) {
-  return notifyParse(s.data(), s.size(), text, cap, secs, pause);
+static const char *notifyParseTest(const std::string &s, char *text, size_t cap, uint8_t *secs, uint8_t *pause, uint8_t *large = nullptr) {
+  uint8_t ignored;
+  return notifyParse(s.data(), s.size(), text, cap, secs, pause, large ? large : &ignored);
 }
 
 static void notify_parser_basico() {
   char text[NOTIFY_TEXT_MAX + 1] = {};
-  uint8_t secs = 0, pause = 0;
-  CHECK(!notifyParseTest("{\"text\":\"Porta aberta\"}", text, sizeof text, &secs, &pause) &&
-        !strcmp(text, "Porta aberta") && secs == 10 && pause == 0, "notify valido com padroes");
+  uint8_t secs = 0, pause = 0, large = 9;
+  CHECK(!notifyParseTest("{\"text\":\"Porta aberta\"}", text, sizeof text, &secs, &pause, &large) &&
+        !strcmp(text, "Porta aberta") && secs == 10 && pause == 0 && large == 0, "notify valido com padroes");
   CHECK(!notifyParseTest(" { \"pause\" : 1, \"text\" : \"Ação Привет\", \"s\" : 30 } ", text, sizeof text, &secs, &pause) &&
         !strcmp(text, "Ação Привет") && secs == 30 && pause == 1, "notify valido UTF-8 e ordem livre");
   std::string maximo = "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX, 'x') + "\",\"s\":3,\"pause\":0}";
   CHECK(!notifyParseTest(maximo, text, sizeof text, &secs, &pause) && strlen(text) == NOTIFY_TEXT_MAX && secs == 3, "notify no limite de texto");
 
+  CHECK(!notifyParseTest(R"({"text":"Alerta","large":1})", text, sizeof text, &secs, &pause, &large) && large == 1,
+        "notify large opcional");
+  CHECK(!notifyParseTest(R"({"text":"Alerta","large":0})", text, sizeof text, &secs, &pause, &large) && large == 0,
+        "notify compacta explicita");
   const std::string ruins[] = {
+    R"({"text":"oi","large":2})", R"({"text":"oi","large":true})", R"({"text":"oi","large":0,"large":1})",
     "", "{}", "{", "{\"text\":\"\"}", "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX + 1, 'x') + "\"}",
     std::string("{\"text\":\"") + (char)0xC3 + "(\"}",
     "{\"text\":\"oi\",\"s\":2}", "{\"text\":\"oi\",\"s\":31}", "{\"text\":\"oi\",\"s\":03}",
@@ -680,17 +686,20 @@ static void noticeRow(uint16_t *row, int width) {
 static void notice_pixels(Tela *tela) {
   const char *shortMsg = "Porta aberta";
   const char *longMsg = "Lavadora terminou. As roupas estão prontas. 😊";
-  UiNoticeCard small, large, entry, exit;
-  uiNoticeLayout(shortMsg, 300, 1000, small);
-  uiNoticeLayout(longMsg, 300, 1000, large);
-  uiNoticeLayout(longMsg, 0, 1000, entry);
-  uiNoticeLayout(longMsg, 300, 50, exit);
+  UiNoticeCard small, large, entry, exit, compact;
+  uiNoticeLayout(shortMsg, 300, 1000, compact);
+  CHECK(!compact.large && compact.w < 224 && compact.h == 32 && compact.lines == 1 && compact.scale == 2,
+        "notificacao compacta e o padrao");
+  uiNoticeLayout(shortMsg, 300, 1000, small, true);
+  uiNoticeLayout(longMsg, 300, 1000, large, true);
+  uiNoticeLayout(longMsg, 0, 1000, entry, true);
+  uiNoticeLayout(longMsg, 300, 50, exit, true);
   CHECK(small.w == 224 && small.h == 212 && large.w == small.w && large.h == small.h &&
         small.lines == 2 && small.scale == 4 && large.lines >= 3 && large.scale == 3, "cartao grande com tipografia adaptativa");
   CHECK(entry.y > large.y && entry.y + entry.h == large.y + large.h &&
         exit.y == large.y && exit.h == large.h && exit.emphasis < large.emphasis, "entrada com recorte e saida sem sujeira");
   std::string full(NOTIFY_TEXT_MAX, 'X');
-  uiNoticeLayout(full.c_str(), 300, 1000, noticeCard);
+  uiNoticeLayout(full.c_str(), 300, 1000, noticeCard, true);
   CHECK(noticeCard.lines == UI_NOTICE_FALLBACK_LINES && noticeCard.scale == 2, "texto maximo cabe em todas as linhas");
   int printed = 0;
   for (unsigned line = 0; line < noticeCard.lines; ++line) printed += noticeCard.lengths[line];
@@ -707,7 +716,7 @@ static void notice_pixels(Tela *tela) {
 
     // Testa movimento acumulativo, depois as posições de cada glifo limitado por UTF-8.
     for (unsigned ms : {0, 120, 300}) {
-      uiNoticeLayout(longMsg, ms, 1000, noticeCard);
+      uiNoticeLayout(longMsg, ms, 1000, noticeCard, true);
       noticeY = noticeCard.y;
       uiNoticeRows(noticeCard, noticeRow);
       CHECK(noticeY == noticeCard.y + noticeCard.h, "aviso nao enviou todas as linhas");
