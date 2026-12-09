@@ -1,18 +1,16 @@
 # Avisos sobre o mostrador (experimental)
 
-O Smalltv Pomo Desk aceita um aviso curto da rede local. O cartão entra pela parte inferior da tela sem abrir outro mostrador: mensagens curtas têm letras maiores, e mensagens longas ganham mais linhas. Na saída, o cartão suaviza antes de desaparecer. Relógio e animações continuam sob o
-cartão; no fim, os pixels dessa área voltam ao mostrador. Não há fila, som, histórico
+O Smalltv Pomo Desk aceita avisos da rede local. O cartão sobe pela parte inferior da tela sem abrir outro mostrador. Usa letras de 2×: um texto curto ocupa uma linha, e um longo ganha até cinco. Pouco antes de sumir, o cartão reduz o contraste. O relógio continua sendo desenhado; no fim, a área volta ao mostrador. Não há fila, som, histórico
 nem envio para a nuvem. Um aviso novo substitui o anterior.
 
 ## Prévia no simulador
 
-Da esquerda para a direita: mostrador antes do envio, aviso na faixa inferior e
-mostrador restaurado ao expirar. O primeiro e o último quadro são idênticos.
+Da esquerda para a direita: antes do envio, aviso curto, aviso longo e mostrador restaurado ao expirar. O primeiro e o último quadro são idênticos.
 Capturas produzidas pelo renderizador do firmware, não por um aparelho físico.
 
-![Mostrador Tomate antes, durante e depois do aviso Máquina pronta](img/avisos/aviso-tomato.png)
+![Mostrador Tomate antes do aviso, com aviso curto, com aviso longo e após expirar](img/avisos/aviso-tomato.png)
 
-![Mostrador Analógico antes, durante e depois do aviso Máquina pronta](img/avisos/aviso-analog.png)
+![Mostrador Analógico antes do aviso, com aviso curto, com aviso longo e após expirar](img/avisos/aviso-analog.png)
 
 ## Enviar um aviso
 
