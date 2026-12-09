@@ -64,3 +64,11 @@ test('bundled gallery clock faces still pass the stricter checks', async () => {
     assert.equal(result.valid, true, file + ': ' + result.errors.join('; '));
   }
 });
+
+test('the original Varal demo fits the live miniapp budgets', async () => {
+  const json = await readFile(new URL('../../docs/img/mcp/varal.json', import.meta.url), 'utf8');
+  const result = validateFace(json);
+  assert.equal(result.valid, true, result.errors.join('; '));
+  assert.deepEqual(result.warnings, []);
+  assert.equal(result.spriteBytes, 2628);
+});

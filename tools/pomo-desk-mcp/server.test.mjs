@@ -11,6 +11,7 @@ test('authoring tools through the official MCP stdio client', { timeout: 15000 }
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [server] }));
     assert.match(client.getInstructions(), /get_authoring_brief/);
+    assert.match(client.getInstructions(), /different composition, silhouette, and visual concept/);
     assert.match(client.getInstructions(), /PXS1/);
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(t => t.name).sort(), ['create_visualizer', 'get_authoring_brief', 'get_face_example', 'get_guidelines', 'list_visualizers', 'validate_face_package']);
