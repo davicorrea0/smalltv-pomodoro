@@ -40,12 +40,12 @@ If the client cannot find Node, use the absolute path to the Node executable as 
 
 1. **`list_visualizers`** lists the clock, numeric metric, gauge and text status templates.
 2. **`create_visualizer`** takes a template, short title, package ID and optionally a palette and sample. Miniapps also need a unique, prefixed field name. It returns `packageJson` (save it as the given `filename`), `previewSvg` (save it as an SVG to inspect in a browser) and a sample data body if needed. The SVG shows the layout; it does not reproduce the device's fonts or tint.
-3. Import the package in your Pomo Desk web panel: **Miniapps → Install miniapp from a file**, or **Clock → More faces → Install from a file** for the clock template. A miniapp needs firmware 1.26.0 or later. Use the [Home Assistant setup guide](../../docs/HOME-ASSISTANT.md) to wire up real values. A sample is never sent by the MCP.
+3. Import the package in your Pomo Desk web panel: **Miniapps → Install miniapp from a file**, or **Clock → More faces → Install from a file** for the clock template. The generated live-data miniapps require firmware 1.26.2 or later. Use the [Home Assistant setup guide](../../docs/HOME-ASSISTANT.md) to wire up real values. A sample is never sent by the MCP.
 
 ### Guides and preflight
 
 - **`get_guidelines`** takes an ID: `face_format` (English), `face_format_pt` (authoritative), `miniapp_design`, `native_faces`, `home_assistant`, or `firmware`.
-- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, or `animated_tomato`.
+- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, or `undefined`.
 - **`validate_face_package`** takes the exact package text as `json` and an optional `filename`. It checks JSON, format, ID, UTF-8 file size, basic layer rules and sprite budgets. `valid: true` means these checks passed, not that the firmware will accept or render the face. Check remaining constraints in [the guide](../../docs/PACOTES.en.md), then use the [simulator](../../docs/TECHNICAL.md#screen-simulator) and test on the device before claiming compatibility.
 
 PXS1 `.pxs` scenes use a separate binary format; do not treat them as JSON. This server does not build, convert or validate them.
