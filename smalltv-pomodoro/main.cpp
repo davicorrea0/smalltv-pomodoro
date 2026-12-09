@@ -280,10 +280,13 @@ struct DrawProbe {
 };
 
 static void paintNotice() {
-  if (!notifyActive(millis()) || screenDark() || uiScrollActive()) return;
+  uint32_t now = millis();
+  if (!notifyActive(now) || screenDark() || uiScrollActive()) return;
+  UiNoticeCard card;
+  uiNoticeLayout(notifyMessage(), notifyAge(now), notifyLeft(now), card);
   tft.startWrite();
-  tft.setAddrWindow(UI_NOTICE_X, UI_NOTICE_Y, UI_NOTICE_W, UI_NOTICE_H);
-  uiNoticeRows(notifyMessage(), tftPixels);
+  tft.setAddrWindow(card.x, card.y, card.w, card.h);
+  uiNoticeRows(card, tftPixels);
   tft.endWrite();
 }
 

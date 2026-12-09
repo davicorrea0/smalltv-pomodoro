@@ -86,7 +86,7 @@ const char *notifyParse(const char *body, size_t len, char *text, size_t textCap
   if (len > NOTIFY_BODY_MAX) return PSTR("corpo grande demais");
   const char *p = body, *end = body + len;
   bool gotText = false, gotSecs = false, gotPause = false;
-  char parsedText[49];
+  char parsedText[NOTIFY_TEXT_MAX + 1];
   size_t textLen = 0;
   uint8_t parsedSecs = 10, parsedPause = 0;
 
@@ -111,7 +111,7 @@ const char *notifyParse(const char *body, size_t len, char *text, size_t textCap
       const char *begin = p;
       while (p < end && *p != '"' && *p != '\\' && (uint8_t)*p >= 0x20) p++;
       textLen = (size_t)(p - begin);
-      if (p == end || *p++ != '"' || textLen < 1 || textLen > 48 || !notifyUtf8Ok(begin, textLen))
+      if (p == end || *p++ != '"' || textLen < 1 || textLen > NOTIFY_TEXT_MAX || !notifyUtf8Ok(begin, textLen))
         return PSTR("text invalido");
       memcpy(parsedText, begin, textLen);
       parsedText[textLen] = 0;

@@ -108,17 +108,17 @@ static const char *notifyParseTest(const std::string &s, char *text, size_t cap,
 }
 
 static void notify_parser_basico() {
-  char text[49] = {};
+  char text[NOTIFY_TEXT_MAX + 1] = {};
   uint8_t secs = 0, pause = 0;
   CHECK(!notifyParseTest("{\"text\":\"Porta aberta\"}", text, sizeof text, &secs, &pause) &&
         !strcmp(text, "Porta aberta") && secs == 10 && pause == 0, "notify valido com padroes");
   CHECK(!notifyParseTest(" { \"pause\" : 1, \"text\" : \"Ação Привет\", \"s\" : 30 } ", text, sizeof text, &secs, &pause) &&
         !strcmp(text, "Ação Привет") && secs == 30 && pause == 1, "notify valido UTF-8 e ordem livre");
-  std::string maximo = "{\"text\":\"" + std::string(48, 'x') + "\",\"s\":3,\"pause\":0}";
-  CHECK(!notifyParseTest(maximo, text, sizeof text, &secs, &pause) && strlen(text) == 48 && secs == 3, "notify text de 48 B");
+  std::string maximo = "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX, 'x') + "\",\"s\":3,\"pause\":0}";
+  CHECK(!notifyParseTest(maximo, text, sizeof text, &secs, &pause) && strlen(text) == NOTIFY_TEXT_MAX && secs == 3, "notify no limite de texto");
 
   const std::string ruins[] = {
-    "", "{}", "{", "{\"text\":\"\"}", "{\"text\":\"" + std::string(49, 'x') + "\"}",
+    "", "{}", "{", "{\"text\":\"\"}", "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX + 1, 'x') + "\"}",
     std::string("{\"text\":\"") + (char)0xC3 + "(\"}",
     "{\"text\":\"oi\",\"s\":2}", "{\"text\":\"oi\",\"s\":31}", "{\"text\":\"oi\",\"s\":03}",
     "{\"text\":\"oi\",\"pause\":2}", "{\"text\":\"oi\",\"pause\":true}",
@@ -152,14 +152,14 @@ static void notify_parser_fuzz(long casos) {
       }
     }
     if (rnd(30) == 0) s.append(NOTIFY_BODY_MAX + rnd(32), ' ');
-    struct { uint8_t antes; char text[49]; uint8_t depois; } out = {0xA5, {}, 0x5A};
+    struct { uint8_t antes; char text[NOTIFY_TEXT_MAX + 1]; uint8_t depois; } out = {0xA5, {}, 0x5A};
     uint8_t secs = 77, pause = 77;
     const char *e = notifyParseTest(s, out.text, sizeof out.text, &secs, &pause);
     CHECK(out.antes == 0xA5 && out.depois == 0x5A, "notify fuzz alterou guardas");
     if (!e) {
       aceitos++;
       CHECK(s.size() <= NOTIFY_BODY_MAX, "notify aceitou corpo de %zu B", s.size());
-      CHECK(strlen(out.text) >= 1 && strlen(out.text) <= 48, "notify aceitou text com tamanho invalido");
+      CHECK(strlen(out.text) >= 1 && strlen(out.text) <= NOTIFY_TEXT_MAX, "notify aceitou text com tamanho invalido");
       CHECK(secs >= 3 && secs <= 30 && pause <= 1, "notify aceitou opcoes invalidas");
     } else CHECK(*e, "notify recusa sem motivo");
   }
@@ -667,16 +667,34 @@ static void fuzz(long casos) {
 }
 
 static Tela *noticeScreen;
+static UiNoticeCard noticeCard;
 static int noticeY;
 
 static void noticeRow(uint16_t *row, int width) {
-  CHECK(width == UI_NOTICE_W && noticeY < UI_NOTICE_Y + UI_NOTICE_H, "retangulo do aviso fora da faixa");
-  if (width != UI_NOTICE_W || noticeY >= UI_NOTICE_Y + UI_NOTICE_H) return;
-  std::copy(row, row + width, noticeScreen->px + noticeY * 240 + UI_NOTICE_X);
+  CHECK(width == noticeCard.w && noticeY < noticeCard.y + noticeCard.h, "retangulo do aviso fora do cartao");
+  if (width != noticeCard.w || noticeY >= noticeCard.y + noticeCard.h) return;
+  std::copy(row, row + width, noticeScreen->px + noticeY * 240 + noticeCard.x);
   ++noticeY;
 }
 
 static void notice_pixels(Tela *tela) {
+  const char *shortMsg = "Porta aberta";
+  const char *longMsg = "Lavadora terminou. As roupas estão prontas. 😊";
+  UiNoticeCard small, large, entry, exit;
+  uiNoticeLayout(shortMsg, 300, 1000, small);
+  uiNoticeLayout(longMsg, 300, 1000, large);
+  uiNoticeLayout(longMsg, 0, 1000, entry);
+  uiNoticeLayout(longMsg, 300, 50, exit);
+  CHECK(small.lines == 1 && large.lines >= 3 && small.w <= large.w && small.h < large.h, "cartao adaptativo por texto");
+  CHECK(entry.y > large.y && entry.y + entry.h == large.y + large.h &&
+        exit.y == large.y && exit.h == large.h && exit.emphasis < large.emphasis, "entrada com recorte e saida sem sujeira");
+  std::string full(NOTIFY_TEXT_MAX, 'X');
+  uiNoticeLayout(full.c_str(), 300, 1000, noticeCard);
+  CHECK(noticeCard.lines == UI_NOTICE_LINES, "texto maximo cabe em todas as linhas");
+  int printed = 0;
+  for (unsigned line = 0; line < noticeCard.lines; ++line) printed += noticeCard.lengths[line];
+  CHECK(printed == NOTIFY_TEXT_MAX, "texto no limite nao perde glifos");
+
   noticeScreen = tela;
   for (uint8_t theme : {THEME_ANALOG, THEME_TOMATO}) {
     UiState st = estado();
@@ -686,20 +704,22 @@ static void notice_pixels(Tela *tela) {
     uiRenderClock(st);
     std::vector<uint16_t> under(tela->px, tela->px + 240 * 240);
 
-    // Força UTF-8 de 2, 3 e 4 bytes no limite entre linhas, além de acentos na segunda linha.
-    noticeY = UI_NOTICE_Y;
-    uiNoticeRows("123456789012345678901234567890ç€😊 Já", noticeRow);
-    CHECK(noticeY == UI_NOTICE_Y + UI_NOTICE_H, "aviso nao enviou todas as linhas");
-    int outside = 0, changed = 0, ink[2] = {};
-    for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x) {
-      const bool in = y >= UI_NOTICE_Y && y < UI_NOTICE_Y + UI_NOTICE_H &&
-                      x >= UI_NOTICE_X && x < UI_NOTICE_X + UI_NOTICE_W;
-      const uint16_t c = tela->px[y * 240 + x];
-      if (c != under[y * 240 + x]) in ? ++changed : ++outside;
-      if (in && y >= UI_NOTICE_Y + 10 && y < UI_NOTICE_Y + 26 && c == TEXT)
-        ++ink[y >= UI_NOTICE_Y + 18];
+    // Testa movimento acumulativo, depois as posições de cada glifo limitado por UTF-8.
+    for (unsigned ms : {0, 120, 300}) {
+      uiNoticeLayout(longMsg, ms, 1000, noticeCard);
+      noticeY = noticeCard.y;
+      uiNoticeRows(noticeCard, noticeRow);
+      CHECK(noticeY == noticeCard.y + noticeCard.h, "aviso nao enviou todas as linhas");
+      int outside = 0, changed = 0, ink = 0;
+      for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x) {
+        const bool in = y >= noticeCard.y && y < noticeCard.y + noticeCard.h &&
+                        x >= noticeCard.x && x < noticeCard.x + noticeCard.w;
+        const uint16_t c = tela->px[y * 240 + x];
+        if (c != under[y * 240 + x]) in ? ++changed : ++outside;
+        if (in && c == TEXT) ++ink;
+      }
+      CHECK(!outside && changed && ink, "cartao desenhado apenas no retangulo visivel, com texto");
     }
-    CHECK(!outside && changed && ink[0] && ink[1], "aviso precisa desenhar duas linhas apenas dentro da faixa");
     uiInvalidate();
     uiRenderClock(st);
     CHECK(std::equal(under.begin(), under.end(), tela->px), "redesenho deixou pixels do aviso no mostrador");

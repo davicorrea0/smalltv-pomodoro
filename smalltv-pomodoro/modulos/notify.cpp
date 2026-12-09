@@ -1,7 +1,7 @@
 // Notificação HTTP temporária: só RAM, sem estado, log, backup ou LittleFS.
 #include "../app.h"
 
-static char notifyText[49];
+static char notifyText[NOTIFY_TEXT_MAX + 1];
 static uint8_t notifySecs;  // bit 7: pode aparecer durante a pausa
 static uint32_t notifyAt;
 
@@ -19,6 +19,7 @@ void notifyClear() {
 }
 
 void notifyStart(const char *text, uint8_t secs, bool pause, uint32_t now) {
+  if (notifyText[0]) uiInvalidate();  // o cartão anterior pode ser mais alto/largo; restaura uma única vez
   memset(notifyText, 0, sizeof notifyText);
   memcpy(notifyText, text, strlen(text) + 1);
   notifySecs = secs | (pause ? 0x80 : 0);
@@ -35,3 +36,7 @@ void notifyTick(uint32_t now) {
 }
 
 const char *notifyMessage() { return notifyText; }
+static uint32_t notifyAge(uint32_t now) { return now - notifyAt; }
+static uint32_t notifyLeft(uint32_t now) {
+  return (uint32_t)(notifySecs & 0x7F) * 1000UL - notifyAge(now);  // chamado apenas com o aviso ativo
+}

@@ -7,6 +7,7 @@
 
 static const size_t APPDATA_BODY_MAX = 512;  // corpo do POST
 static const size_t APPSHOW_BODY_MAX = 64;   // corpo do POST /api/apps/show
+constexpr size_t NOTIFY_TEXT_MAX = 80;       // bytes UTF-8; inclui 5 linhas de até 16 glifos
 static const size_t NOTIFY_BODY_MAX = 128;   // corpo do POST /api/notify
 static const int APPDATA_FIELDS = 18;        // campos no armazém (somados todos os remetentes)
 static const int APPDATA_PUT_MAX = 8;        // campos por envio
@@ -23,7 +24,7 @@ const char *appDataPut(const char *body, size_t len, uint32_t now);
 // Devolve nullptr se aceitou, ou uma mensagem curta (PROGMEM) com o motivo da recusa.
 const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap, uint8_t *secs);
 
-// Valida {"text":"...","s":10,"pause":1} sem ArduinoJson. text tem 1..48 bytes de UTF-8 válido;
+// Valida {"text":"...","s":10,"pause":1} sem ArduinoJson. text tem 1..80 bytes de UTF-8 válido;
 // s e pause são opcionais. Só preenche as saídas depois de validar tudo.
 const char *notifyParse(const char *body, size_t len, char *text, size_t textCap, uint8_t *secs, uint8_t *pause);
 

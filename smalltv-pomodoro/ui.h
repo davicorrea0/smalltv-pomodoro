@@ -94,9 +94,15 @@ void uiSprite(const UiSprite *s, int x, int y, uint8_t scale = 1, uint8_t frame 
 uint8_t uiSpriteFrame(const UiSprite *s, uint32_t ms);  // quadro da animação no instante ms
 
 void uiBegin(Adafruit_GFX *gfx);
-// Faixa inferior: preserva o mostrador; o dono da tela envia cada linha por uma única janela SPI.
-constexpr int16_t UI_NOTICE_X = 12, UI_NOTICE_Y = 192, UI_NOTICE_W = 216, UI_NOTICE_H = 36;
-void uiNoticeRows(const char *msg, void (*sendRow)(uint16_t *, int));
+// Cartão adaptativo: envia linhas por uma janela SPI, sem framebuffer RGB.
+constexpr uint8_t UI_NOTICE_LINES = 5, UI_NOTICE_CELLS = 16;
+struct UiNoticeCard {
+  uint16_t glyphs[UI_NOTICE_LINES * UI_NOTICE_CELLS];
+  uint8_t starts[UI_NOTICE_LINES], lengths[UI_NOTICE_LINES], lines, emphasis;
+  int16_t x, y, w, h;  // h menor durante a entrada; a borda inferior permanece na mesma posição
+};
+void uiNoticeLayout(const char *msg, uint32_t ageMs, uint32_t leftMs, UiNoticeCard &card);
+void uiNoticeRows(const UiNoticeCard &card, void (*sendRow)(uint16_t *, int));
 
 void uiDrawCyr(int x, int y, int i, uint16_t fg, int sz);  // glifo cirílico 5x8 compartilhado
 // Chamado entre os quadros de animação (ex.: virada do Flip) para ceder tempo ao Wi-Fi.

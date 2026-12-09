@@ -1251,7 +1251,7 @@ void setupWeb() {
     if (!appsWriteAuth()) return;
     const String &b = server.arg("plain");
     if (b.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
-    char text[49];
+    char text[NOTIFY_TEXT_MAX + 1];
     uint8_t secs, pause;
     const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause);
     if (err) { server.send_P(400, PSTR("text/plain"), err); return; }

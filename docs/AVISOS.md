@@ -1,7 +1,6 @@
 # Avisos sobre o mostrador (experimental)
 
-O Smalltv Pomo Desk aceita um aviso curto da rede local. O cartão ocupa só a faixa
-inferior da tela, sem abrir outro mostrador. Relógio e animações continuam sob o
+O Smalltv Pomo Desk aceita um aviso curto da rede local. O cartão entra pela parte inferior da tela sem abrir outro mostrador: mensagens curtas têm letras maiores, e mensagens longas ganham mais linhas. Na saída, o cartão suaviza antes de desaparecer. Relógio e animações continuam sob o
 cartão; no fim, os pixels dessa área voltam ao mostrador. Não há fila, som, histórico
 nem envio para a nuvem. Um aviso novo substitui o anterior.
 
@@ -31,9 +30,9 @@ X-SmallTV: 1 e Authorization: Bearer <chave>:
       -H 'Content-Type: application/json' \
       --data '{"text":"Máquina pronta","s":10}'
 
-text é uma linha de 1 a 48 bytes UTF-8, sem aspas, barras invertidas ou escapes. Acentos e cirílico seguem a fonte
+text é uma linha de 1 a 80 bytes UTF-8, sem aspas, barras invertidas ou escapes. Acentos e cirílico seguem a fonte
 já usada na tela; glifos que ela não tem aparecem como ?. O texto pode ocupar
-duas linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10). O campo opcional pause aceita 0 (padrão) ou 1 para permitir a faixa nos intervalos curtos/longos, sem alterar a contagem. Nunca aparece durante o foco, mesmo pausado.
+até cinco linhas no cartão. s é a duração, em segundos inteiros de 3 a 30 (padrão 10). O campo opcional pause aceita 0 (padrão) ou 1 para permitir a faixa nos intervalos curtos/longos, sem alterar a contagem. Nunca aparece durante o foco, mesmo pausado.
 
 - 200: aceito; retorna ok e s. Só se aceita um envio a cada três segundos.
 - 400: texto ou duração inválida. 413: o handler recusa corpos acima de 128 bytes.

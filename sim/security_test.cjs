@@ -54,7 +54,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(noticeOrder.some((i,j)=>i<0||(j&&i<=noticeOrder[j-1])))
    throw Error('/api/notify: allow display and bound rate/body before replacing the current message');
  if(/wakeScreen|LittleFS|EEPROM|Serial|stopAlbum/.test(notice))throw Error('/api/notify must not wake, persist, log or interrupt the album');
- const stateStart=source.indexOf('static char notifyText[49]'),stateEnd=source.indexOf('const char *notifyMessage()',stateStart);
+ const stateStart=source.indexOf('static char notifyText[NOTIFY_TEXT_MAX + 1]'),stateEnd=source.indexOf('const char *notifyMessage()',stateStart);
  const state=source.slice(stateStart,stateEnd);
  if(stateStart<0||stateEnd<0||!state.includes('memset(notifyText')||/LittleFS|EEPROM|Serial|diagJson|sendState/.test(state))
    throw Error('/api/notify: text must be cleared and stay RAM-only');
