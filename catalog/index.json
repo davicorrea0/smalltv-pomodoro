@@ -11,7 +11,7 @@
       "file": "tomate-pulando.json",
       "preview": "tomate-pulando.png",
       "anim": "tomate-pulando.gif",
-      "size": 4713,
+      "size": 4522,
       "fw": "1.21.0",
       "tags": [
         "pixel"
@@ -26,26 +26,90 @@
       "desc_en": "Glass capsules, amber filaments and discreet seconds.",
       "file": "nixie.json",
       "preview": "nixie.png",
+      "anim": "nixie.gif",
       "size": 3640,
       "fw": "1.10.0",
       "tags": [
         "digital",
         "retro"
-      ],
-      "anim": "nixie.gif"
+      ]
     },
     {
       "id": "koi",
       "name": "Koi",
       "author": "davicorrea0",
-      "desc": "Um lago visto de cima; a flor aparece na meta.",
+      "desc": "Um lago visto de cima: koi sempre nadando de um lado ao outro, ondulações que derivam, a lua à noite e a chuva na água; a flor aparece na meta.",
       "name_en": "Koi",
-      "desc_en": "A pond from above; a lotus blooms at your goal.",
+      "desc_en": "A pond from above: koi always swimming from side to side, drifting ripples, the moon at night and rain on the water; a lotus blooms at your goal.",
       "file": "koi.json",
       "preview": "koi.png",
       "anim": "koi.gif",
-      "size": 14868,
-      "fw": "1.21.0",
+      "size": 18279,
+      "fw": "1.26.0",
+      "tags": [
+        "pixel"
+      ]
+    },
+    {
+      "id": "globo",
+      "name": "Globo",
+      "author": "SmallTV",
+      "desc": "A Terra girando de verdade, com o lado noturno aceso, a lua passando e a hora embaixo",
+      "name_en": "Globe",
+      "desc_en": "The Earth really spinning, with the night side lit, the moon passing by and the time below",
+      "file": "globo.json",
+      "preview": "globo.png",
+      "anim": "globo.gif",
+      "size": 9855,
+      "fw": "1.26.0",
+      "tags": [
+        "pixel"
+      ]
+    },
+    {
+      "id": "quartinho",
+      "name": "Quartinho",
+      "author": "SmallTV",
+      "desc": "Um quartinho isométrico que acompanha o dia: a janela mostra dia, noite e chuva, com a Terra girando na mesa e o gato dormindo",
+      "name_en": "Little Room",
+      "desc_en": "A little isometric room that follows the day: the window shows day, night and rain, with the Earth spinning on the desk and the cat asleep",
+      "file": "quartinho.json",
+      "preview": "quartinho.png",
+      "anim": "quartinho.gif",
+      "size": 13494,
+      "fw": "1.26.0",
+      "tags": [
+        "pixel"
+      ]
+    },
+    {
+      "id": "odisseia-estelar",
+      "name": "Odisseia estelar",
+      "author": "SmallTV",
+      "desc": "Uma frota explora planetas e cruza cometas e OVNIs",
+      "name_en": "Star Odyssey",
+      "desc_en": "A fleet explores planets and crosses comets and UFOs",
+      "file": "odisseia-estelar.json",
+      "preview": "odisseia-estelar.png",
+      "anim": "odisseia-estelar.gif",
+      "size": 15744,
+      "fw": "1.26.0",
+      "tags": [
+        "pixel"
+      ]
+    },
+    {
+      "id": "cena-espacial",
+      "name": "Cena espacial",
+      "author": "SmallTV",
+      "desc": "Nave viaja entre estrelas e planeta",
+      "name_en": "Space Scene",
+      "desc_en": "A ship travels between the stars and a planet",
+      "file": "cena-espacial.json",
+      "preview": "cena-espacial.png",
+      "anim": "cena-espacial.gif",
+      "size": 5929,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
@@ -75,7 +139,7 @@
       "desc_en": "A transit board whose route fills with focus sessions.",
       "file": "metro.json",
       "preview": "metro.png",
-      "size": 1957,
+      "size": 1956,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -91,7 +155,7 @@
       "desc_en": "Playful 80s geometry in coral, blue and yellow.",
       "file": "memphis.json",
       "preview": "memphis.png",
-      "size": 1626,
+      "size": 1625,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -107,7 +171,7 @@
       "desc_en": "A calm analog dial without per-second hand updates.",
       "file": "compasso.json",
       "preview": "compasso.png",
-      "size": 1736,
+      "size": 1735,
       "fw": "1.10.0",
       "tags": [
         "analogico"
@@ -122,23 +186,7 @@
       "desc_en": "Pixel lighthouse, ocean bands and focus on the sand.",
       "file": "mare.json",
       "preview": "mare.png",
-      "size": 2662,
-      "fw": "1.10.0",
-      "tags": [
-        "digital",
-        "pixel"
-      ]
-    },
-    {
-      "id": "jardim",
-      "name": "Jardim",
-      "author": "davicorrea0",
-      "desc": "Uma pequena estufa; a planta cresce com sua sequência.",
-      "name_en": "Greenhouse",
-      "desc_en": "A little greenhouse; the plant grows with your streak.",
-      "file": "jardim.json",
-      "preview": "jardim.png",
-      "size": 2092,
+      "size": 2661,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -154,7 +202,7 @@
       "desc_en": "Vinyl grooves with a rim that tracks the seconds.",
       "file": "vinil.json",
       "preview": "vinil.png",
-      "size": 2281,
+      "size": 2280,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -170,7 +218,7 @@
       "desc_en": "Sun and moon above terracotta pixel dunes.",
       "file": "duna.json",
       "preview": "duna.png",
-      "size": 2167,
+      "size": 2166,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -186,7 +234,7 @@
       "desc_en": "Editorial typography, cream paper and a red circle.",
       "file": "papel.json",
       "preview": "papel.png",
-      "size": 1610,
+      "size": 1609,
       "fw": "1.10.0",
       "tags": [
         "digital"
@@ -218,7 +266,7 @@
       "desc_en": "Widget-style grid of cards: time, weather and focus",
       "file": "bento.json",
       "preview": "bento.png",
-      "size": 2368,
+      "size": 2266,
       "fw": "1.10.0",
       "tags": [
         "digital"
@@ -233,7 +281,7 @@
       "desc_en": "80s retro sunset with a neon perspective grid",
       "file": "synthwave.json",
       "preview": "synthwave.png",
-      "size": 4019,
+      "size": 3793,
       "fw": "1.6.0",
       "tags": [
         "digital",
@@ -265,7 +313,7 @@
       "desc_en": "The clock as a shell session, in phosphor green",
       "file": "terminal.json",
       "preview": "terminal.png",
-      "size": 2913,
+      "size": 2762,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -281,7 +329,7 @@
       "desc_en": "Neo-brutalism: flat colors, black borders and hard shadows",
       "file": "brutal.json",
       "preview": "brutal.png",
-      "size": 2723,
+      "size": 2575,
       "fw": "1.6.0",
       "tags": [
         "digital"
@@ -296,7 +344,7 @@
       "desc_en": "Railway station clock: bold black bars and a red seconds hand",
       "file": "estacao.json",
       "preview": "estacao.png",
-      "size": 3169,
+      "size": 2989,
       "fw": "1.6.0",
       "tags": [
         "analogico"
@@ -328,7 +376,7 @@
       "desc_en": "Northern lights bands over mountains, with the time in Geo",
       "file": "aurora.json",
       "preview": "aurora.png",
-      "size": 3629,
+      "size": 3419,
       "fw": "1.6.0",
       "tags": [
         "digital"
@@ -343,7 +391,7 @@
       "desc_en": "Hands as orbits around the sun, under a starry sky",
       "file": "orbita.json",
       "preview": "orbita.png",
-      "size": 2849,
+      "size": 2688,
       "fw": "1.6.0",
       "tags": [
         "analogico"
@@ -358,7 +406,7 @@
       "desc_en": "Primary shapes and colors from the Bauhaus school",
       "file": "bauhaus.json",
       "preview": "bauhaus.png",
-      "size": 1763,
+      "size": 1669,
       "fw": "1.6.5",
       "tags": [
         "digital"
@@ -373,7 +421,7 @@
       "desc_en": "Black and white blocks with unlit segments showing and one red dot",
       "file": "mono.json",
       "preview": "mono.png",
-      "size": 1961,
+      "size": 1862,
       "fw": "1.10.0",
       "tags": [
         "digital"
@@ -388,7 +436,7 @@
       "desc_en": "The time huge in Bebas Neue, with weather and a focus bar",
       "file": "bebas-gigante.json",
       "preview": "bebas-gigante.png",
-      "size": 1968,
+      "size": 1867,
       "fw": "1.10.0",
       "tags": [
         "digital"
@@ -403,7 +451,7 @@
       "desc_en": "A pixel art café table: a window that follows the day and a tomato that reacts to the weather",
       "file": "cafe-pixel.json",
       "preview": "cafe-pixel.png",
-      "size": 2838,
+      "size": 2694,
       "fw": "1.10.0",
       "tags": [
         "pixel"
@@ -418,7 +466,7 @@
       "desc_en": "Night-blue analog with a seconds hand",
       "file": "radar-analogico.json",
       "preview": "radar-analogico.png",
-      "size": 3338,
+      "size": 3146,
       "fw": "1.6.0",
       "tags": [
         "analogico"
@@ -433,7 +481,7 @@
       "desc_en": "Three progress rings: daily focus, minutes of the hour and hours of the day",
       "file": "aneis.json",
       "preview": "aneis.png",
-      "size": 1809,
+      "size": 1718,
       "fw": "1.6.6",
       "tags": [
         "esportivo"
@@ -448,7 +496,7 @@
       "desc_en": "Complication grid: time, large weather and three stats below",
       "file": "modular.json",
       "preview": "modular.png",
-      "size": 3961,
+      "size": 3753,
       "fw": "1.10.0",
       "tags": [
         "digital",
@@ -464,7 +512,7 @@
       "desc_en": "Analog dial with subdials and stats in all four corners",
       "file": "infografico.json",
       "preview": "infografico.png",
-      "size": 3257,
+      "size": 3083,
       "fw": "1.6.6",
       "tags": [
         "analogico",
@@ -480,7 +528,7 @@
       "desc_en": "Classic cream dial with Roman numerals",
       "file": "romano.json",
       "preview": "romano.png",
-      "size": 3804,
+      "size": 3598,
       "fw": "1.6.6",
       "tags": [
         "analogico"
@@ -495,7 +543,7 @@
       "desc_en": "Giant hours stacked over minutes",
       "file": "duo.json",
       "preview": "duo.png",
-      "size": 1018,
+      "size": 966,
       "fw": "1.6.6",
       "tags": [
         "digital"
@@ -510,7 +558,7 @@
       "desc_en": "Soft radial gradient with white hands",
       "file": "gradiente.json",
       "preview": "gradiente.png",
-      "size": 2498,
+      "size": 2355,
       "fw": "1.6.6",
       "tags": [
         "analogico"
@@ -525,7 +573,7 @@
       "desc_en": "Fitness band style: big time and colorful progress bars",
       "file": "fitness.json",
       "preview": "fitness.png",
-      "size": 2599,
+      "size": 2464,
       "fw": "1.10.0",
       "tags": [
         "esportivo",
@@ -541,7 +589,7 @@
       "desc_en": "Pixel art astronaut floating near a planet",
       "file": "astronauta.json",
       "preview": "astronauta.png",
-      "size": 3725,
+      "size": 3524,
       "fw": "1.10.0",
       "tags": [
         "pixel"
@@ -556,7 +604,7 @@
       "desc_en": "Colorful diagonal stripes with the time on a black card",
       "file": "listras.json",
       "preview": "listras.png",
-      "size": 2239,
+      "size": 2116,
       "fw": "1.6.6",
       "tags": [
         "digital"
@@ -571,7 +619,7 @@
       "desc_en": "Band-style capsule screen, stacked time and stats on the sides",
       "file": "pilula.json",
       "preview": "pilula.png",
-      "size": 2616,
+      "size": 2547,
       "fw": "1.10.0",
       "tags": [
         "esportivo",

@@ -591,3 +591,8 @@ footer .links { display: flex; gap: 16px; flex-wrap: wrap; margin-left: auto; }
 .pomo-text .section-lead { margin-top: 10px; }
 .pomo-text .sub { font-family: var(--pixel); font-size: 11px; color: var(--accent); }
 .pomo-text .act-lead { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 16px; }
+
+/* quebras de linha: títulos equilibrados e sem palavra sozinha na última linha */
+h1, h2, h3, .hero .lead, .eyebrow { text-wrap: balance; }
+p, li, .section-lead { text-wrap: pretty; }
+.hero .meta a { white-space: nowrap; }
