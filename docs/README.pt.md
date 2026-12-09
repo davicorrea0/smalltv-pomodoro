@@ -63,6 +63,8 @@ Você precisa do relógio, de um celular ou computador no mesmo Wi-Fi e de uma r
 3. **Conecte ao Wi-Fi.** Se ele não entrar sozinho na sua rede, leia o QR da tela com o celular e escolha a rede. Se não conectar, não tire da tomada para tentar de novo: 3 reinícios seguidos, com menos de 30 s ligado em cada um, abrem o modo de recuperação (seguro, mas confunde).
 4. **Abra o painel** no IP que aparece na tela (ou em `http://smalltv.local/`). As próximas atualizações são um toque no painel.
 
+> **Teste no Ultra:** o [loader experimental com tela](../loader/) é só para validação em bancada. Ele não substitui os passos da instalação estável acima.
+
 > Instalar formata a memória de arquivos do relógio: as fotos do firmware de fábrica não ficam. O Wi-Fi salvo continua; os ajustes começam do zero.
 
 O [guia passo a passo](https://davicorrea0.github.io/smalltv-pomodoro/docs.html#primeiros-passos) tem imagens, como achar o painel e o que fazer se algo falhar.
