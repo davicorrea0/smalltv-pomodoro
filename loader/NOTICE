@@ -2,11 +2,10 @@ Experimental SmallTV Ultra loader for Smalltv Pomo Desk.
 
 loader.cpp, board_esp8266.h and the chosen PlatformIO configuration are
 derived from smalltv-mod by giovi321 and contributors under WTFPL v2, as
-published at the pinned source below. The screen/progress candidate is
-the contribution by Davi Corrêa (davicorrea0), upstream PR #109.
+published at the pinned source below. The screen/progress code is the
+Pomo Desk loader candidate.
 License: LICENSE.smalltv-mod
-Source: https://github.com/davicorrea0/smalltv-mod/tree/2d3b3f10c489f93857386cdde01968d2d5287410
-PR: https://github.com/giovi321/smalltv-mod/pull/109
+Pinned source: davicorrea0/smalltv-mod at 2d3b3f10c489f93857386cdde01968d2d5287410
 
 loader_font.h includes Adafruit GFX classic font glyphs (Adafruit
 Industries). Their BSD notice is retained at the top of the source and
