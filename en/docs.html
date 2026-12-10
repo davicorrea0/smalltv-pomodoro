@@ -82,6 +82,7 @@
    <div class="grp"><a href="#manutencao">Maintenance</a>
     <ul>
      <li><a href="#atualizacoes">Updates</a></li>
+     <li><a href="#trocar-firmware">Switching firmware</a></li>
      <li><a href="#backup">Backup and restore</a></li>
      <li><a href="#senha">Panel password</a></li>
      <li><a href="#diagnostico">Diagnostics</a></li>
@@ -211,6 +212,21 @@
     <div class="card"><h3>Stable</h3><p>The default. It is what the website's download button gives and what the panel offers. Pick this if you just want the clock to work.</p></div>
     <div class="card"><h3>Test versions</h3><p>Turning on <em>Get test versions</em> (Settings) makes the panel also offer test versions, before everyone else. They may have problems. Back up first and only use them if you know <a href="#recuperacao">recovery mode</a>. All of them are listed under <a href="releases.html">Releases</a>.</p></div>
    </div>
+  </div>
+
+  <div class="topic" id="trocar-firmware"><h3>The update screen and the SmallTV Loader</h3>
+   <p><strong>In version 1.28</strong>, while the firmware arrives over the network (panel, test versions or recovery mode), the screen shows <em>Updating</em>, the bar with the percentage and <strong>Do not unplug</strong>; at the end, <em>Restarting</em>. If the upload fails, <em>Update failed / Nothing changed</em> shows for 10 seconds and the clock goes back to its face; the browser shows the reason.</p>
+   <div class="strip">
+    <figure><img class="px" src="../docs/img/atualizacao/ota-updating-en.png" width="240" height="240" loading="lazy" alt="Updating, bar at 37% and Do not unplug"><figcaption>Uploading</figcaption></figure>
+    <figure><img class="px" src="../docs/img/atualizacao/ota-reiniciando.png" width="240" height="240" loading="lazy" alt="Restarting with the bar full"><figcaption>At the end (Portuguese)</figcaption></figure>
+   </div>
+   <p>The <strong>SmallTV Loader</strong> is a small firmware whose only job is to receive another firmware. It covers the first install when the factory clock refuses the file (<code>Not Enough Space</code>) and switching firmware and coming back to Pomo Desk, for example to try <a href="https://github.com/giovi321/smalltv-mod">smalltv-mod</a>, a partner project. It opens the <code>SmallTV-Loader</code> network, shows the address <code>192.168.4.1</code> and the upload bar, and refuses a cut, <code>.bin.gz</code> or other-device file without changing anything. <a href="#backup">Back up</a> before switching and restore after coming back.</p>
+   <div class="strip" style="grid-template-columns:repeat(3,1fr)">
+    <figure><img src="../docs/img/atualizacao/loader-inicio.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="The loader showing the SmallTV-Loader network and 192.168.4.1"><figcaption>Network and address</figcaption></figure>
+    <figure><img src="../docs/img/atualizacao/loader-pagina.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="The clock in front of the upload page"><figcaption>With the page open</figcaption></figure>
+    <figure><img src="../docs/img/atualizacao/loader-enviando.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="Progress bar at 37%"><figcaption>Uploading</figcaption></figure>
+   </div>
+   <p>Photos from the 10 Dec 2026 test of the loader the SmallTV Loader grew from. <strong>Still in testing:</strong> until the loader ships in a release, install as in <a href="#instalar">Install the firmware</a>. Full steps: <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.en.md">updating and switching firmware guide</a> (also in <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.md">Portuguese</a> and <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.es.md">Spanish</a>).</p>
   </div>
 
   <div class="topic" id="backup"><h3>Backup and restore</h3>
