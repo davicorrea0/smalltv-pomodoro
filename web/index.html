@@ -557,7 +557,7 @@ const faceSrc=f=>f.src||(f.pkg?'/face?pkg='+encodeURIComponent(f.pkg):SITE+'img/
 // Fila de imagens do relógio: o servidor do ESP8266 atende uma conexão por vez e derruba parte
 // das requisições quando o navegador pede várias de uma vez. Carrega uma por vez e tenta de novo.
 const imgQ=[];let imgBusy=false;
-function qload(i,src,fail){imgQ.push({i,src,fail,tries:0});pump()}
+function qload(i,src,fail,pri){const t={i,src,fail,tries:0,pri},k=pri?imgQ.findIndex(x=>!x.pri):-1;if(k<0)imgQ.push(t);else imgQ.splice(k,0,t);pump()}  // pri: passa na frente do que já está na fila (aba aberta agora)
 function pump(){if(imgBusy||!imgQ.length)return;imgBusy=true;const t=imgQ.shift();
  t.i.onload=()=>{imgBusy=false;pump()};
  t.i.onerror=()=>{imgBusy=false;if(++t.tries<3)setTimeout(()=>{imgQ.push(t);pump()},300);else t.fail();pump()};
@@ -814,7 +814,8 @@ const unb64=d=>{const o=atob(d),u=new Uint8Array(o.length);for(let i=0;i<o.lengt
 // Inclui também as fotos e GIFs (base64) e os links dos avisos: é o que a migração de layout da memória apaga. Devolve true se salvou.
 async function backup(){const btn=document.querySelector('button[onclick="backup()"]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;try{const s=await (await fetch('/api/state')).json(),h=await (await fetch('/api/stats')).json(),c={...s.cfg};delete c.lock;
  const sj=await fetch('/api/sessoes').then(async r=>{if(!r.ok)return null;const j=await r.json();return j.set===1?{set:1,l:sessionCheck(j.l).lista}:{set:0}}).catch(()=>null),hk=await fetch('/api/hooks').then(r=>r.ok?r.json():null).catch(()=>null),fl=(await (await fetch('/api/files')).json()).files,media=[];
- for(let i=0;i<fl.length;i++){toast(t('Salvando {0} de {1}...',i+1,fl.length));const r=await fetch('/fs?f='+encodeURIComponent(fl[i].n));if(!r.ok)throw fl[i].n;media.push({n:fl[i].n,d:b64(await r.arrayBuffer())})}
+ for(let i=0;i<fl.length;i++){toast(t('Salvando {0} de {1}...',i+1,fl.length));const r=await fetch('/fs?f='+encodeURIComponent(fl[i].n),{cache:'no-cache'});  // backup: sempre o arquivo atual, nunca a cópia de 30 dias do navegador
+ if(!r.ok)throw fl[i].n;media.push({n:fl[i].n,d:b64(await r.arrayBuffer())})}
  const b={app:'smalltv-pomodoro',format:2,ver:s.ver,date:new Date().toISOString().slice(0,10),cfg:c,stats:h,faces:FACES.filter(f=>f.pkg).map(f=>f.pkg),hooks:hk,media};if(sj&&sj.set)b.sessoes=sj.l;
  const blob=new Blob([JSON.stringify(b)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smalltv-backup-'+b.date+'.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(t('Backup salvo: ajustes, histórico, mostradores, avisos, fotos e GIFs'));return true}
@@ -1084,7 +1085,7 @@ function storage(){const sb=$('sheet').querySelector('.sbox'),sy=sb?sb.scrollTop
  const mini=url=>{const i=el('img');i.alt='';qload(i,url,()=>{});return i};
  // Fotos e GIFs: miniatura, tipo e nome visível
  const fotos=fl.filter(x=>STG[0][1](x.p));fotos.forEach(x=>known.add(x));if(fotos.length){hdr(STG[0][0],fotos.reduce((a,x)=>a+x.s,0));fotos.sort((a,b)=>b.s-a.s).slice(0,60).forEach(x=>{const r=el('div','it'),nm=x.p.split('/').pop(),m=el('div','meta');m.append(el('span',null,/\.gif$/i.test(nm)?'GIF':t('Foto')),el('small',null,nm));
-  r.append(mini('/fs?f='+encodeURIComponent(x.p)),m,el('b',null,kb(x.s)));
+  r.append(mini('/fs?f='+encodeURIComponent(x.p)+'&v='+x.s),m,el('b',null,kb(x.s)));
   if(!x.k)r.appendChild(delBtn(t('Apagar {0}?',nm),()=>post('/api/fsdelete',new URLSearchParams({f:x.p})).then(r=>r.text()).then(done)));box.appendChild(r)})}
  // Mostradores: agrupa por pacote e atualiza uma única vez ao apagar órfãos
  const mos=fl.filter(x=>STG[1][1](x.p));mos.forEach(x=>known.add(x));if(mos.length){hdr(STG[1][0],mos.reduce((a,x)=>a+x.s,0));const G={};mos.forEach(x=>{const id=x.p.split('/').pop().replace(/\.[^.]*$/,'');(G[id]=G[id]||[]).push(x)});
@@ -1106,11 +1107,14 @@ function storage(){const sb=$('sheet').querySelector('.sbox'),sy=sb?sb.scrollTop
  const meta=j.used-sum;if(meta>0){hdr('Controle do sistema de arquivos',meta);
   box.appendChild(el('small',null,t('Pastas e blocos de {0} que cada arquivo ocupa no mínimo: não dá para apagar.',kb(j.block))))}
  c.appendChild(box);const b=el('button','btn',t('Fechar'));b.style.marginTop='12px';b.onclick=closeSheet;c.appendChild(b);openSheet();if(sb&&sy)sb.scrollTop=sy}).catch(()=>toast(t('Falha: ')+'/api/storage'))}
-function files(){fetch('/api/files').then(r=>r.json()).then(j=>{const g=$('grid');g.innerHTML='';
+// /fs?f=<nome>&v=<tamanho>: o relógio manda guardar por 30 dias; o tamanho na URL faz a foto trocada com o mesmo nome vir de novo
+const fsUrl=x=>'/fs?f='+encodeURIComponent(x.n)+'&v='+x.s;
+function files(){fetch('/api/files').then(r=>r.json()).then(j=>{const g=$('grid');g.innerHTML='';const fila=[];
  j.files.forEach(x=>{const d=document.createElement('div');d.dataset.n=x.n;d.innerHTML='<img loading="lazy">'+(x.n.toLowerCase().endsWith('.gif')?'<span>GIF</span>':'');
-  qload(d.firstChild,'/fs?f='+encodeURIComponent(x.n),()=>{});d.onclick=()=>photoSheet(x);g.appendChild(d)});
+  fila.push([x.s,d.firstChild,fsUrl(x)]);d.onclick=()=>photoSheet(x);g.appendChild(d)});
+ fila.sort((a,b)=>a[0]-b[0]).forEach(([,i,u])=>qload(i,u,()=>{},1));  // fotos antes das prévias dos mostradores, das menores para as maiores
  if(!j.files.length)g.innerHTML='<small style="grid-column:1/-1">'+t('Nenhuma foto ainda.')+'</small>'})}
-function photoSheet(x){const c=$('sheetc'),nm=x.n.split('/').pop(),s=el('div','scr'),i=new Image();i.src='/fs?f='+encodeURIComponent(x.n);s.appendChild(i);c.innerHTML='';
+function photoSheet(x){const c=$('sheetc'),nm=x.n.split('/').pop(),s=el('div','scr'),i=new Image();i.src=fsUrl(x);s.appendChild(i);c.innerHTML='';
  const r=el('div','row'),a=el('button','btn p',t('Mostrar agora')),d=el('button','btn danger',t('Apagar'));
  a.onclick=()=>busy(a,()=>post('/api/show',new URLSearchParams({f:x.n})).then(r=>r.text()).then(y=>{toast(y=='ok'?t('Mostrando no relógio'):t(y));closeSheet()}).catch(()=>toast(t('O relógio não respondeu'))));
  d.onclick=()=>{if(confirm(t('Apagar')+' '+nm+'?'))busy(d,()=>post('/api/delete',new URLSearchParams({f:x.n})).then(r=>r.text()).then(y=>{toast(y=='ok'?t('Apagado'):t(y));closeSheet();files()}).catch(()=>toast(t('O relógio não respondeu'))))};

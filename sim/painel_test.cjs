@@ -367,6 +367,26 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   console.log('painel: avisa GIF acima de 240×240 (cortado) e de 480×480 (recusado), confere o espaço livre e reduz fotos com suavização alta');
 })();
 
+// Aba Fotos: as fotos passam na frente das prévias que já estão na fila, das menores para as maiores, com a
+// mesma URL (&v=<tamanho>) na grade e na foto aberta; o backup ignora a cópia de 30 dias do navegador.
+{
+  const fn = html.match(/const imgQ=\[\];let imgBusy=false;\n(function qload[^\n]*\n)/)[1];
+  const imgQ = [], loaded = [];
+  const pump = () => {};
+  const qload = new Function('imgQ', 'pump', fn + 'return qload')(imgQ, pump);
+  qload({}, 'face1'); qload({}, 'face2');
+  for (const [s, u] of [[3, 'big'], [1, 'small'], [2, 'mid']].sort((a, b) => a[0] - b[0])) qload({}, u, () => {}, 1);
+  assert.deepStrictEqual(imgQ.map(x => x.src), ['small', 'mid', 'big', 'face1', 'face2'], 'fotos na frente, das menores para as maiores');
+  qload({}, 'face3'); qload({}, 'outra', () => {}, 1);
+  assert.deepStrictEqual(imgQ.map(x => x.src), ['small', 'mid', 'big', 'outra', 'face1', 'face2', 'face3'], 'prioridade nova entra depois das prioritárias, antes das prévias');
+  assert(/fila\.sort\(\(a,b\)=>a\[0\]-b\[0\]\)\.forEach\(\(\[,i,u\]\)=>qload\(i,u,\(\)=>\{\},1\)\)/.test(html), 'files() enfileira as fotos com prioridade, por tamanho');
+  assert(/function photoSheet[^\n]*i\.src=fsUrl\(x\)/.test(html), 'a foto aberta usa a mesma URL da grade');
+  assert(/fetch\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
+  const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');
+  assert(/max-age=2592000/.test(portal), '/fs guarda por 30 dias');
+  console.log('painel: fotos na frente da fila (menores primeiro), mesma URL com tamanho na grade e na foto aberta, backup sem cache');
+}
+
 // Miniaturas e estados dos miniapps: a prévia guardada no relógio continua na fila; só miniapp tenta a capa
 // publicada antes do catálogo. A tira de estados desaparece inteira se não estiver publicada, sem imagem quebrada.
 {
