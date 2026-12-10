@@ -2,7 +2,8 @@
 
 O SmallTV Pomodoro mostrando os limites de **5 horas e de 7 dias** do Claude e do Codex, no firmware próprio (sem
 subir imagem, sem escrever na flash). Um programa pequeno no PC lê os números e empurra para o relógio; o relógio só
-recebe percentuais e tempo até reiniciar.
+recebe percentuais e tempo até reiniciar. Com os hooks do Claude Code instalados, o relógio também avisa
+quando o Claude Code está esperando por você.
 
 > **Rascunho.** Depende da rota de dados de fora (`POST /api/apps/data`, PRs #110 e #111), que ainda não está numa
 > versão publicada. Por isso o pacote fica em [`sim/apps-seeds/tokensmall.json`](../../sim/apps-seeds/tokensmall.json),
@@ -17,6 +18,10 @@ recebe percentuais e tempo até reiniciar.
                 tokensmall.py enviar ────┘   POST /api/apps/data   {"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13",...}}
                                          ▼
                       relógio: a tela lê {x.tk_c5}, {x.tk_c5r}, {x.tk_c7}, {x.tk_x5}, {x.tk_x5r}, {x.tk_x7}
+
+ Claude Code ── hooks (Notification, Stop, UserPromptSubmit) ─► tokensmall.py hook ─► POST /api/apps/data {"values":{"tk_ale":"1"}}
+                                                                                        ▼
+                                                              relógio: faixa "SUA VEZ" no cartão do Claude
 ```
 
 | Campo | O que é | Exemplo |
@@ -26,6 +31,7 @@ recebe percentuais e tempo até reiniciar.
 | `tk_c7` | Claude, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
 | `tk_x5`, `tk_x5r` | Codex, 5 h: percentual e tempo até reiniciar | `93`, `38m` |
 | `tk_x7` | Codex, 7 dias: percentual e tempo até reiniciar | `71% 3d` |
+| `tk_ale` | Só dos hooks: `1` = o Claude Code precisa de você, `0` = normal | `1` |
 
 O percentual da janela de 5 h vai **separado** do tempo porque a fonte grande da tela só desenha dígitos. A janela de
 7 dias continua num texto só (`71% 3d`, até 9 caracteres). Cada valor tem no máximo 15 bytes e o envio leva até 8 campos;
@@ -41,7 +47,8 @@ nada é enviado. Se o PC parar de enviar por 15 minutos (`ttl`), a tela esvazia.
 |---|---|
 | Lê o JSON que o Claude Code entrega ao `statusLine` e guarda só `rate_limits` (percentual e horário) | Abrir `auth.json`, `.credentials.json`, Keychain ou cookies |
 | Lê só as linhas `rate_limits` das sessões recentes do Codex em `~/.codex/sessions` | Chamar API de assinatura (nem `api.anthropic.com`, nem `chatgpt.com`) |
-| Envia 6 textos curtos a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
+| Envia até 7 textos curtos (números e um aviso `0`/`1`) a um IP da rede local | Guardar ou enviar token de login, caminho de projeto, nome de cliente ou texto de conversa |
+| Nos hooks, lê só o nome do evento e o `notification_type` | Ler a mensagem, o caminho do projeto, a transcrição ou qualquer texto da conversa que o Claude Code entrega ao hook |
 | Usa a **chave de escrita do relógio** (32 hex, criada por você no painel) da variável `SMALLTV_CHAVE`, em `Authorization: Bearer`, só para o IP local | Gravar ou imprimir essa chave; usar a senha do painel; mandar a chave a algo que não seja o relógio |
 
 A chave de escrita só deixa gravar dados nos campos: não abre o painel nem a atualização do firmware. Ela vive em dois
@@ -75,6 +82,69 @@ Precisa de um firmware com `POST /api/apps/data` e da chave de escrita criada.
    python miniapps/tokensmall/tokensmall.py enviar --relogio 192.168.1.50
    ```
    `--uma-vez` envia uma vez e sai; sem ele o programa fica rodando (lê a cada 60 s e reenvia quando algo muda, em geral a cada minuto, porque o tempo até reiniciar anda).
+5. **Hooks (opcional): o relógio avisa quando o Claude Code espera por você.** Veja a próxima seção. É um passo à parte e só acontece se você confirmar.
+
+## Hooks do Claude Code: "SUA VEZ" no relógio
+
+Quando o Claude Code pede permissão, faz uma pergunta ou termina e fica esperando, o cartão do Claude ganha uma faixa
+amarela **SUA VEZ** (em inglês `YOUR GO`, em espanhol `TU VEZ`) até você responder.
+
+| Evento do Claude Code | O que o tokensmall faz |
+|---|---|
+| `Notification` com `notification_type` `permission_prompt`, `idle_prompt`, `elicitation_dialog`, `elicitation_url_dialog` ou `agent_needs_input` | Alerta: `tk_ale=1`, que o relógio mantém por até 1 h (`ttl` 3600). Qualquer outro tipo (`auth_success` e os demais) é ignorado |
+| `Stop` (o Claude terminou) e `UserPromptSubmit` (você voltou e escreveu) | Normal: `tk_ale=0` (a faixa some) |
+
+Como o alerta é fixo, ele só sai com um desses dois eventos: aprovar uma permissão não apaga a faixa na hora, ela sai
+quando o Claude termina ou quando você manda a próxima mensagem.
+
+**Instalar** (o tokensmall mexe no `~/.claude/settings.json` do seu usuário só se você confirmar):
+
+```bash
+python miniapps/tokensmall/tokensmall.py hooks instalar
+```
+
+O programa mostra o que vai acrescentar e pede para você digitar `SIM`. Sem terminal (num script), recusa e pede
+`--sim`, que você só usa depois de conferir o que vai mudar. Ele **junta** os hooks aos que você já tem (nenhum é apagado
+nem alterado), grava um **backup** ao lado (`settings.json.tokensmall-AAAAMMDD-HHMMSS.bak`) antes de escrever e troca o
+arquivo de uma vez, para nunca ficar pela metade. Se o `settings.json` não for um JSON válido ou tiver `hooks` num formato
+que o tokensmall não reconhece, nada é alterado. Rodar de novo não duplica. Para outro arquivo de settings, use
+`--settings CAMINHO`. Cada instalação e cada remoção deixa um backup novo: o `settings.json` pode ter segredos (por exemplo no
+bloco `env`), então apague os backups que não quiser guardar.
+
+**Desinstalar** (tira só os hooks do tokensmall; os seus ficam; também faz backup e pede confirmação):
+
+```bash
+python miniapps/tokensmall/tokensmall.py hooks remover
+```
+
+**Chave e IP do hook.** O comando instalado é só `"<python>" "<caminho>/tokensmall.py" hook`, com timeout de 2 s: não leva
+chave nem IP. O hook roda dentro do Claude Code, e uma variável de ambiente dele é visível para o modelo (um `env` na sessão a
+mandaria para a conversa). Por isso, ao contrário do `enviar`, **o hook não usa `SMALLTV_CHAVE`**: ele lê a chave de escrita
+de um arquivo que **você** cria à mão na pasta de estado (`%LOCALAPPDATA%	okensmall` no Windows, `~/.local/state/tokensmall`
+no Linux):
+
+```text
+chave.txt     uma linha, só a chave de escrita do relógio (32 caracteres hex)
+relogio.txt   opcional: o IP do relógio (senão vale a variável SMALLTV_IP)
+```
+
+No Linux e no macOS, use `chmod 600 chave.txt`: o hook recusa o arquivo se outro usuário puder lê-lo. Sem `chave.txt` ou
+sem IP, o hook não faz nada (e anota o motivo em `hook.txt`). Essa é a **terceira** cópia da chave (além do `/apps.key` do
+relógio e, se você a usa, da variável do `enviar`), sempre só no seu PC.
+
+O hook:
+
+- **nunca escreve nada** (o que sai no stdout de `UserPromptSubmit` entraria na conversa) e **sempre termina com
+  código 0** (um 2 em `Stop` faria o Claude continuar trabalhando);
+- não lê nenhum arquivo de login do Claude nem do Codex e não envia texto da conversa: só `tk_ale` com `0` ou `1`;
+- só manda o estado normal (`0`) depois de um alerta que o relógio aceitou (`hook-estado.txt`): `Stop` e `UserPromptSubmit`
+  rodam a cada resposta e a cada mensagem, e sem nada aceso eles saem sem abrir rede;
+- com o relógio desligado ou a chave recusada, para de tentar por 30 s (rede) ou 10 min (chave recusada), então um relógio
+  fora do ar não atrasa cada mensagem sua (o hook espera a rede por até 1,5 s);
+- anota o resultado em `hook.txt`, na mesma pasta de estado do `ultimo.txt` (horário e `enviado tk_ale=1` ou `erro: ...`).
+
+Duas sessões do Claude Code ao mesmo tempo dividem a mesma faixa: o `Stop` de uma apaga o alerta da outra. Versões do Claude
+Code que não mandam `notification_type` no evento não acendem o alerta de permissão.
 
 ## O que a tela mostra
 
@@ -86,8 +156,9 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 
 ## Limites desta versão
 
-- Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram). A barra não muda de cor perto do limite: o pacote só compara valores por igualdade exata.
-- Dois assistentes (Claude e Codex): o relógio guarda 18 campos somados entre todos os remetentes, o tokensmall usa 6 (`tk_`) e, com os três exemplos da casa (12), fecha 18 de 18. Mais provedores pediriam mudar a rota de dados.
+- Só o percentual **usado** (o que o Claude Code e o TokenTV também mostram).
+- Dois assistentes (Claude e Codex): o relógio guarda os campos somados entre todos os remetentes e o tokensmall usa **7** (`tk_`: 6 de uso e `tk_ale`, dos hooks). Com os três exemplos da casa (12) são 19: no armazém de 18 campos de hoje o alerta (`tk_ale`) é recusado enquanto os três exemplos estiverem no ar (os números de uso, 6, continuam cabendo: 18 de 18). Mais provedores pediriam mudar a rota de dados.
+- O hook só sabe o que o Claude Code avisa: aprovar uma permissão, sozinho, não apaga a faixa (veja acima). O Codex não tem hooks aqui.
 - O Claude só aparece depois de uma sessão com `statusLine` ativo; o Codex depois de uma sessão que já gravou limites.
   Os arquivos de sessão do Codex não são um formato público: conferido em 16/11/2026 neste PC, pode mudar.
 - O relógio não guarda nada: religar mostra `--` até o próximo envio.
@@ -96,7 +167,7 @@ Um cartão por assistente com duas linhas (5 horas e 7 dias). A linha de 5 horas
 
 ```bash
 python -I miniapps/tokensmall/test_tokensmall.py     # companheiro (relógio de mentira em 127.0.0.1)
-bash sim/testes.sh                                    # inclui tokensmall_test: o pacote desenhado com e sem dados, incremental x cheio
+bash sim/testes.sh                                    # inclui tokensmall_test: o pacote com e sem dados, o alerta, incremental x cheio
 ```
 
 ## Crédito

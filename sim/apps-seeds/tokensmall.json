@@ -33,6 +33,8 @@
     {"type": "bar", "x": 20, "y": 98, "w": 140, "h": 4, "value": "x.tk_c7", "max": 70, "color": "#fff6e6", "track": "none"},
     {"type": "rect", "x": 20, "y": 33, "w": 202, "h": 31, "r": 9, "color": "#ffb020", "when": "!x.tk_c5r"},
     {"type": "text", "x": 121, "y": 39, "font": "pixel", "size": 3, "color": "#2a1a00", "text": {"pt": "SEM DADOS", "en": "NO DATA", "es": "SIN DATOS"}, "align": "center", "when": "!x.tk_c5r"},
+    {"type": "rect", "x": 130, "y": 8, "w": 94, "h": 24, "r": 8, "color": "#ffe14d", "when": "x.tk_ale"},
+    {"type": "text", "x": 177, "y": 12, "font": "pixel", "size": 2, "color": "#2b1306", "text": {"pt": "SUA VEZ", "en": "YOUR GO", "es": "TU VEZ"}, "align": "center", "when": "x.tk_ale"},
     {"type": "rect", "x": 8, "y": 108, "w": 224, "h": 102, "r": 14, "color": "#38d392"},
     {"type": "sprite", "sprite": "prompt", "x": 20, "y": 114, "size": 2},
     {"type": "text", "x": 54, "y": 118, "font": "pixel", "size": 2, "color": "#052b1b", "text": "CODEX"},
