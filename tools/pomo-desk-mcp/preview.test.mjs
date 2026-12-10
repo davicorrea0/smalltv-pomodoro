@@ -42,13 +42,13 @@ test('cut and edge text is reported with its JSON path', options, async () => {
   assert.match(report.layoutWarnings[1], /^layers\[2\].*spans x 4/);
 });
 
-test('the firmware refusal comes back with a path and a hint', options, async () => {
+test('the firmware refusal comes back with its JSON path', options, async () => {
   const { error, path, hint, firmwareMessage } = await previewPackage(face([text(), text({ font: 'arial' })]));
   assert.match(error, /firmware rejects/);
   assert.equal(path, 'layers[1]');
   assert.match(firmwareMessage, /camada 2/);
-  assert.match(hint, /pixel, dm, geo/);
-  assert.match((await previewPackage('{')).hint, /raw package text/);
+  assert.match(hint, /face_format/);
+  assert.match((await previewPackage('{')).firmwareMessage, /JSON/);
 });
 
 test('exact states a package tests for get their own frame', options, async () => {

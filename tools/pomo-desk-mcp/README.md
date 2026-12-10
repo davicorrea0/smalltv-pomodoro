@@ -65,7 +65,7 @@ The server advertises the authoring workflow to clients when they connect. Start
 
 - miniapps: your sample, every field at zero, no data, each exact value the package tests for (`"when": "x.field=VALUE"`, up to four) and 23:59 at night; clock faces: day, night and no weather;
 - text that falls off the screen or comes closer than 12 px to an edge, with its JSON path (`layers[2]`);
-- when the firmware refuses a package, its own message, the layer path and the accepted values.
+- when the firmware refuses a package, its own message and the layer path.
 
 The firmware silently ignores some mistakes, such as an unknown color name or a number written as text, so look at the picture. Night amber tint, backlight level and animation over time are not simulated.
 

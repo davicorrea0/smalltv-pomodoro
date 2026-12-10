@@ -143,20 +143,14 @@ function layoutWarning(index, { outside, pixels }) {
   return where + 'spans x ' + left + '–' + right + ', y ' + top + '–' + bottom + '; keep important text inside ' + SAFE + '–' + (239 - SAFE) + '.';
 }
 
-// The firmware answers in Portuguese and counts layers from 1: point at the JSON and list what it accepts.
+// The firmware answers in Portuguese and counts layers from 1: point at the JSON. The accepted
+// values are not copied here, they would drift from facepack.cpp; the guide lists them.
 function explainRejection(message) {
   const layer = /camada (\d+)/.exec(message);
-  const hints = [
-    [/tipo desconhecido/, 'type must be one of rect, circle, line, text, sprite, mascot, weather, bar, hand, image, arc, ticks, plant.'],
-    [/font\/align\/when/, 'One of these is not accepted. font: pixel, dm, geo, dseg, bebas, outfit, righteous. align: left, center, right. when: day, night, rain, dry, weather, noweather, goal, nogoal, streak, or x.field. value: sec, min, hour, focos, hum, or x.field.'],
-    [/nao existe/, 'The sprite name must be a key of "sprites".'],
-    [/use "format": 2/, 'Set "format": 2 to use motion, overlay, live data or the larger limits.'],
-    [/JSON invalido/, 'Send the raw package text, without Markdown fences or comments.']
-  ];
   return {
     ...(layer ? { path: 'layers[' + (Number(layer[1]) - 1) + ']' } : {}),
     firmwareMessage: message,
-    ...Object.fromEntries(hints.filter(([pattern]) => pattern.test(message)).map(([, hint]) => ['hint', hint]))
+    hint: 'The message is the firmware\'s own, in Portuguese. get_guidelines("face_format") lists the accepted types, fields and limits.'
   };
 }
 

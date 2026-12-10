@@ -35,6 +35,7 @@ const label = (x, y, text, font, size, color) => ({ type: 'text', x, y, text, fo
 const noData = { pt: 'SEM DADOS', en: 'NO DATA', es: 'SIN DATOS' };
 
 // "!x.f" is also true for a real zero, so a patch of panel color hides the notice again when the value is "0".
+// This depends on that color and on the order: notice, then patch. Change either and a real 0 reads as no data.
 const missing = (field, y, p) => [
   { ...label(120, y, noData, 'pixel', 2, p.soft), when: '!x.' + field },
   { ...rect(60, y, 120, 16, 0, p.panel), when: 'x.' + field + '=0' }
