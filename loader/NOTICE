@@ -1,18 +1,20 @@
-Experimental SmallTV Ultra loader for Smalltv Pomo Desk.
+SmallTV Loader (smalltv-pomodoro): two-step installer for the GeekMagic SmallTV Ultra (ESP8266).
 
-loader.cpp, board_esp8266.h and the chosen PlatformIO configuration are
-derived from smalltv-mod by giovi321 and contributors under WTFPL v2, as
-published at the pinned source below. The screen/progress code is the
-Pomo Desk loader candidate.
+loader.cpp and board_esp8266.h derive from the loader that the SmallTV Pomodoro
+author wrote for smalltv-mod (giovi321/smalltv-mod#109), smalltv-mod by giovi321
+and contributors, under WTFPL v2.
 License: LICENSE.smalltv-mod
 Pinned source: davicorrea0/smalltv-mod at 2d3b3f10c489f93857386cdde01968d2d5287410
+This version changes the screen (SmallTV Pomodoro colours, tomato and progress bar),
+the upload page (pt/en/es/de) and the build (arduino-cli, ESP8266 core 3.1.2).
 
-loader_font.h includes Adafruit GFX classic font glyphs (Adafruit
-Industries). Their BSD notice is retained at the top of the source and
-in the artifact as Adafruit-font-source-and-notice.h.
+loader_font.h includes Adafruit GFX classic font glyphs (Adafruit Industries),
+the same font the SmallTV Pomodoro screen uses. Their BSD notice is retained at
+the top of the source and in the artifact as Adafruit-font-source-and-notice.h.
+The tomato sprites come from SmallTV Pomodoro (assets/tomate_*.txt), under the
+repository LICENSE.
 
-Toolchain: PlatformIO espressif8266@4.2.1 uses the ESP8266 Arduino core
+Toolchain: the ESP8266 Arduino core 3.1.2
 (https://github.com/esp8266/Arduino/tree/3.1.2), which contains code under
-several licenses. Upstream Core/SPI/WiFi/WebServer sources and notices
-are available in that release. SDK and toolchain package references:
-https://github.com/platformio/platform-espressif8266/tree/v4.2.1
+several licenses. Upstream Core/SPI/WiFi/WebServer sources and notices are
+available in that release.

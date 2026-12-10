@@ -1,3 +1,4 @@
-.pio/
+build/
 dist/
 __pycache__/
+*.ppm

@@ -1,4 +1,6 @@
-name: Experimental Ultra loader
+# Loader (loader/): compila com o mesmo arduino-cli e núcleo do firmware, confere tamanho e CRC e roda o banco de
+# testes no PC com o próprio binário do loader como firmware enviado. Ações fixadas por hash; nada aqui publica nada.
+name: loader
 
 on:
   pull_request:
@@ -14,19 +16,39 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      ARDUINO_CLI_VERSION: "1.5.1"
+      ESP8266_CORE: "esp8266:esp8266@3.1.2"
+      ESP8266_INDEX: "https://arduino.esp8266.com/stable/package_esp8266com_index.json"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and verify the ESP8266 test candidate
+
+      - name: arduino-cli (conferido pelo SHA-256 do release oficial)
         run: |
-          python3 -m venv "$RUNNER_TEMP/loader-venv"
-          . "$RUNNER_TEMP/loader-venv/bin/activate"
-          python -m pip install platformio==6.1.19
-          sh loader/build.sh
+          set -o pipefail
+          base="https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}"
+          file="arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+          curl -fsSLO "$base/$file"
+          curl -fsSL "$base/${ARDUINO_CLI_VERSION}-checksums.txt" | grep " $file\$" | sha256sum -c -
+          mkdir -p "$HOME/bin" && tar -xzf "$file" -C "$HOME/bin" arduino-cli
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: núcleo ESP8266
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP8266_INDEX"
+          arduino-cli core install "$ESP8266_CORE" --additional-urls "$ESP8266_INDEX"
+
+      - name: compila e confere (teto de 315.920 bytes)
+        run: sh loader/build.sh
+
+      - name: banco de testes no PC
+        run: sh loader/teste/teste.sh loader/dist/smalltv-loader.bin
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: pomo-desk-ultra-loader-experimental-${{ github.sha }}
+          name: smalltv-loader-${{ github.sha }}
           path: loader/dist/
           if-no-files-found: error
           retention-days: 14
