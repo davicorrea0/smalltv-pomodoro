@@ -195,7 +195,6 @@ Still a prototype:
 - **Pomodoro screen takeover.** With Tomatachi selected, the Pomodoro screen is the tomato instead of the usual ring.
   Not sure yet if this should be an option.
 - **Footer font.** The built in font has no accents; `ä ö ü` fall back.
-- Not tested on hardware for long runs yet (heap, heat at 20 FPS).
 
 ## Where to contribute
 
