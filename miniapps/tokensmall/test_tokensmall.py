@@ -65,33 +65,34 @@ class Formato(unittest.TestCase):
         self.assertEqual(v["tk_x5"], "0")
         self.assertEqual(v["tk_x5r"], "1m")
         self.assertEqual(v["tk_x7"], "100% 24h")  # nunca passa de 100
-        self.assertLessEqual(len(v), 6)
+        self.assertLessEqual(len(v), 8)
         for k, x in v.items():
             self.assertRegex(k, r"^[a-z0-9_]{1,8}$")
             self.assertLessEqual(len(x.encode()), 15)
 
     def test_todos_os_campos_em_cada_envio(self):
         v = ts.completar({"tk_c5": "42", "tk_c5r": "2h13"})
-        self.assertEqual(v, {"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "--",
-                             "tk_x5": "", "tk_x5r": "", "tk_x7": "--"})
+        self.assertEqual(v, {"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "--", "tk_c7p": "",
+                             "tk_x5": "", "tk_x5r": "", "tk_x7": "--", "tk_x7p": ""})
         self.assertEqual(ts.completar({}), {})  # nada lido: nada enviado
         self.assertLessEqual(len(ts.montar(v)), 512)
 
-    NOMES = ["tk_c5", "tk_c5r", "tk_c7", "tk_x5", "tk_x5r", "tk_x7"]
+    NOMES = ["tk_c5", "tk_c5r", "tk_c7", "tk_c7p", "tk_x5", "tk_x5r", "tk_x7", "tk_x7p"]
 
-    def test_os_seis_nomes_de_campo(self):
+    def test_os_oito_nomes_de_campo(self):
         v = ts.completar(ts.valores({"claude": {"5": (42.0, AGORA + 8000)}, "codex": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
-        self.assertEqual(ts.MAX_CAMPOS, 6)
+        self.assertEqual(ts.MAX_CAMPOS, 8)
         for nome in v:
             self.assertRegex(nome, r"^[a-z0-9_]{1,8}$")
 
-    def test_uma_leitura_so_devolve_os_seis_campos(self):
+    def test_uma_leitura_so_devolve_os_oito_campos(self):
         v = ts.completar(ts.valores({"codex": {"7": (71.0, AGORA + 3 * 86400)}, "claude": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
         self.assertEqual(v["tk_x7"], "71% 3d")
         self.assertEqual((v["tk_c5"], v["tk_c5r"], v["tk_x5"], v["tk_x5r"]), ("", "", "", ""))
         self.assertEqual(v["tk_c7"], "--")
+        self.assertEqual((v["tk_c7p"], v["tk_x7p"]), ("", "57"))  # 3 dias de 7 faltando: 4/7 da janela já passou
         v = ts.completar(ts.valores({"claude": {"5": (93.0, AGORA + 38 * 60)}, "codex": {}}, AGORA))
         self.assertEqual(sorted(v), sorted(self.NOMES))
         self.assertEqual((v["tk_c5"], v["tk_c5r"]), ("93", "38m"))
@@ -132,7 +133,7 @@ class Formato(unittest.TestCase):
         self.assertEqual((antes["tk_c5"], antes["tk_c5r"]), ("42", "2m"))
         self.assertEqual((depois["tk_c5"], depois["tk_c5r"]), ("", ""))
         self.assertEqual(depois["tk_c7"], "71% 4d")
-        self.assertEqual(sorted(antes), sorted(depois))  # mesmos 6 campos nos dois envios
+        self.assertEqual(sorted(antes), sorted(depois))  # mesmos 8 campos nos dois envios
 
     def test_sem_dado_nao_vira_zero(self):
         v = ts.valores({"claude": {"5": (None, AGORA + 100), "7": (50.0, None)}, "codex": {}}, AGORA)
@@ -141,6 +142,20 @@ class Formato(unittest.TestCase):
     def test_janela_vencida_fica_de_fora(self):
         v = ts.valores({"claude": {"5": (80.0, AGORA - 1), "7": (50.0, AGORA)}, "codex": {"5": (10.0, AGORA + 60)}}, AGORA)
         self.assertEqual(list(v), ["tk_x5", "tk_x5r"])
+
+    def test_ritmo_e_quanto_da_semana_ja_passou(self):
+        """tk_?7p: onde a barra da semana "deveria estar", de 1 a 100 (nunca 0: o relógio trata "0" como ausente)."""
+        sem = 7 * 86400
+        casos = [(sem, 1), (sem - 1, 1), (3 * 86400 + 12 * 3600, 50), (3 * 86400, 57), (86400, 86), (3600, 99), (1, 100),
+                 (sem * 2, 1)]  # reinício além da janela (relógio do PC adiantado): fica em 1
+        for falta, esperado in casos:
+            self.assertEqual(ts.ritmo(falta), esperado, falta)
+        v = ts.valores({"claude": {"5": (42.0, AGORA + 9000), "7": (10.0, AGORA + 86400)}, "codex": {}}, AGORA)
+        self.assertEqual(v["tk_c7p"], "86")
+        self.assertNotIn("tk_x7p", v)       # sem leitura, sem ritmo (completar() manda "")
+        self.assertNotIn("tk_c5p", v)       # a janela de 5 h não tem ritmo
+        self.assertLessEqual(len(v["tk_c7p"]), ts.MAX_RITMO)
+        self.assertEqual({k: x for k, x in v.items() if not k.endswith("p")}, {"tk_c5": "42", "tk_c5r": "2h30", "tk_c7": "10% 24h"})
 
     def test_corpo_valido_para_o_motor(self):
         corpo = ts.montar({"tk_c5": "42", "tk_c5r": "2h13", "tk_c7": "71% 3d"}, 900)
@@ -446,7 +461,7 @@ class Envio(unittest.TestCase):
                 os.environ["SMALLTV_CHAVE"] = CHAVE
                 ts.destino_seguro = lambda texto: texto
                 ts.coletar = lambda agora: {"claude": {"5": (42.0, agora + 8000)}, "codex": {}}
-                for status, esperado in ((None, r"enviado tk_c5,tk_c5r,tk_c7,tk_x5,tk_x5r,tk_x7\n$"), (401, r"erro: chave recusada \(401\)")):
+                for status, esperado in ((None, r"enviado tk_c5,tk_c5r,tk_c7,tk_c7p,tk_x5,tk_x5r,tk_x7,tk_x7p\n$"), (401, r"erro: chave recusada \(401\)")):
                     srv, _ = self.servidor(status) if status else self.servidor()
                     args = types.SimpleNamespace(relogio="127.0.0.1:%d" % srv.server_port, ttl=900, intervalo=60, uma_vez=True)
                     with contextlib.redirect_stdout(io.StringIO()):
