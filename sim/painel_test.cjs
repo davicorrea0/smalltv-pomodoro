@@ -116,7 +116,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const sty = ['pixel', 'digital', 'analogico', 'retro', 'esportivo'];
   assert.strictEqual(BTAG.length, ids.length, 'um mostrador novo em faces_list.h precisa de estilos em BTAG (web/index.html)');
   assert(BTAG.every(s => s.split(' ').every(x => sty.includes(x))), 'estilo desconhecido em BTAG');
-  assert.deepStrictEqual(BANIM.map(i => ids[i]), ['FLIP']);
+  assert.deepStrictEqual(BANIM.map(i => ids[i]), ['FLIP', 'TOMATINHO']);
   const mtok = new Function('return ' + html.match(/mtok=(m=>[^,]*),ftok/)[1])();
   assert.strictEqual(mtok(['pixel digital', 1]), 'pixel digital anim');
   assert.strictEqual(mtok(['retro', 0]), 'retro');
@@ -126,7 +126,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   for (const k of ['Todos', 'Nativos', 'Baixados', 'Animados', 'Digital', 'Pixel art', 'Analógico', 'Retrô', 'Esportivo', 'Nenhum mostrador neste filtro.',
     'Nenhum mostrador neste filtro ainda. Abra a galeria online logo abaixo para ver mais.'])
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x), 'sem tradução: ' + k);
-  console.log('painel: filtro dos mostradores com estilos para os ' + ids.length + ' nativos, só o Flip animado e textos traduzidos');
+  console.log('painel: filtro dos mostradores com estilos para os ' + ids.length + ' nativos, Flip/Tomatinho animados e textos traduzidos');
 }
 // Rodízio em lote (web/index.html): "Editar rodízio" monta a lista inteira e grava num POST só; "Tirar todos" pede
 // confirmação; nada passa do teto do rotSet (album.cpp), que cortaria a lista em silêncio.

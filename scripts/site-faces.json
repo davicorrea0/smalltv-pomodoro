@@ -12,5 +12,6 @@
   "forecast-cards": { "tags": ["digital"], "name_en": "Forecast cards", "desc_en": "Four days in cards, with the high in focus" },
   "forecast-lcd": { "tags": ["digital", "retro"], "name_en": "Forecast LCD", "desc_en": "Four days on the retro LCD screen" },
   "world": { "tags": ["digital"], "name_en": "World", "desc_en": "World map with the day/night band and a dot for your location" },
-  "world-watch": { "tags": ["digital"], "name_en": "World watch", "desc_en": "Wristwatch with a map, city code and time zone" }
+  "world-watch": { "tags": ["digital"], "name_en": "World watch", "desc_en": "Wristwatch with a map, city code and time zone" },
+  "tomatinho": { "tags": ["pixel"], "name_en": "Little Tomato", "desc_en": "Animated companion with living calyx that reacts to your PC and Pomodoro" }
 }
