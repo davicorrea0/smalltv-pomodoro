@@ -53,6 +53,8 @@ The server advertises the authoring workflow to clients when they connect. Start
 
 Before any art the server asks the client to read two things: **`animation_engine`** (how frames, motion and redraw really work, with three small recipes) and **`pixel_art`** (how to draw the sprites as rows of text). Scenes add **`full_screen_scene`**.
 
+Two worked examples are drawn for this server, each with the script that writes it in [`showcase/`](showcase): a full-screen animated scene (`showcase_scene`) and a live miniapp with normal, thirsty, no signal and no data screens (`showcase_miniapp`, fields `pl_um` and `pl_est`).
+
 ## What to ask for
 
 > Make me a mint room-temperature miniapp called Bedroom. Bind it to `rm_temp`, show the unit as `C`, and preview it with 22. Give me the file to install and the sample body to send from Home Assistant.
@@ -78,7 +80,7 @@ The firmware silently ignores some mistakes, such as an unknown color name or a 
 ### Guides and preflight
 
 - **`get_guidelines`** takes an ID: `face_format` (English), `face_format_pt` (authoritative), `miniapp_design`, `native_faces`, `home_assistant`, `pixel_art`, `contributing`, `firmware`, `animation_engine`, or `full_screen_scene`.
-- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, `smart_plugs`, `washer`, `bento_clock`, `room_clock`, `animated_aquarium`, or `living_pond`.
+- **`get_face_example`** returns the original gallery package for `large_clock`, `animated_campfire`, `animated_tomato`, `live_lights`, `smart_plugs`, `washer`, `bento_clock`, `room_clock`, `animated_aquarium`, `living_pond`, `showcase_scene`, or `showcase_miniapp`.
 - **`validate_face_package`** takes the exact package text as `json` and an optional `filename`. It checks JSON, format, ID, UTF-8 file size, layer and overlay constraints, sprite dimensions and palettes, motion timelines, text storage, and live conditions. `valid: true` means these checks passed, not that the firmware will accept or render the face. Check remaining constraints in [the guide](../../docs/PACOTES.en.md), then look at it with `preview_package` and test on the device before claiming compatibility.
 
 PXS1 `.pxs` scenes use a separate binary format; do not treat them as JSON. This server does not build, convert or validate them.
