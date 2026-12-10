@@ -82,6 +82,7 @@
    <div class="grp"><a href="#manutencao">Manutenção</a>
     <ul>
      <li><a href="#atualizacoes">Atualizações</a></li>
+     <li><a href="#trocar-firmware">Trocar de firmware</a></li>
      <li><a href="#backup">Backup e restauração</a></li>
      <li><a href="#senha">Senha do painel</a></li>
      <li><a href="#diagnostico">Diagnóstico</a></li>
@@ -211,6 +212,21 @@
     <div class="card"><h3>Estável</h3><p>O padrão. É o que o botão de download do site entrega e o que o painel oferece. Escolha esta se você só quer o relógio funcionando.</p></div>
     <div class="card"><h3>Versões de teste</h3><p>Ligando <em>Receber versões de teste</em> (Ajustes), o painel passa a oferecer também as versões de teste, antes de todo mundo. Elas podem ter problemas. Faça o backup antes e só use se souber o <a href="#recuperacao">modo de recuperação</a>. Todas estão em <a href="versoes.html">Versões</a>.</p></div>
    </div>
+  </div>
+
+  <div class="topic" id="trocar-firmware"><h3>A tela da atualização e o SmallTV Loader</h3>
+   <p><strong>Na versão 1.28</strong>, enquanto o firmware chega pela rede (painel, versões de teste ou modo de recuperação), a tela mostra <em>Atualizando</em>, a barra com a porcentagem e <strong>Não desligue</strong>; no fim, <em>Reiniciando</em>. Se o envio falhar, aparece <em>Não atualizou / Nada mudou</em> por 10 segundos e o relógio volta ao mostrador; o motivo fica no navegador.</p>
+   <div class="strip">
+    <figure><img class="px" src="docs/img/atualizacao/ota-atualizando.png" width="240" height="240" loading="lazy" alt="Atualizando, barra em 37 % e Não desligue"><figcaption>Enviando</figcaption></figure>
+    <figure><img class="px" src="docs/img/atualizacao/ota-falha.png" width="240" height="240" loading="lazy" alt="Não atualizou, Nada mudou e Tente de novo"><figcaption>Se falhar</figcaption></figure>
+   </div>
+   <p>O <strong>SmallTV Loader</strong> é um firmware pequeno que só recebe outro firmware. Serve para a primeira instalação quando o relógio de fábrica recusa o arquivo (<code>Not Enough Space</code>) e para trocar de firmware, por exemplo para experimentar o <a href="https://github.com/giovi321/smalltv-mod">smalltv-mod</a>, projeto parceiro. Ele abre a rede <code>SmallTV-Loader</code>, mostra o endereço <code>192.168.4.1</code> e a barra do envio, e recusa arquivo cortado, <code>.bin.gz</code> ou de outro aparelho sem mudar nada. Faça o <a href="#backup">backup</a> antes de trocar.</p>
+   <div class="strip" style="grid-template-columns:repeat(3,1fr)">
+    <figure><img src="docs/img/atualizacao/loader-inicio.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="O loader mostrando a rede SmallTV-Loader e 192.168.4.1"><figcaption>Rede e endereço</figcaption></figure>
+    <figure><img src="docs/img/atualizacao/loader-pagina.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="O relógio na frente da página de envio"><figcaption>Com a página aberta</figcaption></figure>
+    <figure><img src="docs/img/atualizacao/loader-enviando.jpg" style="aspect-ratio:3/4;object-fit:cover" loading="lazy" alt="Barra de progresso em 37 %"><figcaption>Enviando</figcaption></figure>
+   </div>
+   <p>Fotos do teste de 10/12/2026 com a versão anterior do loader. <strong>Ainda em teste:</strong> até o loader sair num release, a instalação continua a de <a href="#instalar">Instalar o firmware</a>. Passo a passo completo: <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.md">guia de atualização e troca de firmware</a> (também em <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.en.md">inglês</a> e <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.es.md">espanhol</a>).</p>
   </div>
 
   <div class="topic" id="backup"><h3>Backup e restauração</h3>
