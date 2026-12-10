@@ -4,7 +4,7 @@
 #include "assets.h"
 
 // ---------- tema 0: MATRIZ ----------
-static const TimeLayout TL_CLOCK = {{20, 66, 136, 182}, 30, 8, 116};
+static const TimeLayout TL_CLOCK PROGMEM = {{20, 66, 136, 182}, 30, 8, 116};
 
 static void weatherCard(const UiState &s, int x, int y) {
   const int w = 108, h = 120, cx = x + w / 2;
@@ -56,12 +56,14 @@ static void focusCard(const UiState &s, int x, int y) {
 }
 
 void themeMatrix(const UiState &s, bool full) {
+  TimeLayout clock;
+  memcpy_P(&clock, &TL_CLOCK, sizeof clock);
   statusBar(s, s.ip ? s.ip : "", BG);
   if (!s.timeOk) {
-    drawTime4(TL_CLOCK, -1, -1, -1, -1, true, s.accent, BG);
+    drawTime4(clock, -1, -1, -1, -1, true, s.accent, BG);
   } else {
     int h = displayHour(s);
-    drawTime4(TL_CLOCK, h / 10, h % 10, s.now.tm_min / 10, s.now.tm_min % 10, s.now.tm_sec % 2 == 0, s.accent, BG);
+    drawTime4(clock, h / 10, h % 10, s.now.tm_min / 10, s.now.tm_min % 10, s.now.tm_sec % 2 == 0, s.accent, BG);
     // barra de segundos: anda um pouco a cada segundo e zera na virada do minuto
     int w = (s.now.tm_sec + 1) * 200 / 60;
     if (w < lastSecW || lastSecW < 0) {

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <stdlib.h>
+#include <string.h>
 #include "src/AnimatedGIF/AnimatedGIF.h"
+#include "album_clock_overlay.h"
 
 #ifndef GIF_LIMPEZA_PALETA
 #define GIF_LIMPEZA_PALETA 1
@@ -32,7 +34,8 @@ static inline void albumGifRenderFree(AlbumGifRenderState &st) {
   st.rgb = nullptr;
 }
 
-static inline int albumGifClip240(int v) { return v < 0 ? 0 : v > 240 ? 240 : v; }
+static inline int albumGifClipRange(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline int albumGifClip240(int v) { return albumGifClipRange(v, 0, 240); }
 static inline uint16_t albumGifSwap16(uint16_t v) { return (uint16_t)((v << 8) | (v >> 8)); }
 
 static inline uint8_t albumGifExpand5(uint16_t v) { return (uint8_t)((v << 3) | (v >> 2)); }
@@ -109,17 +112,36 @@ static inline void albumGifRowDone(AlbumGifRenderState &st, Display &out, GIFDRA
 }
 
 template <class Display>
+static inline void albumGifWriteRowBE(Display &out, uint16_t *buf, int x, int y, int w,
+                                      AlbumClockOverlay *clk, bool preserveBuf) {
+  if (!clk || !clk->active || y < clk->y || y >= clk->y + ALBUM_CLK_H ||
+      x + w <= clk->x || x >= clk->x + ALBUM_CLK_W) {
+    out.writePixelsBE(buf, w);
+    return;
+  }
+  uint16_t saved[ALBUM_CLK_W];
+  int ox0 = x > clk->x ? x : clk->x;
+  int ox1 = x + w < clk->x + ALBUM_CLK_W ? x + w : clk->x + ALBUM_CLK_W;
+  int on = ox1 - ox0;
+  if (preserveBuf && on > 0) memcpy(saved, buf + (ox0 - x), (size_t)on * 2);
+  albumClockBlendRowBE(buf, x, y, w, *clk);
+  out.writePixelsBE(buf, w);
+  if (preserveBuf && on > 0) memcpy(buf + (ox0 - x), saved, (size_t)on * 2);
+}
+
+template <class Display>
 static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
-                         int offX, int offY, int scale, GIFDRAW *p) {
+                         int offX, int offY, int scale, GIFDRAW *p, AlbumClockOverlay *clk = nullptr,
+                         int clipY0 = 0, int clipY1 = 240) {
   if (p->y == 0) {
     if (st.writing) {
       out.endWrite();
       st.writing = false;
     }
     int fx0 = albumGifClip240(p->iX * scale + offX);
-    int fy0 = albumGifClip240(p->iY * scale + offY);
+    int fy0 = albumGifClipRange(p->iY * scale + offY, clipY0, clipY1);
     int fx1 = albumGifClip240((p->iX + p->iWidth) * scale + offX);
-    int fy1 = albumGifClip240((p->iY + p->iHeight) * scale + offY);
+    int fy1 = albumGifClipRange((p->iY + p->iHeight) * scale + offY, clipY0, clipY1);
     st.clearTrans = st.prevDisp == 2 && st.prevW > 0 && st.prevH > 0;
     if (st.clearTrans) {
       st.oldX0 = st.prevX; st.oldY0 = st.prevY;
@@ -167,15 +189,15 @@ static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
     albumGifRowFiltered(buf, p->pPalette, st.paletteChanges ? st.rgb : nullptr, p->pPixels, p->iWidth, src0, src1, scale);
     for (int repeatY = 0; repeatY < scale; repeatY++) {
       int y = y0 + repeatY;
-      if (y < 0 || y >= 240) continue;
+      if (y < clipY0 || y >= clipY1) continue;
       if (!st.blockWindow) out.setAddrWindow(x0, y, w, 1);
-      out.writePixelsBE(buf, w);
+      albumGifWriteRowBE(out, buf, x0, y, w, clk, repeatY + 1 < scale);
     }
     return albumGifRowDone(st, out, p);
   }
   if (w <= 0) return albumGifRowDone(st, out, p);
-  int ry0 = y0 < 0 ? 0 : y0;
-  int ry1 = y0 + scale > 240 ? 240 : y0 + scale;
+  int ry0 = y0 < clipY0 ? clipY0 : y0;
+  int ry1 = y0 + scale > clipY1 ? clipY1 : y0 + scale;
   if (ry0 >= ry1) return albumGifRowDone(st, out, p);
   uint16_t *pal = p->pPalette;
   uint8_t tr = p->ucTransparent;
@@ -192,7 +214,7 @@ static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
       else for (int repeatX = 0; repeatX < scale; repeatX++) buf[n++] = color;
     }
     out.setAddrWindow(x0, ry0, w, ry1 - ry0);
-    for (int y = ry0; y < ry1; y++) out.writePixelsBE(buf, w);
+    for (int y = ry0; y < ry1; y++) albumGifWriteRowBE(out, buf, x0, y, w, clk, y + 1 < ry1);
   } else if (!st.clearTrans || ry1 <= st.oldY0 || ry0 >= st.oldY1) {
     int x = 0;
     while (x < srcW && s[x] == tr) x++;
@@ -203,8 +225,9 @@ static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
         if (scale == 1) buf[n++] = color;
         else for (int repeatX = 0; repeatX < scale; repeatX++) buf[n++] = color;
       }
-      out.setAddrWindow(x0 + start * scale, ry0, n, ry1 - ry0);
-      for (int y = ry0; y < ry1; y++) out.writePixelsBE(buf, n);
+      int segX = x0 + start * scale;
+      out.setAddrWindow(segX, ry0, n, ry1 - ry0);
+      for (int y = ry0; y < ry1; y++) albumGifWriteRowBE(out, buf, segX, y, n, clk, y + 1 < ry1);
       while (x < srcW && s[x] == tr) x++;
     }
   } else {
@@ -218,7 +241,7 @@ static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
           for (int repeatX = 0; repeatX < scale; repeatX++) buf[n++] = color;
         }
         out.setAddrWindow(x0, y, w, 1);
-        out.writePixelsBE(buf, w);
+        albumGifWriteRowBE(out, buf, x0, y, w, clk, false);
       } else {
         auto drawPx = [&](int x) {
           int pxX = x0 + x * scale;
@@ -233,8 +256,9 @@ static void albumGifDraw(AlbumGifRenderState &st, Display &out, uint16_t *buf,
             uint16_t color = px == tr ? 0 : pal[px];
             for (int repeatX = 0; repeatX < scale; repeatX++) buf[n++] = color;
           }
-          out.setAddrWindow(x0 + start * scale, y, n, 1);
-          out.writePixelsBE(buf, n);
+          int segX = x0 + start * scale;
+          out.setAddrWindow(segX, y, n, 1);
+          albumGifWriteRowBE(out, buf, segX, y, n, clk, false);
           while (x < srcW && !drawPx(x)) x++;
         }
       }

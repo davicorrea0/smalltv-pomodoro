@@ -80,7 +80,7 @@
       "desc": "Cartões em grade, como widgets: hora, clima e focos",
       "file": "bento.json",
       "preview": "bento.png",
-      "size": 2243
+      "size": 2266
     },
     {
       "id": "brutal",
@@ -205,10 +205,11 @@
       "id": "inverno",
       "name": "Inverno",
       "author": "davicorrea0",
-      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
+      "desc": "Noite de Natal na neve: a árvore com luzes, a cabana aquecida, o boneco de neve e a neve caindo",
       "file": "inverno.json",
       "preview": "inverno.png",
-      "size": 9941
+      "size": 11263,
+      "fw": "1.26.0"
     },
     {
       "id": "janela",
@@ -218,24 +219,6 @@
       "file": "janela.json",
       "preview": "janela.png",
       "size": 12111
-    },
-    {
-      "id": "jardim",
-      "name": "Jardim",
-      "author": "davicorrea0",
-      "desc": "Uma pequena estufa; a planta cresce com sua sequência.",
-      "file": "jardim.json",
-      "preview": "jardim.png",
-      "size": 2091
-    },
-    {
-      "id": "koi-classico",
-      "name": "Koi clássico",
-      "author": "davicorrea0",
-      "desc": "Um lago visto de cima; a flor aparece na meta.",
-      "file": "koi-classico.json",
-      "preview": "koi-classico.png",
-      "size": 14894
     },
     {
       "id": "koi",
@@ -354,7 +337,7 @@
       "desc": "Tela em cápsula de pulseira, hora empilhada e dados nas laterais",
       "file": "pilula.json",
       "preview": "pilula.png",
-      "size": 2479
+      "size": 2547
     },
     {
       "id": "quartinho",
