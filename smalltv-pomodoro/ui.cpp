@@ -475,6 +475,87 @@ const char *weatherText(int c) {
   return "";
 }
 
+// Ícone do tempo em pixel art (sprites assets/clima_*.txt), numa grade de 24 x 24 em escala sc: (x, y) é o canto
+// da grade; tudo fica dentro de x - sc a x + 24 sc e de y a y + 24 sc. A Previsão usa 1x, os Cartões 2x e o Clima 3x.
+// step anda a cada 150 ms (o mostrador defasa por linha); WX_STILL = quadro fixo (animação desligada): sol com
+// raios, nuvem centrada, gotas e flocos espalhados, raio aceso e estrelas acesas. Movimentos de 1 px da grade: os
+// raios do sol respiram, a nuvem desliza, gotas e flocos caem em ciclo, o raio aparece por ~0,45 s a cada 3,6 s e
+// as estrelas da noite brilham uma de cada vez (~0,6 s a cada 1,8 s). day = false troca o sol pela lua.
+void wxPixIcon(int x, int y, uint8_t sc, int c, bool day, uint16_t step) {
+  const bool still = step == WX_STILL;
+  if (still) step = 0;
+  const bool rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), snow = (c >= 71 && c <= 77) || c == 85 || c == 86;
+  const bool storm = c >= 95, fog = c == 45 || c == 48, drizzle = c >= 51 && c <= 57;
+  auto R = [&](int gx, int gy, int w, int h, uint16_t col) { G->fillRect(x + gx * sc, y + gy * sc, w * sc, h * sc, col); };
+  auto S = [&](const UiSprite *sp, int gx, int gy, uint8_t f) { uiSprite(sp, x + gx * sc, y + gy * sc, sc, f); };
+  static const int8_t DRIFT[8] PROGMEM = {0, 0, 1, 1, 0, 0, -1, -1};  // nuvem: 1 px para cada lado, devagar
+  const int dx = still ? 0 : (int8_t)pgm_read_byte(&DRIFT[step / 4 % 8]);
+  const uint8_t sunF = still ? 0 : step / 2 % 4;
+  if (c <= 2 && !day) {  // noite: lua (com estrelas no céu limpo)
+    if (c == 0) {
+      static const int8_t STAR[3][2] PROGMEM = {{19, 3}, {21, 13}, {14, 20}};
+      for (int k = 0; k < 3; k++) {
+        const int sx = (int8_t)pgm_read_byte(&STAR[k][0]), sy = (int8_t)pgm_read_byte(&STAR[k][1]);
+        const bool on = still || (step + k * 4) % 12 < 4;
+        if (on) {
+          R(sx - 1, sy, 3, 1, uiRgb(150, 150, 120));
+          R(sx, sy - 1, 1, 3, uiRgb(150, 150, 120));
+        }
+        R(sx, sy, 1, 1, on ? uiRgb(255, 246, 200) : uiRgb(120, 118, 96));
+      }
+      S(&SPR_CLIMA_LUA, 3, 4, 0);
+      return;
+    }
+    S(&SPR_CLIMA_LUA, 0, 0, 0);
+    S(&SPR_CLIMA_NUVEM, 3 + dx, 12, 0);
+    return;
+  }
+  if (c == 0) {
+    S(&SPR_CLIMA_SOL, 0, 0, sunF);
+    return;
+  }
+  if (c <= 2) {  // poucas nuvens: sol atrás, nuvem na frente
+    S(&SPR_CLIMA_SOL_P, 0, 0, sunF);
+    S(&SPR_CLIMA_NUVEM, 3 + dx, 12, 0);
+    return;
+  }
+  if (fog) {  // nuvem clara e três faixas de neblina indo e vindo, cada uma no seu tempo
+    S(&SPR_CLIMA_NUVEM, 2, 1, 0);
+    for (int k = 0; k < 3; k++) {
+      const int o = still ? 0 : (int8_t)pgm_read_byte(&DRIFT[(step / 3 + k * 3) % 8]) * (k == 1 ? -2 : 2);
+      const int bx = 1 + k * 2 + o, w = 20 - k * 3;
+      R(bx + 1, 14 + k * 4, w - 2, 1, CLOUD);
+      R(bx, 15 + k * 4, w, 1, DCLOUD);
+    }
+    return;
+  }
+  if (!rain && !snow && !storm) {  // nublado: nuvem carregada atrás, clara na frente, deslizando ao contrário
+    S(&SPR_CLIMA_NUVEM_ESCURA, 4 - dx, 3, 0);
+    S(&SPR_CLIMA_NUVEM, dx, 10, 0);
+    return;
+  }
+  // chuva, garoa, neve e tempestade: gotas ou flocos nascem sob a nuvem e caem 10 px em ciclo
+  const int top = 9;
+  if (rain || storm) {
+    const int n = drizzle ? 3 : 4;
+    for (int k = 0; k < n; k++) {
+      const int col = 4 + k * (drizzle ? 6 : 5), fall = (step + k * 3) % 10;
+      const int len = drizzle ? 2 : 3, yy = top + fall;
+      if (storm && k == 2) continue;  // lugar do raio
+      R(col - fall / 3, yy, 1, len, RAIN);
+      R(col - fall / 3, yy + len, 1, 1, uiRgb(170, 214, 255));  // ponta mais clara
+    }
+  }
+  if (snow)
+    for (int k = 0; k < 3; k++) {
+      const int fall = (step / 2 + k * 4) % 11, fx = 5 + k * 6 + (((step / 4 + k) & 2) ? 1 : 0), fy = top + 1 + fall;
+      R(fx - 1, fy, 3, 1, TEXT);
+      R(fx, fy - 1, 1, 3, TEXT);
+    }
+  S(snow ? &SPR_CLIMA_NUVEM : &SPR_CLIMA_NUVEM_ESCURA, 2 + dx, 0, 0);
+  if (storm && (still || step % 24 < 3)) S(&SPR_CLIMA_RAIO, 12, 13, 0);  // ~0,45 s a cada 3,6 s
+}
+
 // ---------- sprites em pixel art (assets/*.txt -> assets.h) ----------
 void uiSprite(const UiSprite *sp, int x, int y, uint8_t sc, uint8_t frame, int32_t bg) {
   UiSprite s;
