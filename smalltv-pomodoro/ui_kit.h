@@ -81,10 +81,12 @@ uint16_t mix16(uint16_t a, uint16_t b, int n);  // n/16 de b sobre a
 // Fonte vetorial "Geo": dígito de 6s x 10s com traço de espessura w
 void geoDigit(float x, float y, int d, float s, float w, uint16_t c);
 
-// ---------- hora e data ----------
+// ---------- hora, data e Pomodoro ----------
 int displayHour(const UiState &s);                       // respeita o formato 12 h
 void dateLabel(const UiState &s, char *out, size_t n);   // "TER 20 OUT"
 void statusBar(const UiState &s, const char *right, uint16_t bg);  // data à esquerda, texto à direita
+const char *uiPhaseLabel(uint8_t p);
+const char *uiActivityLabel(uint8_t a);
 
 // ---------- clima ----------
 void weatherIcon(int cx, int cy, float s, int code, bool day, uint16_t bg);  // s=1 -> ~40 px
