@@ -104,7 +104,7 @@ static const int FL_W = 108, FL_H = 124, FL_HALF = 62, FL_Y = 40;
 static const int FL_EXT = 4;             // folga lateral: a borda da aba "cresce" em perspectiva
 static const int FL_BW = FL_W + 2 * FL_EXT;
 static const int FL_DTOP = 17;           // topo do dígito dentro do cartão (dígito = 720/8 = 90 px)
-static const int FL_X[2] = {8, 124};     // cartão das horas e dos minutos
+static const int16_t FL_X[2] PROGMEM = {8, 124};  // cartão das horas e dos minutos
 static const float FL_D = 14.0f * FL_HALF;  // distância do observador (perspectiva sutil)
 static const uint16_t FL_TOP = uiRgb(46, 46, 52), FL_BOT = uiRgb(37, 37, 42), FL_FG = uiRgb(244, 242, 234);
 static const uint8_t FL_CORNER[10] = {7, 5, 3, 2, 2, 1, 1, 0, 0, 0};  // recuo dos cantos arredondados (raio 10)
@@ -311,10 +311,11 @@ void themeFlip(const UiState &s, bool full) {
   int cx[2], ov[2], nv[2], n = 0;
   const int v[2] = {h, m};
   for (int i = 0; i < 2; i++) {
+    int x = (int16_t)pgm_read_word(&FL_X[i]);
     if (v[i] == lastDig[i]) continue;
-    if (full || lastDig[i] < 0 || v[i] < 0) flipStatic(FL_X[i], v[i]);
+    if (full || lastDig[i] < 0 || v[i] < 0) flipStatic(x, v[i]);
     else {
-      cx[n] = FL_X[i];
+      cx[n] = x;
       ov[n] = lastDig[i];
       nv[n++] = v[i];
     }

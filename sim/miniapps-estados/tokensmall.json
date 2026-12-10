@@ -2,11 +2,14 @@
  "capa": 1,
  "estados": [
   {"n":"Sem dados","en":"No data","es":"Sin datos","envios":[]},
-  {"n":"Os 4 limites","en":"All 4 limits","es":"Los 4 límites","envios":[{"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13","tk_c7":"71% 3d","tk_x5":"93","tk_x5r":"38m","tk_x7":"12% 5d"}}]},
-  {"n":"Uma janela sem leitura","en":"One window unread","es":"Una ventana sin lectura","envios":[{"ttl":900,"values":{"tk_c5":"","tk_c5r":"","tk_c7":"71% 3d","tk_x5":"93","tk_x5r":"38m","tk_x7":"12% 5d"}}]},
-  {"n":"Limites no máximo","en":"Limits maxed","es":"Límites al máximo","envios":[{"ttl":900,"values":{"tk_c5":"100","tk_c5r":"5h59","tk_c7":"100% 24h","tk_x5":"0","tk_x5r":"1m","tk_x7":"7% 47h"}}]},
-  {"n":"Perto do limite","en":"Near the limit","es":"Cerca del límite","envios":[{"ttl":900,"values":{"tk_c5":"78","tk_c5r":"1h05","tk_c7":"91% 2d","tk_x5":"100","tk_x5r":"5h59","tk_x7":"35% 3d"}}]},
-  {"n":"Faixas","en":"Bands","es":"Franjas","envios":[{"ttl":900,"values":{"tk_c5":"69","tk_c5r":"1h","tk_c7":"70% 1h","tk_x5":"71","tk_x5r":"1h","tk_x7":"89% 1h"}}]},
-  {"n":"Faixas 2","en":"Bands 2","es":"Franjas 2","envios":[{"ttl":900,"values":{"tk_c5":"90","tk_c5r":"1h","tk_c7":"91% 1h","tk_x5":"100","tk_x5r":"1h","tk_x7":"0% 1h"}}]}
+  {"n":"Os 4 limites","en":"All 4 limits","es":"Los 4 límites","envios":[{"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13","tk_c7":"71% 3d","tk_x5":"93","tk_x5r":"38m","tk_x7":"12% 5d","tk_c7p":"57","tk_x7p":"29"}}]},
+  {"n":"Uma janela sem leitura","en":"One window unread","es":"Una ventana sin lectura","envios":[{"ttl":900,"values":{"tk_c5":"","tk_c5r":"","tk_c7":"71% 3d","tk_x5":"93","tk_x5r":"38m","tk_x7":"12% 5d","tk_c7p":"57","tk_x7p":"29"}}]},
+  {"n":"Limites no máximo","en":"Limits maxed","es":"Límites al máximo","envios":[{"ttl":900,"values":{"tk_c5":"100","tk_c5r":"5h59","tk_c7":"100% 24h","tk_x5":"0","tk_x5r":"1m","tk_x7":"7% 47h","tk_c7p":"86","tk_x7p":"72"}}]},
+  {"n":"Perto do limite","en":"Near the limit","es":"Cerca del límite","envios":[{"ttl":900,"values":{"tk_c5":"78","tk_c5r":"1h05","tk_c7":"91% 2d","tk_x5":"100","tk_x5r":"5h59","tk_x7":"35% 3d","tk_c7p":"71","tk_x7p":"57"}}]},
+  {"n":"Faixas","en":"Bands","es":"Franjas","envios":[{"ttl":900,"values":{"tk_c5":"69","tk_c5r":"1h","tk_c7":"70% 1h","tk_x5":"71","tk_x5r":"1h","tk_x7":"89% 1h","tk_c7p":"99","tk_x7p":"99"}}]},
+  {"n":"Faixas 2","en":"Bands 2","es":"Franjas 2","envios":[{"ttl":900,"values":{"tk_c5":"90","tk_c5r":"1h","tk_c7":"91% 1h","tk_x5":"100","tk_x5r":"1h","tk_x7":"0% 1h","tk_c7p":"99","tk_x7p":"99"}}]},
+  {"n":"Claude precisa de você","en":"Claude needs you","es":"Claude te necesita","envios":[{"ttl":900,"values":{"tk_c5":"42","tk_c5r":"2h13","tk_c7":"71% 3d","tk_x5":"93","tk_x5r":"38m","tk_x7":"12% 5d","tk_c7p":"57","tk_x7p":"29"}},{"ttl":3600,"values":{"tk_ale":"1"}}]},
+  {"n":"Alerta sem leitura","en":"Alert, no reading","es":"Alerta sin lectura","envios":[{"ttl":900,"values":{"tk_c5":"","tk_c5r":"","tk_c7":"--","tk_x5":"","tk_x5r":"","tk_x7":"--","tk_c7p":"","tk_x7p":""}},{"ttl":3600,"values":{"tk_ale":"1"}}]},
+  {"n":"Acima do ritmo","en":"Ahead of pace","es":"Por encima del ritmo","envios":[{"ttl":900,"values":{"tk_c5":"60","tk_c5r":"4h","tk_c7":"80% 6d","tk_c7p":"14","tk_x5":"20","tk_x5r":"1h","tk_x7":"10% 1d","tk_x7p":"86"}}]}
  ]
 }

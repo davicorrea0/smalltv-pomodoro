@@ -171,6 +171,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <label>Formato 12 h<input data-k="h12" type="checkbox"></label>
   <label>O que mostrar<select data-k="mode"><option value="0">Só o relógio</option><option value="1">Álbum de fotos</option><option value="2">Alternar relógio e álbum</option></select></label>
   <label>Segundos por item<input data-k="delay" type="number" min="3" max="255"></label>
+  <label>Hora nas fotos<select data-k="aclk"><option value="0">Desligada</option><option value="1">Inferior direito</option><option value="2">Inferior esquerdo</option><option value="3">Superior direito</option><option value="4">Superior esquerdo</option><option value="5">Barra embaixo</option><option value="6">Barra em cima</option><option value="7">Variar por foto</option></select></label>
+  <label id="ainforow">Nas fotos mostrar<select data-k="ainfo"><option value="0">Hora, dia e clima</option><option value="1">Só a hora</option></select></label>
   <label>Trocar de mostrador<select data-k="rotmin"><option value="0">Nunca</option><option value="1">A cada 1 min</option><option value="5">A cada 5 min</option><option value="15">A cada 15 min</option><option value="30">A cada 30 min</option><option value="60">A cada 1 h</option></select></label>
   <small id="rotinfo"></small>
   <div class="row" style="margin-top:10px"><button class="btn" onclick="rotEdit()">Editar rodízio</button><button class="btn" id="rotclr" onclick="rotClear()">Tirar todos do rodízio</button></div>
@@ -394,7 +396,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <span class="alx" id="hast"></span><div class="diag" id="havals"></div>
   <label class="stk">Chave de escrita<input id="hakey" type="text" readonly spellcheck="false" placeholder="(sem chave)"></label>
   <div class="row" style="margin:6px 0 10px"><button class="btn" id="hanew" onclick="appsKey('new')">Criar chave</button><button class="btn" onclick="appsCopy()">Copiar</button><button class="btn" onclick="appsKey('off')">Desligar</button></div>
-  <small>Para o Home Assistant (ou um script) mandar valores aos mostradores, como a temperatura da sala ou o estado da lavadora. A chave envia dados e também pode trocar a tela por até 60 s (mostrar agora); ela não abre o painel nem muda ajustes. Ela não vai no backup; ao restaurar em outro relógio, crie outra. <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener">Como configurar</a></small>
+  <small>Para o Home Assistant (ou um script) mandar valores aos mostradores, como a temperatura da sala ou o estado da lavadora. A chave envia dados, mostra mensagens e também pode trocar a tela por até 60 s (mostrar agora); ela não abre o painel nem muda ajustes. Ela não vai no backup; ao restaurar em outro relógio, crie outra. <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener">Como configurar</a></small>
  </div>
  <h2>Rodízio</h2>
  <div class="card">
@@ -410,7 +412,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
  <div class="faces" id="apps"></div>
  <small id="appsnone">Nenhum miniapp instalado. Um miniapp mostra no relógio dados da casa que o Home Assistant manda, como a lavadora, as luzes ou as tomadas.</small>
  <small id="anone" hidden>Nenhum miniapp neste filtro.</small>
- <h2>Exemplos</h2>
+ <h2>Loja de miniapps</h2>
  <div class="faces" id="exa"></div>
  <small id="exanone" hidden>Sem internet no navegador</small>
  <h2>Mais miniapps</h2>
@@ -551,7 +553,7 @@ function wfScan(go){fetch('/api/wifiscan'+(go?'?go=1':'')).then(r=>r.json()).the
 $('wfs').onclick=()=>wfScan(1);
 // olhinho em todo campo de senha: mostra e esconde o que foi digitado
 document.querySelectorAll('input[type=password]').forEach(i=>{const s=el('span','pwf'),b=el('button','olho'),f=v=>{i.type=v?'text':'password';b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',t(v?'Ocultar senha':'Mostrar senha'))};b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';i.replaceWith(s);s.append(i,b);f(false);b.onclick=()=>f(i.type=='password')});
-$('wfh').oninput=()=>{if(!$('wfh').value)return;wfSel='';$('wfl').querySelectorAll('.wfn').forEach(x=>x.classList.remove('on'));const w=$('wfpw'),lb=$('wfh').closest('label');if(lb.nextElementSibling!=w){lb.after(w);w.hidden=false}};
+$('wfh').oninput=()=>{if(!$('wfh').value)return;wfSel='';$('wfl').querySelectorAll('.wfn').forEach(x=>x.classList.remove('on'));const w=$('wfpw'),lb=$('wfh').closest('label');if(lb.nextElementSibling!=w)lb.after(w);w.hidden=false};
 $('wff').onsubmit=e=>{e.preventDefault();const s=$('wfh').value||wfSel,p=$('wfp').value;if(!s)return;if(p&&p.length<8)return toast(t('A senha precisa de pelo menos 8 caracteres'));if(!confirm(t('Conectar à rede {0}? O relógio vai reiniciar.',s)))return;post('/api/wificonnect',new URLSearchParams({s,p})).then(r=>toast(r.ok?t('Testando a rede... aguarde cerca de 1 minuto'):t('Dados da rede inválidos')))};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 async function sessEdit(){
@@ -611,16 +613,21 @@ let AFLT='all';
 function achips(){const c=$('achips'),A=[...$('apps').children],on=b=>b.dataset.d=='1';c.innerHTML='';c.hidden=A.length<2||APPD==null;
  [['all','Todos'],['ok','Com dados'],['no','Sem dados']].forEach(([v,n])=>{const b=el('button','chip'+(v==AFLT?' on':''),t(n));b.setAttribute('aria-pressed',v==AFLT);b.onclick=()=>{AFLT=v;achips()};c.appendChild(b)});
  A.forEach(b=>b.hidden=!c.hidden&&AFLT!='all'&&on(b)!=(AFLT=='ok'));$('anone').hidden=!A.length||A.some(b=>!b.hidden)}
-// Exemplos: os miniapps prontos de docs/exemplos, instalados com um toque como a galeria. O .json e a capa vêm do GitHub
-// (raw do main) enquanto não há cópia no site; só entram aqui exemplos que rodam na versão estável
-const RAW='https://raw.githubusercontent.com/davicorrea0/smalltv-pomodoro/main/',EXA=['docs/exemplos/casa-lavadora','docs/exemplos/casa-luzes','docs/exemplos/casa-tomadas'];let EXJ=null;
-function exaLoad(){if(EXJ)return;EXJ=[];Promise.all(EXA.map(p=>fetch(RAW+p+'.json').then(r=>r.ok?r.text():null).then(x=>{const e=JSON.parse(x);e.p=p;e.x=[...new Set([...x.matchAll(/x\.(\w+)/g)].map(m=>m[1]))].join(',');return e}).catch(()=>null)))
- .then(l=>{EXJ=l.filter(Boolean);exaDraw();if(!EXJ.length)EXJ=null})}
-function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));
-  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
-function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:RAW+e.p+'.png'}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads(e.x)),appStrip(e.id));
- const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(RAW+e.p+'.json');if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(RAW+e.p+'.png');if(r.ok)p=await r.blob()}catch(x){}
-  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);$('sheet').classList.add('v')}
+// Loja de miniapps: o catálogo oficial (docs/exemplos/index.json, que o publicar.sh copia para miniapps/ do site): exemplos
+// da casa, música e uso de IA, com a versão mínima do firmware, os campos lidos, o crédito da arte e como configurar no PC
+const APPSCAT=SITE+'miniapps/';let EXJ=null;
+function exaLoad(){if(EXJ)return;EXJ=[];fetch(APPSCAT+'index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{apps:[]}).catch(()=>({apps:[]}))
+ .then(c=>{EXJ=(c.apps||[]).filter(e=>e&&e.id&&e.file&&e.preview);exaDraw();if(!EXJ.length)EXJ=null})}
+const exaCred=e=>LG==1||LG>=3?e.credit_en||e.credit:LG==2?e.credit_es||e.credit:e.credit;
+function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));
+  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
+function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads((e.fields||[]).join(','))),appStrip(e.id));
+ if(e.credit)c.appendChild(el('p',null,exaCred(e)));
+ if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);$('sheet').classList.add('v');return}
+ const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(APPSCAT+e.file);if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(APPSCAT+e.preview);if(r.ok)p=await r.blob()}catch(x){}
+  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);
+ if(e.doc){const d=el('a','btn',t('Como configurar no PC'));d.href=e.doc;d.target='_blank';d.rel='noopener';d.style.display='block';d.style.textAlign='center';d.style.textDecoration='none';d.style.marginTop='8px';c.appendChild(d)}
+ $('sheet').classList.add('v')}
 const rotKeys=()=>st&&st.cfg.rot?st.cfg.rot.split(',').filter(Boolean):[];
 const rotTimes=()=>{const m={};(st&&st.cfg.rott||'').split(',').forEach(x=>{const p=x.lastIndexOf('=');if(p>0)m[x.slice(0,p)]=+x.slice(p+1)});return m};
 const ROTMAX=300;  // teto do rotSet (album.cpp): acima disso o relógio cortaria a lista em silêncio
@@ -649,17 +656,19 @@ function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter
 function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
  c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
+ if(st&&st.cfg.mode==1)c.appendChild(el('p',null,t('O relógio está em Álbum de fotos: ao escolher este mostrador ele muda para Só o relógio.')));
+ if(isApp(f)&&(!APPD||!f.x.split(',').some(k=>APPD.includes(k))))c.appendChild(el('p',null,t('Sem dados recebidos agora: inicie o Home Assistant ou o script no PC usando a chave desta aba.')));
  const r=el('div','row'),a=el('button','btn',t('Ver no relógio (15 s)'));
  a.onclick=()=>{post('/api/cmd',new URLSearchParams(f.pkg?{c:'preview',pkg:f.pkg}:{c:'preview',t:f.t})).then(r=>r.json()).then(load);toast(t('Prévia no relógio por 15 s'))};
- const u=el('button','btn p',st&&curKey(st)==fkey(f)?t('Em uso'):t('Usar este'));
- u.onclick=()=>save(f.pkg?{pkg:f.pkg}:{theme:f.t}).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
+ const u=el('button','btn p',st&&curKey(st)==fkey(f)&&st.cfg.mode!=1?t('Em uso'):t('Usar este'));
+ u.onclick=()=>save(Object.assign(f.pkg?{pkg:f.pkg}:{theme:f.t},st&&st.cfg.mode==1?{mode:0}:{})).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
  const rb=el('button','btn',t(rotKeys().includes(fkey(f))?'Tirar do rodízio':'Incluir no rodízio'));rb.style.marginTop='8px';rb.onclick=()=>rotToggle(f);c.appendChild(rb);
  if(f.pkg){const d=el('button','btn',t('Remover do relógio'));d.style.marginTop='8px';
   d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
 function install(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
- return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save({pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
+ return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
@@ -923,9 +932,10 @@ function diagCopy(){if(!st||!st.diag)return;const a=$('dgt'),x=diagText(st,HW);a
   .then(r=>toast(t(r?'Diagnóstico copiado (sem dados pessoais)':'Não consegui copiar: selecione o texto abaixo')))}
 // data-neg: chave marcada = 0. "Inverter cores" é em relação ao normal (o painel IPS já liga com INVON)
 const ACI=['ler','estudar','codar','tarefas','desenhar'],actIc=v=>$('acth').setAttribute('href','#i-'+(ACI[v]||'ler'));
+const aclkInfo=()=>{$('ainforow').style.display=document.querySelector('[data-k=aclk]').value=='0'?'none':''};
 function nbriInfo(){const e=document.querySelector('[data-k=nbri]');$('nbrinfo').textContent=+e.value?'':t('Desligada: a tela apaga de vez à noite. Um comando, o fim do foco ou da pausa e a atualização acendem a tela por alguns segundos.')}
 document.querySelector('[data-k=nbri]').oninput=nbriInfo;
-document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='nbri')nbriInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='act')actIc(v);save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
+document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='nbri')nbriInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='act')actIc(v);save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
 // ---------- estado ----------
 function beep(){try{actx=actx||new AudioContext();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();
  o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);
@@ -984,7 +994,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  $('fsinfo').textContent=s.fs.ok?t('{0} usados de {1}',kb(s.fs.used),kb(s.fs.total)):t('Memória de arquivos indisponível');
  $('fsbar').style.width=(s.fs.total?s.fs.used/s.fs.total*100:0)+'%';$('fmt').hidden=!!s.fs.ok;$('mig').classList.toggle('v',!!s.fs.mig);
  document.querySelectorAll('#grid div').forEach(e=>e.classList.toggle('on',e.dataset.n==s.showing));
- sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});actIc(s.cfg.act);nbriInfo()}
+ sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});actIc(s.cfg.act);nbriInfo();aclkInfo()}
  draw()}
 // anel do painel sendo desenhado em ms; com wait, só termina com o aviso do relógio (ou em 4 s, se ele não vier)
 function ringDraw(ms,rem,wait){holding=true;holdRem=rem;const r=document.querySelector('.ring');r.style.setProperty('--pd',ms+'ms');
@@ -1011,7 +1021,7 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);const q=$('q').value.trim();if(q.len
 // ---------- armazenamento: tudo o que ocupa a memória de arquivos (/api/storage) ----------
 // Agrupa por tipo; "Outros" é o que o Pomodoro não usa (em relógios vindos do firmware original, os arquivos dele).
 // O relógio marca com k o que precisa para funcionar (sem botão de apagar).
-const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
+const STG=[['Fotos e GIFs',p=>p.startsWith('/image/')||p.startsWith('/gif/')||p=='/live.jpg'],['Mostradores baixados',p=>p.startsWith('/faces/')],['Painel',p=>p.startsWith('/www/')],['Histórico e ajustes',p=>['/stats.bin','/hooks.txt','/rotation.txt','/rotime.txt','/apps.key','/sessoes.txt'].includes(p)]];
 function storage(){fetch('/api/storage').then(r=>r.json()).then(j=>{const c=$('sheetc');c.innerHTML='';c.appendChild(el('h3',null,t('Memória de arquivos')));
  const fl=j.files.filter(x=>!x.d),sum=fl.reduce((a,x)=>a+x.s,0);c.appendChild(el('p',null,t('{0} usados de {1}',kb(j.used),kb(j.total))));
  const box=el('div','stg'),known=new Set(),mine=['/image','/gif','/faces','/www'];
