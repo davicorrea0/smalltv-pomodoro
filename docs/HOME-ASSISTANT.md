@@ -4,7 +4,7 @@ O Home Assistant (ou qualquer script na sua rede) pode mandar valores ao relógi
 ou o estado da lavadora, e um mostrador instalado os desenha com `{x.campo}`. Não há nuvem nem servidor nosso no meio:
 o pedido vai direto do Home Assistant ao relógio, pela rede da casa.
 
-Funciona a partir da versão que trouxer esta página nas notas (beta 1.27.0).
+Funciona a partir da 1.26.3 (versão de teste) e, na estável, da 1.26.5. Quem está no layout antigo e atualiza pela ponte fica na 1.26.1, sem este recurso, até migrar.
 
 Para **ler o estado do Pomodoro e mandar comandos** (iniciar, pausar, pular) pelo Home Assistant, veja
 [HOME-ASSISTANT-RELOGIO.md](HOME-ASSISTANT-RELOGIO.md).

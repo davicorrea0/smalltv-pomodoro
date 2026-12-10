@@ -41,6 +41,7 @@ fi
 GFX="${GFX:-$HOME/Documents/Arduino/libraries/Adafruit_GFX_Library}"
 node tint_test.cjs out/tint_test.inc || exit 1
 node editor_modelos.cjs out/editor-modelos.txt || exit 1  # modelos do editor do painel, conferidos pelo simulador
+node pacote_fundo_test.cjs || exit 1  # texto de pacote com quadrado de outra cor em cima do cartão
 # Windows: executável Windows de 32 bits; Linux (também o build automático do GitHub): Linux de 32 bits, estático
 if [ -n "$LOCALAPPDATA" ]; then TARGET=x86-windows-gnu; BIN=sim.exe; else TARGET=x86-linux-musl; BIN=sim; fi
 # sem zig (Linux): o g++ de 32 bits (pacote g++-multilib), o mesmo dos testes de GIF e JPEG; com
@@ -63,6 +64,8 @@ node painel_test.cjs
 node state_cfg_test.cjs out/state_cfg.cpp && $CXX -O1 -std=c++17 -w out/state_cfg.cpp -o "out/state_cfg_$BIN" && "./out/state_cfg_$BIN" || exit 1
 node clima_leitura_test.cjs out/clima_leitura.cpp && $CXX -O1 -std=c++17 -w out/clima_leitura.cpp -o "out/clima_leitura_$BIN" && "./out/clima_leitura_$BIN" || exit 1
 node ponte_test.cjs || exit 1
+node promover_test.cjs || exit 1
+node site_seo_test.cjs || exit 1
 node fuso_test.cjs || exit 1
 node ../web/build.js
 exit $r
