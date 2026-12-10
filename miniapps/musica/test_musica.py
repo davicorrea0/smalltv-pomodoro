@@ -188,6 +188,24 @@ class RedeESeguranca(unittest.TestCase):
         self.srv.shutdown()
         self.srv.server_close()
 
+    def test_mostrar_estilo_usa_o_que_estiver_instalado(self):
+        chamados = []
+        original = mu.mostrar_agora
+
+        def falso(host, chave, pkg="", secs=60, timeout=5):
+            chamados.append(pkg)
+            return None if pkg == "musica-player" else mu.Recusa("rota ausente (404)", True)
+
+        mu.mostrar_agora = falso
+        try:
+            self.assertIsNone(mu.mostrar_estilo("h", "c", pkg="musica-vidro"))
+            self.assertEqual(chamados, ["musica-vidro", "musica-player"])
+            del chamados[:]
+            self.assertIsNotNone(mu.mostrar_estilo("h", "c", pkg="casa-luzes"))
+            self.assertEqual(chamados, ["casa-luzes"])  # pacote que nao e de musica nao troca
+        finally:
+            mu.mostrar_agora = original
+
     def test_destino_seguro_e_chave(self):
         for entrada, esperado in (
             ("192.168.1.50", "192.168.1.50"),

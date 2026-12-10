@@ -487,6 +487,20 @@ def mostrar_agora(host, chave, pkg="musica-vidro", secs=60, timeout=5):
     return _post(host, "/api/apps/show", corpo, "application/json", chave, timeout=timeout)
 
 
+# os tres estilos do miniapp de musica. O painel deixa um so instalado por vez (trocar de estilo remove o anterior)
+ESTILOS_PACOTE = ("musica-vidro", "musica-player", "musica-mini")
+
+
+def mostrar_estilo(host, chave, pkg="musica-vidro", secs=60, timeout=5):
+    """Mostra o pacote pedido; se ele for um dos estilos de musica e nao estiver instalado, tenta os outros."""
+    outros = [p for p in ESTILOS_PACOTE if p != pkg] if pkg in ESTILOS_PACOTE else []
+    for p in [pkg] + outros:
+        erro = mostrar_agora(host, chave, pkg=p, secs=secs, timeout=timeout)
+        if erro is None or "(404)" not in erro:
+            break
+    return erro
+
+
 # ---------- leitor de midia nativo do Windows (GSMTC) ----------
 
 def _tokens_app(texto):
@@ -652,7 +666,7 @@ def sincronizar_passo(leitor, host, chave, estado_sync, agora, ttl=TTL_PADRAO, s
         if erro:
             return _registrar_erro(estado_sync, agora, erro), enviou_algo
         if mostrar and st == "PLAY" and not estado_sync["mostrou"]:
-            mostrar_agora(host, chave, pkg=pacote)
+            mostrar_estilo(host, chave, pkg=pacote)
             estado_sync["mostrou"] = True
         elif not st:
             estado_sync["mostrou"] = False

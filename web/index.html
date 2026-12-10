@@ -596,8 +596,42 @@ function fchips(){const k=fcur(),c=$('fchips');c.innerHTML='';
 // miniapp: pacote que lê dados de fora (o relógio devolve os campos em "x"); fica na página Miniapps, não em Relógio
 const isApp=f=>!!f.x;
 const faceImgs=f=>f.src||!f.pkg?[faceSrc(f),null]:[faceSrc(f),...(isApp(f)?[SITE+'miniapps/'+encodeURIComponent(f.pkg)+'.png']:[]),CATALOG+encodeURIComponent(f.pkg)+'.png',null];
-function buildFaces(){FACES.forEach(f=>{const b=f.pkg==null&&LG&&(LG>=3?(BUILTINX[LG][f.t]||BUILTIN[f.t]&&BUILTIN[f.t][0]):BUILTIN[f.t]&&BUILTIN[f.t][LG-1]);f.n=b?b[0]:f.n0;f.d=b?b[1]:f.d0});const g=$('faces'),d=$('dl'),a=$('apps');g.innerHTML='';d.innerHTML='';a.innerHTML='';FACES.forEach(f=>{const b=el('button','face'),s=el('div','scr');b.dataset.k=fkey(f);b.dataset.f=ftok(f);s.appendChild(img(f));
- b.append(s,el('span',null,f.n));if(isApp(f)){const e=el('small','ast');e.dataset.x=f.x;b.append(e)}b.onclick=()=>faceSheet(f);
+// miniapps que são o mesmo app em estilos diferentes: um cartão só na loja e nos instalados. id do pacote: [app, estilo]. Lista
+// fechada de propósito: pacote de quem usa com nome parecido não entra no grupo (nem é apagado numa troca de estilo)
+const APPNOME={musica:'Música',ia:'Uso de IA'},ESTILO={'musica-vidro':['musica','Vidro'],'musica-player':['musica','Player'],'musica-mini':['musica','Mini'],
+ 'tokensmall':['ia','Cartões'],'tokensmall-trio':['ia','Trio'],'tokensmall-arcade':['ia','Arcade'],'tokensmall-clawd-rosto':['ia','Rosto do Clawd'],'tokensmall-clawd':['ia','Clawd'],'tokensmall-codex':['ia','Codex'],'tokensmall-clawd-mesa':['ia','Clawd na mesa'],'tokensmall-combinado':['ia','Claude e Codex']};
+const grupo=id=>Object.prototype.hasOwnProperty.call(ESTILO,id)?ESTILO[id][0]:'',nomeApp=g=>t(APPNOME[g]),nomeEstilo=id=>t(ESTILO[id][1]),nomeVar=id=>nomeApp(grupo(id))+' ('+nomeEstilo(id)+')';
+const instalados=g=>FACES.filter(f=>f.pkg&&grupo(f.pkg)==g);
+// de vários estilos instalados, vale o da tela, senão o do rodízio, senão o primeiro
+const escolhe=L=>L.find(f=>st&&curKey(st)==fkey(f))||L.find(f=>rotKeys().includes(fkey(f)))||L[0];
+// quais IAs o estilo de Uso de IA acompanha, pelos campos que ele lê
+const acompanha=x=>[['c','Claude'],['x','Codex'],['a','Antigravity']].filter(a=>new RegExp('(^|,)tk_'+a[0]+'\\d').test(x)).map(a=>a[1]).join(' + ');
+// seletor de estilo do cartão aberto: os da loja e os instalados
+function estilos(c,id){const g=grupo(id);if(!g)return;const ids=Object.keys(ESTILO).filter(k=>grupo(k)==g&&((EXJ||[]).some(e=>e.id==k)||FACES.some(f=>f.pkg==k)));if(ids.length<2)return;
+ const w=el('div','chips');w.setAttribute('role','group');w.setAttribute('aria-label',t('Estilo'));w.style.justifyContent='center';
+ ids.forEach(k=>{const b=el('button','chip'+(k==id?' on':''),nomeEstilo(k));b.type='button';b.setAttribute('aria-pressed',k==id);b.onclick=()=>{const f=FACES.find(f=>f.pkg==k),e=(EXJ||[]).find(e=>e.id==k);if(f)faceSheet(f);else if(e)exaSheet(e)};w.appendChild(b)});c.appendChild(w)}
+// troca de estilo: o novo entra, toma o lugar dos outros no rodízio (mesma posição e tempo) e na tela, e só depois os antigos
+// saem. Um passo que falhe para ali, antes de apagar. Sem entrada da loja (e), fica com um estilo que já está instalado
+async function trocar(id,e){const velhos=instalados(grupo(id)).filter(f=>f.pkg!=id);
+ if((!e||velhos.length>1)&&!confirm(t('Isto remove do relógio: {0}. Continuar?',velhos.map(f=>f.n).join(', '))))return;
+ try{if(e){toast(t('Baixando...'));const[j,p]=await exaBaixa(e);toast(t('Instalando no relógio... (alguns segundos)'));if((await envia(j,p)).id!=id)throw 0}
+  await load(await (await fetch('/api/state')).json());
+  const novo='p:'+id,ks=velhos.map(fkey),l=[],tm=rotTimes();
+  rotKeys().forEach(k=>{const v=ks.includes(k)?novo:k;if(!l.includes(v))l.push(v)});
+  ks.forEach(k=>{if(tm[k]){if(!tm[novo])tm[novo]=tm[k];delete tm[k]}});
+  const ls=l.join(','),tt=rotTimeStr(tm,l),rot=ks.some(k=>rotKeys().includes(k)),tela=ks.includes(curKey(st));
+  if(rot&&(rotOver(l)||rotTimeOver(tt)))return loadFaces();
+  if(rot||tela){const s=await save(Object.assign(rot?{rot:ls,rott:tt}:{},tela?{pkg:id}:{}));
+   if(rot&&(s.cfg.rot!=ls||s.cfg.rott!=tt)||tela&&curKey(s)!=novo)throw t('O relógio não guardou. Tente de novo.')}
+  await apagar(velhos);closeSheet();toast(t('Estilo trocado: {0}',nomeEstilo(id)))
+ }catch(x){toast(typeof x=='string'&&x?t(x):t('Não consegui trocar o estilo. Tente de novo.'))}
+ return loadFaces()}
+async function apagar(lista){for(const f of lista){const r=await post('/api/facedelete',new URLSearchParams({pkg:f.pkg})),x=await r.text();if(x!='ok')throw x}}
+function botao(c,txt,cls,fn){const b=el('button',cls,t(txt));b.style.marginTop='8px';b.onclick=fn;c.appendChild(b);return b}
+function buildFaces(){FACES.forEach(f=>{const b=f.pkg==null&&LG&&(LG>=3?(BUILTINX[LG][f.t]||BUILTIN[f.t]&&BUILTIN[f.t][0]):BUILTIN[f.t]&&BUILTIN[f.t][LG-1]);f.n=b?b[0]:grupo(f.pkg)?nomeVar(f.pkg):f.n0;f.d=b?b[1]:f.d0});const g=$('faces'),d=$('dl'),a=$('apps');g.innerHTML='';d.innerHTML='';a.innerHTML='';const feitos=new Set();FACES.forEach(f=>{const gr=isApp(f)?grupo(f.pkg):'';if(gr){if(feitos.has(gr))return;feitos.add(gr)}
+ const L=gr?instalados(gr):[f];if(gr)f=escolhe(L);
+ const b=el('button','face'),s=el('div','scr');b.dataset.k=fkey(f);if(gr)b.dataset.ks=L.map(fkey).join(' ');b.dataset.f=ftok(f);s.appendChild(img(f));
+ b.append(s,el('span',null,L.length>1?nomeApp(gr)+' ('+L.map(f=>nomeEstilo(f.pkg)).join(', ')+')':f.n));if(isApp(f)){const e=el('small','ast');e.dataset.x=L.map(f=>f.x).join(',');b.append(e)}b.onclick=()=>faceSheet(gr?escolhe(instalados(gr)):f);
  (isApp(f)?a:f.pkg?d:g).appendChild(b)});
  $('appsnone').hidden=a.children.length>0;appsState();fchips();if(st)appHero(st);exaDraw()}
 // tira com os estados do miniapp (publicada no site junto da capa); some inteira se não existir
@@ -619,13 +653,17 @@ const APPSCAT=SITE+'miniapps/';let EXJ=null;
 function exaLoad(){if(EXJ)return;EXJ=[];fetch(APPSCAT+'index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{apps:[]}).catch(()=>({apps:[]}))
  .then(c=>{EXJ=(c.apps||[]).filter(e=>e&&e.id&&e.file&&e.preview);exaDraw();if(!EXJ.length)EXJ=null})}
 const exaCred=e=>LG==1||LG>=3?e.credit_en||e.credit:LG==2?e.credit_es||e.credit:e.credit;
-function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;EXJ.forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));
-  b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.onclick=()=>exaSheet(e,inst);g.appendChild(b)})}
-function exaSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:APPSCAT+e.preview}));c.append(s,el('h3',null,tName(e)),el('p',null,tDesc(e)),el('p',null,appReads((e.fields||[]).join(','))),appStrip(e.id));
+function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;const feitos=new Set();EXJ.forEach(e=>{const gr=grupo(e.id);if(gr){if(feitos.has(gr))return;feitos.add(gr)}
+ const todos=gr?EXJ.filter(x=>grupo(x.id)==gr):[e],tem=gr?instalados(gr):FACES.filter(f=>f.pkg==e.id),m=todos.find(x=>tem.some(f=>f.pkg==x.id))||e,n=gr?nomeApp(gr):tName(e),b=el('button','face'),s=el('div','scr');s.appendChild(img({n,src:APPSCAT+m.preview}));
+ b.append(s,el('span',null,n+(tem.length?' · '+t('instalado'):old(m)?' · '+t('requer')+' v'+m.fw:todos.length>1?' · '+t('{0} estilos',todos.length):'')));b.onclick=()=>exaSheet(m);g.appendChild(b)})}
+async function exaBaixa(e){const r=await fetch(APPSCAT+e.file);if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(APPSCAT+e.preview);if(r.ok)p=await r.blob()}catch(x){}return[j,p]}
+function exaSheet(e){const c=$('sheetc'),gr=grupo(e.id),n=gr?nomeApp(gr):tName(e),inst=FACES.some(f=>f.pkg==e.id),outros=gr?instalados(gr).filter(f=>f.pkg!=e.id):[];c.innerHTML='';const s=el('div','scr');s.appendChild(img({n,src:APPSCAT+e.preview}));c.append(s,el('h3',null,n));estilos(c,e.id);
+ c.appendChild(el('p',null,tDesc(e)));if(gr=='ia')c.appendChild(el('p',null,t('Acompanha: {0}',acompanha((e.fields||[]).join(',')))));c.append(el('p',null,appReads((e.fields||[]).join(','))),appStrip(e.id));
  if(e.credit)c.appendChild(el('p',null,exaCred(e)));
  if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);$('sheet').classList.add('v');return}
- const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));b.onclick=async()=>{try{toast(t('Baixando...'));const r=await fetch(APPSCAT+e.file);if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(APPSCAT+e.preview);if(r.ok)p=await r.blob()}catch(x){}
-  await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}};c.appendChild(b);
+ if(outros.length&&!inst){c.appendChild(el('p',null,t('Trocar de estilo tira o anterior do relógio. Automações que abrem o estilo antigo pelo nome precisam ser atualizadas.')));botao(c,'Trocar para este estilo','btn p',()=>trocar(e.id,e))}
+ else{botao(c,inst?'Reinstalar e usar':'Instalar e usar no relógio','btn p',async()=>{try{toast(t('Baixando...'));const[j,p]=await exaBaixa(e);await install(j,p);closeSheet()}catch(x){toast(t('Falha ao baixar'))}});
+  if(outros.length)botao(c,'Ficar só com este estilo','btn',()=>trocar(e.id))}
  if(e.doc){const d=el('a','btn',t('Como configurar no PC'));d.href=e.doc;d.target='_blank';d.rel='noopener';d.style.display='block';d.style.textAlign='center';d.style.textDecoration='none';d.style.marginTop='8px';c.appendChild(d)}
  $('sheet').classList.add('v')}
 const rotKeys=()=>st&&st.cfg.rot?st.cfg.rot.split(',').filter(Boolean):[];
@@ -653,8 +691,9 @@ function rotEdit(){const c=$('sheetc'),known=FACES.map(fkey),old=st&&st.cfg.rott
  b.onclick=()=>{const l=rotMerge(rotKeys(),known,sel),ls=l.join(','),tt=rotTimeStr(tm,l);if(ls==rotKeys().join(',')&&tt==old)closeSheet();else if(!rotOver(l)&&!rotTimeOver(tt))rotPost(ls,tt,'Rodízio salvo')};
  r.append(a,b);c.append(g,r);$('sheet').classList.add('v')}
 function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter(x=>x!=k):l.concat(k);if(!on&&rotOver(n))return;save(on?{rot:n.join(','),rott:rotTimeStr(rotTimes(),n)}:{rot:n.join(',')}).then(()=>{closeSheet();toast(t(on?'Fora do rodízio':'Incluído no rodízio'))})}
-function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
- c.append(el('h3',null,f.n),el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));
+function faceSheet(f){const c=$('sheetc'),gr=isApp(f)?grupo(f.pkg):'',outros=gr?instalados(gr).filter(x=>x.pkg!=f.pkg):[];c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
+ c.appendChild(el('h3',null,gr?nomeApp(gr):f.n));if(gr)estilos(c,f.pkg);
+ c.append(el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));if(gr=='ia')c.appendChild(el('p',null,t('Acompanha: {0}',acompanha(f.x))));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
  if(st&&st.cfg.mode==1)c.appendChild(el('p',null,t('O relógio está em Álbum de fotos: ao escolher este mostrador ele muda para Só o relógio.')));
  if(isApp(f)&&(!APPD||!f.x.split(',').some(k=>APPD.includes(k))))c.appendChild(el('p',null,t('Sem dados recebidos agora: inicie o Home Assistant ou o script no PC usando a chave desta aba.')));
@@ -663,12 +702,14 @@ function faceSheet(f){const c=$('sheetc');c.innerHTML='';const s=el('div','scr')
  const u=el('button','btn p',st&&curKey(st)==fkey(f)&&st.cfg.mode!=1?t('Em uso'):t('Usar este'));
  u.onclick=()=>save(Object.assign(f.pkg?{pkg:f.pkg}:{theme:f.t},st&&st.cfg.mode==1?{mode:0}:{})).then(()=>{closeSheet();toast(f.n+' '+t('no relógio'))});r.append(a,u);c.appendChild(r);
  const rb=el('button','btn',t(rotKeys().includes(fkey(f))?'Tirar do rodízio':'Incluir no rodízio'));rb.style.marginTop='8px';rb.onclick=()=>rotToggle(f);c.appendChild(rb);
- if(f.pkg){const d=el('button','btn',t('Remover do relógio'));d.style.marginTop='8px';
-  d.onclick=()=>{if(confirm(t('Remover')+' '+f.n+'?'))post('/api/facedelete',new URLSearchParams({pkg:f.pkg})).then(r=>r.text()).then(x=>{toast(x=='ok'?t('Removido'):t(x));closeSheet();loadFaces()})};c.appendChild(d)}
+ if(outros.length)botao(c,'Ficar só com este estilo','btn',()=>trocar(f.pkg));
+ // remover leva o app inteiro, com todos os estilos instalados
+ if(f.pkg){const todos=[f,...outros];botao(c,'Remover do relógio','btn',()=>{if(confirm(t('Remover')+' '+todos.map(x=>x.n).join(', ')+'?'))apagar(todos).then(()=>toast(t('Removido'))).catch(x=>toast(t(String(x)))).then(()=>{closeSheet();loadFaces()})})}
  $('sheet').classList.add('v')}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
-function install(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');toast(t('Instalando no relógio... (alguns segundos)'));
- return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;const j=JSON.parse(x);await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast(j.name+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
+function envia(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;return JSON.parse(x)})}
+function install(json,png){toast(t('Instalando no relógio... (alguns segundos)'));
+ return envia(json,png).then(async j=>{await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast((grupo(j.id)?nomeVar(j.id):j.name)+' '+t('instalado e em uso'));return loadFaces()}).catch(e=>toast(t(String(e))))}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Escolha o arquivo .json do mostrador'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
@@ -971,7 +1012,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  const ck=curKey(s),cf=FACES.find(f=>fkey(f)==ck);
  if(cf&&$('curimg').dataset.k!=ck){$('curimg').dataset.k=ck;$('curimg').onerror=cf.pkg?()=>{$('curimg').onerror=null;$('curimg').src=CATALOG+encodeURIComponent(cf.pkg)+'.png'}:null;$('curimg').src=faceSrc(cf);$('curname').textContent=cf.n;$('curdesc').textContent=cf.d}
  $('lcdgrow').style.display=cf&&cf.pkg==null&&(cf.n0=='LCD retrô'||cf.n0=='Previsão LCD'||cf.n0=='Mundo'||cf.n0=='Mundo relógio')?'':'none';
- const rk=rotKeys();appHero(s);document.querySelectorAll('#faces .face,#dl .face,#apps .face').forEach(b=>{b.classList.toggle('cur',b.dataset.k==ck);b.classList.toggle('rot',rk.includes(b.dataset.k))});
+ const rk=rotKeys();appHero(s);document.querySelectorAll('#faces .face,#dl .face,#apps .face').forEach(b=>{const ks=(b.dataset.ks||b.dataset.k).split(' ');b.classList.toggle('cur',ks.includes(ck));b.classList.toggle('rot',ks.some(k=>rk.includes(k)))});
  // Alexa: há quanto tempo um Echo falou com o relógio e o último comando
  const ax=s.alexa||{ago:-1},ago=ax.ago,seen=s.cfg.alexa&&ago>=0;$('alx').classList.toggle('v',!!(seen&&ago<86400));
  const when=ago<60?t('agora'):ago<3600?t('há {0} min',ago/60|0):t('há {0} h',ago/3600|0),cmdT=[0,t('começar o foco'),t('pausar'),t('foco de {0} min',ax.min),t('encerrar'),t('pausa curta'),t('pausa longa'),t('voltar ao foco'),t('pausa de {0} min',ax.min)][ax.last];
