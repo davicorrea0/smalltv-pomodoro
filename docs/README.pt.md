@@ -35,7 +35,7 @@
 
 ## Por quê
 
-- **Fácil de usar, direto no navegador.** Abra o painel no celular ou no computador para experimentar um mostrador no relógio antes de trocar, iniciar uma sessão de foco ou adicionar um miniapp. As mudanças são salvas na hora, e Wi-Fi e diagnóstico ficam em Ajustes. [Veja o painel no computador e no celular](PAINEL.md).
+- **Fácil de usar, direto no navegador.** Não precisa ser técnico nem saber programar. Abra o painel no celular ou no computador para experimentar um mostrador no relógio antes de trocar, iniciar uma sessão de foco ou adicionar um miniapp. As mudanças são salvas na hora, e Wi-Fi e diagnóstico ficam em Ajustes. [Veja o painel no computador e no celular](PAINEL.md).
 - **Um timer de foco que não é o celular.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
 - **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar.
