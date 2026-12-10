@@ -2,9 +2,9 @@
 
 [English](ATUALIZACAO.en.md) · [Español](ATUALIZACAO.es.md)
 
-Como o relógio se atualiza pela rede, o que aparece na tela enquanto isso e como usar o **SmallTV Loader** para instalar outro firmware e voltar ao Smalltv Pomo Desk sem cabo.
+Como o relógio se atualiza pela rede, o que aparece na tela enquanto isso e como usar o **SmallTV Loader** para instalar outro firmware sem cabo.
 
-> **Situação em dezembro de 2026.** A tela "Atualizando" chega na versão 1.28. O SmallTV Loader está em teste ([#277](https://github.com/davicorrea0/smalltv-pomodoro/pull/277)); até ele sair num release, a primeira instalação continua a do [README](README.pt.md#instalar).
+> **Situação em dezembro de 2026.** A tela "Atualizando" chega na versão 1.28. O SmallTV Loader está em teste ([#277](https://github.com/davicorrea0/smalltv-pomodoro/pull/277)); até ele sair num release, a primeira instalação continua a do [README](README.pt.md#instalar). A volta de outro firmware para o Pomo Desk entra neste guia depois do teste no Ultra.
 
 ## 1. Atualizar pela rede
 
@@ -26,7 +26,7 @@ Telas do simulador, no idioma escolhido no painel (português, inglês, espanhol
 O SmallTV Loader é um firmware pequeno (cerca de 290 KB) que só serve para receber outro firmware. Ele resolve dois casos:
 
 - **Primeira instalação** em relógios cujo atualizador de fábrica recusa o arquivo completo (`Not Enough Space`).
-- **Trocar de firmware e voltar**, por exemplo para experimentar o [smalltv-mod](https://github.com/giovi321/smalltv-mod), outro firmware aberto para o SmallTV, e depois voltar ao Pomo Desk.
+- **Trocar de firmware**, por exemplo para experimentar o [smalltv-mod](https://github.com/giovi321/smalltv-mod), outro firmware aberto para o SmallTV.
 
 ### Antes de começar
 
@@ -50,7 +50,7 @@ Se o arquivo for recusado (outro aparelho, `.bin.gz`, cortado ou corrompido), a 
 
 ### No relógio de verdade
 
-Fotos do teste de 10/12/2026 com o loader que deu origem ao SmallTV Loader, escrito para o smalltv-mod ([PR #109](https://github.com/giovi321/smalltv-mod/pull/109)). O fluxo é o mesmo; a versão do Pomo Desk muda as cores, o tomate e os textos.
+Fotos do teste de 10/12/2026 com a versão anterior do loader, a mesma que está no smalltv-mod ([PR #109](https://github.com/giovi321/smalltv-mod/pull/109)). O fluxo é o mesmo; esta versão muda as cores, o tomate e os textos.
 
 | Rede e endereço | A rede no computador | A página de envio |
 |---|---|---|
@@ -60,14 +60,8 @@ Fotos do teste de 10/12/2026 com o loader que deu origem ao SmallTV Loader, escr
 |---|---|
 | ![Updating, barra em 37 % e Do not unplug](img/atualizacao/loader-enviando.jpg) | ![Painel do smalltv-mod 3.15.0 aberto depois da troca](img/atualizacao/smalltv-mod-painel.jpg) |
 
-## 3. Voltar ao Pomo Desk
-
-1. Na página de atualização do firmware que está no relógio, envie o `smalltv-loader.bin` (ou o `.bin` do Pomo Desk direto, se essa página aceitar o tamanho).
-2. No loader, envie o `.bin` do Pomo Desk, como no passo a passo acima.
-3. O Pomo Desk abre e pede o Wi-Fi pelo QR da tela, se precisar. Abra o painel e toque em **Restaurar backup** com o arquivo salvo antes.
-
 **Firmware original da GeekMagic:** a volta para ele não foi testada num relógio de verdade desde o layout de memória da 1.24. Só tente com um adaptador USB-TTL de 3,3 V à mão para [regravar por cabo](RECUPERACAO.md).
 
-## Crédito
+## Código
 
-O SmallTV Loader nasceu do loader que o autor do Pomo Desk escreveu para o [smalltv-mod](https://github.com/giovi321/smalltv-mod), projeto parceiro de giovi321 e colaboradores, sob a licença WTFPL. Código e detalhes em [`loader/`](../loader/).
+Código, licença e detalhes do SmallTV Loader em [`loader/`](../loader/).

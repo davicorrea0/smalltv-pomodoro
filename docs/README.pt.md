@@ -74,7 +74,7 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 
 Se o painel mostrar *"Não deu para baixar o painel do site"* com *"Painel invalido"* embaixo (comum depois de testar outros firmwares), veja [PAINEL-NAO-ABRE.md](PAINEL-NAO-ABRE.md).
 
-O que a tela mostra durante uma atualização, e como trocar para outro firmware e voltar: [ATUALIZACAO.md](ATUALIZACAO.md).
+O que a tela mostra durante uma atualização, e como trocar de firmware com o SmallTV Loader: [ATUALIZACAO.md](ATUALIZACAO.md).
 
 ## Recursos
 
