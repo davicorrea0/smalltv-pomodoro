@@ -443,3 +443,36 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   fo.facesOnce(); assert.strictEqual(pedidos, 2, 'depois de terminar, uma nova busca pode sair');
   console.log('painel: lista de mostradores tenta três vezes, uma busca por vez, e de novo ao abrir Relógio ou Miniapps');
 })();
+
+// Endereço por aba: /#foco abre o Foco mesmo com outra aba guardada; trocar de aba reescreve o endereço sem criar
+// histórico (o voltar não troca de aba); nomes fixos na ordem dos índices; hash desconhecido não mexe em nada.
+{
+  const abas = html.match(/\nconst ABAS=\[[^\n]*\n/)[0];
+  const ini = html.match(/let t0=0;try\{t0=\+localStorage\.tab\|\|0\}catch\(e\)\{\}[^\n]*\naddEventListener\('hashchange'[^\n]*/)[0];
+  const linha = html.match(/ try\{localStorage\.tab=i\}catch\(e\)\{\}if\(ABAS\[i\]&&abaHash\(\)!=i\)history\.replaceState\(null,'','#'\+ABAS\[i\]\);/)[0];
+  const abrir = (hash, guardada) => {
+    const location = { hash }, ls = { tab: guardada }, trocas = [], hist = [], ouvintes = {};
+    let curTab = -1;
+    const history = { replaceState: (a, b, u) => { hist.push(u); location.hash = u } };
+    const tab = i => { curTab = i; trocas.push(i); try { ls.tab = i } catch (e) {} if (ABAS[i] && abaHash() != i) history.replaceState(null, '', '#' + ABAS[i]) };
+    const addEventListener = (n, f) => ouvintes[n] = f, poll = () => {};
+    let ABAS, abaHash;
+    eval(abas.replace('const ', '').replace(',abaHash=', ';abaHash=') + ini.replace(/localStorage/g, 'ls'));
+    return { location, trocas, hist, ls, ouvintes, get cur() { return curTab } };
+  };
+  assert.deepStrictEqual(html.match(/const ABAS=(\[[^\]]*\])/)[1], "['relogio','foco','fotos','ajustes','miniapps']", 'nomes fixos, na ordem dos índices de tab()');
+  assert(linha, 'tab() grava o endereço com replaceState');
+  let r = abrir('#foco', 3);
+  assert.deepStrictEqual(r.trocas, [1], '/#foco abre o Foco mesmo com Ajustes guardado');
+  assert.deepStrictEqual(r.hist, [], 'o endereço já certo não é regravado');
+  r = abrir('', 2);
+  assert.deepStrictEqual([r.trocas, r.hist], [[2], ['#fotos']], 'sem hash vale a aba guardada, e o endereço passa a mostrá-la');
+  r = abrir('#xyz', 0);
+  assert.deepStrictEqual([r.trocas, r.hist], [[0], ['#relogio']], 'hash desconhecido é ignorado');
+  r.location.hash = '#miniapps'; r.ouvintes.hashchange();
+  assert.strictEqual(r.cur, 4, 'editar o endereço com a página aberta troca de aba');
+  const n = r.trocas.length; r.ouvintes.hashchange();
+  assert.strictEqual(r.trocas.length, n, 'mesmo hash não troca de novo');
+  assert(!/pushState/.test(html), 'sem pushState: o voltar do navegador sai da página, não troca de aba');
+  console.log('painel: endereço por aba (#relogio, #foco, #fotos, #ajustes, #miniapps) vale mais que a aba guardada, sem criar histórico');
+}
