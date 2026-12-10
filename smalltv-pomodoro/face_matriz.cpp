@@ -6,6 +6,16 @@
 // ---------- tema 0: MATRIZ ----------
 static const TimeLayout TL_CLOCK PROGMEM = {{20, 66, 136, 182}, 30, 8, 116};
 
+// Cartão do clima em (8, 112): ícone em pixel art 2x (wxPixIcon), grade de 24 x 24 com o canto em (IC_GX, IC_GY).
+// Só a caixa do ícone é redesenhada, fora da tela, a cada passo de 150 ms da animação.
+static const int WC_X = 8, WC_Y = 112, IC_GX = WC_X + 54 - 23, IC_GY = WC_Y + 20, IC_X = IC_GX - 2, IC_W = 52, IC_H = 48;
+static uint16_t iconStep(const UiState &s) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150); }
+static void paintIcon(void *c) {
+  const UiState &s = *(const UiState *)c;
+  G->fillRect(IC_X, IC_GY, IC_W, IC_H, CARD);
+  wxPixIcon(IC_GX, IC_GY, 2, s.wx.code, s.wx.day, iconStep(s));
+}
+
 static void weatherCard(const UiState &s, int x, int y) {
   const int w = 108, h = 120, cx = x + w / 2;
   G->fillRoundRect(x, y, w, h, 12, CARD);
@@ -13,7 +23,7 @@ static void weatherCard(const UiState &s, int x, int y) {
   snprintf(label, sizeof label, "%.15s", s.city && s.city[0] ? s.city : tr("CLIMA", "WEATHER", "CLIMA"));
   text(x + 12, y + 10, 1, MUTED, label);
   if (s.weatherOn && s.wx.ok) {
-    weatherIcon(cx, y + 42, 0.8f, s.wx.code, s.wx.day, CARD);
+    wxPixIcon(IC_GX, IC_GY, 2, s.wx.code, s.wx.day, iconStep(s));
     tempText(cx, y + 70, 3, TEXT, s.wx.t);
     char mm[20];
     snprintf(mm, sizeof mm, "%d / %d", (int)lroundf(s.wx.tmin), (int)lroundf(s.wx.tmax));
@@ -76,10 +86,11 @@ void themeMatrix(const UiState &s, bool full) {
     }
   }
   if (full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn) {
-    weatherCard(s, 8, 112);
+    weatherCard(s, WC_X, WC_Y);
     lastWx = s.wx.version;
     lastWxOn = s.weatherOn;
-  }
+  } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
+    uiOffscreen(IC_X, IC_GY, IC_W, IC_H, paintIcon, (void *)&s);  // sem memória: pula o passo
   if (full || lastToday != s.today || lastGoal != s.dailyGoal) {
     focusCard(s, 124, 112);
     lastToday = s.today;
