@@ -298,6 +298,7 @@ static void renderClock() {
     statsFlush(s.now);
     s.today = cfg.todayCount;
   }
+  uiAnimPaused = screenDark();  // brilho 0 (noite com a tela apagada): os ícones do clima não animam
   uiRenderClock(s);
 }
 

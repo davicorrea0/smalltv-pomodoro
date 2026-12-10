@@ -159,6 +159,7 @@ const char *trP(PGM_P pt, PGM_P en, PGM_P es);
 uint16_t *uiRowBuf();
 extern uint32_t uiEnters;                    // contador de trocas de tela inteira
 extern uint8_t uiOffscreenFail;              // faixas de uiOffscreen recusadas por falta de memória (satura em 255; diag.nomem)
+extern bool uiAnimPaused;                   // true com a tela apagada: as animações do clima param
 void uiRenderClock(const UiState &s);        // tela de relógio no tema escolhido
 void uiRenderPomodoro(const UiState &s);     // anel de progresso do Pomodoro
 void uiMessage(const char *title, const char *l1, const char *l2, const char *l3);
