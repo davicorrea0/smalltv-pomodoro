@@ -40,7 +40,7 @@ for (const [x, h] of [[2, 7], [6, 10], [10, 6], [14, 8], [66, 6], [70, 9], [74, 
 for (let x = 0; x < 80; x++) put(land, x, HORIZON - 1 - TOP, 'e');
 
 // ---------- moving things ----------
-const BALLOON = { k: '#3a1830', r: '#e2483d', R: '#a82c3c', w: '#fff0cf', W: '#e8b98c', y: '#ffd24a', b: '#8a4a2c', B: '#5a2c22' };
+const BALLOON = { k: '#3a1830', r: '#e2483d', R: '#a82c3c', w: '#fff0cf', W: '#e8b98c', y: '#ffd24a', o: '#f08a3c', b: '#8a4a2c', B: '#5a2c22' };
 function balloon(flame) {
   const g = grid(15, 22);
   const half = [3, 4, 5, 6, 7, 7, 7, 7, 6, 6, 5, 4, 3, 2];
@@ -144,7 +144,7 @@ const layers = [
   { type: 'text', x: 122, y: 18, font: 'outfit', size: 52, align: 'center', color: '#120c2c', overlay: true, text: '{HH}:{MM}' },
   { type: 'text', x: 120, y: 16, font: 'outfit', size: 52, align: 'center', color: '#fff0cf', overlay: true, text: '{HH}:{MM}' },
   { type: 'text', x: 120, y: 70, font: 'pixel', size: 2, align: 'center', color: '#f2a672', text: '{WD} {DD} {MON}' },
-  { type: 'text', x: 228, y: 218, font: 'pixel', size: 2, align: 'right', color: '#f2a672', text: '{FOCOS}/{META}' }
+  { type: 'text', x: 226, y: 211, font: 'pixel', size: 2, align: 'right', color: '#f2a672', text: '{FOCOS}/{META}' }
 ];
 
 const face = { format: 2, id: 'balloons', name: 'Baloes ao entardecer', author: 'pomo-desk-mcp', bg: '#1d1640', sprites, layers };

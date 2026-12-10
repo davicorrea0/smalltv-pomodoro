@@ -111,3 +111,15 @@ test('limits told to the client match the firmware constants', async () => {
   assert.equal(limits.format1.fileBytes, constant('V1_FILE'));
   assert.equal(limits.textPoolBytes, constant('MAX_POOL'));
 });
+
+test('the showcase scene and miniapp render clean and within the budget', options, async () => {
+  for (const name of ['balloons', 'plant']) {
+    const json = await doc('tools/pomo-desk-mcp/showcase/' + name + '.json');
+    const { report, error } = await previewPackage(json, name === 'plant' ? { pl_um: 62, pl_est: 'OK' } : {});
+    assert.equal(error, undefined, name);
+    assert.deepEqual(report.layoutWarnings, [], name);
+    assert.equal(report.verdict, 'Within the koi ceiling.', name);
+    // every state of the miniapp has its own screen, and zero keeps the state words
+    if (name === 'plant') assert.equal(report.frames.filter(f => f.includes('same frame')).length, 0);
+  }
+});
