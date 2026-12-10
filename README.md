@@ -35,7 +35,7 @@
 
 ## Why
 
-- **Easy to use, right from your browser.** Open the panel on your phone or computer to try a clock face on the display before switching, start a focus session, or add a miniapp. Settings save as you go, and Wi-Fi and diagnostics have their own place under Settings. [See the panel on desktop and mobile](docs/PAINEL.md).
+- **Easy to use, right from your browser.** No technical background or coding required. Open the panel on your phone or computer to try a clock face on the display before switching, start a focus session, or add a miniapp. Settings save as you go, and Wi-Fi and diagnostics have their own place under Settings. [See the panel on desktop and mobile](docs/PAINEL.md).
 - **A focus timer that isn't your phone.** A progress ring, the end time and a tomato that reacts: focused while you work, a coffee on the break, asleep when paused, a jump when a phase ends. It keeps a year of daily sessions on the clock, and a plant grows with your streak, up to a golden tomato.
 - **Installs without a cable.** You upload it from the clock's own factory web page, like a normal update. Some units need a small loader first ([details](#install)).
 - **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it.
