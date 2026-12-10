@@ -9,13 +9,18 @@ if (!out) throw Error('output.cpp required');
 function fn(sig) { const a = source.indexOf(sig), b = source.indexOf('\n}', a); if (a < 0 || b < 0) throw Error(sig); return source.slice(a, b + 2); }
 const enumLine = source.match(/enum JpgResult[^\n]*\n/)[0];
 if (!/validJpg/.test(source) || !/r != JPG_OK/.test(source)) throw Error('upload deve tratar JpgResult');
-fs.writeFileSync(out, `#include <cstdint>
+const header = path.relative(path.dirname(path.resolve(out)), path.resolve(__dirname, '../smalltv-pomodoro/album_clock_overlay.h')).replaceAll('\\', '/');
+fs.writeFileSync(out, `#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <ctime>
 #include <new>
 #include <string>
 #include <algorithm>
+#include "${header}"
+using std::lroundf;
 using std::max;
 using String = std::string;
 #define tr(pt, en, es) (pt)
@@ -29,7 +34,8 @@ static int g_samples = 0, g_nomem[2] = {0, 0};
 void diagBlkSample() { g_samples++; }
 void diagNoMem(uint8_t what) { g_nomem[what]++; }
 enum { THEME_MATRIX = 0, THEME_PACK = 200 };
-struct { int theme = THEME_MATRIX; char facePkg[24] = "koi"; } cfg;
+struct { int theme = THEME_MATRIX; char facePkg[24] = "koi"; uint8_t albumClock = 0, albumInfo = 0, lang = 0, hour12 = 0, weatherOn = 0, fahr = 0; char city[32] = ""; } cfg;
+static struct { bool ok = false; float t = 0; uint8_t code = 0; bool day = true; } wx;
 bool facePackLoaded() { return g_packLoaded; }
 void facePackUnload() { if (g_packLoaded) { g_packLoaded = false; g_unloads++; g_maxBlock += 6627; g_freeHeap += 6627; if (g_recoverOnUnload) { g_alloc = g_open = g_decode = true; g_gifPlayR = 1; g_gifErr = 0; } } }  // libera ~6,6 KB de bloco
 bool loadPack(const String &) { g_loads++; g_packLoaded = g_loadOk; return g_loadOk; }
@@ -59,8 +65,20 @@ struct AnimatedGIF {
   int getLastError() { return g_gifErr; }
   void reset() { g_gifResets++; }
 };
-struct AlbumGifRenderState { uint8_t *rgb = nullptr; };  // tabela de cores do filtro (album_gif_renderer.h)
+struct AlbumGifRenderState { uint8_t *rgb = nullptr; int16_t prevX = 0, prevY = 0, prevW = 0, prevH = 0; };  // tabela de cores do filtro (album_gif_renderer.h)
 static AlbumGifRenderState gifRender;
+static AlbumClockOverlay albumClk;
+static bool jpgClockOnly = false;
+static int16_t jpgImgX0 = 0, jpgImgY0 = 0, jpgImgX1 = 0, jpgImgY1 = 0;
+static int16_t jpgShiftY = 0, jpgClipY0 = 0, jpgClipY1 = 240;
+static uint8_t gifClkMode = 0; static uint32_t gifClkAt = 0;
+static uint8_t albumStyleSeq = 255; static bool albumKeepStyleSeq = false;
+static uint8_t albumPillSlot = 0; static uint32_t albumPillAt = 0;
+static uint16_t g_rowBuf[240];
+uint16_t *uiRowBuf() { return g_rowBuf; }
+struct AlbumGifDisplay { void startWrite() {} void endWrite() {} void setAddrWindow(int, int, int, int) {} void writePixelsBE(uint16_t *, int) {} void fillRect(int, int, int, int, uint16_t) {} };
+bool localNow(struct tm &t) { memset(&t, 0, sizeof t); return false; }
+${fn('static bool albumClockSync(')}
 static void albumGifRenderFree(AlbumGifRenderState &st) { free(st.rgb); st.rgb = nullptr; }
 using std::min;
 AnimatedGIF *gif = nullptr; static int gifOffX, gifOffY, gifScale = 1; static uint32_t nextFrameAt; static uint8_t gifNoMemTries = 0, gifPrevDisp = 0; int gifRead, gifSeek, gifDraw;
@@ -87,7 +105,7 @@ ${fn('bool showAlbumItem(')}
 ${fn('void albumLoop(')}
 ${fn('void packEnsureLoaded(')}
 #define CHECK(c) do { if (!(c)) { printf("FALHA linha %d: %s (msg='%s')\\n", __LINE__, #c, lastErr.c_str()); return 1; } } while (0)
-static void reset() { releaseGif(); g_err = 0; g_unloads = g_loads = 0; g_packLoaded = g_packAtAlloc = g_isGif = g_preview = g_recoverOnUnload = false; g_loadOk = true; g_now = 100000; packRetryAt = 0; packRetryWait = false; cfg.theme = THEME_MATRIX; g_alloc = g_open = g_decode = true; g_maxBlock = g_freeHeap = 100000; lastErr.clear(); g_decodes = 0; g_nomem[0] = g_nomem[1] = 0; g_samples = 0; g_gifPlayR = 1; g_gifErr = 0; g_gifResets = 0; g_gifDelay = 50; inAlbum = false; curFile.clear(); }
+static void reset() { releaseGif(); g_err = 0; g_unloads = g_loads = 0; g_packLoaded = g_packAtAlloc = g_isGif = g_preview = g_recoverOnUnload = false; g_loadOk = true; g_now = 100000; packRetryAt = 0; packRetryWait = false; cfg.theme = THEME_MATRIX; cfg.albumClock = 0; cfg.albumInfo = 0; albumClk = AlbumClockOverlay(); jpgClockOnly = false; jpgImgX0 = jpgImgY0 = jpgImgX1 = jpgImgY1 = 0; jpgShiftY = 0; jpgClipY0 = 0; jpgClipY1 = 240; gifClkMode = 0; gifClkAt = 0; albumStyleSeq = 255; albumKeepStyleSeq = false; albumPillSlot = 0; albumPillAt = 0; g_alloc = g_open = g_decode = true; g_maxBlock = g_freeHeap = 100000; lastErr.clear(); g_decodes = 0; g_nomem[0] = g_nomem[1] = 0; g_samples = 0; g_gifPlayR = 1; g_gifErr = 0; g_gifResets = 0; g_gifDelay = 50; inAlbum = false; curFile.clear(); }
 int main() {
   reset(); CHECK(showAlbumItem("/a.jpg") && lastErr.empty() && g_decodes == 1);                    // arquivo bom: sem aviso
   reset(); g_alloc = false; CHECK(drawJpg("/a.jpg") == JPG_NOMEM);                                // new nothrow nulo
@@ -113,7 +131,7 @@ int main() {
   CHECK(showAlbumItem("/a.jpg") && lastErr.empty() && g_decodes == 1);
   // ---- pacote de mostrador × álbum: só sai da RAM sob pressão, e a ordem importa (liberar ANTES de alocar) ----
   const uint32_t JPG_NEED = sizeof(JPEGDEC) + 1024 + 8192, JPG_BLK = sizeof(JPEGDEC) + 1024;
-  const uint32_t GIF_NEED = sizeof(AnimatedGIF) + 1024 + 18938 + 768, GIF_BLK = 8192 + 8;  // pedidos reais + overhead medido do umm_malloc (album.cpp)
+  const uint32_t GIF_NEED = sizeof(AnimatedGIF) + 1024 + GIF_WORK_TOTAL + 768, GIF_BLK = 8192 + 8;  // pedidos reais + overhead medido do umm_malloc (album.cpp)
   reset(); g_packLoaded = true; g_freeHeap = g_maxBlock = JPG_NEED; CHECK(showAlbumItem("/a.jpg") && g_unloads == 0 && g_packLoaded && lastErr.empty());  // folga: o pacote fica
   reset(); g_packLoaded = true; g_freeHeap = JPG_NEED; g_maxBlock = JPG_BLK; CHECK(showAlbumItem("/a.jpg") && g_unloads == 0 && g_packLoaded && lastErr.empty());  // heap fragmentado mas cabe: pacote fica
   reset(); g_packLoaded = true; g_freeHeap = JPG_NEED - 1; g_maxBlock = JPG_BLK; CHECK(showAlbumItem("/a.jpg") && g_unloads == 1 && !g_packLoaded && !g_packAtAlloc && lastErr.empty()); // aperto no total: libera antes

@@ -267,13 +267,13 @@ int main(int argc, char **argv) {
   int ciclos = std::max(1000, repeticoes * 100);
   for (int i = 0; i < ciclos; i++) {
     auto inicio = std::chrono::steady_clock::now();
-    if (!gifWorkBegin(&work)) return 2;
-    gifWorkEnd(&work);
+    if (!GIFWorkBegin(&work)) return 2;
+    GIFWorkEnd(&work);
     auto fim = std::chrono::steady_clock::now();
     ciclosAlocacao.push_back(std::chrono::duration<double, std::micro>(fim - inicio).count());
   }
-  std::printf("ALOCACAO\tciclos=%d\tmediana_us=%0.3f\tallocs=4\tfrees=4\tbytes=%d\n", ciclos,
-              mediana(ciclosAlocacao), GIF_TABLE_BYTES + GIF_PIXELS_BYTES + FILE_BUF_SIZE + 8 + GIF_SMALL_WORK_BYTES);
+  std::printf("ALOCACAO\tciclos=%d\tmediana_us=%0.3f\tallocs=4\tfrees=4\tbytes=%u\n", ciclos,
+              mediana(ciclosAlocacao), (unsigned)(GIF_TABLE_BYTES + GIF_PIXELS_BYTES + FILE_BUF_SIZE + GIF_SMALL_WORK_BYTES));
   std::printf("RESUMO\tarquivos=%zu\tvalidos=%d\tmediana_us_quadro=%.3f\tcrc_falhas=%d\theap_final=%zu\n",
               arquivos.size(), validos, mediana(todosQuadros), falhasCRC, heapAtual);
   return falhasCRC || !validos || heapAtual ? 1 : 0;

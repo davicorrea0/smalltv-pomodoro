@@ -15,6 +15,77 @@ class Tela : public Adafruit_GFX {
   void drawPixel(int16_t x, int16_t y, uint16_t cor) override { if (x >= 0 && y >= 0 && x < 240 && y < 240) px[y * 240 + x] = cor; }
 };
 
+// Capa sintetica para "$live": versao pura (capaLimpa) e versao com desfoque sutil de baixo para cima + vinheta no topo
+// (capaVidro). So aritmetica inteira: com float (powf, sinf) o PNG saia diferente no Windows e no Linux, e o --conferir
+// das previas quebrava num dos dois.
+static bool capaComVidro = false;
+
+static int limita(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+static bool desenharCapaDemo(const char *arq, int x0, int y0) {
+  if (strcmp(arq, "$live") != 0) return false;
+  static uint16_t capaLimpa[240 * 240], capaVidro[240 * 240];
+  static uint8_t rgb[240 * 240 * 3];
+  static bool pronta = false;
+  if (!pronta) {
+    for (int y = 0; y < 240; y++) {
+      for (int x = 0; x < 240; x++) {
+        // degrade diagonal (vermelho em cima, azul embaixo), uma lombada verde no meio e um sol claro em (120, 98)
+        int r = 34 + 135 * (239 - y) / 239 + 45 * x / 239;
+        int g = 26 + 52 * 4 * x * (239 - x) / (239 * 239) + 84 - 84 * (y > 132 ? y - 132 : 132 - y) / 240;
+        int b = 72 + 128 * y / 239 + 40 * (239 - x) / 239;
+        int dx = x - 120, dy = y - 98, d2 = dx * dx + dy * dy;
+        if (d2 < 72 * 72) {
+          int sol = 72 * 72 - d2;  // 0..5184
+          r += 110 * sol / 5184;
+          g += 68 * sol / 5184 * (1000 - dy * 1000 / 240) / 1000;
+          b += 18 * sol / 5184;
+        }
+        r = limita(r); g = limita(g); b = limita(b);
+        int o = (y * 240 + x) * 3;
+        rgb[o] = (uint8_t)r; rgb[o + 1] = (uint8_t)g; rgb[o + 2] = (uint8_t)b;
+        capaLimpa[y * 240 + x] = capaVidro[y * 240 + x] = uiRgb((uint8_t)r, (uint8_t)g, (uint8_t)b);
+      }
+    }
+    // vinheta escura no topo (42 linhas): opacidade de 115/255 na borda caindo com o quadrado da distancia
+    for (int y = 0; y < 42; y++) {
+      int t = 41 - y, a = 115 * t * t / (41 * 41);  // 0..115 de 255
+      for (int x = 0; x < 240; x++) {
+        int o = (y * 240 + x) * 3;
+        capaVidro[y * 240 + x] = uiRgb((uint8_t)((rgb[o] * (255 - a) + 6 * a) / 255), (uint8_t)((rgb[o + 1] * (255 - a) + 8 * a) / 255),
+                                       (uint8_t)((rgb[o + 2] * (255 - a) + 14 * a) / 255));
+      }
+    }
+    // de y = 148 para baixo: mistura com a media de uma janela 9 x 9 (passo 2) e escurece, cada vez mais forte
+    for (int y = 148; y < 240; y++) {
+      int t = y - 148;                                  // 0..91
+      int aBlur = t * 256 * 115 / (91 * 100);           // ate 1,15 (de 256), cortado em 256
+      if (aBlur > 256) aBlur = 256;
+      int aDark = 205 * (t * t + t * 91) / (2 * 91 * 91);  // ate 205 de 255
+      for (int x = 0; x < 240; x++) {
+        int sr = 0, sg = 0, sb = 0, cnt = 0;
+        for (int ddy = -8; ddy <= 8; ddy += 2) {
+          int yy = y + ddy < 0 ? 0 : y + ddy > 239 ? 239 : y + ddy;
+          for (int ddx = -8; ddx <= 8; ddx += 2) {
+            int xx = x + ddx < 0 ? 0 : x + ddx > 239 ? 239 : x + ddx;
+            int o = (yy * 240 + xx) * 3;
+            sr += rgb[o]; sg += rgb[o + 1]; sb += rgb[o + 2]; cnt++;
+          }
+        }
+        int o = (y * 240 + x) * 3;
+        int mr = (rgb[o] * (256 - aBlur) + sr / cnt * aBlur) / 256;
+        int mg = (rgb[o + 1] * (256 - aBlur) + sg / cnt * aBlur) / 256;
+        int mb = (rgb[o + 2] * (256 - aBlur) + sb / cnt * aBlur) / 256;
+        capaVidro[y * 240 + x] = uiRgb((uint8_t)((mr * (255 - aDark) + 6 * aDark) / 255), (uint8_t)((mg * (255 - aDark) + 8 * aDark) / 255),
+                                       (uint8_t)((mb * (255 - aDark) + 14 * aDark) / 255));
+      }
+    }
+    pronta = true;
+  }
+  blit((int16_t)x0, (int16_t)y0, capaComVidro ? capaVidro : capaLimpa, 240, 240);
+  return true;
+}
+
 static bool ler(const char *arq, std::string &texto) {
   FILE *f = fopen(arq, "rb");
   if (!f) return false;
@@ -56,6 +127,8 @@ int main(int argc, char **argv) {
   if (!*id || lista.isNull() || lista.size() == 0) { fprintf(stderr, "Erro: pacote sem id ou arquivo de estados vazio\n"); return 1; }
   Tela tela;
   uiBegin(&tela); uiSetLang(0);
+  capaComVidro = (strcmp(id, "musica-vidro") == 0);
+  uiDrawImage = desenharCapaDemo;
   std::vector<char> buffer(pacote.begin(), pacote.end()); buffer.push_back(0);
   char erro[128] = "";
   if (!facePackLoad(buffer.data(), pacote.size(), erro, sizeof erro)) { fprintf(stderr, "Erro: pacote recusado: %s\n", erro); return 1; }
@@ -82,6 +155,7 @@ int main(int argc, char **argv) {
     fclose(f); indice++;
   }
   facePackUnload();
+  uiDrawImage = nullptr;
   printf("previa_miniapp: %s, %d estado(s)\n", id, indice);
   return 0;
 }
