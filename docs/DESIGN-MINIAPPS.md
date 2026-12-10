@@ -12,7 +12,7 @@ Nas imagens abaixo, em cima está o miniapp antes e embaixo o depois (simulador,
 
 ## De onde vem
 
-- **Os mostradores do próprio relógio** (bento, pilula, duo, quartinho, jardim…): fundo colorido, blocos cheios de cor com cantos arredondados,
+- **Os mostradores do próprio relógio** (bento, pilula, duo, quartinho…): fundo colorido, blocos cheios de cor com cantos arredondados,
   pixel art com uma coisa só desenhada com carinho, tipografia grande. O miniapp tem de parecer da mesma família, não um painel preto com linha fina.
 - **TokenTV** ([click6067-ship-it/token-tv](https://github.com/click6067-ship-it/token-tv), código sob licença MIT, © 2026 click6067-ship-it), que mostra os
   limites de uso de assistentes de IA num SmallTV de fábrica. Seguimos a linguagem visual; não copiamos código, fonte, imagem, ícone, personagem nem marca.
