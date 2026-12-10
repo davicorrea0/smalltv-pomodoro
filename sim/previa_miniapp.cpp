@@ -1,18 +1,26 @@
 // Gera quadros RGB565 de um miniapp a partir dos estados usados nos testes e na documentacao.
+// "previa_miniapp -" le o pedido do stdin e devolve os quadros no stdout, sem tocar em arquivos (usado por tools/pomo-desk-mcp).
 #include <ArduinoJson.h>
 #include <stdio.h>
 #include <string.h>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include "../smalltv-pomodoro/ui_kit.h"
 #include "../smalltv-pomodoro/facepack.h"
 #include "../smalltv-pomodoro/appdata.h"
+#include "custo_quadro.h"
 
 class Tela : public Adafruit_GFX {
  public:
   uint16_t px[240 * 240];
+  uint32_t fora = 0;  // pixels desenhados fora da tela
+  long escritos = 0;  // pixels desenhados na tela, a medida de custo de sim/custo_miniapp.cpp
   Tela() : Adafruit_GFX(240, 240) { memset(px, 0, sizeof px); }
-  void drawPixel(int16_t x, int16_t y, uint16_t cor) override { if (x >= 0 && y >= 0 && x < 240 && y < 240) px[y * 240 + x] = cor; }
+  void drawPixel(int16_t x, int16_t y, uint16_t cor) override { if (x >= 0 && y >= 0 && x < 240 && y < 240) { px[y * 240 + x] = cor; escritos++; } else fora++; }
 };
 
 static bool ler(const char *arq, std::string &texto) {
@@ -41,7 +49,66 @@ static uint32_t hashQuadro(const uint16_t *px) {
   return h;
 }
 
+// stdin: {"pacote": "<texto do .json>", "estados": [{"envios": [...], "pacote"?, "hora"?, "minuto"?, "semClima"?, "ms"?, "custo"?}]}
+// stdout: por estado, 3 inteiros de 4 bytes (pixels fora da tela, custo medio e pior em milesimos do desenho completo)
+// + 240*240*2 bytes RGB565, tudo little-endian. "ms" avanca a animacao; "custo" mede 300 quadros de 100 ms.
+// Recusa do firmware sai no stderr, com codigo 2.
+static int pelaEntrada() {
+#ifdef _WIN32
+  _setmode(_fileno(stdin), _O_BINARY);
+  _setmode(_fileno(stdout), _O_BINARY);
+#endif
+  std::string pedido;
+  char bloco[4096];
+  for (size_t n; (n = fread(bloco, 1, sizeof bloco, stdin));) {
+    pedido.append(bloco, n);
+    if (pedido.size() > 4u * 1024 * 1024) { fprintf(stderr, "pedido grande demais"); return 1; }
+  }
+  JsonDocument doc;
+  if (deserializeJson(doc, pedido)) { fprintf(stderr, "pedido JSON invalido"); return 1; }
+  static Tela tela;
+  uiBegin(&tela); uiSetLang(0);
+  for (JsonObject item : doc["estados"].as<JsonArray>()) {
+    const char *pacote = item["pacote"] | (doc["pacote"] | "");
+    size_t n = strlen(pacote);
+    if (n > 24576) { fprintf(stderr, "pacote acima de 24576 bytes"); return 2; }
+    std::vector<char> buffer(pacote, pacote + n); buffer.push_back(0);
+    char erro[128] = "";
+    if (!facePackLoad(buffer.data(), n, erro, sizeof erro)) { fprintf(stderr, "%s", erro); return 2; }
+    UiState st = estado(); st.ms = 1000u + (item["ms"] | 0u);
+    st.now.tm_hour = item["hora"] | 14; st.now.tm_min = item["minuto"] | 37;
+    st.today = 3; st.dailyGoal = 8; st.streak = 5; st.best = 12;
+    if (!(item["semClima"] | false)) {
+      st.weatherOn = true; st.wx.ok = true; st.wx.t = 23; st.wx.tmin = 14; st.wx.tmax = 27; st.wx.hum = 44; st.wx.code = 2;
+      st.wx.day = st.now.tm_hour >= 6 && st.now.tm_hour < 18;
+    }
+    appDataClear();
+    for (JsonObject envio : item["envios"].as<JsonArray>()) {
+      std::string corpo; serializeJson(envio, corpo);
+      const char *e = appDataPut(corpo.c_str(), corpo.size(), st.ms);
+      if (e) { fprintf(stderr, "envio recusado: %s", e); return 2; }
+    }
+    appDataExpire(st.ms);
+    memset(tela.px, 0, sizeof tela.px); tela.fora = 0;
+    facePackRender(st, true);
+    static unsigned char quadro[240 * 240 * 2];
+    for (int i = 0; i < 240 * 240; i++) { quadro[i * 2] = tela.px[i] & 255; quadro[i * 2 + 1] = tela.px[i] >> 8; }
+    uint32_t numeros[3] = {tela.fora, 0, 0};
+    if (item["custo"] | false) {
+      Custo c = medirCusto(tela, st);
+      numeros[1] = (uint32_t)(c.medio * 1000 + 0.5);
+      numeros[2] = (uint32_t)(c.pior * 1000 + 0.5);
+    }
+    unsigned char cab[12];
+    for (int i = 0; i < 12; i++) cab[i] = numeros[i / 4] >> (i % 4 * 8);
+    if (fwrite(cab, 1, 12, stdout) != 12 || fwrite(quadro, 1, sizeof quadro, stdout) != sizeof quadro) return 1;
+    facePackUnload();
+  }
+  return 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc == 2 && !strcmp(argv[1], "-")) return pelaEntrada();
   if (argc != 4) { fprintf(stderr, "Uso: previa_miniapp <pacote.json> <estados.json> <pasta de saida>\n"); return 1; }
   std::string pacote, estados;
   if (!ler(argv[1], pacote)) { fprintf(stderr, "Erro: nao foi possivel ler %s\n", argv[1]); return 1; }

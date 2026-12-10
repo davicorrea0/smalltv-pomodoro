@@ -294,6 +294,77 @@ Em texto com fonte `bebas`, `outfit` ou `righteous`, `"overlay": true` desenha o
 
 Com `overlay` o relógio desenha a tela inteira em faixas fora da tela, como nas áreas que mudam. O tamanho do arquivo não diz quanta memória a carga usa: confira no relógio (Ajustes → Sistema, `pack` e maior bloco livre) antes de publicar. Um pacote com `"type": "world3d"` (cena 3D, só existiu nas primeiras versões de teste da 1.26.0) é recusado com "tipo desconhecido".
 
+## Motor de animação
+
+O que o motor (`facepack.cpp`) faz de fato. Vale ler antes de desenhar o primeiro quadro.
+
+| Regra | O que muda no desenho |
+|---|---|
+| Um relógio só | O quadro de um sprite é `tempo × fps` módulo a quantidade de quadros. Sprites com o mesmo `fps` e a mesma quantidade de quadros andam juntos, e não há atraso por camada. Para desencontrar, mude o `fps` ou a quantidade de quadros. |
+| Quadro repetido também redesenha | O motor compara o número do quadro, não o desenho. Segurar uma pose repetindo quadros redesenha do mesmo jeito (a repetição só não ocupa RAM duas vezes, mas conta no limite de bytes). |
+| Redesenho por retângulo | Muda um quadro, o relógio repinta o retângulo inteiro do sprite (largura × `size`, altura × `size`), margem transparente incluída, com todas as camadas que passam por ali, na ordem. Corte a margem, evite um `size` grande para uma mudança pequena e não empilhe várias formas grandes sob o que se mexe. |
+| `motion` é reto | Linha reta entre os pontos, em pixels inteiros. Não há aceleração, giro, espelhamento nem mudança de tamanho. Aceleração se imita com mais pontos (até 6). Quem volta precisa de um segundo desenho, espelhado. |
+| Caminhos usam o mesmo relógio | A posição vem do tempo módulo `period`. Duas camadas com o mesmo `period` ficam sincronizadas, o que permite o vai e volta e o bando. Parado fora da tela quase não custa. |
+| Ordem | As camadas são desenhadas na ordem da lista, de trás para a frente. |
+| Texto | Só é redesenhado quando o conteúdo muda. `{SS}` muda a cada segundo e o `glow` pulsante redesenha a área do texto. |
+| `overlay` | A borda dos dígitos é misturada com o que está atrás, e o desenho completo passa a ser feito em faixas. |
+| De graça | `mascot`, `plant` e `weather` são desenhos prontos: não ocupam vaga nem bytes de sprite. |
+
+**Orçamento.** A medida é pixels escritos por quadro (a cada 100 ms) divididos por um desenho completo, em 300 quadros com
+uma virada de minuto (`sim/custo_miniapp.cpp`). Não é tempo em milissegundos. O koi, o mostrador mais carregado em uso,
+fica em média 0,115 e pior quadro perto de 0,33: trate isso como teto.
+
+### Receitas de animação
+
+Três pacotes completos, pequenos, para copiar a técnica e não o desenho.
+
+**Ritmos diferentes:** a bandeira a 4 fps e a estrela a 1 fps nunca trocam sempre juntas.
+
+```json
+{"format":1,"id":"receita-ritmos","name":"Dois ritmos","bg":"#141a3a","sprites":{
+ "bandeira":{"fps":4,"pal":{"m":"#8a4a2c","r":"#e2483d","R":"#a82c3c"},"frames":[
+  ["mrrr....","mrrrrrr.","mRRrrrrr","m..RRRRr","m.......","m......."],
+  ["mrrrr...","mrrrrrrr","mRrrrrrr","m.RRRR..","m.......","m......."],
+  ["mrr.....","mrrrrr..","mRRRrrrr","m...RRrr","m.....RR","m......."]]},
+ "estrela":{"fps":1,"pal":{"s":"#8d7bb8","S":"#fff0cf"},"frames":[
+  [".s.","sSs",".s."],["...",".S.","..."],["...",".s.","..."]]}},
+ "layers":[
+  {"type":"sprite","sprite":"estrela","x":30,"y":40,"size":4},
+  {"type":"sprite","sprite":"bandeira","x":96,"y":150,"size":6},
+  {"type":"text","x":120,"y":70,"font":"bebas","size":64,"align":"center","color":"#fff0cf","text":"{HH}:{MM}"}]}
+```
+
+**Vai e volta com desenho espelhado:** duas camadas com o mesmo `period`; cada uma espera fora da tela enquanto a outra atravessa.
+
+```json
+{"format":2,"id":"receita-vai-volta","name":"Vai e volta","bg":"#0f3550","sprites":{
+ "peixeDir":{"fps":4,"pal":{"o":"#f08a3c","y":"#ffd47a","k":"#10182c"},"frames":[
+  ["....ooo..","oo.ooooo.",".oooooko.","oo.yyyoo.","....yyy.."],[".o..ooo..",".o.ooooo.",".oooooko.",".o.yyyoo.",".o..yyy.."]]},
+ "peixeEsq":{"fps":4,"pal":{"o":"#f08a3c","y":"#ffd47a","k":"#10182c"},"frames":[
+  ["..ooo....",".ooooo.oo",".okooooo.",".ooyyy.oo","..yyy...."],["..ooo..o.",".ooooo.o.",".okooooo.",".ooyyy.o.","..yyy..o."]]}},
+ "layers":[
+  {"type":"sprite","sprite":"peixeDir","size":4,"motion":{"period":24000,"keys":[
+   {"t":0,"x":-40,"y":150},{"t":10000,"x":240,"y":140},{"t":24000,"x":240,"y":140}]}},
+  {"type":"sprite","sprite":"peixeEsq","size":4,"motion":{"period":24000,"keys":[
+   {"t":0,"x":240,"y":180},{"t":12000,"x":240,"y":180},{"t":22000,"x":-40,"y":172},{"t":24000,"x":240,"y":180}]}},
+  {"type":"text","x":120,"y":50,"font":"bebas","size":64,"align":"center","color":"#fff0cf","text":"{HH}:{MM}"}]}
+```
+
+**Hora sobre a cena, com neve em laço:** os caminhos começam e terminam fora da tela, então o salto da volta não aparece; a
+hora tem uma cópia escura 2 px abaixo como sombra.
+
+```json
+{"format":2,"id":"receita-neve","name":"Hora sobre a cena","bg":"#16204a","sprites":{
+ "flocos":{"pal":{"n":"#c4d2ee"},"px":["n.......","........","....n...","........",".n......","......n.","........","...n...."]}},
+ "layers":[
+  {"type":"rect","x":0,"y":150,"w":240,"h":60,"color":"#2a3a6e"},
+  {"type":"rect","x":0,"y":210,"w":240,"h":30,"color":"#c4d2ee"},
+  {"type":"sprite","sprite":"flocos","size":3,"motion":{"period":9000,"keys":[{"t":0,"x":4,"y":-24},{"t":9000,"x":8,"y":240}]}},
+  {"type":"sprite","sprite":"flocos","size":3,"motion":{"period":13000,"keys":[{"t":0,"x":212,"y":-24},{"t":13000,"x":208,"y":240}]}},
+  {"type":"text","x":122,"y":38,"font":"outfit","size":52,"align":"center","color":"#070a1c","overlay":true,"text":"{HH}:{MM}"},
+  {"type":"text","x":120,"y":36,"font":"outfit","size":52,"align":"center","color":"#fff0cf","overlay":true,"text":"{HH}:{MM}"}]}
+```
+
 ## Limites
 
 - arquivo de até **16 KB** (formato 2: **24 KB**), até **48 camadas**, cada texto com até **47 bytes** e até **1,5 KB** de textos no pacote;

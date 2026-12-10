@@ -10,8 +10,8 @@ export const visualizerCatalog = {
     status: 'One text status (e.g. READY, OFF or WASHING).'
   },
   palettes: ['mint', 'warm', 'violet'],
-  liveData: 'Miniapps use format 2 (firmware 1.26.2+) and one field from /api/apps/data. The starter layout has no firmware fallback for missing data; the SVG uses -- as a placeholder.',
-  preview: 'SVG layout mockup only; on-device fonts, rendering and tint differ.'
+  liveData: 'Miniapps use format 2 (firmware 1.26.2+) and one field from /api/apps/data. The starter layouts show -- and a NO DATA notice while the field is missing or expired, and keep a real 0.',
+  preview: 'PNG drawn by the firmware renderer (preview_package); night tint and backlight are not simulated.'
 };
 const copy = z.string().regex(/^[A-Za-z0-9 .%+_/-]+$/);
 export const designInput = z.strictObject({
@@ -30,28 +30,16 @@ const palette = {
   warm: { bg: '#301D17', panel: '#583127', fg: '#FFF4DA', soft: '#F3D7AF', accent: '#FFB66F', track: '#704536' },
   violet: { bg: '#241D3C', panel: '#40305F', fg: '#FFF0FF', soft: '#E7D5F6', accent: '#E5A5FF', track: '#655186' }
 };
-const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const rect = (x, y, w, h, r, color) => ({ type: 'rect', x, y, w, h, r, color });
 const label = (x, y, text, font, size, color) => ({ type: 'text', x, y, text, font, size, align: 'center', color });
+const noData = { pt: 'SEM DADOS', en: 'NO DATA', es: 'SIN DATOS' };
 
-function preview({ bg, layers }, example, max) {
-  const svg = layers.map(layer => {
-    if (layer.type === 'rect') return '<rect x="' + layer.x + '" y="' + layer.y + '" width="' + layer.w +
-      '" height="' + layer.h + '" rx="' + layer.r + '" fill="' + layer.color + '"/>';
-    if (layer.type === 'bar') {
-      const width = example === '--' ? 0 : Math.max(0, Math.min(1, Number(example) / max)) * layer.w;
-      return '<rect x="' + layer.x + '" y="' + layer.y + '" width="' + layer.w + '" height="' + layer.h +
-        '" rx="6" fill="' + layer.track + '"/><rect x="' + layer.x + '" y="' + layer.y + '" width="' +
-        width + '" height="' + layer.h + '" rx="' + Math.min(width / 2, 6) + '" fill="' + layer.color + '"/>';
-    }
-    const size = layer.font === 'pixel' ? layer.size * 8 : layer.size;
-    const value = layer.text === '{HH}:{MM}' ? '12:34' : layer.text.startsWith('{x.') ? example : layer.text;
-    return '<text x="' + layer.x + '" y="' + (layer.y + size * 0.8) + '" text-anchor="middle" font-family="monospace" font-size="' +
-      size + '" fill="' + layer.color + '">' + esc(value) + '</text>';
-  }).join('');
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Approximate visualizer preview"><rect width="240" height="240" fill="' +
-    bg + '"/>' + svg + '</svg>';
-}
+// "!x.f" is also true for a real zero, so a patch of panel color hides the notice again when the value is "0".
+// This depends on that color and on the order: notice, then patch. Change either and a real 0 reads as no data.
+const missing = (field, y, p) => [
+  { ...label(120, y, noData, 'pixel', 2, p.soft), when: '!x.' + field },
+  { ...rect(60, y, 120, 16, 0, p.panel), when: 'x.' + field + '=0' }
+];
 
 export function createVisualizer({ template, id, title, author, palette: color, field, unit, max, sample }) {
   const live = template !== 'clock';
@@ -59,7 +47,7 @@ export function createVisualizer({ template, id, title, author, palette: color, 
   if (max !== undefined && template !== 'gauge') return { error: 'max only applies to the gauge template.' };
   if (unit && !['metric', 'gauge'].includes(template)) return { error: 'unit only applies to metric and gauge templates.' };
   if (sample !== undefined && !live) return { error: 'A clock uses a fixed preview time, not a sample value.' };
-  const example = String(sample ?? '--');
+  const example = String(sample ?? '');
   if (sample !== undefined && template === 'status' && (typeof sample !== 'string' || !sample.trim())) {
     return { error: 'Use a short text status for the preview.' };
   }
@@ -73,13 +61,16 @@ export function createVisualizer({ template, id, title, author, palette: color, 
     label(120, live ? 50 : 43, title, 'pixel', 2, p.soft)
   ];
   if (!live) {
-    layers.push(label(120, 88, '{HH}:{MM}', 'bebas', 74, p.fg));
+    // Smooth digits paint a box in their bg color: it has to be the panel, not the page.
+    layers.push({ ...label(120, 88, '{HH}:{MM}', 'bebas', 74, p.fg), bg: p.panel });
   } else {
-    layers.push(
-      label(182, 25, '{HH}:{MM}', 'pixel', 2, p.soft),
-      label(120, template === 'status' ? 110 : 85, '{x.' + field + '}', template === 'status' ? 'pixel' : 'bebas',
-        template === 'status' ? 2 : 66, p.fg)
-    );
+    layers.push(label(182, 25, '{HH}:{MM}', 'pixel', 2, p.soft));
+    // The pixel font draws "--", minus signs and decimals; the smooth digit fonts drop them.
+    if (template === 'status') {
+      layers.push(label(120, 110, '{x.' + field + '}', 'pixel', 2, p.fg), ...missing(field, 140, p));
+    } else {
+      layers.push(...missing(field, 148, p), label(120, 85, '{x.' + field + '}', 'pixel', 8, p.fg));
+    }
     if (template === 'gauge') {
       layers.push({ type: 'bar', x: 34, y: 172, w: 172, h: 16, r: 6, value: 'x.' + field, max: ceiling, color: p.accent, track: p.track });
     }
@@ -99,11 +90,9 @@ export function createVisualizer({ template, id, title, author, palette: color, 
       data: { field, endpoint: 'POST /api/apps/data', exampleBody: { ttl: 120, values: { [field]: sample ?? (template === 'status' ? 'READY' : 42) } },
         source: 'Home Assistant or a local script; see get_guidelines(home_assistant).',
         valueLimits: template === 'status' ? 'Up to 15 ASCII characters.' : (template === 'gauge' ? 'Use a nonnegative integer in up to four digits.' : 'Use an integer in up to four characters (including a minus sign).'),
-        empty: 'In this starter package the firmware leaves the value blank if the field is missing or expired. Add an explicit missing state before publishing. The SVG alone uses --.' },
+        empty: 'While the field is missing or expired the screen shows -- and NO DATA; a real 0 stays 0.' },
     } : {}),
-    previewSvg: preview(face, example, ceiling),
-    previewNote: 'Approximate SVG layout at 12:34, not the firmware simulator or pixel parity.',
     install: live ? 'Miniapps → Install miniapp from a file' : 'Clock → More faces → Install from a file',
-    validation: 'Basic JSON/format checks passed. Preview on the simulator and verify on hardware.'
+    validation: 'Basic JSON/format checks passed. Look at the preview and verify on hardware.'
   };
 }

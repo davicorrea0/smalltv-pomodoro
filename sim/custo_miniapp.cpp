@@ -12,6 +12,7 @@
 #include "../smalltv-pomodoro/ui_kit.h"
 #include "../smalltv-pomodoro/facepack.h"
 #include "../smalltv-pomodoro/appdata.h"
+#include "custo_quadro.h"
 
 class Tela : public Adafruit_GFX {
  public:
@@ -57,22 +58,9 @@ int main(int argc, char **argv) {
       if (e) { fprintf(stderr, "estado %d: envio recusado: %s\n", i, e); return 1; }
     }
     appDataExpire(st.ms);
-    tela.escritos = 0; facePackRender(st, true);
-    long cheio = tela.escritos;
-    double soma = 0, pior = 0; int q = 300;
     st.now.tm_min = 37; st.now.tm_sec = 0;
-    for (int k = 0; k < q; k++) {
-      st.ms += 100;
-      int seg = (k / 10) % 60;
-      st.now.tm_sec = seg;
-      if (k == 150) { st.now.tm_min = 38; }  // virada de minuto no meio
-      appDataExpire(st.ms);
-      tela.escritos = 0; facePackRender(st, false);
-      double r = cheio ? (double)tela.escritos / cheio : 0;
-      soma += r; if (r > pior) pior = r;
-    }
-    st.now.tm_min = 37;
-    printf("estado %d (%s): cheio %ld px, quadro medio %.3f, pior %.3f\n", i, item["n"] | "", cheio, soma / q, pior);
+    Custo c = medirCusto(tela, st);
+    printf("estado %d (%s): cheio %ld px, quadro medio %.3f, pior %.3f\n", i, item["n"] | "", c.cheio, c.medio, c.pior);
     i++;
   }
   facePackUnload();
