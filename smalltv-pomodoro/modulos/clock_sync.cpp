@@ -82,6 +82,13 @@ void sessionRtcSave(bool now) {
   sessRtcSet = phase != IDLE;
 }
 
+void sessionRtcClear() {
+  sessRtcSet = false;
+  if (ebootPending()) return;
+  SessionRtc s = {};
+  ESP.rtcUserMemoryWrite(RTC_SESSION_BLOCK, (uint32_t *)&s, sizeof s);
+}
+
 void sessionRtcLoad() {
   SessionRtc s = {};
   const rst_info *ri = ESP.getResetInfoPtr();
@@ -99,9 +106,7 @@ void sessionRtcLoad() {
     sessRtcSet = true;  // o próximo passo regrava; até lá, o registro antigo continua valendo
     return;
   }
-  if (ebootPending()) return;
-  s = {};  // tomada, registro velho ou estragado: não volta nunca mais
-  ESP.rtcUserMemoryWrite(RTC_SESSION_BLOCK, (uint32_t *)&s, sizeof s);
+  sessionRtcClear();  // tomada, registro velho ou estragado: não volta nunca mais
 }
 
 // O NTP.br responde mais rápido no Brasil; no resto do mundo o pool escolhe um servidor perto. rot gira a

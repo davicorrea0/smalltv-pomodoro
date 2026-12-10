@@ -404,6 +404,9 @@ void setup() {
   }
   hooksLoad();
   if (recoveryMode) {  // sem pacotes, álbum nem clima: só o necessário para consertar
+    phase = IDLE;  // e sem a sessão restaurada: se as quedas vinham dela, o laço acaba aqui
+    running = false;
+    sessionRtcClear();
     startRecovery();
     return;
   }

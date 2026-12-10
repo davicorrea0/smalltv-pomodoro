@@ -322,6 +322,7 @@ void startPhase(Phase p, bool run);
 void tickPomodoro();
 void sessionRtcSave(bool now);  // loop 1x/s (now = false) e antes de um reinício pedido (now = true)
 void sessionRtcLoad();         // setup: devolve a sessão depois de um reinício por software ou travamento
+void sessionRtcClear();        // recuperação e redefinição: o próximo início não traz a sessão de volta
 void command(const String &c);
 void hooksLoad();
 String hookClean(String u);

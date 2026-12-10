@@ -373,6 +373,7 @@ void startRecovery() {
     WiFi.persistent(true);
     WiFi.disconnect(true);
     ESP.eraseConfig();
+    sessionRtcClear();  // redefinição: o Pomodoro não volta depois do reinício
     delay(300);
     ESP.restart();
   });
