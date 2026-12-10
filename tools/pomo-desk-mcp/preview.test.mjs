@@ -7,6 +7,7 @@ import { inflateSync } from 'node:zlib';
 import test from 'node:test';
 import { previewPackage } from './preview.mjs';
 import { createVisualizer } from './visualizers.mjs';
+import { limits } from './limits.mjs';
 
 const renderer = fileURLToPath(new URL('../../sim/out/previa_miniapp' + (process.platform === 'win32' ? '.exe' : ''), import.meta.url));
 const options = { skip: existsSync(renderer) ? false : 'build the renderer with "sh sim/build.sh"' };
@@ -62,4 +63,51 @@ test('a bundled gallery face renders', options, async () => {
   const { png, error } = await previewPackage(json);
   assert.equal(error, undefined);
   assert.ok(png.length > 1000);
+});
+
+const doc = async path => (await readFile(new URL('../../' + path, import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
+const recipes = markdown => [...markdown.matchAll(/```json\n(\{"format":\d,"id":"receita-[\s\S]*?)\n```/g)].map(m => m[1]);
+
+test('the animation recipes in both guides render, move and stay under the koi ceiling', options, async () => {
+  const [pt, en] = await Promise.all([doc('docs/PACOTES.md'), doc('docs/PACOTES.en.md')]);
+  assert.equal(recipes(en).length, 3);
+  assert.deepEqual(recipes(pt), recipes(en));
+  for (const json of recipes(en)) {
+    const { report, error } = await previewPackage(json);
+    assert.equal(error, undefined);
+    assert.deepEqual(report.layoutWarnings, []);
+    assert.equal(report.verdict, 'Within the koi ceiling.', JSON.stringify(report.pixelsPerFrame));
+    const strip = await previewPackage(json, {}, { view: 'animation' });
+    assert.equal(strip.report.moving, true);
+    assert.ok(strip.report.pixelsPerFrame.worst > 0);
+  }
+});
+
+test('frame cost matches the published koi figures', options, async () => {
+  const { report } = await previewPackage(await doc('faces/koi.json'), {}, { view: 'animation' });
+  assert.deepEqual(report.pixelsPerFrame, report.ceiling);
+});
+
+test('sprites are shown enlarged, first frames or all frames of one', options, async () => {
+  const json = await doc('faces/fogueira.json');
+  const all = await previewPackage(json, {}, { view: 'sprites' });
+  assert.deepEqual(all.report.frames.map(f => f.split(' ')[0]), ['chama', 'lenha', 'fagulhas']);
+  const one = await previewPackage(json, {}, { view: 'sprites', sprite: 'chama' });
+  assert.equal(one.report.frames.length, 6);
+  assert.deepEqual(size(one.png), [4 * 128 + 8, 2 * 128 + 8]);
+  assert.match((await previewPackage(json, {}, { view: 'sprites', sprite: 'nada' })).error, /No sprite/);
+});
+
+test('limits told to the client match the firmware constants', async () => {
+  const source = await doc('smalltv-pomodoro/facepack.cpp');
+  const constant = name => Number(new RegExp('\\b' + name + ' = (\\d+)').exec(source)[1]);
+  assert.equal(limits.layers, constant('MAX_LAYERS'));
+  assert.equal(limits.spriteDefinitions, constant('MAX_SPRITES'));
+  assert.equal(limits.format2.framesPerSprite, constant('MAX_FRAMES'));
+  assert.equal(limits.format1.framesPerSprite, constant('V1_FRAMES'));
+  assert.equal(limits.format2.motionLayers, constant('MAX_MOTION'));
+  assert.equal(limits.format2.spriteBytes, constant('MAX_SPR_BYTES'));
+  assert.equal(limits.format1.spriteBytes, constant('V1_SPR_BYTES'));
+  assert.equal(limits.format1.fileBytes, constant('V1_FILE'));
+  assert.equal(limits.textPoolBytes, constant('MAX_POOL'));
 });

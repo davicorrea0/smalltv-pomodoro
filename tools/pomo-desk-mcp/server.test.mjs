@@ -25,7 +25,12 @@ test('authoring tools through the official MCP stdio client', { timeout: 15000 }
         assert.notEqual(answer.isError, true, ref);
         const [path, ...rest] = answer.content[0].text.split('\n\n');
         const file = await readFile(new URL('../../' + path, import.meta.url), 'utf8');
-        assert.equal(rest.join('\n\n'), file, ref);
+        if (['animation_engine', 'full_screen_scene'].includes(ref)) {
+          const part = rest.join('\n\n');
+          assert.ok(file.replaceAll('\r\n', '\n').includes(part), ref);
+          assert.match(part, ref === 'animation_engine' ? /Animation recipes[\s\S]*receita-neve/ : /Scene animation[\s\S]*Far from the time/);
+          assert.doesNotMatch(part, /^## Limits$|^### Test$/m);
+        } else assert.equal(rest.join('\n\n'), file, ref);
         if (entry.name === 'get_face_example') {
           const report = await call('validate_face_package', { json: file, filename: path });
           assert.equal(JSON.parse(report.content[0].text).valid, true, ref);

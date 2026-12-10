@@ -12,13 +12,15 @@
 #include "../smalltv-pomodoro/ui_kit.h"
 #include "../smalltv-pomodoro/facepack.h"
 #include "../smalltv-pomodoro/appdata.h"
+#include "custo_quadro.h"
 
 class Tela : public Adafruit_GFX {
  public:
   uint16_t px[240 * 240];
   uint32_t fora = 0;  // pixels desenhados fora da tela
+  long escritos = 0;  // pixels desenhados na tela, a medida de custo de sim/custo_miniapp.cpp
   Tela() : Adafruit_GFX(240, 240) { memset(px, 0, sizeof px); }
-  void drawPixel(int16_t x, int16_t y, uint16_t cor) override { if (x >= 0 && y >= 0 && x < 240 && y < 240) px[y * 240 + x] = cor; else fora++; }
+  void drawPixel(int16_t x, int16_t y, uint16_t cor) override { if (x >= 0 && y >= 0 && x < 240 && y < 240) { px[y * 240 + x] = cor; escritos++; } else fora++; }
 };
 
 static bool ler(const char *arq, std::string &texto) {
@@ -47,8 +49,9 @@ static uint32_t hashQuadro(const uint16_t *px) {
   return h;
 }
 
-// stdin: {"pacote": "<texto do .json>", "estados": [{"envios": [...], "pacote"?, "hora"?, "minuto"?, "semClima"?}]}
-// stdout: por estado, 4 bytes (pixels fora da tela, little-endian) + 240*240*2 bytes RGB565 little-endian.
+// stdin: {"pacote": "<texto do .json>", "estados": [{"envios": [...], "pacote"?, "hora"?, "minuto"?, "semClima"?, "ms"?, "custo"?}]}
+// stdout: por estado, 3 inteiros de 4 bytes (pixels fora da tela, custo medio e pior em milesimos do desenho completo)
+// + 240*240*2 bytes RGB565, tudo little-endian. "ms" avanca a animacao; "custo" mede 300 quadros de 100 ms.
 // Recusa do firmware sai no stderr, com codigo 2.
 static int pelaEntrada() {
 #ifdef _WIN32
@@ -72,7 +75,7 @@ static int pelaEntrada() {
     std::vector<char> buffer(pacote, pacote + n); buffer.push_back(0);
     char erro[128] = "";
     if (!facePackLoad(buffer.data(), n, erro, sizeof erro)) { fprintf(stderr, "%s", erro); return 2; }
-    UiState st = estado(); st.ms = 1000;
+    UiState st = estado(); st.ms = 1000u + (item["ms"] | 0u);
     st.now.tm_hour = item["hora"] | 14; st.now.tm_min = item["minuto"] | 37;
     st.today = 3; st.dailyGoal = 8; st.streak = 5; st.best = 12;
     if (!(item["semClima"] | false)) {
@@ -88,10 +91,17 @@ static int pelaEntrada() {
     appDataExpire(st.ms);
     memset(tela.px, 0, sizeof tela.px); tela.fora = 0;
     facePackRender(st, true);
-    unsigned char cab[4] = {(unsigned char)tela.fora, (unsigned char)(tela.fora >> 8), (unsigned char)(tela.fora >> 16), (unsigned char)(tela.fora >> 24)};
     static unsigned char quadro[240 * 240 * 2];
     for (int i = 0; i < 240 * 240; i++) { quadro[i * 2] = tela.px[i] & 255; quadro[i * 2 + 1] = tela.px[i] >> 8; }
-    if (fwrite(cab, 1, 4, stdout) != 4 || fwrite(quadro, 1, sizeof quadro, stdout) != sizeof quadro) return 1;
+    uint32_t numeros[3] = {tela.fora, 0, 0};
+    if (item["custo"] | false) {
+      Custo c = medirCusto(tela, st);
+      numeros[1] = (uint32_t)(c.medio * 1000 + 0.5);
+      numeros[2] = (uint32_t)(c.pior * 1000 + 0.5);
+    }
+    unsigned char cab[12];
+    for (int i = 0; i < 12; i++) cab[i] = numeros[i / 4] >> (i % 4 * 8);
+    if (fwrite(cab, 1, 12, stdout) != 12 || fwrite(quadro, 1, sizeof quadro, stdout) != sizeof quadro) return 1;
     facePackUnload();
   }
   return 0;
