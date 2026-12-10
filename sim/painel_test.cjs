@@ -408,7 +408,18 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert.deepStrictEqual([r.chamadas, r.montou, r.erro], [3, 1, null], 'duas respostas cortadas e a terceira vem: a lista aparece');
   r = await run(5);
   assert.strictEqual(r.chamadas, 3); assert.strictEqual(r.montou, 0); assert(r.erro, 'depois de três falhas desiste (sem repetir para sempre)');
-  assert(/if\(\(i==0\|\|i==4\)&&!FACES\.length\)loadFaces\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'abrir Relógio ou Miniapps sem a lista tenta de novo');
-  assert(/i18n\(\);loadI18n\(\);loadFaces\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'a abertura do painel não deixa erro solto');
-  console.log('painel: lista de mostradores tenta três vezes e de novo ao abrir Relógio ou Miniapps');
+  assert(/if\(\(i==0\|\|i==4\)&&!FACES\.length\)facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'abrir Relógio ou Miniapps sem a lista tenta de novo');
+  assert(/i18n\(\);loadI18n\(\);facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'a abertura do painel não deixa erro solto');
+  // abertura na aba Relógio: a busca da abertura e a do tab(0) são o mesmo pedido
+  const once = html.match(/\nlet facesReq=null;const facesOnce=[^\n]*\n/)[0];
+  let pedidos = 0, soltar;
+  const env = { fetch: () => { pedidos++; return new Promise(r => soltar = () => r({ ok: true, json: async () => [{ n: 'A', d: '' }] })) },
+    setTimeout: f => f(), buildFaces: () => {}, $: () => ({ dataset: {} }), st: null, metaTried: true, CATALOG: '' };
+  const fo = new Function(...Object.keys(env), 'let FACES=[];' + fn + once + ';return {facesOnce,len:()=>FACES.length}')(...Object.values(env));
+  const a1 = fo.facesOnce(), a2 = fo.facesOnce();
+  assert.strictEqual(pedidos, 1, 'abrir o painel na aba Relógio pede a lista uma vez só');
+  soltar(); await a1; await a2;
+  assert.strictEqual(fo.len(), 1);
+  fo.facesOnce(); assert.strictEqual(pedidos, 2, 'depois de terminar, uma nova busca pode sair');
+  console.log('painel: lista de mostradores tenta três vezes, uma busca por vez, e de novo ao abrir Relógio ou Miniapps');
 })();

@@ -524,7 +524,7 @@ function goPass(){tab(3);const i=document.querySelector('#op input[name=new]');i
 function nopassLater(){try{localStorage.nopass='1'}catch(e){}$('nopass').hidden=true}
 nopassLater.skip=()=>{try{return localStorage.nopass=='1'}catch(e){return false}};
 function tab(i){curTab=i;document.querySelectorAll('.tab').forEach((e,k)=>e.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==i));
- try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if((i==0||i==4)&&!FACES.length)loadFaces().catch(()=>{});  // a lista não veio ao abrir o painel: tenta de novo
+ try{localStorage.tab=i}catch(e){}if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if((i==0||i==4)&&!FACES.length)facesOnce().catch(()=>{});  // a lista não veio ao abrir o painel: tenta de novo
  if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
 const fkey=f=>f.pkg?'p:'+f.pkg:'t:'+f.t;  // embutido "t:N" ou pacote "p:id"
 const curKey=s=>s.cfg.theme==200?'p:'+s.cfg.pkg:'t:'+s.cfg.theme;
@@ -577,6 +577,8 @@ function loadFaces(n=0){return fetch('/api/faces').then(r=>{if(!r.ok)throw r.sta
  // estilos e animação dos pacotes instalados vêm do catálogo do site (uma vez por visita; sem internet vale o último guardado)
  if(!metaTried&&FACES.some(f=>f.pkg)){metaTried=true;fetch(CATALOG+'index.json',{cache:'no-store'}).then(r=>r.json()).then(setMeta).catch(()=>{})}},
  e=>{if(n>=2)throw e;return new Promise(r=>setTimeout(r,800*(n+1))).then(()=>loadFaces(n+1))})}
+// uma busca por vez: a abertura do painel e a troca para Relógio/Miniapps (ainda sem lista) dividem o mesmo pedido
+let facesReq=null;const facesOnce=()=>facesReq||(facesReq=loadFaces().finally(()=>facesReq=null));
 // ---------- filtro dos mostradores ----------
 // Cada cartão leva em data-f as palavras do filtro: o tipo (nat = nativo, dl = baixado, cat = galeria online), os estilos e "anim".
 // Estilos: os mesmos do site (tags do faces.js e do catálogo). Animado: pacote com sprite de vários quadros ou brilho pulsante
@@ -1093,7 +1095,7 @@ function pollMs(){if(pollFail)return Math.min(10000,1000<<Math.min(pollFail,4));
 function poll(){clearTimeout(pollT);if(pollBusy||(document.hidden&&!bgKeep()))return;if(updating){pollT=setTimeout(poll,1000);return}pollBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),5000);fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state',{signal:ac.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,{signal:ac.signal})).then(()=>{pollFail=0}).catch(()=>{pollFail++;$('net').className='off'}).finally(()=>{clearTimeout(to);pollBusy=false;if(!document.hidden||bgKeep())pollT=setTimeout(poll,pollMs())})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!bgKeep())clearTimeout(pollT)}else{pollFail=0;poll()}});
 addEventListener('pageshow',e=>{if(e.persisted){pollFail=0;poll()}});
-i18n();loadI18n();loadFaces().catch(()=>{});sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}tab(t0);poll();
+i18n();loadI18n();facesOnce().catch(()=>{});sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}tab(t0);poll();
 </script><script>
 // Relógio no computador: a coluna da esquerda acompanha a rolagem da página. Se for mais alta que a tela, ela desce
 // junto até o fim aparecer e para ali (top negativo), sem rolagem própria.
