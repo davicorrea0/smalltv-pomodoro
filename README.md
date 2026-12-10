@@ -71,7 +71,7 @@ The [step-by-step guide](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.
 
 If the clock freezes or keeps restarting, **unplug it and plug it back in 3 times in a row, leaving it on for less than 30 seconds each time**. It opens **recovery mode**: join the `SmallTV-Recuperacao` network (the password is on the screen) and open `http://192.168.4.1` to upload a firmware, reset the settings or download your focus history. It also accepts [GeekMagic's original firmware](https://github.com/GeekMagicClock/smalltv-ultra), but that way back has not been tested on a real clock since the 1.24 memory layout: save a backup in the panel first and be ready for a serial reflash if the screen stays black. If even recovery mode does not open, see [docs/RECUPERACAO.md](docs/RECUPERACAO.md) for a serial reflash.
 
-What the screen shows during an update, and how to switch to another firmware and come back: [docs/ATUALIZACAO.en.md](docs/ATUALIZACAO.en.md).
+What the screen shows during an update, and how to switch to another firmware with the SmallTV Loader: [docs/ATUALIZACAO.en.md](docs/ATUALIZACAO.en.md).
 
 ## Features
 

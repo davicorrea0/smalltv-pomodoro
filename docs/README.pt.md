@@ -71,7 +71,7 @@ O [guia passo a passo](https://davicorrea0.github.io/smalltv-pomodoro/docs.html#
 
 Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 vezes seguidas, deixando ligado menos de 30 segundos em cada vez**. Ele abre o **modo de recuperação**: conecte-se à rede `SmallTV-Recuperacao` (a senha aparece na tela) e abra `http://192.168.4.1` para enviar um firmware, voltar aos ajustes de fábrica ou baixar o histórico de focos. Ele também aceita o [firmware original da GeekMagic](https://github.com/GeekMagicClock/smalltv-ultra), mas essa volta não foi testada num relógio de verdade desde o layout de memória da 1.24: faça um backup no painel antes e esteja pronto para regravar pela serial se a tela ficar preta. Se nem o modo de recuperação abrir, veja [RECUPERACAO.md](RECUPERACAO.md) para regravar pela serial.
 
-O que a tela mostra durante uma atualização, e como trocar para outro firmware e voltar: [ATUALIZACAO.md](ATUALIZACAO.md).
+O que a tela mostra durante uma atualização, e como trocar de firmware com o SmallTV Loader: [ATUALIZACAO.md](ATUALIZACAO.md).
 
 ## Recursos
 
