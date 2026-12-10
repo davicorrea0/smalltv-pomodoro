@@ -487,7 +487,8 @@ def mostrar_agora(host, chave, pkg="musica-vidro", secs=60, timeout=5):
     return _post(host, "/api/apps/show", corpo, "application/json", chave, timeout=timeout)
 
 
-# os tres estilos do miniapp de musica. O painel deixa um so instalado por vez (trocar de estilo remove o anterior)
+# os tres estilos do miniapp de musica. O painel deixa um so instalado por vez (trocar de estilo remove o anterior).
+# A mesma lista esta em ESTILO (web/index.html)
 ESTILOS_PACOTE = ("musica-vidro", "musica-player", "musica-mini")
 
 

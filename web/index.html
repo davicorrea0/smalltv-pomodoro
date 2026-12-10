@@ -597,7 +597,8 @@ function fchips(){const k=fcur(),c=$('fchips');c.innerHTML='';
 const isApp=f=>!!f.x;
 const faceImgs=f=>f.src||!f.pkg?[faceSrc(f),null]:[faceSrc(f),...(isApp(f)?[SITE+'miniapps/'+encodeURIComponent(f.pkg)+'.png']:[]),CATALOG+encodeURIComponent(f.pkg)+'.png',null];
 // miniapps que são o mesmo app em estilos diferentes: um cartão só na loja e nos instalados. id do pacote: [app, estilo]. Lista
-// fechada de propósito: pacote de quem usa com nome parecido não entra no grupo (nem é apagado numa troca de estilo)
+// fechada de propósito: pacote de quem usa com nome parecido não entra no grupo (nem é apagado numa troca de estilo).
+// Estilo de música novo também entra em ESTILOS_PACOTE (miniapps/musica/musica.py)
 const APPNOME={musica:'Música',ia:'Uso de IA'},ESTILO={'musica-vidro':['musica','Vidro'],'musica-player':['musica','Player'],'musica-mini':['musica','Mini'],
  'tokensmall':['ia','Cartões'],'tokensmall-trio':['ia','Trio'],'tokensmall-arcade':['ia','Arcade'],'tokensmall-clawd-rosto':['ia','Rosto do Clawd'],'tokensmall-clawd':['ia','Clawd'],'tokensmall-codex':['ia','Codex'],'tokensmall-clawd-mesa':['ia','Clawd na mesa'],'tokensmall-combinado':['ia','Claude e Codex']};
 const grupo=id=>Object.prototype.hasOwnProperty.call(ESTILO,id)?ESTILO[id][0]:'',nomeApp=g=>t(APPNOME[g]),nomeEstilo=id=>t(ESTILO[id][1]),nomeVar=id=>nomeApp(grupo(id))+' ('+nomeEstilo(id)+')';
