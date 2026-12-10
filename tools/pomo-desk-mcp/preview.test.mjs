@@ -123,3 +123,10 @@ test('the showcase scene and miniapp render clean and within the budget', option
     if (name === 'plant') assert.equal(report.frames.filter(f => f.includes('same frame')).length, 0);
   }
 });
+
+test('the showcase packages are the output of their scripts', async () => {
+  for (const name of ['balloons', 'plant']) {
+    const { default: written } = await import('./showcase/' + name + '.cjs');
+    assert.equal(await doc('tools/pomo-desk-mcp/showcase/' + name + '.json'), written, name + ': run node showcase/' + name + '.cjs');
+  }
+});
