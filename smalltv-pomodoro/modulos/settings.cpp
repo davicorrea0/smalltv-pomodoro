@@ -60,6 +60,7 @@ void setBootCount(uint8_t n) {
 void safeRestart() {
   if (bootCount) setBootCount(0);
   rtcTimeSave();  // a hora atravessa o reinício (memória RTC): o mostrador já volta com ela
+  sessionRtcSave(true);  // e a sessão do Pomodoro, com o tempo que falta deste instante
   ESP.restart();
 }
 
