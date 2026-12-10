@@ -6,6 +6,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { validateFace } from './validate-face.mjs';
 import { createVisualizer, designInput, visualizerCatalog } from './visualizers.mjs';
+import { previewPackage } from './preview.mjs';
 import { authoringKinds, authoringInstructions, getAuthoringBrief, getDraftReview } from './authoring.mjs';
 
 const repo = new URL('../../', import.meta.url);
@@ -30,6 +31,7 @@ const examples = {
   room_clock: 'faces/quartinho.json',
   animated_aquarium: 'faces/aquario.json'
 };
+const image = png => ({ type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
 const text = (value, isError = false) => ({
   content: [{ type: 'text', text: value }],
   ...(isError ? { isError: true } : {})
@@ -75,26 +77,42 @@ serveStdio(() => {
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, ({ kind }) => text(JSON.stringify(getAuthoringBrief(kind), null, 2)));
   server.registerTool('validate_face_package', {
-    description: 'Check a Pomo Desk clock-face JSON package before previewing it. Accepts raw JSON text, not a file path. Checks size, layers, sprite palettes, motion, text storage and live conditions. Not a renderer, device compatibility check, or PXS1 validator.',
+    description: 'Check a Pomo Desk clock-face JSON package before previewing it. Accepts raw JSON text, not a file path. Checks size, layers, sprite palettes, motion, text storage and live conditions. Not a renderer, device compatibility check, or PXS1 validator; then call preview_package to run the firmware parser and see the screen.',
     inputSchema: z.strictObject({
       json: z.string().max(64 * 1024),
       filename: z.string().max(255).optional()
     }),
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, ({ json, filename }) => text(JSON.stringify(validateFace(json, filename), null, 2)));
+  server.registerTool('preview_package', {
+    description: 'See a package exactly as the SmallTV draws it. Runs the firmware parser and renderer on raw package JSON and returns one PNG with several states (sample, zero, no data, night), plus text that is cut off or inside the 12 px margin. Call it after every change. data gives sample values for x.field references.',
+    inputSchema: z.strictObject({
+      json: z.string().max(24 * 1024),
+      data: z.record(z.string().regex(/^[a-z0-9_]{1,8}$/), z.union([z.number().int(), z.string().max(15)])).optional()
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false }
+  }, async ({ json, data }) => {
+    const { png, report, ...failure } = await previewPackage(json, data);
+    if (!png) return text(JSON.stringify(failure, null, 2), true);
+    return { content: [...text(JSON.stringify(report, null, 2)).content, image(png)] };
+  });
   server.registerTool('list_visualizers', {
     description: 'Discover the supported Pomo Desk visualizers and live miniapp templates before creating one.',
     inputSchema: z.strictObject({}),
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, () => text(JSON.stringify(visualizerCatalog, null, 2)));
   server.registerTool('create_visualizer', {
-    description: 'Create a complete installable Pomo Desk JSON package from a clock, metric, gauge, or status layout. Returns the package, an approximate SVG preview with optional sample data, and live miniapp field instructions. A starter layout only. Use get_authoring_brief before designing. Does not connect to the clock or save files.',
+    description: 'Create a complete installable Pomo Desk JSON package from a clock, metric, gauge, or status layout. Returns the package, a firmware-rendered PNG preview with optional sample data (when the renderer is built), and live miniapp field instructions. A starter layout only. Use get_authoring_brief before designing. Does not connect to the clock or save files.',
     inputSchema: designInput,
     annotations: { readOnlyHint: true, openWorldHint: false }
-  }, (args) => {
+  }, async (args) => {
     const result = createVisualizer(args);
     if (result.error) return text(JSON.stringify(result, null, 2), true);
-    return text(JSON.stringify({ ...result, review: getDraftReview(result.kind) }, null, 2));
+    const data = result.data ? result.data.exampleBody.values : {};
+    const { png, report, ...failure } = await previewPackage(result.packageJson, data);
+    const answer = text(JSON.stringify({ ...result, preview: png ? report : failure, review: getDraftReview(result.kind) }, null, 2));
+    if (png) answer.content.push(image(png));
+    return answer;
   });
   return server;
 });

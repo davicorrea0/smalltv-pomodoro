@@ -12,7 +12,7 @@ export const authoringInstructions = [
   'Before designing, call get_authoring_brief for clock_face, animated_scene, or miniapp. Read the recommended project guide and at least one original example before making a custom layout.',
   'Choose one focal point; use the device safe area, readable type, original artwork, and the actual animation and memory budgets. Do not present generic starter geometry as a finished design. For a new design, treat examples as references only: choose a different composition, silhouette, and visual concept, not just new colors or labels. Preserve a specific layout only if the user asks for a variant.',
   'For miniapps, design normal, zero, missing, and fault states. Preserve an existing integration schema and do not invent a state or data source the sender does not provide.',
-  'Run validate_face_package on the final JSON. Its checks are partial and the generated SVG is approximate. Use the project firmware simulator for visual evidence; report on-device testing separately.',
+  'Run validate_face_package on the final JSON, then preview_package: it draws the package with the firmware renderer. Look at every frame and fix what is cut, boxed, blank or hard to read before showing the result. Night tint and on-device testing are separate.',
   'PXS1 .pxs scenes are a separate binary format, not installable JSON. This server does not install, upload, flash, or publish anything.'
 ].join('\n');
 
@@ -78,10 +78,10 @@ export function getAuthoringBrief(kind) {
     workflow: [
       'Choose the appropriate profile and read one guide and one existing project example.',
       'For a new design, sketch a different visual concept, composition and silhouette before generating layers. Use examples to learn the format, not as a base to recolor. Label an intentional remix and credit its original author.',
-      'Validate the final file with validate_face_package (partial preflight). Check the specified cases using the repo simulator.',
-      'Label the mockup, simulator capture, and hardware photo separately. Do not call an SVG a firmware render or publish without review.'
+      'Validate the final file with validate_face_package (partial preflight). Check the specified cases with preview_package and change the design until each frame reads well.',
+      'Label the simulator preview and the hardware photo separately. Do not publish without review.'
     ],
-    scope: 'Local authoring only. The MCP cannot render firmware itself, install on the device, or publish files.'
+    scope: 'Local authoring only. The preview is the repository simulator; the MCP cannot install on the device or publish files.'
   };
 }
 
