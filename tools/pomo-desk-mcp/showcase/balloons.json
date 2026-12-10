@@ -15,7 +15,7 @@
     "glintA": {"fps":2,"pal":{"g":"#ffd58a"},"frames":[["...gg..."],["..gggg.."],[".gg..gg."],["...gg..."]]},
     "glintB": {"fps":3,"pal":{"g":"#e9866c"},"frames":[["...gg..."],["..gggg.."],[".gg..gg."],["...gg..."]]},
     "star": {"fps":1,"pal":{"s":"#8d7bb8","S":"#fff0cf"},"frames":[[".s.","sSs",".s."],["...",".S.","..."],["...",".s.","..."],["...",".S.","..."]]},
-    "boat": {"fps":2,"pal":{"w":"#fff0cf","W":"#e8b98c","y":"#ffd24a","b":"#8a4a2c","B":"#5a2c22"},"frames":[[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...o...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."]]}
+    "boat": {"fps":2,"pal":{"w":"#fff0cf","W":"#e8b98c","y":"#ffd24a","o":"#f08a3c","b":"#8a4a2c","B":"#5a2c22"},"frames":[[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...o...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."],[".......B........",".......Bw.......",".......Bww......",".......Bwww.....",".......Bwwww....",".......BwwwwW...","...B...BwwwwWW..","...y...B........",".bbbbbbbbbbbbbb.","...BBBBBBBBBB..."]]}
   },
   "layers": [
     {"type":"rect","x":0,"y":0,"w":240,"h":66,"color":"#1d1640"},
@@ -55,6 +55,6 @@
     {"type":"text","x":122,"y":18,"font":"outfit","size":52,"align":"center","color":"#120c2c","overlay":true,"text":"{HH}:{MM}"},
     {"type":"text","x":120,"y":16,"font":"outfit","size":52,"align":"center","color":"#fff0cf","overlay":true,"text":"{HH}:{MM}"},
     {"type":"text","x":120,"y":70,"font":"pixel","size":2,"align":"center","color":"#f2a672","text":"{WD} {DD} {MON}"},
-    {"type":"text","x":228,"y":218,"font":"pixel","size":2,"align":"right","color":"#f2a672","text":"{FOCOS}/{META}"}
+    {"type":"text","x":226,"y":211,"font":"pixel","size":2,"align":"right","color":"#f2a672","text":"{FOCOS}/{META}"}
   ]
 }

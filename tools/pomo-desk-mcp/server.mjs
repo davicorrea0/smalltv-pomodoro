@@ -32,7 +32,9 @@ const examples = {
   bento_clock: 'faces/bento.json',
   room_clock: 'faces/quartinho.json',
   animated_aquarium: 'faces/aquario.json',
-  living_pond: 'faces/koi.json'
+  living_pond: 'faces/koi.json',
+  showcase_scene: 'tools/pomo-desk-mcp/showcase/balloons.json',
+  showcase_miniapp: 'tools/pomo-desk-mcp/showcase/plant.json'
 };
 const image = png => ({ type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
 const text = (value, isError = false) => ({

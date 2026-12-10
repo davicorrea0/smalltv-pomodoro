@@ -117,7 +117,8 @@ function scenarios(fields, data) {
   }
   return [
     { name: 'sample ' + JSON.stringify(sample), envios: send(sample) },
-    { name: 'zero', envios: send(Object.fromEntries([...fields.keys()].map(name => [name, 0]))) },
+    // only numbers go to zero: a state word turned into "0" would show a screen no sender produces
+    { name: 'zero', envios: send(Object.fromEntries(Object.entries(sample).map(([name, value]) => [name, typeof value === 'number' ? 0 : value]))) },
     { name: 'no data', envios: [] },
     ...states,
     { name: 'night, 23:59', hora: 23, minuto: 59, envios: send(sample) }

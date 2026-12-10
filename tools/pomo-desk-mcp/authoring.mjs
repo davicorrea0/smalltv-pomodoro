@@ -51,7 +51,7 @@ const briefs = {
   animated_scene: {
     summary: 'Give the scene personality without sacrificing the clock or the ESP8266 redraw budget.',
     guideIds: ['animation_engine', 'full_screen_scene', 'pixel_art'],
-    exampleIds: ['living_pond', 'animated_campfire', 'animated_aquarium', 'animated_tomato'],
+    exampleIds: ['showcase_scene', 'living_pond', 'animated_campfire', 'animated_aquarium', 'animated_tomato'],
     design: [
       'Separate background, subject, and foreground by value and scale. Leave calm negative space around the clock.',
       'Use a short color ramp, a legible silhouette, consistent pixel density, and selective highlights; reserve dithering for broad surfaces.',
@@ -62,7 +62,7 @@ const briefs = {
   miniapp: {
     summary: 'Show one useful value or state, supported by a small icon, a short label, and a stable clock.',
     guideIds: ['miniapp_design', 'animation_engine', 'pixel_art', 'home_assistant'],
-    exampleIds: ['washer', 'live_lights', 'smart_plugs'],
+    exampleIds: ['showcase_miniapp', 'washer', 'live_lights', 'smart_plugs'],
     design: [
       'Use format 2 for live data (firmware 1.26.2+). Use a clear color block, one dominant value, and no more than three or four supporting elements.',
       'Use pixel text for labels and units. Keep the time visible at the same position, preferably bottom-right at x=228.',
