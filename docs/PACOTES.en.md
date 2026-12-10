@@ -1,0 +1,262 @@
+# Face packages (install without updating the firmware)
+
+Translation of [PACOTES.md](PACOTES.md) at commit 08f11ec. The Portuguese file is the reference: if they disagree, it wins.
+
+A **package** is a small `.json` file (a few KB) that describes a face in layers. It is installed from the clock panel (*Clock → More faces*) and stored in file memory, alongside the photos. You do not need to flash the firmware again.
+
+Ready-made examples: [`faces/`](../faces) (`bebas-gigante.json`, `cafe-pixel.json`, `radar-analogico.json`).
+
+```json
+{
+  "format": 1,
+  "id": "meu-relogio",
+  "name": "Meu Relógio",
+  "author": "seu-nome",
+  "desc": "Uma frase sobre o mostrador",
+  "bg": "#000000",
+  "sprites": { },
+  "layers": [
+    { "type": "text", "x": 120, "y": 60, "font": "bebas", "size": 96, "align": "center", "color": "accent", "text": "{HH}:{MM}" },
+    { "type": "text", "x": 120, "y": 180, "font": "pixel", "size": 2, "align": "center", "color": "muted", "text": "{WD} {DD} {MON}" }
+  ]
+}
+```
+
+| Field | |
+|---|---|
+| `format` | `1`, or `2` to use motion, text over the background, more than 8 frames, or more than 6 KB of sprites (see [Format 2](#format-2-firmware-1260)) |
+| `id` | file name on the clock (lowercase letters, numbers, `-`, and `_`, up to 23). Installing again with the same `id` replaces it |
+| `name`, `author`, `desc` | shown in the gallery |
+| `bg` | background color |
+| `sprites` | pixel art drawings used by `sprite` layers |
+| `layers` | layers, drawn in order (the first one is underneath) |
+
+The screen is **240 × 240** pixels; `x` increases to the right and `y` increases downward.
+
+## Design guidelines
+
+These apply to every face, in every format. Limit numbers (layers, sprites, bytes) are only in [Limits](#limits).
+
+| Topic | Guideline |
+|---|---|
+| Screen | Small 240 × 240 IPS display, viewed on a desk or shelf. Design for 1 to 2 m, not for a phone. |
+| Safe area | Keep anything that must be read at least **12 px** from the edges: the bezel and case corners take up the margin. Backgrounds and decorations may reach the edge. |
+| Minimum sizes | Time at **40 px high or more** (`bebas`, `outfit`, `righteous`, `geo`, `dseg` ≥ 40; `pixel` size ≥ 5; `dm` size ≥ 6). Secondary text in `pixel` size 2 or more (12 × 16 px). Use `pixel` size 1 only for decoration. |
+| Contrast | Text against the background at about 4,5:1 or better. The time must be the first thing you see from 2 m away. |
+| Dark first | Start with a dark `bg`: it is easier on the eyes at night and looks better on the IPS display. A light face is fine, but check it at night. |
+| Colors (RGB565) | The screen has 5 red bits, 6 green bits, and 5 blue bits. `#rrggbb` is rounded: red and blue move about 8 by 8, and green 4 by 4. A smooth gradient becomes bands, and two near-blacks (`#101010`, `#141414`) may become the same color. Keep a clear step between adjacent colors and check the preview. |
+| At night | The clock can tint the screen amber: **red remains and blue loses up to 45 %** (blue and cool whites turn amber, and grays become warmer). Pure blue text loses brightness and may almost disappear; prefer warm accents or the `accent` color. Test with the tint enabled. |
+| Low brightness | At night, the backlight is very dim. Medium-dark grays (`dim`, `card`) disappear; keep the time much lighter than the background. |
+| LCD green | Old LCD green is a style used by the built-in retro faces and applied only to them. Do not rely on it in a package; if you want that look, choose the colors in the `.json` itself. |
+| Calm animation | No more than **10 fps** (the clock draws 10 times per second). Keep motion small and slow. **Never blink or strobe.** Layers with `{SS}` or a second hand are redrawn every second: keep them small. |
+| Focus timer | The Pomodoro timer is the heart of the project. Do not draw over it; leave the center clear during focus or hide full layers with `"when"`. |
+| Miniapps | Every miniapp shows the time, even if it is small (the clock rotates it with the other faces). |
+| Own identity | Make it your own. Pixel art is very welcome. |
+| Rights | Do not use logos, brands, or characters you do not own (games, movies, brands, anime…). Drawing from scratch and being "inspired by" is allowed; copying is not. |
+| Remix | Name the original creator in `author`/`desc` and in the post. |
+
+For miniapps (screens with outside data, `{x.campo}`), also see the [miniapp design guidelines](DESIGN-MINIAPPS.md): block color, one focal point, "no data," failure, and the time always visible.
+
+### Test
+
+1. **Preview on the PC:** put the `.json` in [`faces/`](../faces) and run `sh sim/build.sh` (see [TECHNICAL.md](TECHNICAL.md#building)). It creates `faces/<id>.png` and prints `pack-<id>  ok`, which confirms that redrawing leaves no artifacts.
+2. **Install:** in the panel, open *Clock → More faces → Install from a file* (the `.json` and, if present, the `.png`). If it is rejected, the message says what to fix.
+3. **Preview on the clock for 15 s:** the panel shows the face on the clock screen for 15 s, then returns to the previous one.
+4. Check **day and night** (with tint and low brightness), **rain and no rain** if you used `when`, and **without Wi-Fi** (the `--` must not break the layout). Let it run for a few minutes: nothing should blink or leave marks.
+
+### Share
+
+1. Open [issue #84](https://github.com/davicorrea0/smalltv-pomodoro/issues/84) and attach the **`.json`** and **always an image** (a photo of the clock or the `.png` preview); give its name, what it shows, and the firmware version you tested.
+2. **License and credit:** the credit is yours (`author`). By submitting, you agree that the face may be distributed and shown in the gallery under GPL-3.0 (the project license), with credit in `author`. Drawings and images must be yours or free to use.
+
+### Final checklist
+
+1. The time is the first thing you see and is readable from 2 m away.
+2. Important text is 12 px or more from the edges; secondary text uses `pixel` size 2 or more.
+3. Dark background, or checked at night if it is light.
+4. Looks good with the amber tint and low brightness.
+5. No color pair merges in RGB565; no unwanted gradient bands.
+6. Calm animation: 10 fps at most, no blinking.
+7. Does not cover the focus timer.
+8. No logos, brands, or characters you do not own; remixes give credit.
+9. Installs without errors, works without Wi-Fi, and fits the [limits](#limits).
+10. `.json` plus image posted in [#84](https://github.com/davicorrea0/smalltv-pomodoro/issues/84), with your name and the tested firmware.
+
+## Colors
+
+`"#rrggbb"` or a palette name: `accent` (the color selected in the panel), `text`, `muted`, `dim`, `card`, `card2`, `bg`, `work` (tomato red), `short` (green), `long` (blue), `sun`, `cloud`, `rain`, or `none` (does not draw).
+
+## Text variables
+
+| | | | |
+|---|---|---|---|
+| `{HH}` hour (2 digits, follows 12/24 h) | `{H}` hour without a leading zero | `{MM}` minutes | `{SS}` seconds |
+| `{WD}` weekday (`TER`) | `{DD}` day | `{MON}` month (`OUT`) | `{MO}` month (`10`) |
+| `{YYYY}` year | `{AMPM}` | `{TEMP}` temperature | `{TMIN}` `{TMAX}` |
+| `{HUM}` humidity | `{WX}` weather description | `{CITY}` city | `{IP}` |
+| `{FOCOS}` today's focus sessions | `{META}` daily goal | `{STREAK}` consecutive days meeting the goal | `{BEST}` record of consecutive days |
+| `{UNIT}` `C` or `F` (1.19.0+) | `{RAIN}` `chuva 15 min` / `chuva logo`, empty when there is no rain in the next hour (1.19.0+) | | |
+
+`{TEMP}`, `{TMIN}`, and `{TMAX}` already use the unit selected in the panel (°C or °F).
+
+You can write `°` directly in the text (`"{TEMP}°"`).
+
+**Outside values** (format 2, firmware 1.26.2+): `{x.campo}` shows a value sent to the clock by Home Assistant or a script
+(`POST /api/apps/data`), for example `"{x.temp}°"`. It shows `--` when the value has never arrived, has expired (each
+submission has a deadline), or the field does not exist. The name can have up to 8 characters `a-z`, `0-9`, and `_`, and the value up to 15 bytes.
+Large numbers look better in the `pixel` font: `outfit`, `bebas`, and `righteous` only have digits, and `--`, `.`, and `%`
+disappear in them. For Home Assistant setup and the full contract, see [HOME-ASSISTANT.md](HOME-ASSISTANT.md).
+
+**Text in 3 languages** (firmware 1.10.0+): instead of a string, `text` accepts an object with one version per language, and the clock shows the version for the language selected in the panel. `en` and `es` are optional (without them, `pt` is used):
+
+```json
+{ "type": "text", "x": 16, "y": 140, "text": { "pt": "FOCOS", "en": "FOCUS", "es": "FOCOS" } }
+```
+
+## Layers
+
+Every layer accepts `"when"` so it appears only under certain conditions: `day`, `night`, `rain`, `dry`, `weather` (weather available), `noweather`, `goal` (daily goal met), `nogoal`, `streak` (a streak of at least 1 day).
+
+**Conditions with outside values** (format 2, firmware 1.26.2+; see [HOME-ASSISTANT.md](HOME-ASSISTANT.md)):
+
+| `when` | Appears when |
+|---|---|
+| `"x.porta"` | the value has arrived, is still valid, and is neither `""` nor `"0"` |
+| `"x.porta=ABERTA"` | the value is exactly `ABERTA` (`"x.porta="` = it arrived empty) |
+| `"!x.porta=ABERTA"`, `"!x.porta"` | the opposite (including when the value has not arrived or has expired) |
+
+This lets an icon, color, or text change with the state: for example, one layer with `"when": "x.lv_est=LAVANDO"` and
+another with `"when": "x.lv_est=PRONTA"` in the same place. For "no data," use `"!x.campo"`. Up to **8** different references
+per package (the same one used in several layers, with or without `!`, counts once).
+
+| `type` | Fields |
+|---|---|
+| `rect` | `x`, `y`, `w`, `h`, `r` (corners), `color` (fill), `stroke` (outline) |
+| `circle` | `x`, `y` (center), `r`, `color`, `stroke` |
+| `line` | `x`, `y`, `x2`, `y2`, `size` (thickness), `color` |
+| `text` | `x`, `y`, `text`, `font`, `size`, `align` (`left`/`center`/`right`; `x` is the alignment point), `color`, and depending on the font, `off` or `bg`; optional `glow`, `pulse`, `spread`, `base` (see "Pulsing glow") |
+| `sprite` | `x`, `y`, `sprite` (name in `sprites`), `size` (integer scale) |
+| `mascot` | the project's tomato: `x`, `y`, `size`, `mood`: `auto` (sleeps at night, uses an umbrella in rain, celebrates the goal, wears a scarf in the cold, wears glasses in the heat), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos` |
+| `plant` | the tomato plant, which grows with the streak (seed, sprout, flower, green tomato, ripe tomato, golden tomato with 7+ days): `x`, `y`, `size` (scale of the 16×16 drawing) (requires firmware 1.8.0+) |
+| `weather` | weather icon: `x`, `y` (center), `size` (10 = ~40 px) |
+| `bar` | `x`, `y`, `w`, `h`, `r`, `value` (`sec`, `min`, `hour`, `focos`, `hum`, or `x.campo` in format 2: the number at the start of the value, from 0 upward; default `max` 100), `max` (optional), `color`, `track` |
+| `hand` | hand: `x`, `y` (center), `value` (`hour`, `min`, `sec`), `len`, `tail`, `size` (thickness), `color` |
+| `image` | JPEG in `/faces/` on the clock: `x`, `y`, `w`, `h`, `file` |
+| `arc` | progress ring with rounded ends, clockwise from the top: `x`, `y` (center), `r` (outer radius), `size` (thickness), `value` (as in `bar`, including `x.campo`), `max` (optional), `color`, `track` (requires firmware 1.6.6+) |
+| `ticks` | analog dial marks: `x`, `y` (center), `r` (outer radius), `len`, `count` (12 = hours, 60 = minutes), `size`, `color` (requires firmware 1.6.6+) |
+
+### Fonts (`text`)
+
+| `font` | `size` | Notes |
+|---|---|---|
+| `pixel` | scale of the 6×8 font (1, 2, 3…) | any text (`ä ö ü ß Ä Ö Ü` and Russian letters `А-Я, а-я, Ё ё` appear; other accented Latin letters become the unaccented letter, and other Cyrillic letters, such as Ukrainian ones, are ignored) |
+| `dm` | side of each digit "pixel" (5×7) | digits, `:`, `-`, `.`; `off` draws the unlit pixels |
+| `geo` | height in px | digits and `:`; `w` changes the stroke thickness |
+| `dseg` | height in px | 7-segment LCD; `off` shows the unlit segments |
+| `bebas` | height in px | smoothed digits and `:`; `bg` is the smoothing background color (default: package `bg`) |
+| `outfit` | height in px | clean geometric, widget style (Outfit SemiBold); otherwise like `bebas` (requires firmware 1.6.5+) |
+| `righteous` | height in px | rounded geometric, Bauhaus/art deco style (Righteous); otherwise like `bebas` (requires firmware 1.6.5+) |
+
+German in the `pixel` font (simulator, sizes 1 and 2; the bottom row is the same without umlauts):
+
+![ÄÖÜäöüß in the pixel font, sizes 1 and 2](img/idiomas/alemao-tamanhos.png)
+
+Russian in the `pixel` font (simulator, sizes 2 and 1):
+
+![Russian alphabet in the pixel font, sizes 2 and 1](img/idiomas/russo-alfabeto.png)
+
+## Sprites
+
+```json
+"sprites": {
+  "xicara": {
+    "pal": { "o": "#3a2a20", "w": "#f5f5f5", "c": "#6f4e37" },
+    "px": [
+      ".oooooooo.",
+      ".occcccco.",
+      ".owwwwwwoo",
+      "..oooooo.."
+    ]
+  }
+}
+```
+
+Each `px` character is one pixel; `.` is transparent and the others come from `pal` (up to 15 colors, one character each). Up to 32×32 and up to 12 sprites per package.
+
+### Animated sprites
+
+Instead of `px`, use `frames`: a list of frames, each in the same format as `px` and with the same `pal`. `fps` (1 to 10, default 4) is the speed.
+
+```json
+"sprites": {
+  "pisca": {
+    "fps": 2,
+    "pal": { "o": "#3a2a20", "y": "#ffd166" },
+    "frames": [
+      ["..oooo..", ".oyyyyo.", ".oyooyo.", ".oyyyyo.", "..oooo.."],
+      ["..oooo..", ".oyyyyo.", ".oyyyyo.", ".oyyyyo.", "..oooo.."]
+    ]
+  }
+}
+```
+
+The frame comes from the device clock, so the animation advances on its own and only the sprite area is redrawn. A sprite with `px` stays still. Limits: all frames must have the same size (up to 32×32), no more than **8 frames** per sprite and **6 KB** of sprites in the package (in [format 2](#format-2-firmware-1260): **16 frames** and **8 KB**) (each 32×32 frame uses 512 bytes; a 16×16 frame uses 128). See a complete example in [`faces/tomate-pulando.json`](../faces/tomate-pulando.json); other animated examples: [`fogueira`](../faces/fogueira.json) (6-frame flame), [`inverno`](../faces/inverno.json) (one snow sprite repeated at two scales), [`gato-soneca`](../faces/gato-soneca.json), [`pausa-cafe`](../faces/pausa-cafe.json), [`aquario`](../faces/aquario.json), and [`janela`](../faces/janela.json) (rain).
+
+### Pulsing glow
+
+A `text` layer can have a breathing halo behind the letters, like a Nixie tube (requires firmware 1.22.0+; older versions ignore the field and install the package without the glow):
+
+```json
+{ "type": "text", "x": 66, "y": 78, "font": "geo", "size": 58, "w": 8, "color": "#4a2d1b", "text": "{HH}", "align": "center",
+  "glow": "#ff8a2a", "base": "#1c1e1a", "spread": 3, "pulse": 2400 }
+```
+
+- `glow`: halo color (enables the feature);
+- `spread`: reach from 1 to 3 px (default 2);
+- `pulse`: period in ms, from 400 to 10000 (without it, the glow stays fixed);
+- `base`: color of the surface under the halo (default: package `bg`). The halo is a blend of `base` and `glow`, so use the real color behind the text.
+
+The intensity changes across 8 levels, and only the text area is redrawn at each change. In `geo`, the halo is the thicker stroke itself (cheap); in the other fonts, it costs 8 drawings per pixel of reach, so prefer small text. Example: [`faces/nixie.json`](../faces/nixie.json).
+
+## Format 2 (firmware 1.26.0)
+
+With `"format": 2`, the package can use the features below. Firmware 1.26.0 accepts formats 1 and 2; a format 1 package that uses any of them is rejected with "use \"format\": 2". Earlier versions reject format 2 ("formato desconhecido"), so the gallery marks these faces as "requer v1.26.0".
+
+- sprites with up to **16 frames** and up to **8 KB** of sprites in the package (the calculation is the same: 4 + 30 + frames × (width × height + 1) / 2 per sprite); `fps` remains from 1 to 10 because the clock draws 10 times per second;
+- file up to **24 KB**;
+- `motion` (moving sprite) and `overlay` (time with a smooth edge over the background and sprites), described next.
+
+### Moving sprite (`motion`)
+
+A `sprite` layer can follow a path. Positions are absolute (the layer's `x`/`y` is not used), and the sprite moves in a straight line from one point to the next:
+
+```json
+{ "type": "sprite", "sprite": "nave", "size": 5,
+  "motion": { "period": 12000, "keys": [
+    { "t": 0, "x": -75, "y": 70 }, { "t": 6000, "x": 120, "y": 60 }, { "t": 12000, "x": -75, "y": 70 } ] } }
+```
+
+- `period` from 100 to 60000 ms; from 2 to 6 points in `keys`;
+- `t` starts at 0, always increases, and the last point has `t` = `period` (to prevent a jump when looping, repeat the first point's position there);
+- `x` and `y` from −480 to 480 (off-screen values are valid, so the sprite can enter and leave);
+- no more than **12 layers** with `motion` per package.
+
+Examples: [`cena-espacial`](../faces/cena-espacial.json), [`odisseia-estelar`](../faces/odisseia-estelar.json), and [`globo`](../faces/globo.json) (the Earth spinning in 16 frames, with the moon in `motion`).
+
+### Time over the background (`overlay`)
+
+In text using the `bebas`, `outfit`, or `righteous` font, `"overlay": true` draws the digits without a background, with the edge blended into the colors behind them (background, shapes, and sprites). Without it, each digit has a rectangle in the `bg` color (or `color2`). Other fonts reject `overlay`.
+
+### Memory and performance
+
+With `overlay`, the clock draws the whole screen in off-screen strips, as it does for changing areas. File size does not say how much memory loading uses: check on the clock (Settings → System, `pack` and largest free block) before publishing. A package with `"type": "world3d"` (a 3D scene that existed only in the first test versions of 1.26.0) is rejected with "tipo desconhecido".
+
+## Limits
+
+- file up to **16 KB** (format 2: **24 KB**), up to **48 layers**, each text up to **47 bytes**, and up to **1,5 KB** of text in the package;
+- the clock redraws only what changes: layers with `{SS}` or a second hand are redrawn every second—prefer small areas for them.
+
+## Test and publish
+
+1. Put the `.json` in [`faces/`](../faces) and run `sim/build.sh`: the simulator draws the package, checks incremental redrawing (`pack-<id>  ok`), saves the preview as `faces/<id>.png`, and updates `faces/catalog.json`.
+2. To enter the online gallery, open a pull request with the `.json`, the preview, and the updated catalog. The `quartinho` and `globo` faces are good starting points: the first changes by itself with day, night, and rain (`when`); the second uses all 16 frames and `motion`.

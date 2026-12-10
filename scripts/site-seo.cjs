@@ -8,6 +8,7 @@
 //  - <site>/firmware/latest.json     versão estável e data (a mesma que o publicar.sh grava e o painel lê; com a
 //                                    ponte de layout, a do campo "l2" quando houver: é a mais nova, ver ponte.cjs)
 //  - <site>/catalog/index.json       mostradores instaláveis (galeria e contagem)
+//  - <site>/miniapps/index.json      loja de miniapps (docs/exemplos/index.json, copiado pelo publicar.sh); opcional
 //  - smalltv-pomodoro/faces_list.h   mostradores embutidos (a contagem e os nomes); scripts/site-faces.json
 //                                    guarda o que a lista não tem (nome e descrição em inglês, estilos do filtro)
 // Nas páginas, o texto que muda fica entre <!--g:NOME-->...<!--/g--> e é reescrito aqui. Chamado pelo
@@ -40,7 +41,11 @@ const embutidos = [...lista.matchAll(/\bX\(([A-Z0-9_]+),\s*\w+,\s*"([^"]*)",\s*"
 });
 if (!embutidos.length) die('nenhum mostrador lido de faces_list.h');
 for (const f of embutidos) if (!fs.existsSync(path.join(site, `img/faces/face-${f.num}.png`))) die(`falta a prévia img/faces/face-${f.num}.png (${f.name}): publique a prévia antes`);
-const F = { version: latest.version, date: latest.date, builtin: embutidos.length, catalog: pacotes.length };
+// loja de miniapps: mostradores que leem dados de fora (Home Assistant, um programa no PC); sem o arquivo, a seção fica vazia
+const lojaArq = path.join(site, 'miniapps/index.json');
+const miniapps = fs.existsSync(lojaArq) ? (JSON.parse(fs.readFileSync(lojaArq, 'utf8')).apps || []).filter(a => a && a.id && a.name && a.file) : [];
+for (const a of miniapps) for (const f of [a.file, a.preview, ...(a.credit ? ['LICENSE-clawd-quest.txt', 'LICENSE-token-tv.txt'] : [])]) if (!fs.existsSync(path.join(site, 'miniapps', f))) die(`miniapps/index.json cita ${f}, que não está em miniapps/`);
+const F = { version: latest.version, date: latest.date, builtin: embutidos.length, catalog: pacotes.length, apps: miniapps.length };
 
 // ---------- faces.js (lido pela galeria e pela vitrine da página inicial) ----------
 const q = s => JSON.stringify(s);
@@ -63,19 +68,19 @@ ${embutidos.map(f => `  { id: ${q(f.id)}, tags: ${q(f.tags)}, name: ${q(f.name)}
 `);
 
 // ---------- páginas ----------
-// Cada linha é um par PT/EN. title e desc podem usar {version}, {builtin} e {catalog}.
+// Cada linha é um par PT/EN. title e desc podem usar {version}; contagens (builtin, catalog) ficam de fora de propósito: o projeto cresce e número fixo envelhece.
 const PAGES = [
   { pt: 'index.html', en: 'en/index.html', img: 'img/mostradores.png',
     title: { pt: 'SmallTV Pomodoro — firmware para o GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro — firmware for the GeekMagic SmallTV Ultra' },
     desc: {
-      pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra: {builtin} mostradores embutidos e {catalog} para instalar, Pomodoro com mascote tomate, clima sem chave de API, fotos e painel web.',
-      en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock: {builtin} built-in clock faces and {catalog} installable ones, a Pomodoro timer with a tomato mascot, keyless weather, photo album and a web panel.' },
+      pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.',
+      en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.' },
     alt: { pt: 'Os mostradores do SmallTV Pomodoro no relógio GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro clock faces on the GeekMagic SmallTV Ultra' }, home: true },
   { pt: 'galeria.html', en: 'en/gallery.html', img: 'img/mostradores.png',
     title: { pt: 'Recursos para o SmallTV Ultra: mostradores e mais — SmallTV Pomodoro', en: 'Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV Pomodoro' },
     desc: {
-      pt: '{catalog} mostradores para instalar no GeekMagic SmallTV Ultra com o firmware SmallTV Pomodoro, além dos {builtin} que já vêm no firmware. Prévia em tamanho real e download do .json.',
-      en: '{catalog} clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV Pomodoro firmware, plus the {builtin} built-in ones. Full-size previews and .json download.' },
+      pt: 'Mostradores para instalar no GeekMagic SmallTV Ultra com o firmware SmallTV Pomodoro, além dos que já vêm no firmware. Prévia em tamanho real e download do .json.',
+      en: 'Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV Pomodoro firmware, plus the ones built into the firmware. Full-size previews and .json download.' },
     alt: { pt: 'Prévias dos mostradores embutidos do SmallTV Pomodoro', en: 'Previews of the SmallTV Pomodoro built-in clock faces' } },
   { pt: 'docs.html', en: 'en/docs.html', img: 'img/mostradores.png',
     title: { pt: 'Como instalar e usar o SmallTV Pomodoro — guia passo a passo', en: 'How to install and use SmallTV Pomodoro — step-by-step guide' },
@@ -104,7 +109,7 @@ const PAGES = [
 ];
 const LANG = { pt: { html: 'pt-BR', og: 'pt_BR', other: 'en', otherOg: 'en_US' }, en: { html: 'en', og: 'en_US', other: 'pt', otherOg: 'pt_BR' } };
 const url = f => BASE + f.replace(/index\.html$/, '');
-const fill = (s, lang) => s[lang].replace(/\{(\w+)\}/g, (_, k) => F[k] ?? die(`campo {${k}} desconhecido`));
+const fill = (s, lang) => s[lang].replace(/\{(\w+)\}/g, (_, k) => k === 'version' ? F.version : die(`campo {${k}} não vale em title/description (sem número fixo)`));
 const png = f => {  // largura e altura do PNG, lidas do cabeçalho (o og:image declara o tamanho)
   const b = fs.readFileSync(path.join(site, f));
   return b.toString('latin1', 1, 4) === 'PNG' ? { w: b.readUInt32BE(16), h: b.readUInt32BE(20) } : null;
@@ -178,6 +183,31 @@ function cartao(f, kind, lang, root) {
   return `<article class="face"${kind === 'pkg' && f.id ? ` id="${esc(f.id)}"` : ''}><button class="prev" type="button" aria-label="${S.zoom}${esc(nome)}"><img class="px" src="${esc(img)}" alt="${S.preview}${esc(nome)}" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>${esc(nome)}</h3>${tags}${anim}</div>${desc ? `<p class="desc">${esc(desc)}</p>` : ''}<div class="by">${S.by}<b>${esc(f.author || '?')}</b>${kind === 'pkg' ? size : S.inFw}</div>${acao}</div></article>`;
 }
 
+// Cartão de miniapp: o mesmo desenho do de mostrador, mais de onde vêm os dados, os campos lidos, o crédito da arte e o
+// link de como configurar o programa no PC. Os grupos explicam em uma frase o que precisa estar rodando.
+const GRUPO = {
+  casa: { pt: 'Dados: o estado da lavadora, das luzes ou das tomadas, enviado por uma automação do Home Assistant.',
+    en: 'Data: the state of the washer, lights or plugs, sent by a Home Assistant automation.' },
+  musica: { pt: 'Dados: o que está tocando no Windows (Spotify, YouTube Music, navegador), enviado pelo programa musica.py no PC.',
+    en: 'Data: what is playing on Windows (Spotify, YouTube Music, browser), sent by the musica.py program on the PC.' },
+  ia: { pt: 'Dados: os limites de uso do Claude, do Codex e do Antigravity, enviados pelo programa tokensmall.py no PC.',
+    en: 'Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.' },
+};
+const TXTAPP = {
+  pt: { preview: 'Prévia do miniapp ', reads: 'Campos lidos: ', doc: 'Como configurar no PC', lic: 'Licenças' },
+  en: { preview: 'Preview of the mini app ', reads: 'Reads: ', doc: 'Set up on the PC', lic: 'Licenses' },
+};
+function cartaoApp(a, lang, root) {
+  const S = TXT[lang], A = TXTAPP[lang], en = lang === 'en';
+  const nome = (en && a.name_en) || a.name, desc = (en && a.desc_en) || a.desc, credito = (en && a.credit_en) || a.credit;
+  const base = root + 'miniapps/', grupo = GRUPO[a.group];
+  const tag = a.fw ? `<span class="tag pkg" title="${esc(S.fw(a.fw))}">v${esc(a.fw)}+</span>` : '';
+  const size = a.size ? ` · ${(a.size / 1024).toFixed(1).replace('.', S.dec)} KB` : '';
+  const campos = (a.fields || []).length ? `<p class="req">${A.reads}${a.fields.map(c => `<code>${esc(c)}</code>`).join(' ')}</p>` : '';
+  const doc = a.doc ? `<a class="btn small" href="${esc(a.doc)}" target="_blank" rel="noopener">${A.doc}</a>` : '';
+  return `<article class="face app" id="${esc(a.id)}"><button class="prev" type="button" aria-label="${S.zoom}${esc(nome)}"><img class="px" src="${esc(base + a.preview)}" alt="${A.preview}${esc(nome)}" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>${esc(nome)}</h3>${tag}</div>${desc ? `<p class="desc">${esc(desc)}</p>` : ''}${grupo ? `<p class="dados">${esc(grupo[lang])}</p>` : ''}${campos}${credito ? `<p class="credito">${esc(credito)} ${A.lic}: <a href="${base}LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="${base}LICENSE-token-tv.txt">TokenTV</a></p>` : ''}<div class="by">${S.by}<b>${esc(a.author || '?')}</b>${size}</div>${a.fw ? `<p class="req">${esc(S.fw(a.fw))}</p>` : ''}<div class="actions"><a class="btn small primary" href="${esc(base + a.file)}" download="${esc(a.id)}.json"><img class="px" src="${root}img/icons/download.svg" alt="" width="16" height="16">${S.dl}</a>${doc}</div></div></article>`;
+}
+
 // ---------- aplicar nas páginas ----------
 const hash = f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex').slice(0, 8);
 const gen = (html, valores) => html.replace(/<!--g:(\w+)-->[\s\S]*?<!--\/g-->/g, (m, k) => {
@@ -203,8 +233,10 @@ for (const page of PAGES) for (const lang of ['pt', 'en']) {
   if (file === 'galeria.html' || file === 'en/gallery.html') {
     valores.cards_packs = pacotes.map(f => cartao(f, 'pkg', lang, root)).join('\n');
     valores.cards_builtin = embutidos.map(f => cartao(f, 'builtin', lang, root)).join('\n');
-    html = html.replace(/(<span class="count" id="(n-all|n-pkg|n-builtin|packs-count|builtin-count)">)[^<]*(<\/span>)/g,
-      (m, a, id, z) => a + ({ 'n-all': F.builtin + F.catalog, 'n-pkg': F.catalog, 'n-builtin': F.builtin, 'packs-count': F.catalog, 'builtin-count': F.builtin })[id] + z);
+    valores.cards_apps = miniapps.map(a => cartaoApp(a, lang, root)).join('\n');
+    html = html.replace(/(<span class="count" id="(n-all|n-pkg|n-builtin|n-app|packs-count|builtin-count|apps-count)">)[^<]*(<\/span>)/g,
+      (m, a, id, z) => a + ({ 'n-all': F.builtin + F.catalog + F.apps, 'n-pkg': F.catalog, 'n-builtin': F.builtin, 'n-app': F.apps,
+        'packs-count': F.catalog, 'builtin-count': F.builtin, 'apps-count': F.apps })[id] + z);
   }
   html = gen(html, valores);
   // endereço novo do script a cada mudança do conteúdo (o ?v= é o que fura o cache do navegador)
@@ -225,4 +257,4 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 ${PAGES.flatMap(p => ['pt', 'en'].map(l => entrada(p, l))).join('\n')}
 </urlset>
 `);
-console.log(`site-seo: versão ${F.version}, ${F.builtin} embutidos, ${F.catalog} instaláveis; ${unicos.size} páginas e sitemap.xml (${PAGES.length * 2} URLs)`);
+console.log(`site-seo: versão ${F.version}, ${F.builtin} embutidos, ${F.catalog} instaláveis, ${F.apps} miniapps; ${unicos.size} páginas e sitemap.xml (${PAGES.length * 2} URLs)`);
