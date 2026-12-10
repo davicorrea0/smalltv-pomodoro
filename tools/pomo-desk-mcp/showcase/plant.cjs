@@ -86,8 +86,9 @@ const layers = [
   rect(0, 0, 240, 240, 0, '#4d3300', NADA),
   text(14, 16, word('PLANTA', 'PLANT', 'PLANTA'), 2, '#f4f6ff', undefined, 'left'),
   icon('bem', OK), icon('sede', SEDE), icon('duvida', FALHA), icon('duvida', NADA),
-  // the last value stays on screen when the sender reports a fault
-  { type: 'text', x: 174, y: 62, font: 'bebas', size: 72, color: '#f4f6ff', align: 'center', overlay: true, text: '{x.pl_um}' },
+  // on a reported fault the last value stays on screen, in amber so it does not read as current
+  ...[['#f4f6ff', OK], ['#f4f6ff', SEDE], ['#ffc233', FALHA]].map(([color, when]) =>
+    ({ type: 'text', x: 174, y: 62, font: 'bebas', size: 72, color, align: 'center', overlay: true, text: '{x.pl_um}', when })),
   text(174, 76, '--', 6, '#ffc233', NADA),
   text(172, 140, word('UMIDADE %', 'MOISTURE', 'HUMEDAD %'), 2, '#f4f6ff'),
   bar('#3be07f', '#16697a', OK),
@@ -102,10 +103,14 @@ const layers = [
   text(228, 212, '{HH}:{MM}', 2, '#f4f6ff', undefined, 'right')
 ];
 
-const face = { format: 2, id: 'plant', name: 'Planta', name_en: 'Plant', name_es: 'Planta', author: 'pomo-desk-mcp', bg: '#0b4654', sprites, layers };
+const desc = 'Umidade da planta: envie pl_um (0 a 100) e pl_est (OK, SEDE, SEM SINAL) juntos';
+const face = { format: 2, id: 'plant', name: 'Planta', name_en: 'Plant', name_es: 'Planta', author: 'pomo-desk-mcp', desc, bg: '#0b4654', sprites, layers };
 const json = '{\n' + Object.entries(face).map(([key, value]) => '  ' + JSON.stringify(key) + ': ' + (
   key === 'layers' ? '[\n' + value.map(l => '    ' + JSON.stringify(l)).join(',\n') + '\n  ]'
     : key === 'sprites' ? '{\n' + Object.entries(value).map(([n, s]) => '    ' + JSON.stringify(n) + ': ' + JSON.stringify(s)).join(',\n') + '\n  }'
       : JSON.stringify(value))).join(',\n') + '\n}\n';
-fs.writeFileSync(__dirname + '/plant.json', json);
-console.log(json.length, 'bytes', layers.length, 'layers');
+module.exports = json;
+if (require.main === module) {
+  fs.writeFileSync(__dirname + '/plant.json', json);
+  console.log(json.length, 'bytes', layers.length, 'layers');
+}

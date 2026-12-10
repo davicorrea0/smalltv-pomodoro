@@ -152,5 +152,8 @@ const json = '{\n' + Object.entries(face).map(([key, value]) => '  ' + JSON.stri
   key === 'layers' ? '[\n' + value.map(l => '    ' + JSON.stringify(l)).join(',\n') + '\n  ]'
     : key === 'sprites' ? '{\n' + Object.entries(value).map(([n, s]) => '    ' + JSON.stringify(n) + ': ' + JSON.stringify(s)).join(',\n') + '\n  }'
       : JSON.stringify(value))).join(',\n') + '\n}\n';
-fs.writeFileSync(__dirname + '/balloons.json', json);
-console.log(json.length, 'bytes', layers.length, 'layers', Object.keys(sprites).length, 'sprites');
+module.exports = json;
+if (require.main === module) {
+  fs.writeFileSync(__dirname + '/balloons.json', json);
+  console.log(json.length, 'bytes', layers.length, 'layers', Object.keys(sprites).length, 'sprites');
+}
