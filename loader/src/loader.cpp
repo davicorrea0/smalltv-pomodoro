@@ -1,12 +1,12 @@
-// loader.cpp: firmware pequeno de duas etapas para o GeekMagic SmallTV Ultra (ESP8266), com a cara do Pomodoro.
+// loader.cpp: firmware pequeno de duas etapas para o GeekMagic SmallTV Ultra (ESP8266), com a cara do Pomo Desk.
 //
 // Para que serve: o atualizador de fábrica de algumas unidades reserva tanto espaço para fotos que recusa um
 // firmware completo ("Not Enough Space"). Este loader é pequeno o bastante para passar por ele; depois de
-// instalado, a página dele (http://192.168.4.1) aceita o firmware inteiro: o Pomodoro, o original da GeekMagic ou
+// instalado, a página dele (http://192.168.4.1) aceita o firmware inteiro: o Pomo Desk, o original da GeekMagic ou
 // outro firmware para ESP8266. Também é o caminho para trocar de firmware e voltar.
 //
 // A tela mostra a rede e o endereço, a barra de progresso do envio e o resultado, com as cores, o tomate e a fonte
-// em pixels do Pomodoro (a mesma fonte 6x8 da Adafruit GFX que o relógio usa). O desenho são poucos comandos do
+// em pixels do Pomo Desk (a mesma fonte 6x8 da Adafruit GFX que o relógio usa). O desenho são poucos comandos do
 // ST7789, sem biblioteca gráfica e sem buffer.
 //
 // Crédito: baseado no loader do smalltv-mod (giovi321/smalltv-mod#109, commit 2d3b3f1, licença WTFPL; ver
@@ -57,7 +57,7 @@ static const char* L(PGM_P s) {
 }
 
 // ---- tela (ST7789 240x240, SPI modo 3) ----------------------------------------------------------------------------
-// Paleta do Pomodoro (smalltv-pomodoro/ui_kit.h), em RGB565.
+// Paleta do Pomo Desk (smalltv-pomodoro/ui_kit.h), em RGB565.
 #define RGB(r, g, b) (uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3))
 #define C_BG    RGB(0, 0, 0)
 #define C_CARD  RGB(22, 22, 26)
@@ -112,7 +112,7 @@ static void scrText(int y, uint8_t s, uint16_t fg, const char* str, uint16_t bg 
     scrChar(x, y, pgm_read_byte(str + i), s, fg, bg);
 }
 
-// O tomate do Pomodoro (assets/tomate_*.txt, 16x16, 4 bits por pixel), em escala 3.
+// O tomate do Pomo Desk (assets/tomate_*.txt, 16x16, 4 bits por pixel), em escala 3.
 static const uint16_t kTomPal[] PROGMEM = {0x2c06, 0x662a, 0xa923, 0xea05, 0xfc8f, 0x2861, 0xfd14};
 static const uint8_t kTomFeliz[] PROGMEM = {
   0x00, 0x00, 0x00, 0x12, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x12, 0x22, 0x22, 0x21, 0x00, 0x00,
@@ -219,7 +219,7 @@ static void scrFail(const char* why) {
   scrText(216, 1, C_MUTED, L(PSTR("nao precisa desligar|no need to unplug|no hace falta desconectar|kein Neustart noetig")));
 }
 
-// Barra no estilo da tela de início do Pomodoro: moldura de cantos recortados e 20 blocos de 8x8.
+// Barra no estilo da tela de início do Pomo Desk: moldura de cantos recortados e 20 blocos de 8x8.
 #define BAR_N 20
 #define BAR_W (BAR_N * 10 - 2 + 8)
 #define BAR_X (120 - BAR_W / 2)
@@ -290,16 +290,16 @@ static const char kPage[] PROGMEM =
   "<form method=POST action=/update enctype=multipart/form-data><input type=file name=firmware accept=.bin required>"
   "<button id=b>Upload</button></form><progress id=p max=100 value=0 hidden></progress><p id=m></p>"
   "<small id=s></small><script>"
-  "var L={pt:['Envie o arquivo .bin do firmware: o Pomodoro, o original da GeekMagic ou outro para ESP8266. O .bin.gz n\\u00e3o \\u00e9 aceito.',"
+  "var L={pt:['Envie o arquivo .bin do firmware: o Pomo Desk, o original da GeekMagic ou outro para ESP8266. O .bin.gz n\\u00e3o \\u00e9 aceito.',"
   "'Enviar','Enviando, n\\u00e3o desligue o rel\\u00f3gio...','Pronto. O rel\\u00f3gio est\\u00e1 reiniciando com o firmware novo.','N\\u00e3o atualizou, nada mudou:',"
   "'Baseado no loader do smalltv-mod (WTFPL).'],"
-  "en:['Upload the firmware .bin file: Pomodoro, the GeekMagic original or another ESP8266 firmware. A .bin.gz is not accepted.',"
+  "en:['Upload the firmware .bin file: Pomo Desk, the GeekMagic original or another ESP8266 firmware. A .bin.gz is not accepted.',"
   "'Upload','Uploading, do not unplug the clock...','Done. The clock is restarting with the new firmware.','Update failed, nothing changed:',"
   "'Based on the smalltv-mod loader (WTFPL).'],"
-  "es:['Env\\u00eda el archivo .bin del firmware: el Pomodoro, el original de GeekMagic u otro para ESP8266. El .bin.gz no se acepta.',"
+  "es:['Env\\u00eda el archivo .bin del firmware: el Pomo Desk, el original de GeekMagic u otro para ESP8266. El .bin.gz no se acepta.',"
   "'Enviar','Enviando, no desconectes el reloj...','Listo. El reloj se reinicia con el firmware nuevo.','No se actualiz\\u00f3, nada cambi\\u00f3:',"
   "'Basado en el loader de smalltv-mod (WTFPL).'],"
-  "de:['Die Firmware-Datei .bin senden: Pomodoro, das GeekMagic-Original oder eine andere ESP8266-Firmware. .bin.gz geht nicht.',"
+  "de:['Die Firmware-Datei .bin senden: Pomo Desk, das GeekMagic-Original oder eine andere ESP8266-Firmware. .bin.gz geht nicht.',"
   "'Senden','Wird gesendet, Uhr nicht ausstecken...','Fertig. Die Uhr startet mit der neuen Firmware.','Fehlgeschlagen, nichts ge\\u00e4ndert:',"
   "'Basiert auf dem smalltv-mod-Loader (WTFPL).']},"
   "T=L[(navigator.language||'').slice(0,2)]||L.en,$=function(i){return document.getElementById(i)},f=document.forms[0];"
