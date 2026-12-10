@@ -106,5 +106,16 @@
  "para abrir": "um das Panel",
  "sem clima": "kein Wetter",
  "tentando de novo": "neuer Versuch läuft",
- "termina %02d:%02d": "endet %02d:%02d"
+ "termina %02d:%02d": "endet %02d:%02d",
+ "Atualizando": "Aktualisiere",
+ "recebendo o firmware": "Firmware wird empfangen",
+ "Nao desligue": "Nicht ausstecken",
+ "Reiniciando": "Neustart",
+ "a versao nova ja vai abrir": "gleich startet die neue Version",
+ "ate o relogio voltar": "bis die Uhr wieder läuft",
+ "Nao atualizou": "Fehlgeschlagen",
+ "Nada mudou": "Nichts geändert",
+ "O relogio segue na versao atual.": "Die Uhr behält ihre Version.",
+ "O motivo aparece no navegador.": "Der Grund steht im Browser.",
+ "Tente de novo": "Erneut versuchen"
 }

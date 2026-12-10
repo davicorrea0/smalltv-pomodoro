@@ -275,7 +275,7 @@ bool changed(Cache &c, const char *now) {
 // Tela na frente: o número do mostrador (0..THEME_COUNT-1) ou uma das telas abaixo. Os números das outras
 // telas ficam longe dos mostradores: até a 1.19 o Pomodoro era 10, o mesmo do 11º mostrador (Previsão LCD),
 // e ao trocar entre os dois a tela não era limpa (um aparecia por cima do outro).
-enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM };
+enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM, SCR_OTA };
 static_assert(THEME_COUNT < SCR_PACK, "número de mostrador colidiria com o de outra tela");
 static int8_t screen = -1;
 Cache cStatL, cStatR, cA, cB, cC;
@@ -1199,6 +1199,81 @@ void uiVcomTest(uint8_t vcom, bool full) {
   snprintf(v, sizeof v, "VCOM %d%c%03d V", mv / 1000, uiLang == 1 ? '.' : ',', mv % 1000);
   G->fillRect(0, 18, 240, 18, BG);
   textC(120, 20, 2, vcom == UI_VCOM_DEFAULT ? TEXT : SUN, v);
+}
+
+// ---------- atualização pela rede (ota_update.cpp) ----------
+// Desenho direto no painel, sem buffer: a tela inteira uma vez no começo e, depois, só os blocos da barra que
+// mudaram e o número, quando a porcentagem muda (no máximo 100 redesenhos pequenos, sem atrasar o envio).
+// Barra no estilo da tela de início: moldura de cantos recortados e 20 blocos de 8x8 que enchem da esquerda.
+static const int OTA_N = 20, OTA_B = 8, OTA_W = OTA_N * (OTA_B + 2) - 2 + 8, OTA_X = 120 - OTA_W / 2, OTA_Y = 122;
+static int16_t otaPx = -1;  // pixels da barra acesos; -1: a barra não está na tela (outra tela ou a de falha)
+static uint8_t otaPct;      // porcentagem escrita na tela
+
+static void otaBar(int px) {  // acende até px (0..OTA_N * OTA_B), redesenhando só os blocos que mudam
+  for (int i = 0; i < OTA_N; i++) {
+    int was = otaPx - i * OTA_B, now = px - i * OTA_B;
+    was = was < 0 ? 0 : was > OTA_B ? OTA_B : was;
+    now = now < 0 ? 0 : now > OTA_B ? OTA_B : now;
+    if (was == now && otaPx >= 0) continue;
+    int x = OTA_X + 4 + i * (OTA_B + 2);
+    if (now) G->fillRect(x, OTA_Y + 4, now, OTA_B, WORK);
+    if (now < OTA_B) G->fillRect(x + now, OTA_Y + 4, OTA_B - now, OTA_B, CARD2);
+  }
+  otaPx = px;
+}
+
+static void otaFrame(uint8_t face, const char *title, uint16_t c) {
+  notifyLcdView(false);
+  uiScrollEnd();
+  screen = SCR_OTA;
+  otaPx = -1;
+  G->fillScreen(BG);
+  mascot(96, 18, 3, face);
+  textC(120, 76, 2, c, title);
+}
+
+void uiUpdateBegin() {
+  otaFrame(FACE_FOCUS, tr("Atualizando", "Updating", "Actualizando"), TEXT);
+  const int h = OTA_B + 8;
+  G->fillRect(OTA_X + 2, OTA_Y, OTA_W - 4, 2, MUTED);
+  G->fillRect(OTA_X + 2, OTA_Y + h - 2, OTA_W - 4, 2, MUTED);
+  G->fillRect(OTA_X, OTA_Y + 2, 2, h - 4, MUTED);
+  G->fillRect(OTA_X + OTA_W - 2, OTA_Y + 2, 2, h - 4, MUTED);
+  otaBar(0);
+  textC(120, 100, 1, MUTED, tr("recebendo o firmware", "receiving the firmware", "recibiendo el firmware"));
+  textC(120, 196, 2, SUN, tr("Nao desligue", "Do not unplug", "No lo desconectes"));
+  uiUpdateProgress(0, true);
+}
+
+void uiUpdateProgress(uint8_t pct, bool force) {
+  if (screen != SCR_OTA || otaPx < 0) return;
+  if (pct > 100) pct = 100;
+  if (pct == otaPct && !force) return;
+  otaPct = pct;
+  otaBar(pct * OTA_N * OTA_B / 100);
+  char b[6];
+  snprintf(b, sizeof b, "%u%%", pct);
+  G->fillRect(60, 148, 120, 24, BG);
+  textC(120, 148, 3, TEXT, b);
+}
+
+void uiUpdateDone() {
+  if (screen != SCR_OTA || otaPx < 0) return;
+  uiUpdateProgress(100);
+  mascot(96, 18, 3, FACE_HAPPY, BG);
+  G->fillRect(0, 72, 240, 40, BG);
+  textC(120, 76, 2, SHORT, tr("Reiniciando", "Restarting", "Reiniciando"));
+  textC(120, 100, 1, MUTED, tr("a versao nova ja vai abrir", "the new version opens next", "la version nueva ya abre"));
+  textC(120, 220, 1, MUTED, tr("ate o relogio voltar", "until the clock is back", "hasta que el reloj vuelva"));
+}
+
+void uiUpdateFail() {
+  if (screen == SCR_OTA && otaPx < 0) return;  // a falha já está na tela
+  otaFrame(FACE_RELAX, tr("Nao atualizou", "Update failed", "No se actualizo"), WORK);
+  textC(120, 112, 2, TEXT, tr("Nada mudou", "Nothing changed", "Nada cambio"));
+  textC(120, 146, 1, MUTED, tr("O relogio segue na versao atual.", "The clock keeps its version.", "El reloj sigue en su version."));
+  textC(120, 160, 1, MUTED, tr("O motivo aparece no navegador.", "The reason is in the browser.", "El motivo sale en el navegador."));
+  textC(120, 196, 2, SUN, tr("Tente de novo", "Try again", "Intenta de nuevo"));
 }
 
 void uiError(const char *msg) {

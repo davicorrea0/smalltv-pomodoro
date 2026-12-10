@@ -106,5 +106,16 @@
  "para abrir": "чтобы открыть",
  "sem clima": "нет погоды",
  "tentando de novo": "повторная попытка",
- "termina %02d:%02d": "конец %02d:%02d"
+ "termina %02d:%02d": "конец %02d:%02d",
+ "Atualizando": "Обновление",
+ "recebendo o firmware": "приём прошивки",
+ "Nao desligue": "Не отключайте",
+ "Reiniciando": "Перезапуск",
+ "a versao nova ja vai abrir": "новая версия скоро",
+ "ate o relogio voltar": "пока часы не включатся",
+ "Nao atualizou": "Не обновилось",
+ "Nada mudou": "Ничего не менялось",
+ "O relogio segue na versao atual.": "Версия осталась прежней.",
+ "O motivo aparece no navegador.": "Причина видна в браузере.",
+ "Tente de novo": "Попробуйте снова"
 }

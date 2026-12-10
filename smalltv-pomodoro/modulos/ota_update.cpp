@@ -178,6 +178,26 @@ static void otaCancel() {
   eboot_command_clear();
 }
 
+// Tela da atualização (ui.cpp): "Atualizando" com barra e porcentagem durante o envio, "Reiniciando" no fim e,
+// se algo falhar depois do primeiro pedaço, "Não atualizou" por 10 s; aí o loop volta ao mostrador (ou ao QR da
+// rede temporária). Só desenha: nada aqui muda a ordem de begin/write/end, a assinatura ou o comando do eboot.
+static uint32_t otaFailUntil;  // tela de falha na frente até este millis() (0: nenhuma)
+
+static void otaFailScreen() {
+  if (otaFailUntil) return;
+  uiUpdateFail();
+  otaFailUntil = (millis() + 10000) | 1;
+}
+
+bool otaHold() {
+  if (!otaFailUntil) return false;
+  if ((int32_t)(millis() - otaFailUntil) < 0) return true;
+  otaFailUntil = 0;
+  setupQrShown = -1;  // recuperação e configuração: o QR volta
+  uiInvalidate();
+  return false;
+}
+
 void setupUpdate() {
   auto authOk = [] {
     if (!panelOk()) return false;
@@ -214,9 +234,11 @@ void setupUpdate() {
       if (!authOk() || !ota.authOk) return askLogin();
       if (!ota.err.length() && !ota.finished) ota.err = F("envio incompleto");
       if (ota.err.length()) {
+        if (ota.begun) otaFailScreen();
         server.send(400, "text/plain", "Update error: " + ota.err);
         return;
       }
+      uiUpdateDone();
       server.send(200, "text/html", F("<meta http-equiv=refresh content='20;URL=/'>Update Success! Rebooting..."));
       delay(200);
       safeRestart();
@@ -239,6 +261,8 @@ void setupUpdate() {
         if (!ota.begun) {  // primeiro pedaço: .gz vai para o fim da área (tamanho do envio); .bin, para o espaço livre
           ota.begun = true;
           wakeScreen(120000);
+          otaFailUntil = 0;
+          uiUpdateBegin();
           ota.gz = up.currentSize > 1 && up.buf[0] == 0x1F && up.buf[1] == 0x8B;
           uint32_t room = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000, size = room;
           if (ota.gz) {  // negativo (Content-Length: -1) virava ~4 GB e o Updater arredondava para 0: gravaria por cima do LittleFS
@@ -252,6 +276,8 @@ void setupUpdate() {
         br_sha256_update(&otaHash, up.buf, up.currentSize);
         if (!ota.err.length() && Update.write(up.buf, up.currentSize) != up.currentSize) ota.err = Update.getErrorString();
         if (ota.err.length()) otaCancel();  // desiste: o firmware atual continua
+        else if (up.contentLength > 0)  // o pedido inteiro (multipart): termina umas centenas de bytes antes de 100 %
+          uiUpdateProgress((uint64_t)(up.totalSize + up.currentSize) * 100 / up.contentLength);
       } else if (up.status == UPLOAD_FILE_END && !ota.err.length()) {
         if (!ota.begun) ota.err = F("arquivo vazio");
         else if (ota.gz) {
@@ -270,6 +296,7 @@ void setupUpdate() {
         ota.err = F("envio interrompido");
       }
       if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) otaSigFree();
+      if (ota.begun && ota.err.length()) otaFailScreen();
       yield();
     });
 }

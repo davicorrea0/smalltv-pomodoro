@@ -170,4 +170,11 @@ void uiColorTest();                          // barras R/G/B/branco para ajustar
 // VCOM padrão: 0x1E = 0,850 V (com 0,900 V, o valor de reset do chip, o SmallTV Ultra ficava com imagem fantasma)
 static const uint8_t UI_VCOM_DEFAULT = 0x1E;
 void uiVcomTest(uint8_t vcom, bool full);    // estampas do ajuste anti-fantasma (full: desenha tudo; senão só o valor)
+// Atualização pela rede: "Atualizando" com barra e porcentagem, "Reiniciando" no fim e a tela de falha. Sem buffer;
+// a porcentagem só redesenha a barra e o número quando muda. uiUpdateProgress e uiUpdateDone não fazem nada fora da
+// tela da atualização.
+void uiUpdateBegin();
+void uiUpdateProgress(uint8_t pct, bool force = false);
+void uiUpdateDone();
+void uiUpdateFail();
 void uiError(const char *msg);               // aviso centralizado (ex.: GIF inválido)

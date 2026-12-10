@@ -435,13 +435,13 @@ void loop() {
   if (bootCount && millis() > 30000) setBootCount(0);  // ficou ligado: não foi uma inicialização curta
   if (recoveryMode) {
     server.handleClient();
-    setupQrScreen(true);
+    if (!otaHold()) setupQrScreen(true);
     return;
   }
   if (portalMode) {
     dns.processNextRequest();
     server.handleClient();
-    setupQrScreen(false);
+    if (!otaHold()) setupQrScreen(false);
     portalRetryLoop();  // tenta a rede salva em segundo plano, só com o AP vazio (não reinicia mais a cada 5 min)
     return;
   }
@@ -512,6 +512,7 @@ void loop() {
     uiColorTest();
     colorTestUntil = now + 10000;
   }
+  if (otaHold()) return;  // "Não atualizou" fica 10 s na tela antes do mostrador voltar
   if (colorTestUntil) {
     if ((int32_t)(now - colorTestUntil) < 0) return;
     colorTestUntil = 0;
