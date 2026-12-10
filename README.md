@@ -74,6 +74,8 @@ If the clock freezes or keeps restarting, **unplug it and plug it back in 3 time
 
 If the panel shows *"Could not download the panel from the website"* with *"Painel invalido"* below it (common after trying other firmwares), see [docs/PAINEL-NAO-ABRE.md](docs/PAINEL-NAO-ABRE.md).
 
+What the screen shows during an update, and how to switch to another firmware and come back: [docs/ATUALIZACAO.en.md](docs/ATUALIZACAO.en.md).
+
 ## Features
 
 - **Pomodoro** with focus, short and long breaks, a daily goal, the activity you are doing (read, study, code, tasks, draw) and the end time on screen.
