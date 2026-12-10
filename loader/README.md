@@ -52,6 +52,6 @@ sh loader/teste/teste.sh build/smalltv-pomodoro.ino.bin
 
 Ele compila o `loader.cpp` contra um núcleo de mentira com a tela emulada, envia o arquivo bom e versões estragadas (`.gz`, cortado, bit trocado, byte a mais, outro chip, envio interrompido) e grava as telas em `loader/build/telas/`. Não substitui o teste no relógio.
 
-## Crédito
+## Autoria e licença
 
-O loader nasceu do que o autor do Pomo Desk escreveu para o [smalltv-mod](https://github.com/giovi321/smalltv-mod), projeto parceiro de giovi321 e colaboradores ([PR #109](https://github.com/giovi321/smalltv-mod/pull/109)), sob a licença WTFPL ([LICENSE.smalltv-mod](LICENSE.smalltv-mod)). A fonte é a 5x7 da Adafruit GFX (BSD, aviso em `src/loader_font.h`). Detalhes em [NOTICE](NOTICE).
+Escrito por Davi Mattos ([davicorrea0](https://github.com/davicorrea0)), sob a licença do repositório ([GPL-3.0](../LICENSE)). A mesma tela de envio foi escrita também para o [smalltv-mod](https://github.com/giovi321/smalltv-mod), projeto parceiro de giovi321 ([PR #109](https://github.com/giovi321/smalltv-mod/pull/109)); a base mínima do servidor de envio veio de lá, sob WTFPL ([LICENSE.smalltv-mod](LICENSE.smalltv-mod)). A fonte é a 5x7 da Adafruit GFX (BSD, aviso em `src/loader_font.h`). Detalhes em [NOTICE](NOTICE).

@@ -1,4 +1,5 @@
 // Banco de testes do loader no PC: compila o src/loader.cpp de verdade contra o núcleo de mentira (stub/fake.h),
+// Copyright (c) 2026 Davi Mattos (davicorrea0). GPL-3.0, a licença do repositório.
 // com um ST7789 emulado que guarda o quadro. Confere o envio e grava as telas em .ppm (teste/teste.sh as junta).
 //   g++ -std=c++17 -DLOADER_BUILD -Iteste/stub teste/loader_teste.cpp -o loader_teste && ./loader_teste firmware.bin saida/
 // Não substitui o teste no relógio.

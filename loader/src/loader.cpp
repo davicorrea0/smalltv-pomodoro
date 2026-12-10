@@ -9,8 +9,8 @@
 // em pixels do Pomo Desk (a mesma fonte 6x8 da Adafruit GFX que o relógio usa). O desenho são poucos comandos do
 // ST7789, sem biblioteca gráfica e sem buffer.
 //
-// Crédito: baseado no loader do smalltv-mod (giovi321/smalltv-mod#109, commit 2d3b3f1, licença WTFPL; ver
-// LICENSE.smalltv-mod e NOTICE). A fonte é da Adafruit GFX (BSD, aviso em loader_font.h).
+// Copyright (c) 2026 Davi Mattos (davicorrea0). Licença GPL-3.0, a do repositório (LICENSE na raiz).
+// A fonte é da Adafruit GFX (BSD, aviso em loader_font.h).
 //
 // Não toca em LittleFS, EEPROM nem na memória RTC (além do comando do gerenciador de boot que o Updater grava).
 // Rede: sem LOADER_SSID na compilação, abre a rede aberta "SmallTV-Loader" em 192.168.4.1. O build publicado é
@@ -292,16 +292,16 @@ static const char kPage[] PROGMEM =
   "<small id=s></small><script>"
   "var L={pt:['Envie o arquivo .bin do firmware: o Pomo Desk, o original da GeekMagic ou outro para ESP8266. O .bin.gz n\\u00e3o \\u00e9 aceito.',"
   "'Enviar','Enviando, n\\u00e3o desligue o rel\\u00f3gio...','Pronto. O rel\\u00f3gio est\\u00e1 reiniciando com o firmware novo.','N\\u00e3o atualizou, nada mudou:',"
-  "'Baseado no loader do smalltv-mod (WTFPL).'],"
+  "'SmallTV Loader, do Smalltv Pomo Desk (GPL-3.0).'],"
   "en:['Upload the firmware .bin file: Pomo Desk, the GeekMagic original or another ESP8266 firmware. A .bin.gz is not accepted.',"
   "'Upload','Uploading, do not unplug the clock...','Done. The clock is restarting with the new firmware.','Update failed, nothing changed:',"
-  "'Based on the smalltv-mod loader (WTFPL).'],"
+  "'SmallTV Loader, from Smalltv Pomo Desk (GPL-3.0).'],"
   "es:['Env\\u00eda el archivo .bin del firmware: el Pomo Desk, el original de GeekMagic u otro para ESP8266. El .bin.gz no se acepta.',"
   "'Enviar','Enviando, no desconectes el reloj...','Listo. El reloj se reinicia con el firmware nuevo.','No se actualiz\\u00f3, nada cambi\\u00f3:',"
-  "'Basado en el loader de smalltv-mod (WTFPL).'],"
+  "'SmallTV Loader, de Smalltv Pomo Desk (GPL-3.0).'],"
   "de:['Die Firmware-Datei .bin senden: Pomo Desk, das GeekMagic-Original oder eine andere ESP8266-Firmware. .bin.gz geht nicht.',"
   "'Senden','Wird gesendet, Uhr nicht ausstecken...','Fertig. Die Uhr startet mit der neuen Firmware.','Fehlgeschlagen, nichts ge\\u00e4ndert:',"
-  "'Basiert auf dem smalltv-mod-Loader (WTFPL).']},"
+  "'SmallTV Loader, von Smalltv Pomo Desk (GPL-3.0).']},"
   "T=L[(navigator.language||'').slice(0,2)]||L.en,$=function(i){return document.getElementById(i)},f=document.forms[0];"
   "$('t').textContent=T[0];$('b').textContent=T[1];$('s').textContent=T[5];"
   "f.onsubmit=function(e){e.preventDefault();var x=new XMLHttpRequest(),d=new FormData(),p=$('p');"
@@ -325,11 +325,6 @@ static void sendPage() {
   langFrom(server.header(F("Accept-Language")));
   if (g_scr == 0) scrHome();   // a tela passa a falar o idioma de quem abriu a página
   server.send_P(200, PSTR("text/html"), kPage);
-}
-
-static void corsHeaders() {
-  server.sendHeader(F("Access-Control-Allow-Headers"), F("*"));
-  server.sendHeader(F("Access-Control-Allow-Origin"), F("*"));
 }
 
 // Desiste do envio. Update.end() sem true só fecha, mas, se todos os bytes pedidos já foram gravados, o núcleo
@@ -431,7 +426,6 @@ static void handleUpload() {
 }
 
 static void handleUpdateDone() {
-  corsHeaders();
   if (!g_ok) {
     String err = g_err ? String(FPSTR(g_err))
                : Update.hasError() ? Update.getErrorString() : String(F("no firmware received"));
@@ -478,10 +472,6 @@ void setup() {
   server.collectHeaders("Accept-Language");
   server.on(F("/"), HTTP_GET, sendPage);
   server.on(F("/update"), HTTP_GET, sendPage);
-  server.on(F("/update"), HTTP_OPTIONS, [] {
-    corsHeaders();
-    server.send(200, F("text/html"), F("y"));
-  });
   server.on(F("/update"), HTTP_POST, handleUpdateDone, handleUpload);
   server.begin();
 }

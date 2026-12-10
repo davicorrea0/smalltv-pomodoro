@@ -1,18 +1,18 @@
-SmallTV Loader (smalltv-pomodoro): two-step installer for the GeekMagic SmallTV Ultra (ESP8266).
+SmallTV Loader (Smalltv Pomo Desk): two-step installer for the GeekMagic SmallTV Ultra (ESP8266).
 
-loader.cpp and board_esp8266.h derive from the loader that the Smalltv Pomo Desk
-author wrote for smalltv-mod (giovi321/smalltv-mod#109), smalltv-mod by giovi321
-and contributors, under WTFPL v2.
-License: LICENSE.smalltv-mod
-Pinned source: davicorrea0/smalltv-mod at 2d3b3f10c489f93857386cdde01968d2d5287410
-This version changes the screen (Smalltv Pomo Desk colours, tomato and progress bar),
-the upload page (pt/en/es/de) and the build (arduino-cli, ESP8266 core 3.1.2).
+Copyright (c) 2026 Davi Mattos (davicorrea0). Licensed under GPL-3.0, the
+repository licence (LICENSE.smalltv-pomodoro in the artifact, LICENSE at the
+repository root).
+
+Courtesy note: the minimal upload server base comes from smalltv-mod by
+giovi321 and contributors (https://github.com/giovi321/smalltv-mod), under
+WTFPL v2 (LICENSE.smalltv-mod). The same author also wrote this screen and
+upload code for smalltv-mod (giovi321/smalltv-mod#109).
 
 loader_font.h includes Adafruit GFX classic font glyphs (Adafruit Industries),
 the same font the Smalltv Pomo Desk screen uses. Their BSD notice is retained at
 the top of the source and in the artifact as Adafruit-font-source-and-notice.h.
-The tomato sprites come from Smalltv Pomo Desk (assets/tomate_*.txt), under the
-repository LICENSE.
+The tomato sprites come from Smalltv Pomo Desk (assets/tomate_*.txt).
 
 Toolchain: the ESP8266 Arduino core 3.1.2
 (https://github.com/esp8266/Arduino/tree/3.1.2), which contains code under
