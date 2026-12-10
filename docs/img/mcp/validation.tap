@@ -1,0 +1,16 @@
+✔ authoring tools through the official MCP stdio client (337.860692ms)
+✔ sprite palette rejects extra colors, non-ASCII keys and unpainted pixels (2.062783ms)
+✔ motion keys must follow the native timeline; loop jumps are warnings (1.278267ms)
+✔ text budget includes byte length and copies for untranslated languages (0.455966ms)
+✔ live reference table counts comparisons, not negations or text substitutions (0.463928ms)
+✔ overlay must use a supported digits font in format 2 (0.159413ms)
+✔ bundled gallery clock faces still pass the stricter checks (29.294907ms)
+✔ the original Varal demo fits the live miniapp budgets (1.263706ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 596.758228
