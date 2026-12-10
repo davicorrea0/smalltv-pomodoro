@@ -85,6 +85,8 @@ done
 [ -n "${GEN:-}" ] || node pacote_ram_test.cjs  # pacote de mostrador × álbum e OTA: ligação entre as peças
 g++ -std=c++17 -fsanitize=address,undefined -g -w -Ishim brilho_test.cpp -o "$T/brilho"
 "$T/brilho"
+g++ -std=c++17 -fsanitize=address,undefined -g -w -I../smalltv-pomodoro album_clock_test.cpp -o "$T/album_clock"
+"$T/album_clock"
 # sinf/cosf próprios (trig.cpp) contra o newlib, 1 float a cada 97 (todos: "$T/trig todos"); -O2 pelo tempo
 g++ -std=c++17 -O2 -pthread -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover -w trig_test.cpp -o "$T/trig"
 "$T/trig"
@@ -113,6 +115,18 @@ g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSO
 # pacote tokensmall (miniapps/tokensmall): campos empurrados pelo companheiro, "--" na janela sem leitura, incremental x cheio
 g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSON_USE_DOUBLE=0 -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0   -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 -Ishim -I"$GFX" -I"$JSON" tokensmall_test.cpp "$FW/facepack.cpp" "$FW/appdata.cpp" "$FW/ui.cpp"   "$FW"/face_*.cpp "$FW/fonts.cpp" "$FW/src/qrcodegen/qrcodegen.cpp" "$GFX/Adafruit_GFX.cpp" -o "$T/tokensmall_test"
 "$T/tokensmall_test" apps-seeds/tokensmall.json
+# pacote tokensmall-arcade: mascotes animados (4 humores por assistente) que reagem so aos 6 campos do companheiro
+g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0   -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 -Ishim -I"$GFX" -I"$JSON" tokensmall_arcade_test.cpp "$FW/facepack.cpp" "$FW/appdata.cpp" "$FW/ui.cpp"   "$FW"/face_*.cpp "$FW/fonts.cpp" "$FW/src/qrcodegen/qrcodegen.cpp" "$GFX/Adafruit_GFX.cpp" -o "$T/tokensmall_arcade_test"
+"$T/tokensmall_arcade_test" apps-seeds/tokensmall-arcade.json miniapps-estados/tokensmall-arcade.json
+# pacotes de mascote grande (um por assistente, e as variacoes do Clawd): cada um le so os 3 campos do seu assistente
+g++ -std=c++17 -fsanitize=address,undefined -g -O1 -w -DARDUINO=100 -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0   -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 -Ishim -I"$GFX" -I"$JSON" tokensmall_grande_test.cpp "$FW/facepack.cpp" "$FW/appdata.cpp" "$FW/ui.cpp"   "$FW"/face_*.cpp "$FW/fonts.cpp" "$FW/src/qrcodegen/qrcodegen.cpp" "$GFX/Adafruit_GFX.cpp" -o "$T/tokensmall_grande_test"
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd.json miniapps-estados/tokensmall-clawd.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-codex.json miniapps-estados/tokensmall-codex.json tk_x5,tk_x5r,tk_x7 tk_c5 "x:40,30,160,118"
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd-mesa.json miniapps-estados/tokensmall-clawd-mesa.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-clawd-rosto.json miniapps-estados/tokensmall-clawd-rosto.json tk_c5,tk_c5r,tk_c7 tk_x5 "c:40,30,160,118"
+# trio (Claude, Codex e Antigravity): os campos tk_a* precisam do armazém de 30 campos da 1.27 (eram 18)
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-trio.json miniapps-estados/tokensmall-trio.json tk_a5,tk_a5r,tk_c5,tk_c5r,tk_x5,tk_x5r tk_g5 "c:8,8,74,60;x:8,85,74,60"
+"$T/tokensmall_grande_test" apps-seeds/tokensmall-combinado.json miniapps-estados/tokensmall-combinado.json tk_c5,tk_c5r,tk_c7,tk_x5,tk_x5r,tk_x7 tk_g5 "c:183,35,32,24;x:183,141,32,24"
 # saída completa em arquivo; um erro em qualquer um interrompe tudo (set -e) e mostra o fim do log
 for f in gif jpeg; do
   if ! bash "test-$f.sh" "$f-seeds" "$N" > "$T/$f.log" 2>&1; then
