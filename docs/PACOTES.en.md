@@ -300,7 +300,7 @@ What the engine (`facepack.cpp`) actually does. Read it before drawing the first
 
 **Budget.** The measure is pixels written per frame (every 100 ms) divided by one full draw, over 300 frames with one minute
 change (`sim/custo_miniapp.cpp`). It is not a time in milliseconds. Koi, the busiest face in use, averages 0.115 with a
-worst frame of 0.329: treat that as the ceiling.
+worst frame near 0.33: treat that as the ceiling.
 
 ### Animation recipes
 

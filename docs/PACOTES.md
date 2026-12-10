@@ -312,7 +312,7 @@ O que o motor (`facepack.cpp`) faz de fato. Vale ler antes de desenhar o primeir
 
 **Orçamento.** A medida é pixels escritos por quadro (a cada 100 ms) divididos por um desenho completo, em 300 quadros com
 uma virada de minuto (`sim/custo_miniapp.cpp`). Não é tempo em milissegundos. O koi, o mostrador mais carregado em uso,
-fica em média 0,115 e pior quadro 0,329: trate isso como teto.
+fica em média 0,115 e pior quadro perto de 0,33: trate isso como teto.
 
 ### Receitas de animação
 
