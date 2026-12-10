@@ -16,7 +16,7 @@
   <a href="https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html"><img src="https://img.shields.io/badge/Read_the_docs-161a20?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" alt="Read the docs"></a>
 </p>
 
-**A focus timer for your desk that isn't your phone.** Open-source firmware for the GeekMagic SmallTV Ultra (ESP8266): a Pomodoro timer with a pixel art tomato, clock faces, weather and a web panel. No account, no cloud, no cable to install.
+**Open-source firmware for the GeekMagic SmallTV Ultra (ESP8266), and it keeps growing.** A focus timer, many animated clock faces, weather, a photo and GIF album and Home Assistant miniapps, in six languages, with signed updates. No account, no cloud, no cable to install. The pixel art tomato is the mascot.
 
 <!-- GIF: rendered by the firmware simulator (same drawing code as the clock, 2x nearest neighbour). When the video of the real clock exists, replace docs/hero.gif (same name) and link the video below it. -->
 <p align="center"><img src="docs/hero.gif" width="327" alt="Simulated SmallTV Ultra running SmallTV Pomodoro, in a loop: a focus session ends and the short break starts; the World face scrolls into Flip (turning to the next minute); then the animated faces of 1.26.0: a spinning globe (Globo), a little room (Quartinho), a koi pond and two spaceship scenes"></p>
@@ -35,11 +35,11 @@
 
 ## Why
 
-- **The timer is the point.** A progress ring, the end time and a tomato that reacts: focused while you work, a coffee on the break, asleep when paused, a jump when a phase ends. It keeps a year of daily sessions on the clock, and a plant grows with your streak, up to a golden tomato.
+- **A focus timer that isn't your phone.** A progress ring, the end time and a tomato that reacts: focused while you work, a coffee on the break, asleep when paused, a jump when a phase ends. It keeps a year of daily sessions on the clock, and a plant grows with your streak, up to a golden tomato.
 - **Installs without a cable.** You upload it from the clock's own factory web page, like a normal update. Some units need a small loader first ([details](#install)).
-- **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it or go back to the original firmware.
-- **Many faces, one small file each.** A dozen faces built in, and 40+ more in the [online gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html) that install from the panel without updating the firmware.
-- **Made for people, not just tinkerers.** Panel and clock screen in English, Portuguese and Spanish, with layouts for phone and computer. A small [focus game](https://davicorrea0.github.io/smalltv-pomodoro/en/game.html) (streak, garden, achievements, a card of your day) and a photo/GIF album.
+- **Updates you can trust.** Network updates are signed (RSA-2048) and the clock checks the whole file before it switches. If something still goes wrong, a **recovery mode with no button** (power-cycle it 3 times) lets you reflash it.
+- **Many faces, one small file each.** A set comes built in, and many more are in the [online gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html) that install from the panel without updating the firmware.
+- **In your language.** The panel and clock screen are available in English, Portuguese and Spanish, with French, German and Russian in beta. Days, months and messages are translated, and the screen shows accented letters. The panel fits phones and computers, with a small [focus game](https://davicorrea0.github.io/smalltv-pomodoro/en/game.html) (streak, garden, achievements, a card of your day) and a photo/GIF album.
 
 ## Is this my device?
 
@@ -69,60 +69,95 @@ The [step-by-step guide](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.
 
 ### If something goes wrong
 
-If the clock freezes or keeps restarting, **unplug it and plug it back in 3 times in a row, leaving it on for less than 30 seconds each time**. It opens **recovery mode**: join the `SmallTV-Recuperacao` network (the password is on the screen) and open `http://192.168.4.1` to upload a firmware, reset the settings or download your focus history. From there you can also go back to [GeekMagic's original firmware](https://github.com/GeekMagicClock/smalltv-ultra) (save a backup in the panel first). If even recovery mode does not open, see [docs/RECUPERACAO.md](docs/RECUPERACAO.md) for a serial reflash.
+If the clock freezes or keeps restarting, **unplug it and plug it back in 3 times in a row, leaving it on for less than 30 seconds each time**. It opens **recovery mode**: join the `SmallTV-Recuperacao` network (the password is on the screen) and open `http://192.168.4.1` to upload a firmware, reset the settings or download your focus history. It also accepts [GeekMagic's original firmware](https://github.com/GeekMagicClock/smalltv-ultra), but that way back has not been tested on a real clock since the 1.24 memory layout: save a backup in the panel first and be ready for a serial reflash if the screen stays black. If even recovery mode does not open, see [docs/RECUPERACAO.md](docs/RECUPERACAO.md) for a serial reflash.
 
 ## Features
 
 - **Pomodoro** with focus, short and long breaks, a daily goal, the activity you are doing (read, study, code, tasks, draw) and the end time on screen.
 - **Focus history:** a year of daily sessions, a streak, a garden of the year, 10 achievements and a pixel art card of your day to share.
-- **13 built-in faces** (Tomato, Flip, Neon, Retro LCD, Words, Forecast, World and more) and **41 installable** ones. Pick favourites and the clock rotates between them.
+- **Animated clock faces**, some built in (Tomato, Flip, Neon, Retro LCD, Words, Forecast, World and more) and many installable ones. Pick favourites and the clock rotates between them.
 - **Weather** from [Open-Meteo](https://open-meteo.com/) with no API key: a 5-day forecast, °C or °F, and a warning when rain starts within the hour (the tomato opens its umbrella).
-- **Photos and GIFs**, cropped to 240×240 in the browser.
+- **Photos and GIFs.** The browser crops photos to 240×240 and uploads GIFs as they are.
 - **Night brightness** that follows sunset and sunrise, or a fixed schedule.
 - **Alexa**, with no account or skill: start, pause and stop the timer by voice on your local network.
 - **Panel** with an optional password, backup and restore, diagnostics and test builds for whoever wants them early.
 
+<p align="center"><img src="docs/img/painel/miniapps-desktop.png" width="640" alt="Panel on a computer, Mini apps tab"> <img src="docs/img/painel/foco-celular.png" width="180" alt="Panel on a phone, Focus tab"></p>
+
+Every tab and card of the panel, with pictures: [docs/PAINEL.md](docs/PAINEL.md) (in Portuguese).
+
 See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html), what changed in each [release](https://davicorrea0.github.io/smalltv-pomodoro/en/releases.html), and how to use it all in the [docs](https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html). The full list and the technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-## How it compares
+See what’s planned in the [roadmap](docs/ROADMAP.md).
 
-There is more than one good way to use this clock. Pick what fits you.
+## What improved in 1.26.2–1.26.5
 
-| | GeekMagic firmware | [smalltv-mod](https://github.com/giovi321/smalltv-mod) | SmallTV Pomodoro |
-|---|---|---|---|
-| Focus | A clock with weather, photos and themes | Stock and crypto ticker, Claude usage meter, plane radar, Home Assistant screens and themes | A Pomodoro timer with a character and a focus history |
-| Devices | Each model has its own | 5: SmallTV, SmallTV Ultra, SmallTV Pro, an ESP32-C2 SmallTV and the NM-TV-154 | SmallTV Ultra only |
-| Install | Comes on the clock | Factory page (two steps with a loader on the Ultra) or USB, depending on the model | Factory page, sometimes with the same loader as smalltv-mod; no cable |
-| Faces | Factory themes | Themes (`.stheme`) and a visual editor in the browser | Built-in faces and a gallery of `.json` faces |
-| Data | Factory weather service | Straight from the sources (Yahoo Finance and others) or your MQTT broker | Straight from Open-Meteo (weather) and time servers; no cloud of its own |
-| Price | Comes with the clock | Free | Free |
-| Source | Closed | Open (WTFPL) | Open (GPL-3.0) |
+- **Security.** The clock cuts off uploads that take too long. The panel warns when it has no password, and the Home Assistant key has its own limit on failed attempts. See the [security policy](SECURITY.md).
+- **Weather.** If the service stops responding, the clock keeps showing the last reading for up to an hour.
+- **Photos and GIFs.** They use less memory, screen colours are more accurate, and GIFs play at the speed set in the file.
+- **Focus sessions and miniapps.** Create and save your own focus sessions in the panel. Miniapps can show data from Home Assistant on the clock.
 
-- **smalltv-mod** is the best choice if you have another model or want MQTT. Its loader is what makes our install work on some units, and we proposed a [shared face format](https://github.com/giovi321/smalltv-mod/issues/31) to it.
-- **The factory firmware** needs nothing installed.
-- **This project** is for people who want a focus timer on the desk: free, open, with no account and no cloud.
+## In beta: 1.26.6–1.26.10
+
+Turn on *Get test versions* in the panel to get these before the stable release.
+
+- **Wi-Fi.** The Wi-Fi connection at startup was reworked. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
+- **Change Wi-Fi from the panel.** Scan and switch networks in Settings; the new one is saved only if it connects.
+- **A simpler panel.** Settings are grouped and collapsed, with a clock status card (with *Copy diagnostics*), a memory map and the Wi-Fi signal, plus a new Miniapps tab.
 
 ## FAQ
 
-**Can I go back to the original firmware?** Recovery mode accepts any firmware, including GeekMagic's `.bin`. Your photos and focus history stay behind, so save a backup in the panel first. Since the 1.24 memory layout, this way back has not been tested on a real clock yet.
+<details>
+<summary><b>Can I go back to the original firmware?</b></summary>
 
-**Does it need the internet or an account?** No account. With internet it gets the time, the weather (Open-Meteo) and updates from this project's website. The timer and the faces work offline once the time is set, as long as the clock stays plugged in.
+Recovery mode accepts any firmware, including GeekMagic's `.bin`. Your photos and focus history stay behind, so save a backup in the panel first. Since the 1.24 memory layout, this way back has not been tested on a real clock yet.
 
-**Will the photos on my clock survive the install?** No: installing formats the file storage. The saved Wi-Fi stays; settings start from scratch. Upload your photos again from the panel.
+</details>
+<details>
+<summary><b>Does it need the internet or an account?</b></summary>
 
-**Is it safe?** The clock checks every update (size, CRC, full decompression and the project's signature) before it switches, and the current firmware keeps running if anything fails. Flashing any third-party firmware is still at your own risk.
+No account. With internet it gets the time, the weather (Open-Meteo) and updates from this project's website. The timer and the faces work offline once the time is set, as long as the clock stays plugged in.
 
-**Where do I report a problem?** In [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), in English or Portuguese. The *Diagnostics* card in the panel (why it last restarted, memory, Wi-Fi signal) helps a lot.
+</details>
+<details>
+<summary><b>Can I use it just as a clock, without the Pomodoro?</b></summary>
 
-**How do I wipe the clock before giving it away or selling it?** Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data**. It erases the saved Wi-Fi, settings and passwords, photos and GIFs, downloaded faces, alert URLs and focus history, then restarts fresh.
+Yes. The Pomodoro screen only shows up when someone starts a focus from the panel (Focus tab), Alexa or Home Assistant; otherwise the clock stays on its faces and photos. To skip even the daily focus count, pick faces without it: Weather, Forecast, Forecast cards, Forecast LCD, Analog, Words, World and World watch, plus many in the gallery. Matrix, Flip, Neon, Retro LCD and Tomato show the day's focus count.
+
+</details>
+<details>
+<summary><b>Will the photos on my clock survive the install?</b></summary>
+
+No: installing formats the file storage. The saved Wi-Fi stays; settings start from scratch. Upload your photos again from the panel.
+
+</details>
+<details>
+<summary><b>Is it safe?</b></summary>
+
+The clock checks every update (size, CRC, full decompression and the project's signature) before it switches, and the current firmware keeps running if anything fails. Flashing any third-party firmware is still at your own risk.
+
+</details>
+<details>
+<summary><b>Where do I report a problem?</b></summary>
+
+In [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), in English or Portuguese. The *Diagnostics* card in the panel (why it last restarted, memory, Wi-Fi signal) helps a lot.
+
+</details>
+<details>
+<summary><b>How do I wipe the clock before giving it away or selling it?</b></summary>
+
+Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data**. It erases the saved Wi-Fi, settings and passwords, photos and GIFs, downloaded faces, alert URLs and focus history, then restarts fresh.
+
+</details>
 
 ## Contributing
 
 Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 
-- **New face without compiling:** a small `.json` package, see [docs/PACOTES.md](docs/PACOTES.md) (in Portuguese) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.md#diretrizes-de-design](docs/PACOTES.md#diretrizes-de-design).
+- **New face without compiling:** a small `.json` package, see [docs/PACOTES.en.md](docs/PACOTES.en.md) (Portuguese original: [PACOTES.md](docs/PACOTES.md)) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.en.md#design-guidelines](docs/PACOTES.en.md#design-guidelines).
 - **Built-in face or code:** the [simulator](docs/TECHNICAL.md#screen-simulator) renders every screen on your PC without flashing; how to build and test is in [docs/TECHNICAL.md](docs/TECHNICAL.md#building).
 - **Pixel art:** each sprite is a text file in [`assets/`](assets) ([how](docs/TECHNICAL.md#asset-library)).
+- **Translations.** Speak one of these languages? Help review the translations in [issue #152](https://github.com/davicorrea0/smalltv-pomodoro/issues/152).
 - **Security issues:** report them privately, see [SECURITY.md](SECURITY.md).
 
 Small pull requests, one topic each, are easiest to review. Every firmware change runs the simulator and the build on GitHub Actions.
@@ -130,6 +165,9 @@ Small pull requests, one topic each, are easiest to review. Every firmware chang
 ⭐ If you like it, a star helps other owners of this clock find the project.
 
 ## Credits
+
+<details>
+<summary>Fonts, libraries and ideas this firmware builds on</summary>
 
 - Pinout: [ESPHome devices: GeekMagic Ultra](https://devices.esphome.io/devices/geekmagic-ultra/)
 - Panel colour order and the loader for the space error: [giovi321/smalltv-mod](https://github.com/giovi321/smalltv-mod)
@@ -142,6 +180,8 @@ Small pull requests, one topic each, are easiest to review. Every firmware chang
 - [AnimatedGIF](https://github.com/bitbank2/AnimatedGIF) 2.2.3 (BitBank Software, Apache License 2.0, see `licenses/AnimatedGIF-LICENSE.txt`), included in `smalltv-pomodoro/src/AnimatedGIF` with a checked sequential parser and bounds checks in the standard LZW decoder; `gif.inl` is named `gif_inl.h` for Arduino builds. This firmware uses RAW scanline callbacks, without Turbo or a framebuffer.
 - `sinf`/`cosf` in `smalltv-pomodoro/trig.cpp`: fdlibm (Sun Microsystems, as converted to float in newlib; see `licenses/fdlibm-LICENSE.txt`), with the same results as the toolchain's math library up to 2^7·π/2 rad (every angle the clock uses), but without its 1 KB of RAM tables
 - Libraries: Adafruit GFX and ST7789, ArduinoJson
+
+</details>
 
 GeekMagic and SmallTV are trademarks of their owners. This is an independent project, not affiliated with GeekMagic.
 

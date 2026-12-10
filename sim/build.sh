@@ -41,6 +41,7 @@ fi
 GFX="${GFX:-$HOME/Documents/Arduino/libraries/Adafruit_GFX_Library}"
 node tint_test.cjs out/tint_test.inc || exit 1
 node editor_modelos.cjs out/editor-modelos.txt || exit 1  # modelos do editor do painel, conferidos pelo simulador
+node pacote_fundo_test.cjs || exit 1  # texto de pacote com quadrado de outra cor em cima do cartão
 # Windows: executável Windows de 32 bits; Linux (também o build automático do GitHub): Linux de 32 bits, estático
 if [ -n "$LOCALAPPDATA" ]; then TARGET=x86-windows-gnu; BIN=sim.exe; else TARGET=x86-linux-musl; BIN=sim; fi
 # sem zig (Linux): o g++ de 32 bits (pacote g++-multilib), o mesmo dos testes de GIF e JPEG; com
@@ -55,6 +56,7 @@ node faces.js
 node catalog.js || exit 1
 node previas_miniapps.js --conferir || exit 1
 $CXX -O1 -std=c++17 -w -Ishim brilho_test.cpp -o "out/brilho_$BIN" && "./out/brilho_$BIN" || exit 1
+$CXX -O1 -std=c++17 -w -I../smalltv-pomodoro album_clock_test.cpp -o "out/album_clock_$BIN" && "./out/album_clock_$BIN" || exit 1
 node brilho_loop_test.cjs out/brilho_loop.cpp && $CXX -O1 -std=c++17 -w out/brilho_loop.cpp -o "out/brilho_loop_$BIN" && "./out/brilho_loop_$BIN" || exit 1
 node sessoes_test.cjs out/sessoes.cpp && $CXX -O1 -std=c++17 -w out/sessoes.cpp -o "out/sessoes_$BIN" && "./out/sessoes_$BIN" || exit 1
 node sessoes_lista_painel.cjs || exit 1
@@ -63,6 +65,8 @@ node state_cfg_test.cjs out/state_cfg.cpp && $CXX -O1 -std=c++17 -w out/state_cf
 $CXX -O1 -std=c++17 album_shuffle_test.cpp -o "out/album_shuffle_$BIN" && "./out/album_shuffle_$BIN" || exit 1
 node clima_leitura_test.cjs out/clima_leitura.cpp && $CXX -O1 -std=c++17 -w out/clima_leitura.cpp -o "out/clima_leitura_$BIN" && "./out/clima_leitura_$BIN" || exit 1
 node ponte_test.cjs || exit 1
+node promover_test.cjs || exit 1
+node site_seo_test.cjs || exit 1
 node fuso_test.cjs || exit 1
 node ../web/build.js
 exit $r

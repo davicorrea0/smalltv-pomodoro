@@ -11,7 +11,7 @@ if(!source.includes('int cut = s.lastIndexOf(',', 300);')||!source.includes('s =
 for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!fn(name).includes('uploadAuthed()'))throw Error(`${name} bypasses upload throttle`);
 { // toda POST do painel começa com guard(); exceções fechadas: handler com nome, chave própria ou upload
- const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
+ const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/notify','/api/apps/image','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
  for(const m of web.matchAll(re))if(!sem.includes(m[1])&&m[2]!=='if (!guard()) return;')throw Error(`${m[1]}: POST must start with if (!guard()) return;`);
  for(const r of sem)if(!web.includes(`server.on(F("${r}"), HTTP_POST`))throw Error(`${r}: exception list is stale`);
  for(const r of ['/api/settings','/api/format','/api/otapass'])  // risco alto: registradas uma vez, só POST
@@ -25,7 +25,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
 }
 { // escritas de miniapps: chave dedicada (nunca a senha do painel), Host e X-SmallTV, espera por IP na chave errada
  const handler=route=>{const i=source.indexOf(`server.on(F("${route}"), HTTP_POST`);if(i<0)throw Error(route+' POST expected');return source.slice(i,source.indexOf('\n  });',i));};
- const data=handler('/api/apps/data'),show=handler('/api/apps/show');
+ const data=handler('/api/apps/data'),show=handler('/api/apps/show'),notify=handler('/api/notify');
  const ai=source.indexOf('static bool appsWriteAuth() {'),auth=source.slice(ai,source.indexOf('\n}',ai)+2);
  if(ai<0)throw Error('appsWriteAuth expected');
  const po=auth.indexOf('panelOk()'),bl=auth.indexOf('appsThrottle.blocked('),ld=auth.indexOf('appsKeyLoad(key)'),ck=auth.indexOf('appsBearerOk('),fl=auth.indexOf('appsThrottle.fail('),ok=auth.indexOf('appsThrottle.success(');
@@ -34,7 +34,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
   throw Error('appsWriteAuth deve usar contador proprio e zerar somente com a chave certa');
  if(!auth.includes('deny()')||!auth.includes('send_P(403')||auth.includes('guard()')||auth.includes('authed()')||auth.includes('passOk'))
   throw Error('appsWriteAuth must deny a bad panel request, return 403 without key and never accept the panel password');
- for(const [route,blk,work] of [['/api/apps/data',data,'appDataPut('],['/api/apps/show',show,'appShowParse(']]){
+ for(const [route,blk,work] of [['/api/apps/data',data,'appDataPut('],['/api/apps/show',show,'appShowParse('],['/api/notify',notify,'notifyParse(']]){
   const au=blk.indexOf('appsWriteAuth()'),body=blk.indexOf('server.arg("plain")'),job=blk.indexOf(work);
   if(!(au>=0&&au<body&&body<job))throw Error(route+': appsWriteAuth must run before reading/parsing the body');
   if(blk.includes('guard()')||blk.includes('authed()')||blk.includes('passOk'))throw Error(route+' must not accept the panel password');
@@ -46,12 +46,31 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!show.includes('telaLivre(true)')||!show.includes('showVisto && (uint32_t)(millis() - showFim) < 60000UL'))throw Error('/api/apps/show: free screen and unsigned 60 s window expected');
  if(!show.includes('send_P(200')||!show.includes('PSTR("{\\"ok\\":true,\\"s\\":%u}")'))throw Error('/api/apps/show: PROGMEM JSON response expected');
  if(show.includes('command(')||show.includes('wakeScreen('))throw Error('/api/apps/show must not call command or wakeScreen');
+ if(!notify.includes('NOTIFY_BODY_MAX')||notify.indexOf('NOTIFY_BODY_MAX')>notify.indexOf('notifyParse('))throw Error('/api/notify: body limit before parser');
+ const np=notify.indexOf('notifyParse('),nb=notify.indexOf('send_P(409'),nr=notify.indexOf('notifyRateLimited('),ns=notify.indexOf('notifyStart(');
+ if(!(np>=0&&np<nb&&nb<nr&&nr<ns))throw Error('/api/notify: parser, busy, rate limit and start in order');
+ if(!notify.includes('telaLivre(true, pause != 0)')||!notify.includes('send_P(429')||!notify.includes('PSTR("devagar")'))throw Error('/api/notify: screen guard and 3 s rate limit expected');
+ if(!notify.includes('PSTR("{\\"ok\\":true,\\"s\\":%u}")')||notify.includes('wakeScreen(')||notify.includes('command('))throw Error('/api/notify: response or no-wake contract broken');
+ const mi=source.indexOf('static UiState makeState()'),me=source.indexOf('\n}\n',mi),di=source.indexOf('static void diagJson('),de=source.indexOf('static void sendState()',di);
+ if(mi<0||me<0||di<0||de<0)throw Error('/api/notify: state/diagnostic functions expected');
+ if(/notifyText|notifyMessage/.test(source.slice(mi,me+3)+source.slice(di,de)))throw Error('/api/notify: text must stay out of makeState and diagnostics');
+ const ti=source.indexOf('static char notifyText[49]'),te=source.indexOf('const char *notifyMessage()',ti),state=source.slice(ti,te);
+ if(ti<0||te<0||!state.includes('memset(notifyText')||/LittleFS|EEPROM|Serial|diagJson|sendState/.test(state))throw Error('/api/notify: text must be cleared and stay RAM-only');
  const g=source.indexOf('server.on(F("/api/apps/data"), HTTP_GET'),gb=source.slice(g,source.indexOf('\n  });',g));
  if(g<0||!gb.includes('if (!readOk()) return;')||gb.includes('j += key'))throw Error('/api/apps/data GET must be authed and never print the key');
  const k=source.indexOf('server.on(F("/api/appskey"), HTTP_POST'),kb=source.slice(k,source.indexOf('\n  });',k));
  if(k<0||!kb.includes('if (!guard()) return;'))throw Error('/api/appskey must be a guarded POST');
  if(source.includes('server.on(F("/api/appskey"), HTTP_GET'))throw Error('the key must not leave in a GET');
  const st=fn('sendState');if(st.includes('apps.key')||st.includes('appsKeyLoad'))throw Error('the key must stay out of /api/state (backup)');
+ const ii=source.indexOf('server.on(F("/api/apps/image"), HTTP_POST'),img=source.slice(ii,source.indexOf(', handleLiveImageUpload);',ii)),up=fn('handleLiveImageUpload');
+ if(ii<0||!up.includes('appsUploadAuth()')||!up.includes('/live.tmp')||!up.includes('liveGate.begin(true, 65536)')||up.includes('guard(')||up.includes('authed(')||up.includes('passOk')||up.includes('uploadAuthed('))
+  throw Error('/api/apps/image upload must use appsUploadAuth(), /live.tmp capped at 65536 B and never accept panel password');
+ const mv=img.indexOf('liveUploadSeen'),vj=img.indexOf('validJpg(F("/live.tmp"))'),rn=img.indexOf('LittleFS.rename(F("/live.tmp"), F("/live.jpg"))'),lv=img.indexOf('liveImageSet()');
+ if(!(mv>=0&&img.includes('appsWriteAuth()')&&vj>0&&rn>vj&&lv>rn)||img.includes('guard(')||img.includes('authed(')||img.includes('passOk'))
+  throw Error('/api/apps/image must validate auth, validJpg(/live.tmp), atomic rename and liveImageSet in order');
+ if(!kb.includes('liveImageClear();'))throw Error('/api/appskey off must clear /live.jpg');
+ if(!source.slice(source.indexOf('bool fsWriterBusy('),source.indexOf('\n}',source.indexOf('bool fsWriterBusy('))).includes('uploadFile')||!up.includes('uploadFile = LittleFS.open(F("/live.tmp"), "w")'))
+  throw Error('a capa grava no arquivo de envio único (uploadFile), que fsWriterBusy confere');
 }
 { // /api/crash (Limpar da última queda) é ação: POST com guard(), e a gravação só acontece em reinício anormal
  const i=source.indexOf('server.on(F("/api/crash"), HTTP_POST'),blk=source.slice(i,source.indexOf('});',i));
@@ -132,7 +151,7 @@ if(!update.includes('long cl = h.length() ? h.toInt() : 0;')||!update.includes('
 const sigOk=source.slice(source.indexOf('static bool otaSigOk() {'),source.indexOf('\n}',source.indexOf('static bool otaSigOk() {')));
 if(!sigOk.includes('if (recoveryMode) return true;')||!sigOk.includes('stack_thunk_add_ref();')||!sigOk.includes('getMaxFreeBlockSize()'))
  throw Error('otaSigOk: recovery escape, thunk stack and heap check are required');
-if(!update.includes('br_sha256_update(&otaHash, up.buf, up.currentSize);')||!update.includes('otaSigBegin();'))throw Error('upload must hash every byte');
+if(!update.includes('br_sha256_update(&uploadSha, up.buf, up.currentSize);')||!update.includes('otaSigBegin();'))throw Error('upload must hash every byte');
 // 1.26.1: prazos em millis() guardados com 0 inicial parecem "no futuro" depois de 24,8 dias ligado (conta com sinal)
 const alb=fs.readFileSync(path.join(__dirname,'../smalltv-pomodoro/modulos/album.cpp'),'utf8');
 const albumLimits=(alb.match(/static constexpr size_t ALBUM_MAX_UPLOAD = \d+;/)||[])[0]+'\n'+(alb.match(/static constexpr size_t ALBUM_MAX_LISTA = \d+;/)||[])[0];
@@ -261,11 +280,11 @@ ${albumLimits}
 static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 ${fnFrom(alb,'rebuildAlbum')}
 static int language;const char*tr(const char*a,const char*b,const char*c){return language==1?b:language==2?c:a;}
-File uploadFile,packUpload;String uploadPath,uploadError,packUploadError;
+File uploadFile;String uploadPath,uploadError,packUploadError;
 UploadGate photoGate,packGate;bool packFaceReady=false;
 ${fn('handleUpload')}
 ${fn('handlePackUpload')}
-void reset(){jpgRes=JPG_OK;allowed=password=true;language=0;opens=writes=deletes=0;written=0;fsFiles.clear();fsDirs={"/image","/gif"};album.clear();albumListComplete=true;albumPushLimit=SIZE_MAX;uploadFile={};packUpload={};uploadPath="";uploadError="";packUploadError="";packFaceReady=false;photoGate={};packGate={};event={};}
+void reset(){jpgRes=JPG_OK;allowed=password=true;language=0;opens=writes=deletes=0;written=0;fsFiles.clear();fsDirs={"/image","/gif"};album.clear();albumListComplete=true;albumPushLimit=SIZE_MAX;uploadFile={};uploadPath="";uploadError="";packUploadError="";packFaceReady=false;photoGate={};packGate={};event={};}
 void send(void(*handler)(),int status){event.status=status;handler();}
 int main(){
  for(bool panel:{false,true}){reset();allowed=panel;password=false;

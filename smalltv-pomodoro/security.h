@@ -4,6 +4,14 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#ifndef ARDUINO  // testes no PC incluem este cabeçalho sem o core: PROGMEM e strncmp_P viram o equivalente comum
+#ifndef PROGMEM
+#define PROGMEM
+#endif
+#ifndef strncmp_P
+#define strncmp_P strncmp
+#endif
+#endif
 // Allocation-free checks shared with the regression tests.
 struct UploadGate {
   size_t bytes = 0, limit = 0;
@@ -332,7 +340,7 @@ static int64_t isoToEpoch(const char *s) {
 // Cabeçalho "Date: Tue, 28 Oct 2026 12:00:00 GMT" (o que vem depois de "Date:") -> segundos desde 1970 (UTC).
 // -1 se inválido. Só serve para MOSTRAR a hora até o SNTP chegar: vem por HTTP puro e nunca confirma nada.
 static int64_t httpDateToEpoch(const char *s) {
-  static const char MON[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  static const char MON[] PROGMEM = "JanFebMarAprMayJunJulAugSepOctNovDec";
   if (!s) return -1;
   while (*s == ' ') s++;
   const char *c = strchr(s, ',');
@@ -343,7 +351,7 @@ static int64_t httpDateToEpoch(const char *s) {
   if (!i || s[i] != ' ') return -1;
   s += i + 1;
   int m = 0;
-  for (int k = 0; k < 12 && !m; k++) if (!strncmp(s, MON + k * 3, 3)) m = k + 1;
+  for (int k = 0; k < 12 && !m; k++) if (!strncmp_P(s, MON + k * 3, 3)) m = k + 1;
   if (!m || s[3] != ' ') return -1;
   s += 4;
   for (i = 0; i < 4; i++) {

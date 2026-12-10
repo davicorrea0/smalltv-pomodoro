@@ -21,6 +21,9 @@ fs.writeFileSync(out, `#include <cstdint>
 #include <cstdlib>
 #include <cassert>
 #include <cstdio>
+#define PROGMEM
+#define pgm_read_byte(p) (*(const uint8_t *)(p))
+#define memchr_P memchr
 #include <cstddef>
 enum { THEME_MATRIX, THEME_TOMATO, THEME_ANALOG, THEME_WEATHER, THEME_PACK, THEME_COUNT };
 enum { ACT_READ, ACT_COUNT = 5 };

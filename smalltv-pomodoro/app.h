@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.5"
+#define FW_VERSION "1.27.0"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -82,6 +82,8 @@ struct Settings {
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
+  uint8_t albumClock;   // overlay nas fotos/GIFs: 0 off, 1..4 cantos, 5 barra embaixo, 6 barra em cima, 7 variar; lixo vira 0
+  uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
   uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
 };
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
@@ -110,6 +112,8 @@ const uint32_t FS_MAGIC = 0x46533241;  // "FS2A"
 const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 // Último roteador: canal e BSSID, para o próximo início conectar sem varrer todos os canais (ver connectStored).
 // Só é gravado quando muda (trocar de rede ou o roteador trocar de canal): ligar não gasta flash.
+// Até a 1.26.9: canal e BSSID do último roteador (pad bit 0: 11g). Desde a 1.26.10 ninguém lê nem grava (issue #250); o
+// espaço fica reservado neste offset: nunca reaproveitar (quem volta para uma versão antiga ainda o lê).
 struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
@@ -271,7 +275,6 @@ extern bool inAlbum;
 extern uint32_t viewUntil;
 extern String curFile;
 extern AnimatedGIF * gif;
-extern File packUpload;
 extern String packUploadError;
 extern bool packFaceReady;
 extern int8_t setupQrShown;
@@ -279,8 +282,10 @@ extern ESP8266WebServer server;
 extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
-extern File panelUpload;
-extern DNSServer dns;
+extern DNSServer *dns;
+uint32_t liveImageVersion();
+void liveImageSet();
+void liveImageClear();
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
 extern uint32_t vcomTestUntil;
@@ -351,6 +356,8 @@ bool validGif(const String &path);
 void stopAlbum();
 bool showAlbumItem(const String &f);
 void albumLoop();
+void albumClockTick();
+void albumClockRefresh(bool full = false);
 void scheduleView();
 bool idOk(const String &id);
 bool loadPackFile(const String &path, String &msg);
@@ -362,8 +369,14 @@ void rotSet(const String &v);
 void rotLoop();
 void rotTimesSet(const String &v);
 void rotTimesLoad();
-bool telaLivre(bool comAlbum = false);
+bool telaLivre(bool comAlbum = false, bool comPausa = false);
 bool screenDark();
+bool notifyActive(uint32_t now);
+bool notifyRateLimited(uint32_t now);
+void notifyStart(const char *text, uint8_t secs, bool pause, uint32_t now);
+void notifyTick(uint32_t now);
+const char *notifyMessage();
+void notifyClear();
 void setupUpdate();
 void setupQrScreen(bool recovery);
 void startRecovery();
@@ -391,8 +404,10 @@ void setupWeb();
 void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
-void wifiHintSave();
+void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
+void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
+void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)
 void tftPixels(uint16_t *px, int n);
 void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 void tftPixelsBE(uint16_t *px, int n);
