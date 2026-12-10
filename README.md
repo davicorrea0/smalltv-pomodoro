@@ -156,6 +156,8 @@ Open [recovery mode](#if-something-goes-wrong) and tap **Erase all personal data
 
 **Using an AI assistant?** Start with [`AGENTS.md`](AGENTS.md). It points to the face, pixel art, animation, miniapp and firmware guides, and explains how to test a contribution.
 
+**Want an AI to design a screen without editing firmware?** The [Pomo Desk MCP](tools/pomo-desk-mcp/README.md) turns a description into an installable clock face or a live-data miniapp, with a preview you can review before importing it.
+
 Bug reports, ideas and "it works on my unit" reports are welcome in [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 
 - **New face without compiling:** a small `.json` package, see [docs/PACOTES.en.md](docs/PACOTES.en.md) (Portuguese original: [PACOTES.md](docs/PACOTES.md)) and the [`faces/`](faces) folder. Design and sharing guidelines: [docs/PACOTES.en.md#design-guidelines](docs/PACOTES.en.md#design-guidelines).

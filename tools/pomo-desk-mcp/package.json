@@ -1,0 +1,21 @@
+{
+  "name": "pomo-desk-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local MCP for creating Pomo Desk miniapps and visualizers",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
+}
