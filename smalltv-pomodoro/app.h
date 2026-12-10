@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.10"
+#define FW_VERSION "1.27.0"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -82,6 +82,8 @@ struct Settings {
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
+  uint8_t albumClock;   // overlay nas fotos/GIFs: 0 off, 1..4 cantos, 5 barra embaixo, 6 barra em cima, 7 variar; lixo vira 0
+  uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
 };
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
@@ -271,7 +273,6 @@ extern bool inAlbum;
 extern uint32_t viewUntil;
 extern String curFile;
 extern AnimatedGIF * gif;
-extern File packUpload;
 extern String packUploadError;
 extern bool packFaceReady;
 extern int8_t setupQrShown;
@@ -279,8 +280,10 @@ extern ESP8266WebServer server;
 extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
-extern File panelUpload;
-extern DNSServer dns;
+extern DNSServer *dns;
+uint32_t liveImageVersion();
+void liveImageSet();
+void liveImageClear();
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
 extern uint32_t vcomTestUntil;
@@ -352,6 +355,8 @@ bool validGif(const String &path);
 void stopAlbum();
 bool showAlbumItem(const String &f);
 void albumLoop();
+void albumClockTick();
+void albumClockRefresh(bool full = false);
 void scheduleView();
 bool idOk(const String &id);
 bool loadPackFile(const String &path, String &msg);
@@ -363,8 +368,14 @@ void rotSet(const String &v);
 void rotLoop();
 void rotTimesSet(const String &v);
 void rotTimesLoad();
-bool telaLivre(bool comAlbum = false);
+bool telaLivre(bool comAlbum = false, bool comPausa = false);
 bool screenDark();
+bool notifyActive(uint32_t now);
+bool notifyRateLimited(uint32_t now);
+void notifyStart(const char *text, uint8_t secs, bool pause, uint32_t now);
+void notifyTick(uint32_t now);
+const char *notifyMessage();
+void notifyClear();
 void setupUpdate();
 void setupQrScreen(bool recovery);
 void startRecovery();
