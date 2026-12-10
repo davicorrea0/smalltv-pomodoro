@@ -39,6 +39,32 @@ As faixas são pontos de partida para esta tela. A duração de um loop é `quad
 
 **Subpixel animation** é uma técnica de desenho. Redistribua os tons de borda para sugerir um deslocamento menor que um pixel do sprite. Em uma respiração, mova um pequeno grupo de tons médios antes de mover a borda inteira. Use uma cor intermediária que também faça sentido nos quadros vizinhos. Para evitar tremedeira, alinhe os pivôs, compare quadros com *onion skin*, mantenha o caminho coerente e acompanhe o mesmo brilho ou detalhe através do ciclo. Ao revisar a emenda, rode a sequência em velocidade real por pelo menos três voltas e depois avance quadro a quadro. Se um pixel alterna A/B/A em área parada, confira se ele descreve movimento, brilho ou expressão. [Pedro Medeiros — Character Idle, no Lospec](https://lospec.com/pixel-art-tutorials/character-idle-by-pedro-medeiros) · [Pedro Medeiros — Coleção de tutoriais](https://saint11.art/blog/pixel-art-tutorials/)
 
+## Escrever sprites como linhas de texto
+
+No pacote, cada quadro é uma lista de linhas, um caractere por pixel. Para quem escreve o desenho direto no `.json`:
+
+1. **Planeje a grade antes.** Cena inteira: 80 × 80 com `size` 3. Protagonista: de 12 × 12 a 24 × 24. Todas as linhas e todos os quadros com o mesmo comprimento.
+2. **Silhueta primeiro, com uma letra só.** Se o objeto não for reconhecido chapado, mais cor não resolve. Curvas descem em passos que mudam aos poucos (larguras 3, 4, 5, 6, 7, 7, 6, 4), nunca em escada irregular.
+3. **Depois a luz.** Escolha uma direção. Cada material ganha 3 tons: sombra do lado oposto, base e um filete de luz na borda iluminada. A sombra puxa para o roxo ou azul e a luz para o amarelo, em vez de só escurecer e clarear a mesma cor.
+4. **Contorno colorido** (o tom mais escuro do próprio material), e só onde a forma encosta num fundo parecido.
+5. **Perspectiva do ar.** O que está longe usa a cor do céu misturada, com menos contraste; o que está perto é mais escuro e mais detalhado.
+6. **Animação:** copie o quadro e mude poucos pixels. A base não anda. De 4 a 8 quadros com um quadro de antecipação ou de pausa ficam melhores que 2 que só se alternam.
+7. **Espelhar** é inverter cada linha, e corrigir a luz depois.
+8. **Confira cada quadro ampliado** sobre o fundo real antes de montar a cena. No MCP: `preview_package` com `view: "sprites"`.
+
+Exemplo, uma xícara 10 × 8 com luz da esquerda (`l` luz, `b` base, `s` sombra, `k` contorno):
+
+```
+..........
+.kkkkkk...
+.klbbbskk.
+.klbbbsk.k
+.klbbbsk.k
+.klbbsskk.
+..kbbssk..
+...kkkk...
+```
+
 ## Do arquivo ao simulador
 
 - Em `assets/*.txt`, `.` é transparência. Use `paleta tomate` para importar a paleta, `cor` para ajuste local, `quadro` para separar os desenhos e `ms` para a duração uniforme. `fundo` só afeta a folha de prévia. Veja [o gerador](../assets/gerar.js) e [a paleta do Tomatinho](../assets/paletas/tomate.txt).

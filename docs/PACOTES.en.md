@@ -57,6 +57,37 @@ These apply to every face, in every format. Limit numbers (layers, sprites, byte
 
 For miniapps (screens with outside data, `{x.campo}`), also see the [miniapp design guidelines](DESIGN-MINIAPPS.md): block color, one focal point, "no data," failure, and the time always visible.
 
+### Full-screen scene
+
+For faces that are a scene (landscape, room, sea floor…), in [format 2](#format-2-firmware-1260).
+
+| Topic | How |
+|---|---|
+| Full screen | No color strip at the top or bottom and no cards: the scene fills 240 × 240 and the time sits on top of it. |
+| One grid | Draw on an 80 × 80 grid and scale everything 3×, without mixing scales. The exception is what is far away (tiny snow or stars at 2×). |
+| Renewing a face | Keep the main character of the old face (same sprite, size and place) and improve what is around it. Only redraw it if the author asks. |
+| Depth | At least three planes: background (sky bands, hills), middle (trees, house, main object) and front (ground, snow, details). The back plane is darker and has less contrast. |
+| Sky and ground | The sky is banded rectangles (a gradient in 6 to 9 small steps; no band may look like a bar behind text) and the ground one color. The rest becomes sprites up to 32 × 32, transparent over plain sky or ground. |
+| Palette | Up to 15 colors per sprite and one color family for the whole scene. Dark colored outlines, not pure black. One light source, with the shadow on the opposite side of every object. |
+| Time | `outfit` 52 with `"overlay": true` on the sky or a plain wall, plus a dark copy 2 px down and right, also overlay, as a shadow. The date goes right below in `pixel` 2. No strong detail behind them. |
+| Focus count | `pixel` 2, discreet, on a plain patch of ground, in a color of the scene. |
+
+#### Scene animation
+
+Calm does not mean little: the scene should have life in every corner, as long as nothing blinks or rushes. The limit is
+the drawing cost, not the number of sprites.
+
+| Topic | How |
+|---|---|
+| Frames that change together | Every sprite with frames changes at the same instant as the others of the same `fps`. Several at 1 fps add up to a spike every second, and the worst frame is what counts. Mix 1, 2, 3 and 4 fps and use small sprites. |
+| Sprite slots | There are only 12. Stars, clouds and still objects leave the sprites and become rectangles or part of the still scene; the slot goes to what moves. Reuse one sprite in several layers. |
+| Paths (`motion`) | 2 to 6 points, the last at `t` = `period`. To wait off screen, repeat the off-screen position; to start over, the jump to the first point must happen off screen. |
+| Direction | Sprites do not rotate: draw a mirrored one for the way back, head first along the path. |
+| Real movement | Give each thing its own rhythm: a fish with a 4-frame tail that speeds up and pauses, weed that sways only at the tip, fire with 6 to 8 frames, a waving arm with 8 frames instead of 2. Frames that only swap two drawings look like a wall clock. |
+| Rare events | Comet, rocket, school of fish: a long period (30 to 60 s), waiting off screen almost all the time. |
+| Breathing light | Stars, lamps and eyes change in staggered frames; nothing turns on and off all at once, and no pixel switches more than 1.5 times a second. |
+| Far from the time | Moving sprites stay well away from the overlay text. Stars behind the time are fixed rectangles. |
+
 ### Test
 
 1. **Preview on the PC:** put the `.json` in [`faces/`](../faces) and run `sh sim/build.sh` (see [TECHNICAL.md](TECHNICAL.md#building)). It creates `faces/<id>.png` and prints `pack-<id>  ok`, which confirms that redrawing leaves no artifacts.
@@ -250,6 +281,77 @@ In text using the `bebas`, `outfit`, or `righteous` font, `"overlay": true` draw
 ### Memory and performance
 
 With `overlay`, the clock draws the whole screen in off-screen strips, as it does for changing areas. File size does not say how much memory loading uses: check on the clock (Settings → System, `pack` and largest free block) before publishing. A package with `"type": "world3d"` (a 3D scene that existed only in the first test versions of 1.26.0) is rejected with "tipo desconhecido".
+
+## Animation engine
+
+What the engine (`facepack.cpp`) actually does. Read it before drawing the first frame.
+
+| Rule | What it means for the design |
+|---|---|
+| One clock | A sprite's frame is `time × fps` modulo the number of frames. Sprites with the same `fps` and frame count move together, and there is no per-layer offset. To break the unison, change the `fps` or the number of frames. |
+| A repeated frame still redraws | The engine compares the frame number, not the pixels. Holding a pose with repeated frames redraws anyway (the copy takes no extra RAM, but it counts toward the byte limit). |
+| Redraw by rectangle | When a frame changes, the clock repaints the whole sprite rectangle (width × `size`, height × `size`), transparent margin included, with every layer under and over it, in order. Trim margins, avoid a large `size` for a small change, and do not stack many large shapes under moving things. |
+| `motion` is straight | Straight lines between keys, in whole pixels. No easing, rotation, mirroring or scaling. Fake easing with more keys (up to 6). Anything that turns back needs a second, mirrored drawing. |
+| Paths share the clock | Position comes from time modulo `period`. Two layers with the same `period` stay in sync, which gives go-and-return and flocks. Waiting off screen costs almost nothing. |
+| Order | Layers are drawn in list order, back to front. |
+| Text | Redrawn only when its content changes. `{SS}` changes every second and a pulsing `glow` redraws the text area. |
+| `overlay` | Digit edges blend with what is behind, and the full draw happens in strips. |
+| Free art | `mascot`, `plant` and `weather` are built-in drawings: no sprite slot or bytes. |
+
+**Budget.** The measure is pixels written per frame (every 100 ms) divided by one full draw, over 300 frames with one minute
+change (`sim/custo_miniapp.cpp`). It is not a time in milliseconds. Koi, the busiest face in use, averages 0.115 with a
+worst frame of 0.329: treat that as the ceiling.
+
+### Animation recipes
+
+Three small complete packages: copy the technique, not the drawing.
+
+**Different tempos:** the flag at 4 fps and the star at 1 fps do not keep changing together.
+
+```json
+{"format":1,"id":"receita-ritmos","name":"Dois ritmos","bg":"#141a3a","sprites":{
+ "bandeira":{"fps":4,"pal":{"m":"#8a4a2c","r":"#e2483d","R":"#a82c3c"},"frames":[
+  ["mrrr....","mrrrrrr.","mRRrrrrr","m..RRRRr","m.......","m......."],
+  ["mrrrr...","mrrrrrrr","mRrrrrrr","m.RRRR..","m.......","m......."],
+  ["mrr.....","mrrrrr..","mRRRrrrr","m...RRrr","m.....RR","m......."]]},
+ "estrela":{"fps":1,"pal":{"s":"#8d7bb8","S":"#fff0cf"},"frames":[
+  [".s.","sSs",".s."],["...",".S.","..."],["...",".s.","..."]]}},
+ "layers":[
+  {"type":"sprite","sprite":"estrela","x":30,"y":40,"size":4},
+  {"type":"sprite","sprite":"bandeira","x":96,"y":150,"size":6},
+  {"type":"text","x":120,"y":70,"font":"bebas","size":64,"align":"center","color":"#fff0cf","text":"{HH}:{MM}"}]}
+```
+
+**Go and return with a mirrored drawing:** two layers with the same `period`; each waits off screen while the other crosses.
+
+```json
+{"format":2,"id":"receita-vai-volta","name":"Vai e volta","bg":"#0f3550","sprites":{
+ "peixeDir":{"fps":4,"pal":{"o":"#f08a3c","y":"#ffd47a","k":"#10182c"},"frames":[
+  ["....ooo..","oo.ooooo.",".oooooko.","oo.yyyoo.","....yyy.."],[".o..ooo..",".o.ooooo.",".oooooko.",".o.yyyoo.",".o..yyy.."]]},
+ "peixeEsq":{"fps":4,"pal":{"o":"#f08a3c","y":"#ffd47a","k":"#10182c"},"frames":[
+  ["..ooo....",".ooooo.oo",".okooooo.",".ooyyy.oo","..yyy...."],["..ooo..o.",".ooooo.o.",".okooooo.",".ooyyy.o.","..yyy..o."]]}},
+ "layers":[
+  {"type":"sprite","sprite":"peixeDir","size":4,"motion":{"period":24000,"keys":[
+   {"t":0,"x":-40,"y":150},{"t":10000,"x":240,"y":140},{"t":24000,"x":240,"y":140}]}},
+  {"type":"sprite","sprite":"peixeEsq","size":4,"motion":{"period":24000,"keys":[
+   {"t":0,"x":240,"y":180},{"t":12000,"x":240,"y":180},{"t":22000,"x":-40,"y":172},{"t":24000,"x":240,"y":180}]}},
+  {"type":"text","x":120,"y":50,"font":"bebas","size":64,"align":"center","color":"#fff0cf","text":"{HH}:{MM}"}]}
+```
+
+**Time over the scene, with looping snow:** the paths start and end off screen, so the jump back is never seen; the time has a
+dark copy 2 px below as its shadow.
+
+```json
+{"format":2,"id":"receita-neve","name":"Hora sobre a cena","bg":"#16204a","sprites":{
+ "flocos":{"pal":{"n":"#c4d2ee"},"px":["n.......","........","....n...","........",".n......","......n.","........","...n...."]}},
+ "layers":[
+  {"type":"rect","x":0,"y":150,"w":240,"h":60,"color":"#2a3a6e"},
+  {"type":"rect","x":0,"y":210,"w":240,"h":30,"color":"#c4d2ee"},
+  {"type":"sprite","sprite":"flocos","size":3,"motion":{"period":9000,"keys":[{"t":0,"x":4,"y":-24},{"t":9000,"x":8,"y":240}]}},
+  {"type":"sprite","sprite":"flocos","size":3,"motion":{"period":13000,"keys":[{"t":0,"x":212,"y":-24},{"t":13000,"x":208,"y":240}]}},
+  {"type":"text","x":122,"y":38,"font":"outfit","size":52,"align":"center","color":"#070a1c","overlay":true,"text":"{HH}:{MM}"},
+  {"type":"text","x":120,"y":36,"font":"outfit","size":52,"align":"center","color":"#fff0cf","overlay":true,"text":"{HH}:{MM}"}]}
+```
 
 ## Limits
 

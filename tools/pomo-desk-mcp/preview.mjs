@@ -8,6 +8,8 @@ import { crc32, deflateSync } from 'node:zlib';
 const renderer = fileURLToPath(new URL('../../sim/out/previa_miniapp' + (process.platform === 'win32' ? '.exe' : ''), import.meta.url));
 const rendererMissing = 'The preview needs the firmware renderer. At the repository root run "sh sim/build.sh" (see docs/TECHNICAL.md#building), then "git checkout -- faces/ docs/ smalltv-pomodoro/web.h".';
 const FRAME = 240 * 240 * 2;
+const HEAD = 12;  // pixels off screen, average and worst frame cost in thousandths
+const KOI = { average: 0.115, worst: 0.329 };  // docs/PACOTES.en.md, "Animation engine"
 const SAFE = 12;
 
 function run(request) {
@@ -22,8 +24,9 @@ function run(request) {
     child.on('close', code => {
       const bytes = Buffer.concat(out);
       const frames = [];
-      for (let at = 0; at + 4 + FRAME <= bytes.length; at += 4 + FRAME) {
-        frames.push({ outside: bytes.readUInt32LE(at), pixels: bytes.subarray(at + 4, at + 4 + FRAME) });
+      for (let at = 0; at + HEAD + FRAME <= bytes.length; at += HEAD + FRAME) {
+        frames.push({ outside: bytes.readUInt32LE(at), average: bytes.readUInt32LE(at + 4) / 1000,
+          worst: bytes.readUInt32LE(at + 8) / 1000, pixels: bytes.subarray(at + HEAD, at + HEAD + FRAME) });
       }
       resolve({ code, err, frames });
     });
@@ -51,19 +54,21 @@ function png(width, height, rgb) {
     chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-// 240×240 frames side by side, up to three per row, on a gray gap.
-function sheet(frames) {
+// Frames side by side on a gray gap. half shows every other pixel, for sprite tiles drawn at an even scale.
+function sheet(frames, perRow = 3, half = false) {
   const gap = 8;
-  const columns = Math.min(3, frames.length);
-  const width = columns * (240 + gap) + gap;
-  const height = Math.ceil(frames.length / columns) * (240 + gap) + gap;
+  const tile = half ? 120 : 240;
+  const step = half ? 2 : 1;
+  const columns = Math.min(perRow, frames.length);
+  const width = columns * (tile + gap) + gap;
+  const height = Math.ceil(frames.length / columns) * (tile + gap) + gap;
   const rgb = Buffer.alloc(width * height * 3, 96);
   frames.forEach((pixels, i) => {
-    const left = gap + (i % columns) * (240 + gap);
-    const top = gap + Math.floor(i / columns) * (240 + gap);
-    for (let p = 0; p < 240 * 240; p++) {
-      const v = pixels.readUInt16LE(p * 2);
-      const at = ((top + Math.floor(p / 240)) * width + left + (p % 240)) * 3;
+    const left = gap + (i % columns) * (tile + gap);
+    const top = gap + Math.floor(i / columns) * (tile + gap);
+    for (let p = 0; p < tile * tile; p++) {
+      const v = pixels.readUInt16LE((Math.floor(p / tile) * 240 + (p % tile)) * step * 2);
+      const at = ((top + Math.floor(p / tile)) * width + left + (p % tile)) * 3;
       rgb[at] = (v >> 11) * 255 / 31;
       rgb[at + 1] = ((v >> 5) & 63) * 255 / 63;
       rgb[at + 2] = (v & 31) * 255 / 31;
@@ -154,18 +159,105 @@ function explainRejection(message) {
   };
 }
 
-export async function previewPackage(json, data = {}) {
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+async function render(json, states) {
+  const { code, err, frames } = await run({ pacote: json, estados: states });
+  if (code === 2) return { error: 'The firmware rejects this package.', ...explainRejection(err) };
+  if (code !== 0 || frames.length !== states.length) {
+    return { error: 'The renderer failed' + (err ? ': ' + err : '.') + ' If sim/out is old, run "sh sim/build.sh" again.' };
+  }
+  return { frames };
+}
+
+const animated = (layers, sprites) => layers.some(layer => layer?.motion || layer?.glow ||
+  (layer?.type === 'sprite' && sprites[layer.sprite]?.frames?.length > 1));
+
+function budget({ average, worst }) {
+  return {
+    pixelsPerFrame: { average, worst },
+    ceiling: KOI,
+    verdict: average > KOI.average || worst > KOI.worst
+      ? 'Over the koi ceiling: use smaller sprites, mix fps values, put fewer shapes under moving things.'
+      : 'Within the koi ceiling.'
+  };
+}
+
+// Sprites that all change on the same tick are the usual cause of a heavy, mechanical frame.
+function unisonNotes(layers, sprites) {
+  const byFps = new Map();
+  for (const layer of layers) {
+    const sprite = layer?.type === 'sprite' && sprites[layer.sprite];
+    if (sprite?.frames?.length > 1) {
+      const fps = sprite.fps ?? 4;
+      byFps.set(fps, (byFps.get(fps) ?? new Set()).add(layer.sprite));
+    }
+  }
+  return [...byFps].filter(([, names]) => names.size > 2)
+    .map(([fps, names]) => [...names].join(', ') + ' all change at ' + fps + ' fps, on the same tick. Mix tempos.');
+}
+
+// Every frame of one sprite, or the first frame of each, enlarged over the package background by the firmware itself.
+async function spriteSheet(face, sprites, name, background = face.bg) {
+  if (name !== undefined && !Object.hasOwn(sprites, name)) return { error: 'No sprite called ' + JSON.stringify(name) + '.' };
+  const picked = (name === undefined ? Object.keys(sprites) : [name]).slice(0, 12).flatMap(key => {
+    const sprite = sprites[key];
+    const all = sprite?.frames ?? [sprite?.px];
+    return (name === undefined ? all.slice(0, 1) : all.slice(0, 16)).map((rows, frame) => ({ key, sprite, rows, frame }));
+  });
+  if (!picked.length) return { error: 'This package has no sprites.' };
+  const states = picked.map(({ sprite, rows }) => {
+    const w = rows?.[0]?.length || 1;
+    const h = rows?.length || 1;
+    const size = Math.max(2, Math.floor(108 / Math.max(w, h)) * 2);
+    return { pacote: JSON.stringify({ format: 1, id: 'probe', bg: background, sprites: { s: { pal: sprite?.pal, px: rows } },
+      layers: [{ type: 'sprite', sprite: 's', size, x: Math.floor((240 - w * size) / 2), y: Math.floor((240 - h * size) / 2) }] }) };
+  });
+  const { frames, ...failure } = await render(JSON.stringify(face), states);
+  if (!frames) return failure;
+  return {
+    png: sheet(frames.map(f => f.pixels), 4, true),
+    report: {
+      view: 'sprites',
+      frames: picked.map(({ key, rows, frame }) => key + ' ' + rows[0].length + '×' + rows.length + ' frame ' + (frame + 1)),
+      check: 'Silhouette readable when flat? One light direction? Outline colored and only where needed? Stray single pixels? Same anchor in every frame?'
+    }
+  };
+}
+
+export async function previewPackage(json, data = {}, { view = 'screen', sprite, background, seconds = 8 } = {}) {
   if (!existsSync(renderer)) return { error: rendererMissing };
   let face = null;
   try { face = JSON.parse(json); } catch { /* the firmware parser reports it */ }
   const layers = Array.isArray(face?.layers) ? face.layers.slice(0, 48) : [];
-  const states = scenarios(liveFields(layers), data);
-  const probes = textProbes(face, layers, states[0].envios ?? []);
-  const { code, err, frames } = await run({ pacote: json, estados: [...states, ...probes.map(p => p.state)] });
-  if (code === 2) return { error: 'The firmware rejects this package.', ...explainRejection(err) };
-  if (code !== 0 || frames.length !== states.length + probes.length) {
-    return { error: 'The renderer failed' + (err ? ': ' + err : '.') + ' If sim/out is old, run "sh sim/build.sh" again.' };
+  const sprites = object(face?.sprites) ? face.sprites : {};
+  if (view === 'sprites') {
+    // let the firmware judge the whole package first, so the probes only ever fail for the same reason
+    const whole = await render(json, [{}]);
+    return whole.frames ? spriteSheet(face, sprites, sprite, background) : whole;
   }
+  const states = scenarios(liveFields(layers), data);
+  const moving = animated(layers, sprites);
+  if (view === 'animation') {
+    // the extra 130 ms keeps a regular step from always landing on the same sprite frame
+    const times = Array.from({ length: 8 }, (_, i) => Math.round(i * seconds * 1000 / 8) + i * 130);
+    const { frames, ...failure } = await render(json, times.map((ms, i) => ({ envios: states[0].envios, ms, custo: i === 0 })));
+    if (!frames) return failure;
+    return {
+      png: sheet(frames.map(f => f.pixels), 4),
+      report: {
+        view: 'animation',
+        frames: times.map(ms => (ms / 1000).toFixed(1) + ' s'),
+        moving,
+        ...budget(frames[0]),
+        notes: unisonNotes(layers, sprites)
+      }
+    };
+  }
+  if (moving) states[0].custo = true;
+  const probes = textProbes(face, layers, states[0].envios ?? []);
+  const { frames, ...failure } = await render(json, [...states, ...probes.map(p => p.state)]);
+  if (!frames) return failure;
   const shown = [];
   const names = [];
   states.forEach(({ name }, i) => {
@@ -179,7 +271,8 @@ export async function previewPackage(json, data = {}) {
       renderedBy: 'firmware parser and renderer (sim/previa_miniapp), 1×, 240×240 per frame',
       frames: names,
       layoutWarnings: probes.map((probe, i) => layoutWarning(probe.index, frames[states.length + i])).filter(Boolean),
-      notShown: 'Night amber tint, backlight level, animation over time and images stored on the clock. Test those on the device.'
+      ...(moving ? { ...budget(frames[0]), notes: unisonNotes(layers, sprites), next: 'Call again with view "animation" to see it move.' } : {}),
+      notShown: 'Night amber tint, backlight level and images stored on the clock. Test those on the device.'
     }
   };
 }
