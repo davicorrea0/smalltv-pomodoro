@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Smalltv Pomo Desk" width="96" />
+  <img src="docs/logo.svg" alt="Smalltv PomoDesk" width="96" />
 </p>
 
 <h1 align="center">Smalltv Pomo Desk</h1>
