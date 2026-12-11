@@ -3,37 +3,184 @@
     {
       "data": "2026-12-11",
       "titulo": "Versão 1.27.0 em teste: a maior até agora",
-      "texto": "O Wi-Fi lembra até três redes, entra na mais forte e, se uma rede nova não conectar, volta sozinho para a anterior. Os ícones do clima viram pixel art que se mexe, com lua e estrelas à noite, e uma chave em Aparência deixa tudo parado. O painel ficou mais simples: botões sempre à vista no rodapé, filtros de mostradores e uma Loja de miniapps com Música e Uso de IA em um app cada. O foco continua de onde parou depois de uma atualização ou de um reinício, e a tela mostra em que foco você está e a hora em que a sessão termina. O relógio também reage ao computador e à casa: mensagens curtas do Home Assistant, aviso quando o Claude Code precisa de você e a música que está tocando, com a capa. Em breve: uma ferramenta em Python, num repositório à parte, para enviar dados do PC aos miniapps com mais facilidade. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
-      "imgs": [
+      "texto": "A 1.27.0 junta tudo das versões de teste 1.26.6 a 1.26.10 e mexe em quase tudo que você vê: Wi-Fi, mostradores, painel e o próprio Pomodoro. Abaixo, cada parte com as telas do relógio e do painel. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "grupos": [
         {
-          "src": "img/novidades/1.27/clima.png",
-          "alt": "Mostrador Clima com o sol em pixel art",
-          "w": 240,
-          "h": 240
+          "titulo": "Wi-Fi que se vira sozinho",
+          "texto": "O relógio lembra até três outras redes e entra na conhecida mais forte quando a de sempre não conecta. Em Ajustes dá para procurar redes e trocar de rede; se a nova não conectar, ele volta para a anterior sozinho, em menos de 30 segundos.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/ajustes.jpg",
+              "alt": "Painel no celular, Ajustes, com Copiar diagnóstico e Procurar redes",
+              "w": 375,
+              "h": 812,
+              "leg": "Ajustes: procurar redes e trocar sem voltar à tela de configuração"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/foco.png",
-          "alt": "Tela do foco mostrando o foco 2 de 3 e a hora em que a sessão termina",
-          "w": 240,
-          "h": 240
+          "titulo": "Mostradores que se mexem",
+          "texto": "Os ícones do clima viram pixel art com animação suave em Clima, Matriz, Previsão, Previsão em cartões, Previsão LCD e Flip, com lua e estrelas à noite. Uma chave em Aparência deixa tudo parado, e outra troca a contagem de focos pela umidade. Temperatura negativa ganha o sinal de menos em todas as fontes.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/flip.gif",
+              "alt": "Mostrador Flip virando o minuto",
+              "w": 240,
+              "h": 240,
+              "leg": "Flip: o minuto vira com animação"
+            },
+            {
+              "src": "img/novidades/1.27/clima.png",
+              "alt": "Mostrador Clima com o sol em pixel art",
+              "w": 240,
+              "h": 240,
+              "leg": "Clima: ícones novos em pixel art"
+            },
+            {
+              "src": "img/novidades/1.27/matriz.png",
+              "alt": "Mostrador Matriz com o ícone do clima",
+              "w": 240,
+              "h": 240,
+              "leg": "Matriz: clima e focos do dia"
+            },
+            {
+              "src": "img/novidades/1.27/neon.png",
+              "alt": "Mostrador Neon com o ícone do clima",
+              "w": 240,
+              "h": 240,
+              "leg": "Neon: ícone do clima e focos"
+            },
+            {
+              "src": "img/novidades/1.27/lcd.png",
+              "alt": "Mostrador LCD retrô",
+              "w": 240,
+              "h": 240,
+              "leg": "LCD retrô"
+            },
+            {
+              "src": "img/novidades/1.27/noite.png",
+              "alt": "Mostrador Tomate à noite com a lua",
+              "w": 240,
+              "h": 240,
+              "leg": "À noite, lua e estrelas"
+            },
+            {
+              "src": "img/novidades/1.27/menos.png",
+              "alt": "Temperatura de menos cinco graus",
+              "w": 240,
+              "h": 240,
+              "leg": "Sinal de menos em todas as fontes"
+            },
+            {
+              "src": "img/novidades/1.27/aparencia.jpg",
+              "alt": "Painel, Aparência, com as chaves Animações e Focos do dia",
+              "w": 375,
+              "h": 812,
+              "leg": "As chaves novas em Aparência"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/relogio.jpg",
-          "alt": "Painel no celular, aba Relógio, com filtros de mostradores e as abas no rodapé",
-          "w": 375,
-          "h": 812
+          "titulo": "Um painel mais simples",
+          "texto": "Menus e janelas revistos, com os botões sempre à vista no rodapé, filtros de mostradores e a Loja de miniapps. Música e Uso de IA viram um app cada, com o estilo escolhido no cartão. O Estado do relógio mostra a memória num gráfico e copia o diagnóstico com um toque.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/relogio.jpg",
+              "alt": "Painel no celular, aba Relógio, com filtros de mostradores",
+              "w": 375,
+              "h": 812,
+              "leg": "Relógio: filtros por estilo"
+            },
+            {
+              "src": "img/novidades/1.27/janela.jpg",
+              "alt": "Janela de um mostrador com Ver no relógio e Usar este",
+              "w": 375,
+              "h": 812,
+              "leg": "Janela do mostrador com os botões embaixo"
+            },
+            {
+              "src": "img/novidades/1.27/loja.jpg",
+              "alt": "Loja de miniapps com Lavadora, Luzes, Tomadas, Música e Uso de IA",
+              "w": 375,
+              "h": 812,
+              "leg": "Loja de miniapps"
+            },
+            {
+              "src": "img/novidades/1.27/estilos.jpg",
+              "alt": "Miniapp Uso de IA com a escolha de estilo",
+              "w": 375,
+              "h": 812,
+              "leg": "Um app, vários estilos"
+            },
+            {
+              "src": "img/novidades/1.27/miniapps.jpg",
+              "alt": "Aba Miniapps com os instalados",
+              "w": 375,
+              "h": 812,
+              "leg": "Miniapps instalados"
+            },
+            {
+              "src": "img/novidades/1.27/memoria.jpg",
+              "alt": "Estado do relógio com o gráfico da memória",
+              "w": 375,
+              "h": 812,
+              "leg": "Estado do relógio e memória"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/miniapps.jpg",
-          "alt": "Painel no celular, aba Miniapps, com Luzes, Música e Uso de IA",
-          "w": 375,
-          "h": 812
+          "titulo": "Um Pomodoro que não perde o foco",
+          "texto": "O foco ou a pausa continua de onde parou depois de uma atualização, de um reinício ou de um travamento. Numa sessão de vários focos, a tela mostra em que foco você está e a hora em que a sessão termina; pausado, os números ficam esmaecidos em vez de piscar.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/foco.png",
+              "alt": "Tela do foco mostrando o foco 2 de 3 e a hora do fim",
+              "w": 240,
+              "h": 240,
+              "leg": "Foco 2 de 3 e a hora do fim"
+            },
+            {
+              "src": "img/novidades/1.27/pausado.png",
+              "alt": "Pausa parada com os números esmaecidos",
+              "w": 240,
+              "h": 240,
+              "leg": "Pausado: números esmaecidos"
+            },
+            {
+              "src": "img/novidades/1.27/foco-painel.jpg",
+              "alt": "Aba Foco do painel com atividades e sessões",
+              "w": 375,
+              "h": 812,
+              "leg": "Foco no painel, com as sessões"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/ajustes.jpg",
-          "alt": "Painel no celular, Ajustes, com Copiar diagnóstico e Procurar redes",
-          "w": 375,
-          "h": 812
+          "titulo": "O relógio reage ao computador e à casa",
+          "texto": "O Home Assistant ou um script mostra uma mensagem curta na tela. Com o tokensmall no PC, o relógio avisa quando o Claude Code precisa de você e mostra o uso das suas IAs com mascotes. A música que toca no PC aparece com a capa. Em breve: uma ferramenta em Python, num repositório à parte, para enviar dados do PC aos miniapps com mais facilidade.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/aviso.png",
+              "alt": "Mensagem Porta aberta na tela do relógio",
+              "w": 240,
+              "h": 240,
+              "leg": "Mensagem do Home Assistant"
+            },
+            {
+              "src": "img/novidades/1.27/musica.png",
+              "alt": "Miniapp de música com a capa do álbum",
+              "w": 240,
+              "h": 240,
+              "leg": "Música com a capa"
+            },
+            {
+              "src": "img/novidades/1.27/ia.png",
+              "alt": "Miniapp Uso de IA com três mascotes",
+              "w": 240,
+              "h": 240,
+              "leg": "Uso de IA com mascotes"
+            }
+          ]
         }
       ],
       "link": {
@@ -82,37 +229,184 @@
     {
       "data": "2026-12-11",
       "titulo": "Version 1.27.0 in testing: the biggest one yet",
-      "texto": "Wi-Fi remembers up to three networks, joins the strongest one and, if a new network does not connect, goes back to the previous one by itself. Weather icons become moving pixel art, with the moon and stars at night, and a switch in Appearance keeps everything still. The panel is simpler: buttons always in view at the bottom, face filters and a miniapp Store with Music and AI usage as one app each. A focus picks up where it left off after an update or a restart, and the screen shows which focus you are on and when the session ends. The clock also reacts to your computer and your home: short messages from Home Assistant, an alert when Claude Code needs you and the song that is playing, with the cover. Coming soon: a Python tool, in its own repository, to send data from your PC to the miniapps more easily. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
-      "imgs": [
+      "texto": "1.27.0 brings everything from test versions 1.26.6 to 1.26.10 and touches almost everything you see: Wi-Fi, faces, the panel and the Pomodoro itself. Below, each part with screens from the clock and the panel. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "grupos": [
         {
-          "src": "img/novidades/1.27/clima.png",
-          "alt": "Clima face with a pixel art sun",
-          "w": 240,
-          "h": 240
+          "titulo": "Wi-Fi that sorts itself out",
+          "texto": "The clock remembers up to three other networks and joins the strongest known one when the usual one does not connect. In Settings you can look for networks and switch; if the new one does not connect, it goes back to the previous one by itself in under 30 seconds.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/ajustes.jpg",
+              "alt": "Panel on a phone, Settings, with Copy diagnostics and Find networks",
+              "w": 375,
+              "h": 812,
+              "leg": "Settings: find networks and switch without the setup screen"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/foco.png",
-          "alt": "Focus screen showing focus 2 of 3 and the time the session ends",
-          "w": 240,
-          "h": 240
+          "titulo": "Faces that move",
+          "texto": "Weather icons become smoothly animated pixel art in Weather, Matrix, Forecast, Forecast cards, LCD forecast and Flip, with the moon and stars at night. A switch in Appearance keeps everything still, and another swaps the focus count for humidity. Negative temperatures get the minus sign in every font.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/flip.gif",
+              "alt": "Flip face turning the minute",
+              "w": 240,
+              "h": 240,
+              "leg": "Flip: the minute turns with an animation"
+            },
+            {
+              "src": "img/novidades/1.27/clima.png",
+              "alt": "Weather face with a pixel art sun",
+              "w": 240,
+              "h": 240,
+              "leg": "Weather: new pixel art icons"
+            },
+            {
+              "src": "img/novidades/1.27/matriz.png",
+              "alt": "Matrix face with the weather icon",
+              "w": 240,
+              "h": 240,
+              "leg": "Matrix: weather and today's focuses"
+            },
+            {
+              "src": "img/novidades/1.27/neon.png",
+              "alt": "Neon face with the weather icon",
+              "w": 240,
+              "h": 240,
+              "leg": "Neon: weather icon and focuses"
+            },
+            {
+              "src": "img/novidades/1.27/lcd.png",
+              "alt": "Retro LCD face",
+              "w": 240,
+              "h": 240,
+              "leg": "Retro LCD"
+            },
+            {
+              "src": "img/novidades/1.27/noite.png",
+              "alt": "Tomato face at night with the moon",
+              "w": 240,
+              "h": 240,
+              "leg": "At night, moon and stars"
+            },
+            {
+              "src": "img/novidades/1.27/menos.png",
+              "alt": "Minus five degrees",
+              "w": 240,
+              "h": 240,
+              "leg": "Minus sign in every font"
+            },
+            {
+              "src": "img/novidades/1.27/aparencia.jpg",
+              "alt": "Panel, Appearance, with the Animations and Today's focuses switches",
+              "w": 375,
+              "h": 812,
+              "leg": "The new switches in Appearance"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/relogio.jpg",
-          "alt": "Panel on a phone, Clock tab, with face filters and the tabs at the bottom",
-          "w": 375,
-          "h": 812
+          "titulo": "A simpler panel",
+          "texto": "Menus and sheets were reworked, with buttons always in view at the bottom, face filters and the miniapp Store. Music and AI usage become one app each, with the style picked on the card. Clock status shows memory in a chart and copies the diagnostics in one tap.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/relogio.jpg",
+              "alt": "Panel on a phone, Clock tab, with face filters",
+              "w": 375,
+              "h": 812,
+              "leg": "Clock: filters by style"
+            },
+            {
+              "src": "img/novidades/1.27/janela.jpg",
+              "alt": "Face sheet with Preview on clock and Use this",
+              "w": 375,
+              "h": 812,
+              "leg": "Face sheet with the buttons at the bottom"
+            },
+            {
+              "src": "img/novidades/1.27/loja.jpg",
+              "alt": "Miniapp Store with Washer, Lights, Plugs, Music and AI usage",
+              "w": 375,
+              "h": 812,
+              "leg": "Miniapp Store"
+            },
+            {
+              "src": "img/novidades/1.27/estilos.jpg",
+              "alt": "AI usage miniapp with the style picker",
+              "w": 375,
+              "h": 812,
+              "leg": "One app, several styles"
+            },
+            {
+              "src": "img/novidades/1.27/miniapps.jpg",
+              "alt": "Miniapps tab with the installed ones",
+              "w": 375,
+              "h": 812,
+              "leg": "Installed miniapps"
+            },
+            {
+              "src": "img/novidades/1.27/memoria.jpg",
+              "alt": "Clock status with the memory chart",
+              "w": 375,
+              "h": 812,
+              "leg": "Clock status and memory"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/miniapps.jpg",
-          "alt": "Panel on a phone, Miniapps tab, with Lights, Music and AI usage",
-          "w": 375,
-          "h": 812
+          "titulo": "A Pomodoro that keeps its place",
+          "texto": "A focus or a break picks up where it left off after an update, a restart or a crash. In a multi focus session, the screen shows which focus you are on and when the session ends; when paused, the numbers dim instead of blinking.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/foco.png",
+              "alt": "Focus screen showing focus 2 of 3 and the end time",
+              "w": 240,
+              "h": 240,
+              "leg": "Focus 2 of 3 and the end time"
+            },
+            {
+              "src": "img/novidades/1.27/pausado.png",
+              "alt": "Paused break with dimmed numbers",
+              "w": 240,
+              "h": 240,
+              "leg": "Paused: dimmed numbers"
+            },
+            {
+              "src": "img/novidades/1.27/foco-painel.jpg",
+              "alt": "Focus tab in the panel with activities and sessions",
+              "w": 375,
+              "h": 812,
+              "leg": "Focus in the panel, with sessions"
+            }
+          ]
         },
         {
-          "src": "img/novidades/1.27/ajustes.jpg",
-          "alt": "Panel on a phone, Settings, with Copy diagnostics and Find networks",
-          "w": 375,
-          "h": 812
+          "titulo": "The clock reacts to your computer and your home",
+          "texto": "Home Assistant or a script shows a short message on screen. With tokensmall on your PC, the clock tells you when Claude Code needs you and shows your AI usage with mascots. The song playing on your PC shows up with its cover. Coming soon: a Python tool, in its own repository, to send data from your PC to the miniapps more easily.",
+          "imgs": [
+            {
+              "src": "img/novidades/1.27/aviso.png",
+              "alt": "Door open message on the clock screen",
+              "w": 240,
+              "h": 240,
+              "leg": "A message from Home Assistant"
+            },
+            {
+              "src": "img/novidades/1.27/musica.png",
+              "alt": "Music miniapp with the album cover",
+              "w": 240,
+              "h": 240,
+              "leg": "Music with the cover"
+            },
+            {
+              "src": "img/novidades/1.27/ia.png",
+              "alt": "AI usage miniapp with three mascots",
+              "w": 240,
+              "h": 240,
+              "leg": "AI usage with mascots"
+            }
+          ]
         }
       ],
       "link": {

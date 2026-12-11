@@ -7,8 +7,9 @@
 //  - notas/noticias.json   notícias por idioma (a ordem é refeita pela data, da mais nova para a mais antiga):
 //                          {"pt": [{"data": "AAAA-MM-DD", "titulo", "texto", "link": {"href", "texto"}}], "en": [...]}
 //                          "link" é opcional; href relativo ao site (ex.: "versoes.html") ou endereço completo.
-//                          "imgs" é opcional: [{"src", "alt", "w", "h"}], src relativo à raiz do site (ex.: "img/novidades/1.27/clima.png");
-//                          w e h são o tamanho do arquivo em pixels (evitam o pulo da página enquanto a imagem carrega).
+//                          "imgs" é opcional: [{"src", "alt", "w", "h", "leg"}], src relativo à raiz do site (ex.: "img/novidades/1.27/clima.png");
+//                          w e h são o tamanho do arquivo em pixels (evitam o pulo da página enquanto a imagem carrega); "leg" é a legenda (opcional).
+//                          "grupos" é opcional: [{"titulo", "texto", "imgs"}], blocos com subtítulo e as imagens de cada assunto, depois do texto.
 //  - notas/proximas.json   a seção "O que vem por aí" (opcional), por idioma:
 //                          {"pt": {"titulo", "lead", "itens": [{"t", "d", "i"}], "link": {"href", "texto"}}, "en": {...}}; "i" (opcional) = ícone de img/icons/ sem .svg
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -46,15 +47,18 @@ function noticia(n, t) {
   const data = String(n.data || '');
   const date = /^\d{4}-\d{2}-\d{2}$/.test(data)
     ? new Date(data + 'T12:00:00Z').toLocaleDateString(t.date.locale, { ...t.date.opt, timeZone: 'America/Sao_Paulo' }) : '';
-  const imgs = Array.isArray(n.imgs) && n.imgs.length ? `\n    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0">${n.imgs.map(i => {
+  const figuras = lista => `\n    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0">${lista.map(i => {
     if (!/^img\/[a-z0-9\/._-]+\.(png|jpg|gif)$/.test(i.src || '')) throw new Error('imgs.src inválido: ' + i.src);
-    const w = +i.w, h = +i.h, px = /\.png$/.test(i.src) ? 'image-rendering:pixelated;' : '';
-    return `<img src="${t.root}${esc(i.src)}" alt="${esc(i.alt || '')}" width="${w}" height="${h}" loading="lazy" style="${px}width:calc(50% - 6px);max-width:180px;height:auto;border-radius:10px;background:#000">`;
-  }).join('')}</div>` : '';
+    const w = +i.w, h = +i.h, px = /\.(png|gif)$/.test(i.src) ? 'image-rendering:pixelated;' : '';
+    const leg = i.leg ? `<figcaption style="font-size:13px;line-height:1.35;color:var(--muted);margin-top:6px">${esc(i.leg)}</figcaption>` : '';
+    return `<figure style="margin:0;width:calc(50% - 6px);max-width:180px"><img src="${t.root}${esc(i.src)}" alt="${esc(i.alt || '')}" width="${w}" height="${h}" loading="lazy" style="${px}display:block;width:100%;height:auto;border-radius:10px;background:#000">${leg}</figure>`;
+  }).join('')}</div>`;
+  const imgs = Array.isArray(n.imgs) && n.imgs.length ? figuras(n.imgs) : '';
+  const grupos = Array.isArray(n.grupos) ? n.grupos.map(g => `\n    <h3 style="margin:22px 0 4px">${esc(g.titulo)}</h3>${g.texto ? `\n    <p>${esc(g.texto)}</p>` : ''}${Array.isArray(g.imgs) && g.imgs.length ? figuras(g.imgs) : ''}`).join('') : '';
   const link = n.link && n.link.href ? `\n    <div class="btns"><a class="btn small" href="${esc(n.link.href)}">${esc(n.link.texto || n.link.href)}</a></div>` : '';
   return `  <article class="rel">
     <div class="rel-head"><h2>${esc(n.titulo)}</h2>${date ? `<time datetime="${esc(data)}">${date}</time>` : ''}</div>
-    <p>${esc(n.texto)}</p>${imgs}${link}
+    <p>${esc(n.texto)}</p>${imgs}${grupos}${link}
   </article>`;
 }
 
