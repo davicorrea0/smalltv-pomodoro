@@ -1667,6 +1667,474 @@ static int testTraducoes() {
   printf("traducoes: %s (de/ru/fr, fallback inglês, pt/en/es, NUL e telas por idioma)\n", fails ? "FALHOU" : "ok");
   return fails;
 }
+
+static int testTomatinho() {
+  struct Caso {
+    uint8_t pcMood;
+    const char *tit;
+    uint8_t pct;
+    uint32_t repMs;
+    const char *raw;
+  };
+  static const Caso CASOS[26] = {
+    {PC_OK,        "PRONTO",      25,  700, "tomatinho_00_vivo"},
+    {PC_FOCO,      "VS CODE",     65,  550, "tomatinho_01_foco"},
+    {PC_DISTR,     "YOUTUBE",     35,  550, "tomatinho_02_bronca"},
+    {PC_MUSICA,    "LO-FI",       55,  800, "tomatinho_03_musica"},
+    {PC_IA,        "CLAUDE",      80, 1450, "tomatinho_04_ia"},
+    {PC_FESTA,     "BUILD OK",   100,  650, "tomatinho_05_festa"},
+    {PC_QUENTE,    "CPU 94%",     94,  450, "tomatinho_06_quente"},
+    {PC_AFK,       "AUSENTE",     12, 1100, "tomatinho_07_dormindo"},
+    {PC_CALL,      "GOOGLE MEET", 50,  350, "tomatinho_08_call"},
+    {PC_PAUSA,     "CAFEZINHO",   40,  600, "tomatinho_09_pausa"},
+    {PC_ALERTA,    "BUILD ERR",   90,  500, "tomatinho_10_alerta"},
+    {PC_CHUVA,     "18C CHUVA",   30,  650, "tomatinho_11_chuva"},
+    {PC_FRIO,      "09C FRIO",    20,  550, "tomatinho_12_frio"},
+    {PC_AMOR,      "CARINHO",    100,  700, "tomatinho_13_amor"},
+    {PC_AGUA,      "BEBA AGUA",   70,  650, "tomatinho_14_agua"},
+    {PC_BUILD,     "COMPILANDO",  60, 1000, "tomatinho_15_build"},
+    {PC_OCULOS,    "MODO PRO",    85,  300, "tomatinho_16_oculos"},
+    {PC_SONO,      "CANSADO",     15, 1000, "tomatinho_17_sono"},
+    {PC_DUVIDA,    "HUMM...",     45,  600, "tomatinho_18_duvida"},
+    {PC_SURPRESA,  "UAU!",        95,  500, "tomatinho_19_surpresa"},
+    {PC_BUSCA,     "PROCURANDO",  55,  650, "tomatinho_20_busca"},
+    {PC_ALONGA,    "ALONGA!",     75, 1000, "tomatinho_21_alonga"},
+    {PC_PRONTO_IA, "IA PRONTA",   90,  600, "tomatinho_22_pronto_ia"},
+    {PC_TROFEU,    "CAMPEAO!",   100,  550, "tomatinho_23_trofeu"},
+    {PC_PISCADA,   "BOA!",        85,  650, "tomatinho_24_piscada"},
+    {PC_TRISTE,    "POXA...",     20,  800, "tomatinho_25_triste"},
+  };
+
+  const int FRAMES = 46;  // cruza a fronteira dos 2 s (quadro 39 -> 40..45)
+  int fails = 0;
+  long flicker = 0;
+  bool dumpAnim = getenv("TOMATINHO_DUMP_ANIM") != nullptr;
+  int animIdx = 0;
+  Frame *inc = new Frame();
+  Frame *fresh = new Frame();
+  std::vector<uint32_t> log;
+  std::vector<uint16_t> before(240 * 240);
+  std::vector<uint16_t> refs(FRAMES * 240 * 240);
+
+  struct SnapCheck {
+    std::string tag;
+    UiState st;
+    bool pomo;
+    uint8_t lang;
+    std::vector<uint16_t> px;
+  };
+  std::vector<SnapCheck> snaps;
+
+  auto stepInc = [&](const UiState &st, bool pomo, const char *saveTag = nullptr, uint8_t lang = 0) {
+    memcpy(before.data(), inc->px, sizeof inc->px);
+    log.clear();
+    inc->log = &log;
+    if (pomo) uiRenderPomodoro(st);
+    else uiRenderClock(st);
+    inc->log = nullptr;
+    for (uint32_t e : log) {
+      uint32_t i = e >> 16;
+      uint16_t c = e & 0xFFFF;
+      if (c != before[i] && c != inc->px[i]) flicker++;
+    }
+    if (saveTag) {
+      snaps.push_back({saveTag, st, pomo, lang, std::vector<uint16_t>(inc->px, inc->px + 240 * 240)});
+    }
+  };
+
+  auto verifySnaps = [&]() {
+    const uint8_t lang0 = uiLang;
+    for (const auto &sn : snaps) {
+      if (uiLang != sn.lang) uiSetLang(sn.lang);
+      uiBegin(fresh);
+      if (sn.pomo) uiRenderPomodoro(sn.st);
+      else uiRenderClock(sn.st);
+      int diff = 0, x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+      for (int i = 0; i < 240 * 240; i++) {
+        if (sn.px[i] != fresh->px[i]) {
+          diff++;
+          int x = i % 240, y = i / 240;
+          if (x < x0) x0 = x;
+          if (y < y0) y0 = y;
+          if (x > x1) x1 = x;
+          if (y > y1) y1 = y;
+        }
+      }
+      if (diff) {
+        printf("tomatinho [%s] ms=%u: %d pixels diferentes (x %d-%d, y %d-%d)\n",
+               sn.tag.c_str(), (unsigned)sn.st.ms, diff, x0, x1, y0, y1);
+        fails++;
+      }
+    }
+    if (uiLang != lang0) uiSetLang(lang0);
+    snaps.clear();
+  };
+
+  for (int m = 0; m < 26; m++) {
+    UiState st = base(14, 37, 20);
+    st.theme = THEME_TOMATINHO;
+    st.pcMood = CASOS[m].pcMood;
+    st.pcHint = CASOS[m].tit;
+    st.pcProg = CASOS[m].pct + 1;
+
+    for (int f = 0; f < FRAMES; f++) {
+      st.ms = (uint32_t)f * 50u;
+      uiBegin(fresh);
+      uiRenderClock(st);
+      memcpy(&refs[f * 240 * 240], fresh->px, sizeof fresh->px);
+    }
+
+    if (m == 0 || m == 11) {
+      if (memcmp(&refs[39 * 240 * 240], &refs[0], sizeof fresh->px) == 0) {
+        printf("tomatinho estado %d (%s): quadro 39 repetiu o quadro 0 (engasgo de 2 s)\n", m, CASOS[m].tit);
+        fails++;
+      }
+      if (memcmp(&refs[39 * 240 * 240], &refs[40 * 240 * 240], sizeof fresh->px) == 0) {
+        printf("tomatinho estado %d (%s): quadro 39 igual ao 40\n", m, CASOS[m].tit);
+        fails++;
+      }
+    }
+
+    uiBegin(inc);
+    for (int f = 0; f < FRAMES; f++) {
+      st.ms = (uint32_t)f * 50u;
+      memcpy(before.data(), inc->px, sizeof inc->px);
+      log.clear();
+      inc->log = f > 0 ? &log : nullptr;
+      uiRenderClock(st);
+      inc->log = nullptr;
+      std::set<uint32_t> flash;
+      for (uint32_t e : log) {
+        uint32_t i = e >> 16;
+        uint16_t c = e & 0xFFFF;
+        if (c != before[i] && c != inc->px[i]) flash.insert(i);
+      }
+      flicker += (long)flash.size();
+
+      int diff = 0, x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+      const uint16_t *refPx = &refs[f * 240 * 240];
+      for (int i = 0; i < 240 * 240; i++) {
+        if (inc->px[i] != refPx[i]) {
+          diff++;
+          int x = i % 240, y = i / 240;
+          if (x < x0) x0 = x;
+          if (y < y0) y0 = y;
+          if (x > x1) x1 = x;
+          if (y > y1) y1 = y;
+        }
+      }
+      if (diff) {
+        printf("tomatinho estado %d (%s) quadro %d (ms=%u): %d pixels diferentes (x %d-%d, y %d-%d)\n",
+               m, CASOS[m].tit, f, (unsigned)st.ms, diff, x0, x1, y0, y1);
+        fails++;
+        break;
+      }
+      if (dumpAnim && f < 24) {
+        char an[32];
+        snprintf(an, sizeof an, "tom_anim_%03d", animIdx++);
+        save(*inc, an);
+      }
+    }
+
+    UiState shotSt = st;
+    shotSt.ms = CASOS[m].repMs;
+    shot(CASOS[m].raw, shotSt, false);
+  }
+
+  // Transições paramétricas (~400 ms, 7 quadros intermediários): cápsula↔cápsula, cápsula→arco, arco↔arco e interrupção
+  {
+    UiState stFoco = base(14, 37, 20);
+    stFoco.theme = THEME_TOMATINHO;
+    stFoco.pcMood = PC_FOCO;
+    stFoco.ms = 200;
+    uiBegin(fresh);
+    uiRenderClock(stFoco);
+    std::vector<uint16_t> pxFocoMid(fresh->px, fresh->px + 240 * 240);
+
+    UiState st = base(14, 37, 20);
+    st.theme = THEME_TOMATINHO;
+    st.pcMood = PC_OK;
+    st.ms = 0;
+    uiBegin(inc);
+    uiRenderClock(st);
+    std::vector<uint16_t> pxVivo(inc->px, inc->px + 240 * 240);
+
+    st.pcMood = PC_FOCO;
+    bool midBlend = false;
+    bool midDiff = false;
+    for (int f = 1; f <= 8; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 8 ? "trans_vivo_foco" : nullptr, uiLang);
+      if (f == 2 && inc->px[0] != pxVivo[0] && inc->px[0] != uiRgb(204, 18, 28)) midBlend = true;
+      if (f == 4 && memcmp(inc->px, pxVivo.data(), 240 * 240 * 2) != 0 &&
+          memcmp(inc->px, pxFocoMid.data(), 240 * 240 * 2) != 0) midDiff = true;
+    }
+    if (!midBlend || !midDiff) {
+      printf("tomatinho transicao vivo->foco: nao gerou quadro intermediario real\n");
+      fails++;
+    }
+
+    st.pcMood = PC_FESTA;
+    for (int f = 9; f <= 16; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 16 ? "trans_foco_festa" : nullptr, uiLang);
+    }
+
+    st.pcMood = PC_AFK;
+    for (int f = 17; f <= 24; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 24 ? "trans_festa_afk" : nullptr, uiLang);
+    }
+
+    // Interrupção no meio da transição (3 quadros em DISTR -> interrompe com ALERTA até convergir)
+    st.pcMood = PC_DISTR;
+    for (int f = 25; f <= 27; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, nullptr, uiLang);
+    }
+    st.pcMood = PC_ALERTA;
+    for (int f = 28; f <= 35; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 35 ? "trans_interrompida" : nullptr, uiLang);
+    }
+    st.pcMood = PC_OCULOS;
+    for (int f = 36; f <= 43; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 43 ? "trans_alerta_oculos" : nullptr, uiLang);
+    }
+    st.pcMood = PC_DUVIDA;
+    for (int f = 44; f <= 51; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 51 ? "trans_oculos_duvida" : nullptr, uiLang);
+    }
+    st.pcMood = PC_SURPRESA;
+    for (int f = 52; f <= 59; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 59 ? "trans_duvida_surpresa" : nullptr, uiLang);
+    }
+    st.pcMood = PC_PISCADA;
+    for (int f = 60; f <= 67; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 67 ? "trans_surpresa_piscada" : nullptr, uiLang);
+    }
+    st.pcMood = PC_TROFEU;
+    for (int f = 68; f <= 75; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 75 ? "trans_piscada_trofeu" : nullptr, uiLang);
+    }
+    st.pcMood = PC_TRISTE;
+    for (int f = 76; f <= 83; f++) {
+      st.ms = (uint32_t)f * 50u;
+      stepInc(st, false, f == 83 ? "trans_trofeu_triste" : nullptr, uiLang);
+    }
+    verifySnaps();
+  }
+
+  // Pomodoro com Tomatinho (foco, PC_BUILD, PC_AGUA, PC_DISTR, pausado, pausa curta/agua/longa, fim, contagem e ida/volta)
+  {
+    UiState tp = base(14, 37, 20);
+    tp.theme = THEME_TOMATINHO;
+    tp.phase = PH_WORK;
+    tp.running = true;
+    tp.totalMs = 25 * 60000u;
+    tp.remainingMs = 15 * 60000u;
+    tp.activity = ACT_CODE;
+
+    uiBegin(fresh);
+    uiRenderPomodoro(tp);
+    std::vector<uint16_t> foot15(240 * 26);
+    memcpy(foot15.data(), &fresh->px[214 * 240], sizeof(uint16_t) * 240 * 26);
+
+    tp.remainingMs = 10 * 60000u;
+    uiBegin(fresh);
+    uiRenderPomodoro(tp);
+    if (memcmp(foot15.data(), &fresh->px[214 * 240], sizeof(uint16_t) * 240 * 26) == 0) {
+      printf("tomatinho pomodoro: rodape nao mudou entre 15:00 e 10:00\n");
+      fails++;
+    }
+
+    UiState idle = base(14, 37, 20);
+    idle.theme = THEME_TOMATINHO;
+    uint32_t tms = 0;
+    idle.ms = tms;
+    uiBegin(inc);
+    uiRenderClock(idle);
+
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_work" : nullptr, uiLang); }
+    tp.pcMood = PC_BUILD; tp.pcHint = "COMPILANDO";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_build" : nullptr, uiLang); }
+    tp.pcMood = PC_PRONTO_IA; tp.pcHint = "IA PRONTA";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_pronto_ia" : nullptr, uiLang); }
+    tp.pcMood = PC_ALONGA; tp.pcHint = "ALONGA!";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_alonga" : nullptr, uiLang); }
+    tp.pcMood = PC_AGUA; tp.pcHint = "BEBA AGUA";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_agua" : nullptr, uiLang); }
+    tp.pcMood = PC_DISTR; tp.pcHint = "YOUTUBE";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_distr" : nullptr, uiLang); }
+    tp.pcMood = PC_NONE; tp.pcHint = nullptr;
+    tp.running = false;
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_paused" : nullptr, uiLang); }
+    tp.running = true; tp.phase = PH_SHORT; tp.totalMs = 5 * 60000u; tp.remainingMs = 3 * 60000u;
+    for (int k = 1; k <= 2; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 2 ? "pomo_short" : nullptr, uiLang); }
+    tp.pcMood = PC_AGUA; tp.pcHint = "BEBA AGUA";
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_short_agua" : nullptr, uiLang); }
+    tp.pcMood = PC_NONE; tp.pcHint = nullptr;
+    tp.phase = PH_LONG; tp.totalMs = 15 * 60000u; tp.remainingMs = 12 * 60000u;
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_long" : nullptr, uiLang); }
+    tp.celebrate = true;
+    for (int k = 1; k <= 8; k++) { tms += 50u; tp.ms = tms; stepInc(tp, true, k == 8 ? "pomo_celebrate" : nullptr, uiLang); }
+
+    for (int k = 1; k <= 8; k++) { tms += 50u; idle.ms = tms; stepInc(idle, false, k == 8 ? "pomo_volta_idle" : nullptr, uiLang); }
+    verifySnaps();
+  }
+
+  // Horário noturno configurado (nightMode: 0 auto, 1 dia, 2 noite)
+  {
+    UiState n1 = base(23, 30, 0); n1.theme = THEME_TOMATINHO; n1.nightMode = 1;
+    uiBegin(fresh); uiRenderClock(n1);
+    if (fresh->px[0] != uiRgb(218, 22, 30)) { printf("tomatinho nightMode=1 deveria ficar acordado\n"); fails++; }
+
+    UiState n2 = base(19, 30, 0); n2.theme = THEME_TOMATINHO; n2.nightMode = 2;
+    uiBegin(fresh); uiRenderClock(n2);
+    if (fresh->px[0] != uiRgb(36, 16, 26)) { printf("tomatinho nightMode=2 deveria dormir\n"); fails++; }
+
+    UiState n3 = base(23, 30, 0); n3.theme = THEME_TOMATINHO; n3.nightMode = 0;
+    uiBegin(fresh); uiRenderClock(n3);
+    if (fresh->px[0] != uiRgb(36, 16, 26)) { printf("tomatinho nightMode=0 as 23:30 deveria dormir\n"); fails++; }
+
+    // Dia chuvoso: momento curto de chuva aconchegante + maior parte do tempo alegre/piscando
+    UiState r1 = base(14, 37, 5); r1.theme = THEME_TOMATINHO; r1.wx.code = 61; r1.wx.rainIn = 0;
+    uiBegin(fresh); uiRenderClock(r1);
+    if (fresh->px[0] != uiRgb(210, 22, 36)) { printf("tomatinho chuva aos 5s deveria mostrar TM_CHUVA\n"); fails++; }
+
+    UiState r2 = base(14, 37, 25); r2.theme = THEME_TOMATINHO; r2.wx.code = 61; r2.wx.rainIn = 0;
+    uiBegin(fresh); uiRenderClock(r2);
+    if (fresh->px[0] != uiRgb(218, 22, 30)) { printf("tomatinho chuva aos 25s deveria voltar para TM_VIVO\n"); fails++; }
+
+    UiState r3 = base(14, 37, 37); r3.theme = THEME_TOMATINHO; r3.wx.code = 61; r3.wx.rainIn = 0;
+    uiBegin(fresh); uiRenderClock(r3);
+    if (fresh->px[0] != uiRgb(220, 22, 34)) { printf("tomatinho aos 37s deveria piscar TM_PISCADA\n"); fails++; }
+  }
+
+  // 6 idiomas + corte seguro de UTF-8 longo no rodapé sem encostar no relógio
+  {
+    const uint8_t idiomaInicial = uiLang;
+    for (uint8_t l = 0; l <= 5; l++) {
+      uiSetLang(l);
+      UiState st = base(14, 37, 20);
+      st.theme = THEME_TOMATINHO;
+      uiBegin(inc);
+      st.ms = 0;
+      uiRenderClock(st);
+      for (int f = 1; f <= 4; f++) {
+        st.ms = (uint32_t)f * 50u;
+        stepInc(st, false, f == 4 ? "idioma_idle" : nullptr, l);
+      }
+      st.wx.code = 61; st.wx.rainIn = 15;
+      for (int f = 5; f <= 12; f++) {
+        st.ms = (uint32_t)f * 50u;
+        stepInc(st, false, f == 12 ? "idioma_chuva" : nullptr, l);
+      }
+      UiState tp = st;
+      tp.phase = PH_WORK; tp.running = true; tp.totalMs = 1500000u; tp.remainingMs = 900000u; tp.activity = ACT_STUDY;
+      for (int f = 13; f <= 20; f++) {
+        tp.ms = (uint32_t)f * 50u;
+        stepInc(tp, true, f == 20 ? "idioma_pomo" : nullptr, l);
+      }
+      verifySnaps();
+    }
+    uiSetLang(idiomaInicial);
+
+    UiState utf = base(14, 37, 20);
+    utf.theme = THEME_TOMATINHO;
+    utf.pcMood = PC_IA;
+    utf.pcHint = "\xD0\x90\xD0\x91\xD0\x92\xD0\x93\xD0\x94\xD0\x95\xD0\x96\xD0\x97\xD0\x98\xD0\x99\xD0\x9A\xD0\x9B\xD0\x9C\xD0\x9D\xD0\x9E\xD0\x9F\xD0\xA0\xD0\xA1";
+    uiBegin(inc);
+    utf.ms = 0;
+    uiRenderClock(utf);
+    utf.ms = 50;
+    stepInc(utf, false, "utf8_hint", uiLang);
+
+    utf.pcHint = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    utf.ms = 100;
+    stepInc(utf, false, "ascii_hint_26", uiLang);
+    uint16_t bgIa = uiRgb(212, 24, 30);
+    for (int y = 220; y < 230; y++) {
+      for (int x = 148; x < 192; x++) {
+        if (inc->px[y * 240 + x] != bgIa) {
+          printf("tomatinho ascii_hint_26 invadiu area antes do relogio em (%d,%d)\n", x, y);
+          fails++;
+          y = 230;
+          break;
+        }
+      }
+    }
+    verifySnaps();
+  }
+
+  if (getenv("TOMATINHO_DUMP_SEQS") != nullptr) {
+    auto dumpSeq = [&](const char *prefix, const int *order, int count, uint32_t startMs) {
+      UiState st = base(14, 37, 20);
+      st.theme = THEME_TOMATINHO;
+      auto setCase = [&](int cIdx) {
+        st.pcMood = CASOS[cIdx].pcMood;
+        st.pcHint = CASOS[cIdx].tit;
+        st.pcProg = CASOS[cIdx].pct + 1;
+      };
+      int frameIdx = 0;
+      uint32_t seqMs = startMs;
+      char fn[32];
+
+      setCase(order[0]);
+      st.ms = seqMs;
+      uiBegin(inc);
+      uiRenderClock(st);
+      snprintf(fn, sizeof fn, "%s_%03d", prefix, frameIdx++);
+      save(*inc, fn);
+
+      for (int f = 1; f < 24; f++) {
+        seqMs += 50u;
+        st.ms = seqMs;
+        stepInc(st, false, nullptr, uiLang);
+        snprintf(fn, sizeof fn, "%s_%03d", prefix, frameIdx++);
+        save(*inc, fn);
+      }
+
+      for (int k = 1; k < count; k++) {
+        setCase(order[k]);
+        for (int f = 0; f < 31; f++) {
+          seqMs += 50u;
+          st.ms = seqMs;
+          stepInc(st, false, nullptr, uiLang);
+          snprintf(fn, sizeof fn, "%s_%03d", prefix, frameIdx++);
+          save(*inc, fn);
+        }
+      }
+
+      setCase(order[0]);
+      for (int f = 0; f < 7; f++) {
+        seqMs += 50u;
+        st.ms = seqMs;
+        stepInc(st, false, nullptr, uiLang);
+        snprintf(fn, sizeof fn, "%s_%03d", prefix, frameIdx++);
+        save(*inc, fn);
+      }
+    };
+
+    static const int SEQ_AUTO[8] = {0, 1, 9, 5, 11, 12, 6, 7};
+    static const int SEQ_COMP[6] = {2, 3, 4, 8, 10, 13};
+    dumpSeq("tom_seq_auto", SEQ_AUTO, 8, 0u);
+    dumpSeq("tom_seq_comp", SEQ_COMP, 6, 1400u);
+  }
+
+  inc->log = nullptr;
+  delete inc;
+  delete fresh;
+  printf("tomatinho (26 estados x %d quadros, transicoes, pomodoro, noite, chuva, 6 idiomas): %s (%ld pixels piscando)\n",
+         FRAMES, fails ? "FALHOU" : "ok", flicker);
+  if (flicker) fails++;
+  return fails;
+}
 #include "out/tint_test.inc"
 
 int main() {
@@ -1807,6 +2275,7 @@ int main() {
     uiSetLang(idiomaInicial);
   }
   fails += checkIncremental("pomodoro", p, true) != 0;
+  { UiState tp = p; tp.theme = THEME_TOMATINHO; fails += checkIncremental("tomatinho_pomo", tp, true) != 0; }
   fails += checkTransitions(p);
   fails += checkSlide();
   fails += checkRodizioPacotes();
@@ -1825,5 +2294,6 @@ int main() {
   fails += testMotion();
   fails += testMuitasAreas();
   fails += TintTest::run();
+  fails += testTomatinho();
   return fails;
 }

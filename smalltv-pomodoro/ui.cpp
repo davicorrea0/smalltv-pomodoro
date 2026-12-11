@@ -80,7 +80,7 @@ const char *trP(PGM_P pt, PGM_P en, PGM_P es) {
   return b;
 }
 // rótulos dentro do anel do Pomodoro: até 11 caracteres
-static const char *phaseLabel(uint8_t p) {
+const char *uiPhaseLabel(uint8_t p) {
   return p == PH_WORK ? tr("FOCO", "FOCUS", "FOCO") : p == PH_SHORT ? tr("PAUSA", "BREAK", "PAUSA") : p == PH_LONG ? tr("PAUSA LONGA", "LONG BREAK", "PAUSA LARGA") : "";
 }
 
@@ -507,7 +507,7 @@ void streakBadge(int x, int y, uint16_t streak, uint16_t c) {
 
 // Atividades do foco (UiActivity): objeto ao lado do tomate e título da tela do Pomodoro.
 static const UiSprite *const ACTIVITY_SPRITE[ACT_COUNT] PROGMEM = {&SPR_LIVRO, &SPR_CADERNO, &SPR_NOTEBOOK, &SPR_PRANCHETA, &SPR_PALETA_PINTOR};
-static const char *activityLabel(uint8_t a) {
+const char *uiActivityLabel(uint8_t a) {
   switch (a) {
     case 1: return tr("ESTUDANDO", "STUDYING", "ESTUDIANDO");
     case 2: return tr("PROGRAMANDO", "CODING", "PROGRAMANDO");
@@ -976,6 +976,11 @@ static void ringDot(int deg, uint16_t c) {
 
 void uiRenderPomodoro(const UiState &s) {
   notifyLcdView(false);
+  if (s.theme == THEME_TOMATINHO) {
+    bool full = enter(THEME_TOMATINHO);
+    themeTomatinho(s, full);
+    return;
+  }
   bool full = enter(SCR_POMO);
   uint16_t col = phaseColor(s.phase);
   // anel: trilho apagado + progresso na cor da fase, desenhado só no trecho novo (totalMs <= 99 min cabe em 32 bits x 360)
@@ -989,7 +994,7 @@ void uiRenderPomodoro(const UiState &s) {
   if (target > lastRing) lastRing = target;
 
   uint8_t act = s.activity < ACT_COUNT ? s.activity : ACT_READ;
-  const char *label = s.phase == PH_WORK ? activityLabel(act) : phaseLabel(s.phase);
+  const char *label = s.phase == PH_WORK ? uiActivityLabel(act) : uiPhaseLabel(s.phase);
   if (changed(cA, label)) {
     G->fillRect(50, 44, 140, 18, BG);  // dentro do anel (raio interno 104)
     textC(120, 46, 2, col, label);

@@ -575,7 +575,7 @@ function loadFaces(){return fetch('/api/faces').then(r=>r.json()).then(j=>{let t
 // Estilos: os mesmos do site (tags do faces.js e do catálogo). Animado: pacote com sprite de vários quadros ou brilho pulsante
 // (campo anim do catálogo, que o site só preenche nesses casos); entre os nativos, só o Flip (virada das plaquinhas), os outros não têm movimento próprio.
 // Nativos: na ordem de faces_list.h, estilos como no faces.js. Pacote fora do catálogo (instalado de arquivo) não tem estilo nem "anim" conhecidos.
-const FSTY=[['digital','Digital'],['pixel','Pixel art'],['analogico','Analógico'],['retro','Retrô'],['esportivo','Esportivo']],BTAG=['pixel digital','pixel','analogico','digital','digital retro','digital retro','digital retro','digital','digital','digital','digital retro','digital','digital'],BANIM=[5];
+const FSTY=[['digital','Digital'],['pixel','Pixel art'],['analogico','Analógico'],['retro','Retrô'],['esportivo','Esportivo']],BTAG=['pixel digital','pixel','analogico','digital','digital retro','digital retro','digital retro','digital','digital','digital','digital retro','digital','digital','pixel'],BANIM=[5,13];
 // META: id do pacote -> [estilos, animado], do catálogo; guardado no navegador para filtrar sem internet
 let FLT='all',META={},metaTried=false;try{FLT=localStorage.faceflt||'all'}catch(e){}try{META=JSON.parse(localStorage.facemeta||'{}')}catch(e){}
 const mtok=m=>m?m[0]+(m[1]?' anim':''):'',ftok=f=>f.pkg?'dl '+mtok(META[f.pkg]):'nat '+(BTAG[f.t]||'')+(BANIM.includes(f.t)?' anim':'');

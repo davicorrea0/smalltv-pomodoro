@@ -223,6 +223,44 @@ static const char *ipString() {
   return ipText;
 }
 
+static uint8_t parsePcState(const char *st) {
+  if (!st || !*st) return PC_NONE;
+  static const char KEYS[] PROGMEM = "OK\0FOCO\0DISTR\0AFK\0MUSICA\0CALL\0IA\0FESTA\0QUENTE\0PAUSA\0ALERTA\0CHUVA\0FRIO\0AMOR\0AGUA\0BUILD\0OCULOS\0SONO\0DUVIDA\0SURPRESA\0BUSCA\0ALONGA\0PRONTO_IA\0TROFEU\0PISCADA\0TRISTE";
+  PGM_P p = KEYS;
+  for (uint8_t i = PC_OK; i <= PC_TRISTE; i++, p += strlen_P(p) + 1)
+    if (!strcmp_P(st, p)) return i;
+  if (!strcmp_P(st, PSTR("VIVO"))) return PC_OK;
+  if (!strcmp_P(st, PSTR("BRONCA"))) return PC_DISTR;
+  if (!strcmp_P(st, PSTR("DORMINDO"))) return PC_AFK;
+  if (!strcmp_P(st, PSTR("CAFE"))) return PC_PAUSA;
+  if (!strcmp_P(st, PSTR("ERRO")) || !strcmp_P(st, PSTR("BUG"))) return PC_ALERTA;
+  if (!strcmp_P(st, PSTR("CARINHO"))) return PC_AMOR;
+  if (!strcmp_P(st, PSTR("WATER")) || !strcmp_P(st, PSTR("HIDRATAR"))) return PC_AGUA;
+  if (!strcmp_P(st, PSTR("DEPLOY")) || !strcmp_P(st, PSTR("COMPILANDO"))) return PC_BUILD;
+  if (!strcmp_P(st, PSTR("COOL")) || !strcmp_P(st, PSTR("SOL")) || !strcmp_P(st, PSTR("PRO"))) return PC_OCULOS;
+  if (!strcmp_P(st, PSTR("CANSADO")) || !strcmp_P(st, PSTR("BOCEJO"))) return PC_SONO;
+  if (!strcmp_P(st, PSTR("WTF")) || !strcmp_P(st, PSTR("CONFUSO"))) return PC_DUVIDA;
+  if (!strcmp_P(st, PSTR("WOW")) || !strcmp_P(st, PSTR("UAU"))) return PC_SURPRESA;
+  if (!strcmp_P(st, PSTR("LUPA")) || !strcmp_P(st, PSTR("SEARCH"))) return PC_BUSCA;
+  if (!strcmp_P(st, PSTR("POSTURA")) || !strcmp_P(st, PSTR("STRETCH"))) return PC_ALONGA;
+  if (!strcmp_P(st, PSTR("DING")) || !strcmp_P(st, PSTR("RESPOSTA")) || !strcmp_P(st, PSTR("IAPRONT"))) return PC_PRONTO_IA;
+  if (!strcmp_P(st, PSTR("TROPHY")) || !strcmp_P(st, PSTR("CAMPEAO"))) return PC_TROFEU;
+  if (!strcmp_P(st, PSTR("WINK")) || !strcmp_P(st, PSTR("BOA")) || !strcmp_P(st, PSTR("JOINHA"))) return PC_PISCADA;
+  if (!strcmp_P(st, PSTR("POXA")) || !strcmp_P(st, PSTR("SAD"))) return PC_TRISTE;
+  return PC_NONE;
+}
+
+static uint8_t parsePcPct(const char *v) {
+  if (!v || !*v) return 0;  // 0 = ausente
+  unsigned pct = 0;
+  for (const char *p = v; *p; p++) {
+    if (*p < '0' || *p > '9') return 0;
+    pct = pct * 10u + (unsigned)(*p - '0');
+    if (pct > 100u) return 0;
+  }
+  return (uint8_t)(pct + 1u);
+}
+
 static UiState makeState() {
   UiState s;
   memset(&s, 0, sizeof s);
@@ -263,6 +301,10 @@ static UiState makeState() {
   s.ip = ipString();
   s.ms = millis();
   appDataExpire(s.ms);  // dados de fora: o campo vencido é descartado já, senão a aritmética com sinal o reviveria após 24,8 dias
+  s.pcMood = parsePcState(appDataGet("pc_st", s.ms));
+  s.pcHint = s.pcMood != PC_NONE ? appDataGet("pc_tit", s.ms) : nullptr;
+  s.pcProg = s.pcMood != PC_NONE ? parsePcPct(appDataGet("pc_pct", s.ms)) : 0;
+  s.nightMode = (cfg.nightOn && s.timeOk) ? (isNightTime(s.now) ? 2 : 1) : 0;
   s.celebrate = alertUntil != 0;  // fase acabou de terminar: animação de fim no Pomodoro
   return s;
 }
@@ -534,7 +576,9 @@ void loop() {
     viewUntil = 0;
   }
 
-  if (now - lastRender < 100) return;
+  uint8_t activeTheme = previewActive() ? previewTheme : cfg.theme;
+  uint32_t renderMs = (!inAlbum && activeTheme == THEME_TOMATINHO) ? 50 : 100;
+  if (now - lastRender < renderMs) return;
   lastRender = now;
 
   if (alertUntil) {
