@@ -84,7 +84,9 @@ struct Settings {
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
   uint8_t albumClock;   // overlay nas fotos/GIFs: 0 off, 1..4 cantos, 5 barra embaixo, 6 barra em cima, 7 variar; lixo vira 0
   uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
+  uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
 };
+const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
 // ---------- recuperação: 3 inicializações curtas seguidas ----------

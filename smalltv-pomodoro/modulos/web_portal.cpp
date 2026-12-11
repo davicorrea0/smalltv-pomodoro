@@ -482,6 +482,8 @@ static void sendState() {
     j += cfg.mode;
     j += F(",\"delay\":");
     j += cfg.albumDelay;
+    j += F(",\"shuffle\":");
+    j += cfg.albumShuffle ? 1 : 0;  // loadSettings e /api/settings só deixam 0 ou ALBUM_SHUFFLE_ON
     j += F(",\"color\":\"");
     j += color;
     j += F("\",\"non\":");
@@ -1539,6 +1541,7 @@ void setupWeb() {
     uint8_t prevAclk = cfg.albumClock, prevAinfo = cfg.albumInfo;
     cfg.albumClock = argRange("aclk", cfg.albumClock, 0, 7);
     cfg.albumInfo = argRange("ainfo", cfg.albumInfo, 0, 1);
+    cfg.albumShuffle = argRange("shuffle", cfg.albumShuffle == ALBUM_SHUFFLE_ON, 0, 1) ? ALBUM_SHUFFLE_ON : 0;
     cfg.nightOn = argRange("non", cfg.nightOn, 0, 1);
     cfg.nightStart = argRange("nstart", cfg.nightStart, 0, 23);
     cfg.nightEnd = argRange("nend", cfg.nightEnd, 0, 23);
