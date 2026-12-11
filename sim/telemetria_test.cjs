@@ -156,7 +156,7 @@ ${line(/uint8_t diagWhere = 0;/)}
 ${line(/static uint32_t diagStall = 0;/)}
 ${line(/static uint8_t diagStallAt = 0;/)}
 static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0;
-static bool prevWifiHas() { return true; }  // rede anterior guardada (web_portal.cpp)
+static uint8_t prevWifiCount() { return 3; }  // redes conhecidas guardadas (web_portal.cpp): o maior valor
 // alexa e o resto do último pedaço
 static uint32_t alexaSeen = 5, previewUntil = 0; static uint8_t alexaLast = 1, alexaMin = 25; static char lanName[12] = "cozinha-dav", netName[16] = "smalltv-abcdef"; static uint16_t pomoDrawMs = 120, phaseSeq = 1, shownSeq = 1;
 static struct { String toString() const { return String("192.168.100.200"); } } alexaIp;

@@ -12,6 +12,7 @@
 #  - modo configuração: nova tentativa da rede salva a cada 90 s só com o AP vazio, sem reinício por tempo (portal_retry_test.cjs);
 #  - conexão do boot com um SDK de mentira: 11n e 20,5 dBm antes, um begin, IP sem GOT_IP marca boot.wf + 8, sem rede vai ao portal (wifi_ip_test.cjs);
 #  - conexão do boot como no smalltv-mod (issue #250): contrato do código real (wifi_conexao_fonte_test.cjs); grupos de motivo e rede do painel (wifi_fallback_test.cpp);
+#  - redes Wi-Fi conhecidas: escolha pelo sinal no boot (redes_salvas_test.cpp) e o boot e a troca de rede com um SDK de mentira (wifi_ip_test.cjs);
 #  - ETag do painel no GET /: 304 só com o painel desta versão, carregador sem ETag, login antes (painel_etag_test.cjs);
 #  - cor quente (warm.h): os comandos do gama digital de dia, de noite e na prévia;
 #  - curva de brilho (bri_curva.h) contra a fórmula com powf, em todas as entradas;
@@ -54,6 +55,8 @@ done
 g++ -std=c++17 -fsanitize=address,undefined -g -w wifi_fallback_test.cpp -o "$T/wifi_fallback"
 "$T/wifi_fallback"
 [ -n "${GEN:-}" ] || node wifi_conexao_fonte_test.cjs
+g++ -std=c++17 -fsanitize=address,undefined -g -w redes_salvas_test.cpp -o "$T/redes_salvas"
+"$T/redes_salvas"
 g++ -std=c++17 -fsanitize=address,undefined -g -w warm_test.cpp -o "$T/warm"
 "$T/warm"
 g++ -std=c++17 -fsanitize=address,undefined -g -w http_body_test.cpp -o "$T/http_body"

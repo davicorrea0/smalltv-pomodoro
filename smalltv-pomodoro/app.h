@@ -121,17 +121,24 @@ const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
-// Rede anterior: a que estava gravada no SDK antes de uma troca pelo painel (wifiTryNew). O SDK guarda uma rede só; sem
-// esta, trocar para uma rede passageira (o hotspot do celular) e desligá-la deixava o relógio no portal. No boot, se a
-// atual não conecta, o connectStored tenta esta; conectando, as duas trocam de lugar. Gravada só quando a troca dá certo
-// (e na troca de lugar): ligar não gasta flash. /api/wifireset, /rec/wifi e /rec/wipe a apagam (prevWifiClear).
+// Redes conhecidas: as que estavam gravadas no SDK antes de uma troca pelo painel (wifiTryNew) ou de uma troca de lugar no
+// boot. O SDK guarda uma rede só; sem estas, trocar para uma rede passageira (o hotspot do celular) e desligá-la, ou mudar
+// de lugar, deixava o relógio no portal. Três vagas, todas do mesmo registro PrevWifi (cada uma com a sua marca): a vaga 0
+// é a "rede anterior" do #257, no mesmo offset (sem migração: vaga com lixo é vaga vazia), e a lista anda uma vaga a cada
+// rede nova, a mais antiga sai. No boot, se a atual não conecta, o connectStored varre uma vez e tenta as conhecidas que
+// aparecerem, da de sinal mais forte para a mais fraca; conectando, a que funcionou vira a do SDK e a atual entra na lista.
+// Gravadas só quando a troca dá certo: ligar não gasta flash. /api/wifireset, /rec/wifi, /api/wififorget (só a lista) e
+// /rec/wipe as apagam (prevWifiClear).
 struct PrevWifi { uint32_t magic; char ssid[33]; char psk[65]; };
 const uint32_t PREVW_MAGIC = 0x50525657;  // "PRVW"
+const int PREVW_N = 3;
 const int PREVW_OFF = WIFIH_OFF + sizeof(WifiHint);
-const int EE_SIZE = PREVW_OFF + sizeof(PrevWifi);
+inline int prevWifiOff(int i) { return PREVW_OFF + i * (int)sizeof(PrevWifi); }
+const int EE_SIZE = PREVW_OFF + PREVW_N * sizeof(PrevWifi);
 static_assert(sizeof(WifiHint) == 16, "registro do Wi-Fi mudou de tamanho");
 static_assert(sizeof(PrevWifi) == 104, "registro da rede anterior mudou de tamanho");
 static_assert(PREVW_OFF == 460, "a rede anterior mudou de lugar na EEPROM (o WifiHint fica reservado antes dela)");
+static_assert(PREVW_N == 3 && EE_SIZE == 772, "as vagas de rede conhecida mudaram: o buffer da EEPROM fica no heap");
 static_assert(sizeof(CrashRec) == 28, "registro da queda mudou de tamanho");
 static_assert(sizeof(FW_VERSION) <= sizeof(CrashRec::ver), "a versao nao cabe no registro da queda");
 const uint32_t CRASH_RTC_TAG = 0x55505453;  // "UPTS"
@@ -418,7 +425,7 @@ void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
 void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
-void prevWifiClear();  // apaga a rede anterior (PrevWifi) da EEPROM, se houver
+void prevWifiClear();  // apaga as redes conhecidas (vagas PrevWifi) da EEPROM, se houver
 void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
 void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)
