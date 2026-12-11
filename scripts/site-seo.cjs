@@ -76,6 +76,12 @@ const PAGES = [
       pt: 'Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.',
       en: 'Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.' },
     alt: { pt: 'Os mostradores do SmallTV Pomodoro no relógio GeekMagic SmallTV Ultra', en: 'SmallTV Pomodoro clock faces on the GeekMagic SmallTV Ultra' }, home: true },
+  { pt: 'simulador.html', en: 'en/simulator.html', img: 'img/mostradores.png',
+    title: { pt: 'Simulador e editor de mostradores — SmallTV Pomodoro', en: 'Live simulator and clock face editor — SmallTV Pomodoro' },
+    desc: {
+      pt: 'Teste os mostradores embutidos e o timer Pomodoro, e crie ou valide pacotes .json direto no navegador.',
+      en: 'Try the built-in clock faces and the Pomodoro timer, and build or validate .json face packs right in your browser.' },
+    alt: { pt: 'Simulador ao vivo do SmallTV Pomodoro no navegador', en: 'SmallTV Pomodoro live browser simulator' } },
   { pt: 'galeria.html', en: 'en/gallery.html', img: 'img/mostradores.png',
     title: { pt: 'Recursos para o SmallTV Ultra: mostradores e mais — SmallTV Pomodoro', en: 'Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV Pomodoro' },
     desc: {
@@ -210,6 +216,12 @@ function cartaoApp(a, lang, root) {
 
 // ---------- aplicar nas páginas ----------
 const hash = f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex').slice(0, 8);
+// o .wasm do simulador é baixado pelo sim-ui.js: a versão dele vai no endereço, e o sim-ui.js muda junto (e o ?v= dele nas páginas)
+if (fs.existsSync(path.join(site, 'sim/sim-ui.js')) && fs.existsSync(path.join(site, 'sim/smalltv-sim.wasm'))) {
+  const ui = path.join(site, 'sim/sim-ui.js'), antes = fs.readFileSync(ui, 'utf8');
+  const depois = antes.replace(/sim\/smalltv-sim\.wasm(\?v=\w+)?'/g, `sim/smalltv-sim.wasm?v=${hash('sim/smalltv-sim.wasm')}'`);
+  if (depois !== antes) fs.writeFileSync(ui, depois);
+}
 const gen = (html, valores) => html.replace(/<!--g:(\w+)-->[\s\S]*?<!--\/g-->/g, (m, k) => {
   if (!(k in valores)) die(`marcador <!--g:${k}--> desconhecido`);
   return `<!--g:${k}-->${valores[k]}<!--/g-->`;
@@ -240,7 +252,7 @@ for (const page of PAGES) for (const lang of ['pt', 'en']) {
   }
   html = gen(html, valores);
   // endereço novo do script a cada mudança do conteúdo (o ?v= é o que fura o cache do navegador)
-  html = html.replace(/(\b(?:faces|galeria)\.js)\?v=\w+/g, (m, js) => `${js}?v=${hash(js)}`);
+  html = html.replace(/((?:sim\/)?(?:faces|galeria|sim-ui|smalltv-wasm)\.js)\?v=\w+/g, (m, js) => `${js}?v=${hash(js)}`);
   write(file, html);
   unicos.add(file);
 }
