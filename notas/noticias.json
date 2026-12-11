@@ -1,9 +1,41 @@
 {
   "pt": [
     {
-      "data": "2026-12-01",
-      "titulo": "Versão 1.27.0 em teste: o relógio que reage",
-      "texto": "Mensagens curtas na tela vindas do Home Assistant ou de scripts, aviso quando o Claude Code precisa de você (pelo tokensmall), mascotes e régua de ritmo no Uso de IA, miniapps de música com a capa do álbum e armazém de 30 campos. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "data": "2026-12-11",
+      "titulo": "Versão 1.27.0 em teste: a maior até agora",
+      "texto": "O Wi-Fi lembra até três redes, entra na mais forte e, se uma rede nova não conectar, volta sozinho para a anterior. Os ícones do clima viram pixel art que se mexe, com lua e estrelas à noite, e uma chave em Aparência deixa tudo parado. O painel ficou mais simples: botões sempre à vista no rodapé, filtros de mostradores e uma Loja de miniapps com Música e Uso de IA em um app cada. O foco continua de onde parou depois de uma atualização ou de um reinício, e a tela mostra em que foco você está e a hora em que a sessão termina. O relógio também reage ao computador e à casa: mensagens curtas do Home Assistant, aviso quando o Claude Code precisa de você e a música que está tocando, com a capa. Em breve: uma ferramenta em Python, num repositório à parte, para enviar dados do PC aos miniapps com mais facilidade. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "imgs": [
+        {
+          "src": "img/novidades/1.27/clima.png",
+          "alt": "Mostrador Clima com o sol em pixel art",
+          "w": 240,
+          "h": 240
+        },
+        {
+          "src": "img/novidades/1.27/foco.png",
+          "alt": "Tela do foco mostrando o foco 2 de 3 e a hora em que a sessão termina",
+          "w": 240,
+          "h": 240
+        },
+        {
+          "src": "img/novidades/1.27/relogio.jpg",
+          "alt": "Painel no celular, aba Relógio, com filtros de mostradores e as abas no rodapé",
+          "w": 375,
+          "h": 812
+        },
+        {
+          "src": "img/novidades/1.27/miniapps.jpg",
+          "alt": "Painel no celular, aba Miniapps, com Luzes, Música e Uso de IA",
+          "w": 375,
+          "h": 812
+        },
+        {
+          "src": "img/novidades/1.27/ajustes.jpg",
+          "alt": "Painel no celular, Ajustes, com Copiar diagnóstico e Procurar redes",
+          "w": 375,
+          "h": 812
+        }
+      ],
       "link": {
         "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
         "texto": "Contar como foi o teste"
@@ -48,9 +80,41 @@
   ],
   "en": [
     {
-      "data": "2026-12-01",
-      "titulo": "Version 1.27.0 in testing: the clock that reacts",
-      "texto": "Short messages on screen from Home Assistant or scripts, an alert when Claude Code needs you (through tokensmall), mascots and a pace marker in AI usage, music miniapps with the album cover and a 30-field data store. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "data": "2026-12-11",
+      "titulo": "Version 1.27.0 in testing: the biggest one yet",
+      "texto": "Wi-Fi remembers up to three networks, joins the strongest one and, if a new network does not connect, goes back to the previous one by itself. Weather icons become moving pixel art, with the moon and stars at night, and a switch in Appearance keeps everything still. The panel is simpler: buttons always in view at the bottom, face filters and a miniapp Store with Music and AI usage as one app each. A focus picks up where it left off after an update or a restart, and the screen shows which focus you are on and when the session ends. The clock also reacts to your computer and your home: short messages from Home Assistant, an alert when Claude Code needs you and the song that is playing, with the cover. Coming soon: a Python tool, in its own repository, to send data from your PC to the miniapps more easily. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "imgs": [
+        {
+          "src": "img/novidades/1.27/clima.png",
+          "alt": "Clima face with a pixel art sun",
+          "w": 240,
+          "h": 240
+        },
+        {
+          "src": "img/novidades/1.27/foco.png",
+          "alt": "Focus screen showing focus 2 of 3 and the time the session ends",
+          "w": 240,
+          "h": 240
+        },
+        {
+          "src": "img/novidades/1.27/relogio.jpg",
+          "alt": "Panel on a phone, Clock tab, with face filters and the tabs at the bottom",
+          "w": 375,
+          "h": 812
+        },
+        {
+          "src": "img/novidades/1.27/miniapps.jpg",
+          "alt": "Panel on a phone, Miniapps tab, with Lights, Music and AI usage",
+          "w": 375,
+          "h": 812
+        },
+        {
+          "src": "img/novidades/1.27/ajustes.jpg",
+          "alt": "Panel on a phone, Settings, with Copy diagnostics and Find networks",
+          "w": 375,
+          "h": 812
+        }
+      ],
       "link": {
         "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/44",
         "texto": "Tell us how the test went"
