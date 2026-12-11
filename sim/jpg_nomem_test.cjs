@@ -53,7 +53,7 @@ struct JPEGDEC {
   int getLastError() { return (g_open && g_decode) ? 0 : g_err; }
   void close() {}
 };
-struct JPEGDRAW; int mediaOpen, mediaClose, jpgRead, jpgSeek, jpgDraw;
+struct JPEGDRAW; int mediaOpen, mediaClose, ownOpen, ownClose, jpgRead, jpgSeek, jpgDraw;
 enum { GIF_PALETTE_RGB565_LE = 1, GIF_PALETTE_RGB565_BE = 2, GIF_SUCCESS = 0, GIF_DECODE_ERROR = 1, GIF_ERROR_MEMORY = 9 };
 struct AnimatedGIF {
   uint8_t pad[668];
