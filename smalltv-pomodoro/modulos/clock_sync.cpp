@@ -62,6 +62,53 @@ void rtcTimeRestore() {
   softTime(t, 2);
 }
 
+// ---------- sessão na memória RTC (sessao_rtc.h) ----------
+// A cada segundo, com uma fase em andamento ou pausada, grava fase, tempo que falta e focos do ciclo nos blocos 44-49;
+// parado, apaga uma vez. Nunca com o comando do eboot à espera (ebootPending): a atualização aplica intacta e a
+// sessão volta com o que foi gravado antes dela.
+static uint32_t sessRtcMs = 0;
+static bool sessRtcSet = false;
+
+void sessionRtcSave(bool now) {
+  uint32_t ms = millis();
+  if (!now && (uint32_t)(ms - sessRtcMs) < 1000) return;
+  sessRtcMs = ms;
+  if (phase == IDLE && !sessRtcSet) return;
+  if (ebootPending()) return;
+  SessionRtc s = {};
+  if (phase != IDLE)
+    s = sessionRtcMake((uint8_t)phase, running, cycleDone, sessionFoci, totalMs, remainingMs, system_get_rtc_time());
+  ESP.rtcUserMemoryWrite(RTC_SESSION_BLOCK, (uint32_t *)&s, sizeof s);
+  sessRtcSet = phase != IDLE;
+}
+
+void sessionRtcClear() {
+  sessRtcSet = false;
+  if (ebootPending()) return;
+  SessionRtc s = {};
+  ESP.rtcUserMemoryWrite(RTC_SESSION_BLOCK, (uint32_t *)&s, sizeof s);
+}
+
+void sessionRtcLoad() {
+  SessionRtc s = {};
+  const rst_info *ri = ESP.getResetInfoPtr();
+  uint32_t left = 0;
+  if (ri && ESP.rtcUserMemoryRead(RTC_SESSION_BLOCK, (uint32_t *)&s, sizeof s) &&
+      sessionRtcRestore(s, ri->reason, system_get_rtc_time(), system_rtc_clock_cali_proc(), &left)) {
+    phase = (Phase)s.phase;
+    running = s.running;
+    cycleDone = s.cycleDone;
+    sessionFoci = s.sessionFoci;
+    totalMs = s.totalMs;
+    remainingMs = left;
+    lastTick = millis();
+    phaseSeq++;
+    sessRtcSet = true;  // o próximo passo regrava; até lá, o registro antigo continua valendo
+    return;
+  }
+  sessionRtcClear();  // tomada, registro velho ou estragado: não volta nunca mais
+}
+
 // O NTP.br responde mais rápido no Brasil; no resto do mundo o pool escolhe um servidor perto. rot gira a
 // ordem: se o primeiro não respondeu, o lwIP só tenta o seguinte depois de ~15 s (ver sntpWatch).
 void applyTimezone(uint8_t rot) {

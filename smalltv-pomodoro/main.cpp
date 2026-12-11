@@ -371,6 +371,7 @@ void setup() {
   uint8_t boots = bc.magic == BOOT_MAGIC ? bc.n : 0;
   crashLoad();
   rtcTimeRestore();  // reinício por software: a hora de antes já vale (sem confirmar) enquanto o Wi-Fi conecta
+  sessionRtcLoad();  // e a sessão do Pomodoro que estava em andamento (não depois da tomada)
   recoveryMode = boots + 1 >= 3;
   setBootCount(recoveryMode ? 0 : boots + 1);  // a recuperação vale uma vez; o próximo reinício é normal
   wakeUntil = (millis() + 30000) | 1;  // boot (inclusive depois de OTA) aparece mesmo com o brilho noturno em 0
@@ -409,6 +410,9 @@ void setup() {
   }
   hooksLoad();
   if (recoveryMode) {  // sem pacotes, álbum nem clima: só o necessário para consertar
+    phase = IDLE;  // e sem a sessão restaurada: se as quedas vinham dela, o laço acaba aqui
+    running = false;
+    sessionRtcClear();
     startRecovery();
     return;
   }
@@ -461,6 +465,7 @@ void loop() {
   wifiGuardLoop();
   alexaLoop();
   tickPomodoro();
+  sessionRtcSave(false);
   weatherLoop();
   rotLoop();
   hookLoop();

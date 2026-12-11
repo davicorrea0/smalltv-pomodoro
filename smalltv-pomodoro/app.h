@@ -151,6 +151,9 @@ static_assert(RTC_CRASHX_BLOCK + sizeof(CrashRtcX) / 4 <= 40, "o registro da que
 // A hora passa pelo reinício por software na memória RTC (fora dos blocos 0-31 do eboot e dos 32-33 da queda).
 // Volta como hora de reserva: aparece na hora, mas só o SNTP junto do clima a confirma.
 const uint32_t RTC_CLOCK_BLOCK = 40;
+#include "sessao_rtc.h"  // 44-49: a sessão do Pomodoro atravessa o reinício por software e o travamento
+static_assert(RTC_SESSION_BLOCK >= RTC_CLOCK_BLOCK + sizeof(RtcClock) / 4, "a sessão na RTC invadiria a hora");
+static_assert(RTC_SESSION_BLOCK + sizeof(SessionRtc) / 4 <= 128, "a sessão passa do fim da memória RTC de usuário");
 // ---------- brilho (com horário noturno) ----------
 // Sigma-delta em HARDWARE do ESP8266 no pino do backlight (pino invertido: alto = apagado), em 1/256. O analogWrite do
 // core 3.1.2 é PWM por software numa NMI: cada atraso da interrupção esticava o trecho aceso ou apagado, e o brilho
@@ -340,6 +343,9 @@ void briFade();
 void updateBrightness(bool force = false);
 void startPhase(Phase p, bool run);
 void tickPomodoro();
+void sessionRtcSave(bool now);  // loop 1x/s (now = false) e antes de um reinício pedido (now = true)
+void sessionRtcLoad();         // setup: devolve a sessão depois de um reinício por software ou travamento
+void sessionRtcClear();        // recuperação e redefinição: o próximo início não traz a sessão de volta
 void command(const String &c);
 void hooksLoad();
 String hookClean(String u);
