@@ -147,6 +147,10 @@
         );
       },
 
+      setCoverGlass: function (on) {
+        ex.sim_set_cover_glass(on ? 1 : 0);
+      },
+
       invalidate: function () {
         ex.sim_invalidate();
       },

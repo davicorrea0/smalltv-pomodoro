@@ -9,7 +9,7 @@
 
   function getSim() {
     if (!simPromise && window.SmallTVSim) {
-      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=c913e3e7');
+      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=aa1b4c59');
     }
     return simPromise || Promise.reject(new Error('SmallTVSim unavailable'));
   }
@@ -89,29 +89,44 @@
     screen.appendChild(canvas);
 
     var SLIDE_MS = 4500;
+    // dados de exemplo dos miniapps (os mesmos de sim/miniapps-estados no repositório)
+    var TK = { tk_c5: '42', tk_c5r: '2h13', tk_c7: '71% 3d', tk_x5: '63', tk_x5r: '3h20', tk_x7: '12% 5d' };
+    var MU = { mu_st: 'PLAY', mu_tit: 'Time', mu_art: 'Pink Floyd', mu_pos: 142, mu_dur: 413 };
     var SHOWCASE = [
+      { kind: 'builtin', faceIdx: 3, wx: 'sun', pt: 'Clima', en: 'Weather' },
       { kind: 'pack', id: 'globo', pt: 'Globo', en: 'Globe' },
-      { kind: 'pack', id: 'quartinho', pt: 'Quartinho', en: 'Cozy Room' },
-      { kind: 'pack', id: 'koi', pt: 'Koi', en: 'Koi' },
-      { kind: 'pack', id: 'fogueira', pt: 'Fogueira', en: 'Campfire' },
-      { kind: 'pack', id: 'inverno', pt: 'Natal', en: 'Christmas' },
-      { kind: 'builtin', faceIdx: 1, pt: 'Tomate', en: 'Tomato' },
-      { kind: 'pack', id: 'odisseia-estelar', pt: 'Odisseia estelar', en: 'Star Odyssey' },
-      { kind: 'pomo', pt: 'Pomodoro', en: 'Pomodoro' },
-      { kind: 'pack', id: 'tomate-pulando', pt: 'Tomate Pulando', en: 'Jumping Tomato' },
-      { kind: 'builtin', faceIdx: 5, pt: 'Flip', en: 'Flip' },
+      { kind: 'app', id: 'tokensmall-trio', data: TK, pt: 'Uso de IA', en: 'AI usage' },
       { kind: 'pack', id: 'gato-soneca', pt: 'Soneca', en: 'Catnap' },
-      { kind: 'builtin', faceIdx: 11, pt: 'Mundo', en: 'World' },
+      { kind: 'builtin', faceIdx: 8, wx: 'rain', pt: 'Previsão', en: 'Forecast' },
+      { kind: 'pack', id: 'quartinho', pt: 'Quartinho', en: 'Cozy Room' },
+      { kind: 'pack', id: 'pilula', wx: 'rain', pt: 'Pílula', en: 'Pill' },
+      { kind: 'app', id: 'musica-player', data: MU, live: { mu_pos: [1, 0, 413] }, pt: 'Música', en: 'Music' },
+      { kind: 'pack', id: 'fogueira', pt: 'Fogueira', en: 'Campfire' },
+      { kind: 'builtin', faceIdx: 0, wx: 'storm', pt: 'Matriz', en: 'Matrix' },
+      { kind: 'pack', id: 'inverno', pt: 'Natal', en: 'Christmas' },
+      { kind: 'app', id: 'tokensmall-arcade', data: TK, pt: 'Uso de IA', en: 'AI usage' },
       { kind: 'pack', id: 'aquario', pt: 'Aquário', en: 'Aquarium' },
-      { kind: 'builtin', faceIdx: 6, pt: 'LCD retrô', en: 'Retro LCD' }
+      { kind: 'pack', id: 'bebas-gigante', wx: 'sun', pt: 'Bebas Gigante', en: 'Giant Bebas' },
+      { kind: 'builtin', faceIdx: 9, wx: 'cold', pt: 'Previsão em cartões', en: 'Forecast cards' },
+      { kind: 'pomo', pt: 'Pomodoro', en: 'Pomodoro' },
+      { kind: 'pack', id: 'astronauta', pt: 'Astronauta', en: 'Astronaut' },
+      { kind: 'builtin', faceIdx: 5, wx: 'sun', pt: 'Flip', en: 'Flip' },
+      { kind: 'app', id: 'musica-vidro', data: MU, live: { mu_pos: [1, 0, 413] }, pt: 'Música', en: 'Music' },
+      { kind: 'pack', id: 'janela', pt: 'Janela', en: 'Window' },
+      { kind: 'pack', id: 'infografico', wx: 'cold', pt: 'Infográfico', en: 'Infograph' },
+      { kind: 'builtin', faceIdx: 10, wx: 'soon', pt: 'Previsão LCD', en: 'LCD forecast' },
+      { kind: 'pack', id: 'koi', pt: 'Koi', en: 'Koi' },
+      { kind: 'pack', id: 'modular', wx: 'storm', pt: 'Modular', en: 'Modular' },
+      { kind: 'builtin', faceIdx: 4, wx: 'hot', pt: 'Neon', en: 'Neon' },
+      { kind: 'builtin', faceIdx: 1, wx: 'sun', pt: 'Tomate', en: 'Tomato' }
     ];
 
     var packCache = {};
     var packPending = {};
-    function fetchPack(id) {
+    function fetchPack(id, dir) {
       if (id in packCache) return Promise.resolve(packCache[id]);
       if (packPending[id]) return packPending[id];
-      packPending[id] = fetch(root + 'catalog/' + encodeURIComponent(id) + '.json')
+      packPending[id] = fetch(root + (dir || 'catalog/') + encodeURIComponent(id) + '.json')
         .then(function (r) { return r.ok ? r.text() : null; })
         .then(function (txt) {
           packCache[id] = txt || null;
@@ -139,7 +154,7 @@
       applyEnv(simRef, {
         lang: en ? 1 : 0,
         useRealTime: true,
-        weatherKey: 'sun',
+        weatherKey: item.wx || 'sun',
         warm: 0,
         accent: '#ff5a47'
       });
@@ -172,7 +187,7 @@
       for (var tries = 0; tries < SHOWCASE.length; tries++) {
         var idx = (startIdx + tries) % SHOWCASE.length;
         var item = SHOWCASE[idx];
-        if (item.kind === 'pack') {
+        if (item.kind === 'pack' || item.kind === 'app') {
           var raw = packCache[item.id];
           if (!raw) continue;
           var res = simRef.loadPack(raw);
@@ -182,6 +197,13 @@
           }
         } else {
           simRef.unloadPack();
+        }
+        simRef.clearAppData();
+        if (item.kind === 'app') {
+          var env = { ttl: 3600, values: item.data };
+          if (item.live) env.live = item.live;
+          simRef.putAppData(env);
+          if (simRef.setCoverGlass) simRef.setCoverGlass(item.id === 'musica-vidro');
         }
         activeIdx = idx;
         slideElapsed = 0;
@@ -204,7 +226,7 @@
       if (gif) { gif.classList.remove('on'); gif.hidden = true; }
 
       SHOWCASE.forEach(function (item) {
-        if (item.kind === 'pack' && item.id !== 'globo') fetchPack(item.id);
+        if ((item.kind === 'pack' || item.kind === 'app') && item.id !== 'globo') fetchPack(item.id, item.kind === 'app' ? 'miniapps/' : null);
       });
 
       if (still) {
