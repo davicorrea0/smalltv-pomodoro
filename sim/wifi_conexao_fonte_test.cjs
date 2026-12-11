@@ -24,6 +24,31 @@ check(!/connectFallback|wifiFallbackPlan|wifiHintSave|wifiPinned|EEPROM\.(get|pu
 const main = fs.readFileSync(__dirname + '/../smalltv-pomodoro/main.cpp', 'utf8').replace(/\r\n/g, '\n');
 check(main.includes('if (!connectStored(30000)) {') && main.indexOf('connectStored(30000)') < main.indexOf('startPortal();'), 'main: connectStored(30000) e então o portal');
 check(!/wifiHintSave|connectFallback/.test(main), 'main sem dica nem contorno');
-// a EEPROM mantém o espaço da dica reservado (quem volta para a 1.26.9 ainda o lê)
-check(/sizeof\(WifiHint\) == 16/.test(fs.readFileSync(__dirname + '/../smalltv-pomodoro/app.h', 'utf8')), 'WifiHint reservado na EEPROM');
-console.log('wifi_conexao_fonte: caminho do smalltv-mod, WPA mantido, sem persistent, modo do rádio num lugar só, sem contorno nem dica');
+// a EEPROM mantém o espaço da dica reservado (quem volta para a 1.26.9 ainda o lê); a rede anterior vem depois dele
+const app = fs.readFileSync(__dirname + '/../smalltv-pomodoro/app.h', 'utf8');
+check(/sizeof\(WifiHint\) == 16/.test(app), 'WifiHint reservado na EEPROM');
+check(app.includes('const int PREVW_OFF = WIFIH_OFF + sizeof(WifiHint);') && app.includes('const int EE_SIZE = PREVW_OFF + sizeof(PrevWifi);'), 'PrevWifi depois do WifiHint, e a EEPROM termina nele');
+check(/static_assert\(sizeof\(PrevWifi\) == 104/.test(app) && /static_assert\(PREVW_OFF == 460/.test(app), 'tamanho e lugar da PrevWifi conferidos');
+// rede anterior no boot: só depois da atual falhar, sem varredura nova, só na RAM até conectar; a rede que funcionou vai
+// para o SDK antes de a atual ir para a EEPROM
+check(i('connectPrev(ssid, psk, timeoutMs)') > i('bool ok = waitWifi(timeoutMs);') && cs.indexOf('if (!ok) {') < i('connectPrev('), 'connectPrev só depois do prazo da atual');
+const cp = cut('static bool connectPrev(');
+const j = (t) => cp.indexOf(t);
+check(!/scanNetworks|setPhyMode|WiFi\.mode\(/.test(cp), 'connectPrev sem varredura nem troca de modo');
+check(j('cur == p.ssid') > 0 && j('cur == p.ssid') < j('WiFi.begin('), 'anterior com o nome da atual não é tentada');
+check(j('WiFi.begin(p.ssid, p.psk);') < j('waitWifi(timeoutMs)') && j('waitWifi(timeoutMs)') < j('WiFi.persistent(true);'), 'testa na RAM e só grava depois de conectar');
+check(cp.includes('WiFi.begin(p.ssid, p.psk, 0, nullptr, false);') && j('WiFi.persistent(true);') < j('WiFi.persistent(false);') && j('WiFi.persistent(false);') < j('prevWifiPut('), 'grava sem reassociar, desliga o persistent, e a atual vai por último para a EEPROM');
+// troca pelo painel: a anterior vem da configuração gravada do SDK (não da RAM) e só é guardada depois de conectar
+const tn = cut('void wifiTryNew(const String &ssid, const String &psk) {');
+check(tn.indexOf('wifi_station_get_config_default(&old)') > 0 && tn.indexOf('wifi_station_get_config_default(&old)') < tn.indexOf('WiFi.begin('), 'wifiTryNew lê a rede gravada antes de testar');
+check(tn.indexOf('prevWifiPut(oldSsid, oldPsk)') > tn.indexOf('if (ok) {') && tn.includes('ssid != oldSsid'), 'anterior guardada só com a nova conectada e de outro nome');
+// esquecer a rede apaga a anterior; o portal e o /save não sabem dela
+const reset = cut('server.on(F("/api/wifireset"), HTTP_POST, [] {');
+check(reset.indexOf('prevWifiClear();') > reset.indexOf('WiFi.disconnect(true);'), '/api/wifireset apaga a anterior');
+const ota = fs.readFileSync(__dirname + '/../smalltv-pomodoro/modulos/ota_update.cpp', 'utf8').replace(/\r\n/g, '\n');
+const recWifi = ota.slice(ota.indexOf('server.on("/rec/wifi"'), ota.indexOf('});', ota.indexOf('server.on("/rec/wifi"')));
+check(recWifi.includes('prevWifiClear();'), '/rec/wifi apaga a anterior');
+check(/server\.on\("\/rec\/wipe"[\s\S]*?for \(int i = 0; i < EE_SIZE; i\+\+\) EEPROM\.write\(i, 0\);/.test(ota), '/rec/wipe zera a EEPROM inteira, com a anterior');
+const portal = cut('void portalRetryLoop() {'), save = source.slice(source.indexOf('server.on("/save", HTTP_POST'), source.indexOf('});', source.indexOf('server.on("/save", HTTP_POST')));
+check(!/prevWifi|PrevWifi|PREVW|connectPrev/.test(portal + save), 'portal e /save sem a rede anterior');
+console.log('wifi_conexao_fonte: caminho do smalltv-mod, WPA mantido, sem persistent, modo do rádio num lugar só, sem contorno nem dica; rede anterior depois do prazo, gravada só ao conectar, apagada ao esquecer');

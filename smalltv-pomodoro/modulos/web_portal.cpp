@@ -240,6 +240,7 @@ static void diagFlashBoot() {
   diagFlashSize = ESP.getFlashChipSize();
 }
 
+static bool prevWifiHas();
 static void diagJson(String &j, uint8_t frag) {
   const rst_info *r = ESP.getResetInfoPtr();
   char epc[12];
@@ -300,7 +301,9 @@ static void diagJson(String &j, uint8_t frag) {
   j += wifiLastReason;
   j += F(",\"wfn\":");
   j += wifiDiscN;
-  j += F(",\"wfr0\":");  // motivo com que a conexão do boot desistiu (0 = conectou)
+  j += F(",\"pw\":");  // 1 = há rede anterior guardada (PrevWifi); só a existência, nunca o nome nem a senha
+  j += prevWifiHas();
+  j += F(",\"wfr0\":");  // motivo com que a rede atual desistiu no boot (0 = conectou; com a anterior conectando, fica o da atual)
   j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
   j += packLoadMs;
@@ -387,7 +390,7 @@ static void sendState() {
   snprintf_P(color, sizeof(color), PSTR("#%02x%02x%02x"), cfg.colR, cfg.colG, cfg.colB);
   const FSInfo &fi = fsInfoCached();
   String j;
-  j.reserve(736);
+  j.reserve(744);
   server.sendHeader("Cache-Control", F("no-store"));  // cidade, rede e ajustes: o navegador não guarda
   jsonBegin();
   j += F("{\"phase\":\"");
@@ -1855,6 +1858,7 @@ void setupWeb() {
     delay(300);
     WiFi.persistent(true);
     WiFi.disconnect(true);  // com persistent, apaga a rede salva
+    prevWifiClear();
     safeRestart();
   });
   setupUpdate();
@@ -1957,17 +1961,73 @@ static void wifiRadioDefaults() {
   WiFi.setOutputPower(20.5f);
 }
 
+// Rede anterior (PrevWifi na EEPROM, ver app.h). Vale só com a marca e os dois textos terminados dentro do registro.
+static bool prevWifiLoad(PrevWifi &p) {
+  EEPROM.get(PREVW_OFF, p);
+  return p.magic == PREVW_MAGIC && p.ssid[0] && !p.ssid[sizeof p.ssid - 1] && !p.psk[sizeof p.psk - 1];
+}
+
+static void prevWifiPut(const char *ssid, const char *psk) {
+  PrevWifi p;
+  memset(&p, 0, sizeof p);
+  p.magic = PREVW_MAGIC;
+  strlcpy(p.ssid, ssid, sizeof p.ssid);
+  strlcpy(p.psk, psk, sizeof p.psk);
+  EEPROM.put(PREVW_OFF, p);
+  EEPROM.commit();
+}
+
+static bool prevWifiHas() {
+  PrevWifi p;
+  bool ok = prevWifiLoad(p);
+  memset(&p, 0, sizeof p);
+  return ok;
+}
+
+// "Esquecer a rede" esquece as duas: nenhuma senha fica na EEPROM. Sem rede anterior guardada não grava a flash.
+void prevWifiClear() {
+  PrevWifi p;
+  EEPROM.get(PREVW_OFF, p);
+  if (p.magic != PREVW_MAGIC) return;
+  memset(&p, 0, sizeof p);
+  EEPROM.put(PREVW_OFF, p);
+  EEPROM.commit();
+}
+
+// Boot, depois de a rede atual não conectar no prazo: a anterior, com o mesmo prazo e só na RAM. Conectando, as duas
+// trocam de lugar: a anterior é gravada no SDK sem reassociar (como no wifiTryNew) e só então a atual vai para a EEPROM
+// (faltando energia entre as duas gravações, a rede que funcionou fica no SDK). Sem rede anterior, ou com o mesmo nome
+// da atual, não faz nada. Falhando, a atual volta para a RAM sem conectar (o portalRetryLoop tenta o WiFi.SSID(), que é
+// a da RAM) e o motivo volta a ser o dela (a frase do portal e o wfr falam da rede salva).
+static bool connectPrev(const String &cur, const String &curPsk, uint32_t timeoutMs) {
+  PrevWifi p;
+  if (!prevWifiLoad(p) || cur == p.ssid) return false;
+  WiFi.disconnect(false, false);
+  WiFi.begin(p.ssid, p.psk);
+  if (!waitWifi(timeoutMs)) {
+    WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
+    wifiLastReason = wifiNormalReason;
+    return false;
+  }
+  WiFi.persistent(true);
+  WiFi.begin(p.ssid, p.psk, 0, nullptr, false);  // grava sem reassociar
+  WiFi.persistent(false);
+  prevWifiPut(cur.c_str(), curPsk.c_str());
+  return true;
+}
+
 // Rede salva no SDK, do jeito do smalltv-mod (giovi321/smalltv-mod, src/Net.cpp), que conecta no UniFi U7 da issue #250
 // em que o caminho antigo (canal e BSSID guardados na EEPROM, depois o contorno em 11g) não conectava:
 //  1. rádio em estado conhecido (wifiRadioDefaults) antes de qualquer begin(), para uma gravação do modo na flash nunca
 //     levar junto a configuração de uma tentativa que era só da RAM;
 //  2. varredura com o resultado descartado (~2 s), que no smalltv-mod fez parte do conserto de uma recusa 203;
 //  3. begin(ssid, senha) do zero, só na RAM, sem os outros campos que o firmware anterior gravou na flash do SDK;
-//  4. um prazo só (main: 30 s), com ou sem a rede na varredura: rede oculta nunca aparece nela.
+//  4. um prazo só (main: 30 s), com ou sem a rede na varredura: rede oculta nunca aparece nela;
+//  5. sem conectar, a rede anterior (connectPrev) com o mesmo prazo, se houver; só depois o portal.
 // A exigência de WPA (wifiHarden) continua valendo antes de tudo.
 // O persistent fica desligado (padrão do núcleo 3.1.2) desde o boot e só é ligado logo antes de uma gravação de
-// propósito (/save, /api/wifireset, /rec/wifi, /rec/wipe). Ligado, WiFi.mode() e softAP() gravam o modo e o AP na flash
-// do SDK.
+// propósito (/save, a troca pelo painel, a volta para a rede anterior, /api/wifireset, /rec/wifi, /rec/wipe). Ligado,
+// WiFi.mode() e softAP() gravam o modo e o AP na flash do SDK.
 bool connectStored(uint32_t timeoutMs) {
   WiFi.mode(WIFI_STA);
   WiFi.hostname(netName);
@@ -1988,15 +2048,31 @@ bool connectStored(uint32_t timeoutMs) {
     WiFi.begin();
   }
   bool ok = waitWifi(timeoutMs);
+  if (!ok) {
+    wifiNormalReason = wifiLastReason;  // o motivo é o da rede atual, mesmo que a anterior conecte
+    if (ssid.length() && connectPrev(ssid, psk, timeoutMs)) {
+      ok = true;
+      bootWifiPath |= 32;  // conectou pela rede anterior (e ela virou a atual)
+    }
+  }
   if (bootWifiIpOnly) bootWifiPath |= 8;  // conectou pelo IP, com o SDK dizendo que não (ver waitWifi)
-  if (!ok) wifiNormalReason = wifiLastReason;
   return ok;
 }
 
 // Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
 // Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
+// A rede que estava gravada vira a anterior (PrevWifi) quando a nova conecta e tem outro nome: é lida da configuração
+// gravada do SDK (a da flash, que o boot usa), não do WiFi.SSID(), que é a da RAM.
 void wifiTryNew(const String &ssid, const String &psk) {
   message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
+  struct station_config old;
+  memset(&old, 0, sizeof old);
+  char oldSsid[sizeof old.ssid + 1] = "", oldPsk[sizeof old.password + 1] = "";
+  if (wifi_station_get_config_default(&old)) {  // ssid (32) e senha (64) podem vir sem o zero no fim
+    memcpy(oldSsid, old.ssid, sizeof old.ssid);
+    memcpy(oldPsk, old.password, sizeof old.password);
+  }
+  memset(&old, 0, sizeof old);
   WiFi.persistent(false);
   WiFi.disconnect(false, false);
   WiFi.begin(ssid.c_str(), psk.c_str());
@@ -2005,8 +2081,10 @@ void wifiTryNew(const String &ssid, const String &psk) {
   if (ok) {
     WiFi.persistent(true);
     WiFi.begin(ssid.c_str(), psk.c_str(), 0, nullptr, false);  // grava sem reassociar
+    if (oldSsid[0] && ssid != oldSsid) prevWifiPut(oldSsid, oldPsk);
     delay(500);
   }
+  memset(oldPsk, 0, sizeof oldPsk);
   safeRestart();
 }
 

@@ -121,8 +121,17 @@ const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
-const int EE_SIZE = WIFIH_OFF + sizeof(WifiHint);
+// Rede anterior: a que estava gravada no SDK antes de uma troca pelo painel (wifiTryNew). O SDK guarda uma rede só; sem
+// esta, trocar para uma rede passageira (o hotspot do celular) e desligá-la deixava o relógio no portal. No boot, se a
+// atual não conecta, o connectStored tenta esta; conectando, as duas trocam de lugar. Gravada só quando a troca dá certo
+// (e na troca de lugar): ligar não gasta flash. /api/wifireset, /rec/wifi e /rec/wipe a apagam (prevWifiClear).
+struct PrevWifi { uint32_t magic; char ssid[33]; char psk[65]; };
+const uint32_t PREVW_MAGIC = 0x50525657;  // "PRVW"
+const int PREVW_OFF = WIFIH_OFF + sizeof(WifiHint);
+const int EE_SIZE = PREVW_OFF + sizeof(PrevWifi);
 static_assert(sizeof(WifiHint) == 16, "registro do Wi-Fi mudou de tamanho");
+static_assert(sizeof(PrevWifi) == 104, "registro da rede anterior mudou de tamanho");
+static_assert(PREVW_OFF == 460, "a rede anterior mudou de lugar na EEPROM (o WifiHint fica reservado antes dela)");
 static_assert(sizeof(CrashRec) == 28, "registro da queda mudou de tamanho");
 static_assert(sizeof(FW_VERSION) <= sizeof(CrashRec::ver), "a versao nao cabe no registro da queda");
 const uint32_t CRASH_RTC_TAG = 0x55505453;  // "UPTS"
@@ -409,6 +418,7 @@ void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
 void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
+void prevWifiClear();  // apaga a rede anterior (PrevWifi) da EEPROM, se houver
 void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
 void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)
