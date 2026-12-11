@@ -211,6 +211,9 @@ curl -i -H "X-SmallTV: 1" -H "Authorization: Bearer SUA_CHAVE" -H "Content-Type:
 | `429` + `Retry-After` | O IP ainda está na espera progressiva após errar a chave |
 | `503 sem memoria` | O pacote existe, mas não pôde ser carregado |
 
+Música e Uso de IA têm vários estilos, cada um com o seu `pkg`, e o painel deixa um instalado por vez. Se trocar de estilo,
+atualize o `pkg` das automações que abrem o antigo pelo nome.
+
 Teste rápido do “mostrar agora”:
 
 ```bash

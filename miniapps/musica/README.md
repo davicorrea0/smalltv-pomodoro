@@ -32,7 +32,7 @@ Funciona direto com a sessão de mídia ativa do **Windows 10/11** (GSMTC via Po
    - `--ignorar edge,vlc`: ignora sessões indesejadas mesmo se `--app` estiver aberto.
    - `--estilo vidro|limpo`: `vidro` (padrão) gera o desfoque sutil de baixo para cima + vinheta suave no topo do `$live`; `limpo` envia a capa pura sem sobreposição.
    - `--intervalo 1.0`: intervalo em segundos entre consultas locais (`0.5` s ou mais).
-   - `--mostrar-agora` / `--pacote`: pede para o relógio mostrar o miniapp temporariamente (`POST /api/apps/show`, padrão `musica-vidro`).
+   - `--mostrar-agora` / `--pacote`: pede para o relógio mostrar o miniapp temporariamente (`POST /api/apps/show`, padrão `musica-vidro`). Se o estilo pedido não estiver instalado, o script abre o estilo de música que estiver.
    - `--uma-vez`: faz uma sincronização e sai.
 
 ## Privacidade e rede
