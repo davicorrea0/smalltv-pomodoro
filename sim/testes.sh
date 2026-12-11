@@ -83,6 +83,7 @@ for c in c1 c2_fechado c2_mudo c2_lixo c2_valor_enorme c4_mudo c4_gotejamento c4
   if "$T/ws_core" "$c" > "$T/ws_core.log" 2>&1; then echo "testes: o core SEM o remendo passou em $c: o teste não enxerga o defeito"; exit 1; fi
 done
 [ -n "${GEN:-}" ] || node pacote_ram_test.cjs  # pacote de mostrador × álbum e OTA: ligação entre as peças
+[ -n "${GEN:-}" ] || node album_arquivo_test.cjs  # conferência de JPEG com arquivo próprio: não fecha o GIF do álbum
 g++ -std=c++17 -fsanitize=address,undefined -g -w -Ishim brilho_test.cpp -o "$T/brilho"
 "$T/brilho"
 g++ -std=c++17 -fsanitize=address,undefined -g -w -I../smalltv-pomodoro album_clock_test.cpp -o "$T/album_clock"
