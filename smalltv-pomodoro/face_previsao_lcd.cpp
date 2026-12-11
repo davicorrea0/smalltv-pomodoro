@@ -5,24 +5,28 @@
 
 // mesmas cores do LCD retrô (face_lcd.cpp)
 static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);
-static const int ROW_Y = 66, ROW_H = 36;
+static const int ROW_Y = 66, ROW_H = 36, PIC_X = 62;
 
-// Pictogramas de 12 x 10 (desenhados com pixels de 2 x 2), '#' = segmento aceso
-static const char PIC[7][10][13] PROGMEM = {
-  {"....#..#....", ".#........#.", "....####....", "...######...", "#..######..#",  // sol
-   "...######...", "....####....", ".#........#.", "....#..#....", "............"},
-  {"#.#.........", ".###........", "#####.###...", ".###.#####..", "#.#.#######.",  // poucas nuvens
-   "...#########", "...#########", "....#######.", "............", "............"},
-  {"............", "....####....", "..########..", ".##########.", "############",  // nublado
-   "############", ".##########.", "............", "............", "............"},
-  {"....####....", "..########..", ".##########.", "############", ".##########.",  // chuva
-   "............", "..#..#..#...", ".#..#..#....", "#..#..#.....", "............"},
-  {"....####....", "..########..", ".##########.", "############", ".##########.",  // tempestade
-   "......##....", ".....##.....", "....####....", ".....##.....", "....##......"},
-  {"....####....", "..########..", ".##########.", "############", ".##########.",  // neve
-   "............", ".#...#...#..", "............", "...#...#...#", "............"},
-  {"............", "############", "............", ".##########.", "............",  // neblina
-   "############", "............", ".##########.", "............", "............"},
+// Pictogramas de 14 x 10 (desenhados com pixels de 2 x 2), como os segmentos fixos de um LCD de verdade:
+// '.' apagado, '#' sempre aceso, '1' a '6' = em quais das três fases da animação o segmento acende (bit 0 = fase 0).
+// A fase 0 é o quadro fixo (animação desligada) e já se lê sozinha: sol com raios, gotas, raio aceso.
+// Sol: raios retos e diagonais respiram; nublado: a nuvem de trás vai e volta; chuva: as gotas descem;
+// neve: os flocos giram; neblina: as faixas deslizam.
+static const char PIC[7][10][15] PROGMEM = {
+  {"..6...55...6..", "...#......#...", ".....####.....", "....######....", "5#..######..#5",  // sol
+   "5#..######..#5", "....######....", ".....####.....", "...#......#...", "..6...55...6.."},
+  {".6..5..6......", "...###........", "5.#####.......", "5.#####.####..", "...###.######.",  // poucas
+   "......########", "....##########", "...###########", "....#########.", ".............."},
+  {".......1###6..", "......1#####6.", ".....1#######6", "..............", "....####......",  // nublado
+   "..########....", ".##########...", "############..", ".##########...", ".............."},
+  {".....####.....", "...########...", "..##########..", ".############.", "..##########..",  // chuva
+   "..............", "....1...1...1.", "...3...3...3..", "..6...6...6...", ".4...4...4...."},
+  {".....####.....", "...########...", "..##########..", ".############.", "..##########..",  // tempestade
+   ".......##.....", "...1...#....1.", "..3...##...3..", ".6...##...6...", "4.....#..4...."},
+  {".....####.....", "...########...", "..##########..", ".############.", "..##########..",  // neve
+   "..............", "..252.....252.", "..5#5.252.5#5.", "..252.5#5.252.", "......252....."},
+  {"..............", "13#########64.", "..............", ".46#######31..", "..............",  // neblina
+   "13#########64.", "..............", ".46#######31..", "..............", "13#########64."},
 };
 
 static int picFor(int c) {
@@ -35,12 +39,18 @@ static int picFor(int c) {
   return 2;
 }
 
-// pictograma: acesos em LCD_ON e apagados em fantasma, como os ícones fixos de um LCD real
-static void picto(int x, int y, int p) {
+// pictograma na fase ph (0 a 2): acesos em LCD_ON e apagados em fantasma, como os ícones fixos de um LCD real.
+// Cada célula recebe a cor final: dá para redesenhar direto na tela, sem piscar.
+static void picto(int x, int y, int p, uint8_t ph) {
   for (int r = 0; r < 10; r++)
-    for (int c = 0; c < 12; c++)
-      G->fillRect(x + c * 2, y + r * 2, 2, 2, pgm_read_byte(&PIC[p][r][c]) == '#' ? LCD_ON : LCD_GHOST);
+    for (int c = 0; c < 14; c++) {
+      const char k = pgm_read_byte(&PIC[p][r][c]);
+      const bool on = k == '#' || (k >= '1' && k <= '7' && ((k - '0') >> ph & 1));
+      G->fillRect(x + c * 2, y + r * 2, 2, 2, on ? LCD_ON : LCD_GHOST);
+    }
 }
+// fase da animação: muda a cada 400 ms (cada segmento acende e apaga no máximo uma vez a cada 1,2 s)
+static uint8_t picPhase(const UiState &s) { return uiAnimPaused ? 0 : s.ms / 400 % 3; }
 
 // número de 2 dígitos em DSEG7 e grau; negativo leva o "-" na casa da dezena, como num LCD real
 // (vai até -9). y = topo, h = altura
@@ -76,7 +86,7 @@ static void paintRows(void *c) {
       G->fillRect(16, cy - 10, 40, 20, LCD_ON);
       textC(36, cy - 7, 2, LCD_BG, name);
     } else textC(36, cy - 7, 2, LCD_ON, name);
-    picto(62, cy - 10, picFor(d.code));
+    picto(PIC_X, cy - 10, picFor(d.code), picPhase(s));
     dsegTemp(104, cy - 12, 24, d.tmax);
     dsegTemp(152, cy - 6, 14, d.tmin);
     if (d.rain != 255) {
@@ -132,7 +142,11 @@ void themeForecastLcd(const UiState &s, bool full) {
   }
   char key[24];
   snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) return;
+  if (!changed(cA, key) && !full) {
+    if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 400))
+      for (int i = 0; i < 4 && i < s.wx.nd; i++) picto(PIC_X, ROW_Y + i * ROW_H + ROW_H / 2 - 12, picFor(s.wx.d[i].code), picPhase(s));
+    return;
+  }
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(14, ROW_Y - 4, 212, 4 * ROW_H + 2, LCD_BG);
     textC(120, 120, 2, LCD_ON, !s.weatherOn ? tr("SEM CLIMA", "NO WEATHER", "SIN CLIMA")
