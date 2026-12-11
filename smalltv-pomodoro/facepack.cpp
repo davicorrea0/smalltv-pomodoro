@@ -1087,13 +1087,16 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
             G->fillCircle(x + 1.5f * s10, y + 7 * s10, sw / 2 + 1, fg);
           }
           x += (int)(3 * s10);
+        } else if (ch == '-') {  // menos: traço na altura do meio do dígito, com a espessura dele
+          if (draw) G->fillRect(x + (int)s10, y + (int)(5 * s10) - sw / 2, (int)(3 * s10), sw, fg);
+          x += (int)(6 * s10);
         } else x += (int)(3 * s10);
         break;
       }
       case F_DSEG: {
         const int dw = sz * 618 / 1000, adv = dw + sz / 10;
-        if (ch >= '0' && ch <= '9') {
-          if (draw) dsegDigit(x, y, sz, ch - '0', fg, c2 == C_NONE ? fg : (uint16_t)c2);  // off == on: só os acesos
+        if ((ch >= '0' && ch <= '9') || ch == '-') {  // 10 = o segmento do meio: o menos de um LCD
+          if (draw) dsegDigit(x, y, sz, ch == '-' ? 10 : ch - '0', fg, c2 == C_NONE ? fg : (uint16_t)c2);  // off == on: só os acesos
           x += adv;
         } else if (ch == ':') {
           if (draw) {
@@ -1113,6 +1116,10 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
         if (draw && (ch == ':' || (ch >= '0' && ch <= '9'))) {
           if (L.ov) vecTextOver(vf, x, y, sz, one, fg);  // borda misturada com o que já está na faixa
           else vecText(vf, x, y, sz, one, fg, c2 == C_NONE ? bgColor : (uint16_t)c2);
+        } else if (draw && ch == '-') {  // a fonte só tem dígitos e ":": o menos (temperatura negativa) é um traço
+          const int t = sz / 12 > 2 ? sz / 12 : 2;
+          if (!L.ov) G->fillRect(x, y, w, sz, c2 == C_NONE ? bgColor : (uint16_t)c2);
+          G->fillRect(x + 1, y + sz / 2 - t / 2, w - 2, t, fg);
         }
         x += w;
         break;
