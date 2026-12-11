@@ -55,9 +55,22 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   if (terser) edit = (await terser.minify(edit, { compress: { passes: 2 }, format: { comments: false } })).code;
   fs.writeFileSync(path.join(__dirname, 'out', `editor-${edv}.js`), edit);
   html = html.replace(/__EDI__/g, 'sha384-' + crypto.createHash('sha384').update(edit).digest('base64'));
-  // posições do <script> só agora, depois de trocar os marcadores (as SRI são mais longas que __SHI__/__EDI__)
-  const a = html.indexOf('<script>') + 8, b = html.indexOf('</script>');
-  if (terser) html = html.slice(0, a) + (await terser.minify(html.slice(a, b), { compress: { passes: 2 }, format: { comments: false } })).code + html.slice(b);
+  // minifica CSS mantendo o espaço antes de ':' em seletores filhos (ex.: html.sk :is(...)), e minifica todos os <script>
+  html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => '<style>' + css
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*([{};,])\s*/g, '$1').replace(/:\s+/g, ':').replace(/;}/g, '}').trim() + '</style>');
+  if (terser) {
+    const parts = [];
+    let pos = 0;
+    for (;;) {
+      const a = html.indexOf('<script>', pos);
+      if (a < 0) { parts.push(html.slice(pos)); break; }
+      const b = html.indexOf('</script>', a);
+      parts.push(html.slice(pos, a + 8));
+      parts.push((await terser.minify(html.slice(a + 8, b), { compress: { passes: 2 }, format: { comments: false } })).code);
+      pos = b;
+    }
+    html = parts.join('');
+  }
 
   // tira o que o navegador não usa antes de comprimir: comentários de linha inteira (HTML e JS) e indentação
   const min = html.replace(/<!--[\s\S]*?-->/g, '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
