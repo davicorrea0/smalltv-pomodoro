@@ -11,7 +11,7 @@ if(!source.includes('int cut = s.lastIndexOf(',', 300);')||!source.includes('s =
 for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!fn(name).includes('uploadAuthed()'))throw Error(`${name} bypasses upload throttle`);
 { // toda POST do painel começa com guard(); exceções fechadas: handler com nome, chave própria ou upload
- const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
+ const web=fn('setupWeb'),sem=['/api/statsimport','/api/apps/data','/api/apps/show','/api/notify','/api/faceinstall'],re=/server\.on\(F\("([^"]+)"\), HTTP_POST, \[\] \{[^\n]*\n\s*([^\n]*)/g;
  for(const m of web.matchAll(re))if(!sem.includes(m[1])&&m[2]!=='if (!guard()) return;')throw Error(`${m[1]}: POST must start with if (!guard()) return;`);
  for(const r of sem)if(!web.includes(`server.on(F("${r}"), HTTP_POST`))throw Error(`${r}: exception list is stale`);
  for(const r of ['/api/settings','/api/format','/api/otapass'])  // risco alto: registradas uma vez, só POST
@@ -25,7 +25,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
 }
 { // escritas de miniapps: chave dedicada (nunca a senha do painel), Host e X-SmallTV, espera por IP na chave errada
  const handler=route=>{const i=source.indexOf(`server.on(F("${route}"), HTTP_POST`);if(i<0)throw Error(route+' POST expected');return source.slice(i,source.indexOf('\n  });',i));};
- const data=handler('/api/apps/data'),show=handler('/api/apps/show');
+ const data=handler('/api/apps/data'),show=handler('/api/apps/show'),notice=handler('/api/notify');
  const ai=source.indexOf('static bool appsWriteAuth() {'),auth=source.slice(ai,source.indexOf('\n}',ai)+2);
  if(ai<0)throw Error('appsWriteAuth expected');
  const po=auth.indexOf('panelOk()'),bl=auth.indexOf('appsThrottle.blocked('),ld=auth.indexOf('appsKeyLoad(key)'),ck=auth.indexOf('appsBearerOk('),fl=auth.indexOf('appsThrottle.fail('),ok=auth.indexOf('appsThrottle.success(');
@@ -34,7 +34,7 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
   throw Error('appsWriteAuth deve usar contador proprio e zerar somente com a chave certa');
  if(!auth.includes('deny()')||!auth.includes('send_P(403')||auth.includes('guard()')||auth.includes('authed()')||auth.includes('passOk'))
   throw Error('appsWriteAuth must deny a bad panel request, return 403 without key and never accept the panel password');
- for(const [route,blk,work] of [['/api/apps/data',data,'appDataPut('],['/api/apps/show',show,'appShowParse(']]){
+ for(const [route,blk,work] of [['/api/apps/data',data,'appDataPut('],['/api/apps/show',show,'appShowParse('],['/api/notify',notice,'notifyParse(']]){
   const au=blk.indexOf('appsWriteAuth()'),body=blk.indexOf('server.arg("plain")'),job=blk.indexOf(work);
   if(!(au>=0&&au<body&&body<job))throw Error(route+': appsWriteAuth must run before reading/parsing the body');
   if(blk.includes('guard()')||blk.includes('authed()')||blk.includes('passOk'))throw Error(route+' must not accept the panel password');
@@ -46,6 +46,19 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!show.includes('telaLivre(true)')||!show.includes('showVisto && (uint32_t)(millis() - showFim) < 60000UL'))throw Error('/api/apps/show: free screen and unsigned 60 s window expected');
  if(!show.includes('send_P(200')||!show.includes('PSTR("{\\"ok\\":true,\\"s\\":%u}")'))throw Error('/api/apps/show: PROGMEM JSON response expected');
  if(show.includes('command(')||show.includes('wakeScreen('))throw Error('/api/apps/show must not call command or wakeScreen');
+ // The overlay has a dedicated token gate even if the device has no panel password. It is strictly write-only.
+ if(source.split('server.on(F("/api/notify")').length!==2 || !notice.includes('if (!appsWriteAuth()) return;'))
+   throw Error('/api/notify must be registered once as a token-authenticated POST');
+ const noticeOrder = ['if (!appsWriteAuth()) return;', 'server.arg("plain")', 'NOTIFY_BODY_MAX', 'notifyParse(',
+   'telaLivre(false, pause != 0)', 'notifyRateLimited(now)', 'notifyStart(text, secs, pause != 0, large != 0, now)', 'send_P(200'].map(t=>notice.indexOf(t));
+ if(noticeOrder.some((i,j)=>i<0||(j&&i<=noticeOrder[j-1])))
+   throw Error('/api/notify: allow display and bound rate/body before replacing the current message');
+ if(/wakeScreen|LittleFS|EEPROM|Serial|stopAlbum/.test(notice))throw Error('/api/notify must not wake, persist, log or interrupt the album');
+ const stateStart=source.indexOf('static char notifyText[NOTIFY_TEXT_MAX + 1]'),stateEnd=source.indexOf('const char *notifyMessage()',stateStart);
+ const state=source.slice(stateStart,stateEnd);
+ if(stateStart<0||stateEnd<0||!state.includes('memset(notifyText')||/LittleFS|EEPROM|Serial|diagJson|sendState/.test(state))
+   throw Error('/api/notify: text must be cleared and stay RAM-only');
+ if(/notifyText|notifyMessage/.test(fn('sendState')))throw Error('/api/notify: text must stay out of API state');
  const g=source.indexOf('server.on(F("/api/apps/data"), HTTP_GET'),gb=source.slice(g,source.indexOf('\n  });',g));
  if(g<0||!gb.includes('if (!readOk()) return;')||gb.includes('j += key'))throw Error('/api/apps/data GET must be authed and never print the key');
  const k=source.indexOf('server.on(F("/api/appskey"), HTTP_POST'),kb=source.slice(k,source.indexOf('\n  });',k));

@@ -103,6 +103,75 @@ static void show_parser_fuzz(long casos) {
   printf("appdata_test: fuzz do parser de show: %ld casos, %ld aceitos\n", casos, aceitos);
 }
 
+static const char *notifyParseTest(const std::string &s, char *text, size_t cap, uint8_t *secs, uint8_t *pause, uint8_t *large = nullptr) {
+  uint8_t ignored;
+  return notifyParse(s.data(), s.size(), text, cap, secs, pause, large ? large : &ignored);
+}
+
+static void notify_parser_basico() {
+  char text[NOTIFY_TEXT_MAX + 1] = {};
+  uint8_t secs = 0, pause = 0, large = 9;
+  CHECK(!notifyParseTest("{\"text\":\"Porta aberta\"}", text, sizeof text, &secs, &pause, &large) &&
+        !strcmp(text, "Porta aberta") && secs == 10 && pause == 0 && large == 0, "notify valido com padroes");
+  CHECK(!notifyParseTest(" { \"pause\" : 1, \"text\" : \"Ação Привет\", \"s\" : 30 } ", text, sizeof text, &secs, &pause) &&
+        !strcmp(text, "Ação Привет") && secs == 30 && pause == 1, "notify valido UTF-8 e ordem livre");
+  std::string maximo = "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX, 'x') + "\",\"s\":3,\"pause\":0}";
+  CHECK(!notifyParseTest(maximo, text, sizeof text, &secs, &pause) && strlen(text) == NOTIFY_TEXT_MAX && secs == 3, "notify no limite de texto");
+
+  CHECK(!notifyParseTest(R"({"text":"Alerta","large":1})", text, sizeof text, &secs, &pause, &large) && large == 1,
+        "notify large opcional");
+  CHECK(!notifyParseTest(R"({"text":"Alerta","large":0})", text, sizeof text, &secs, &pause, &large) && large == 0,
+        "notify compacta explicita");
+  const std::string ruins[] = {
+    R"({"text":"oi","large":2})", R"({"text":"oi","large":true})", R"({"text":"oi","large":0,"large":1})",
+    "", "{}", "{", "{\"text\":\"\"}", "{\"text\":\"" + std::string(NOTIFY_TEXT_MAX + 1, 'x') + "\"}",
+    std::string("{\"text\":\"") + (char)0xC3 + "(\"}",
+    "{\"text\":\"oi\",\"s\":2}", "{\"text\":\"oi\",\"s\":31}", "{\"text\":\"oi\",\"s\":03}",
+    "{\"text\":\"oi\",\"pause\":2}", "{\"text\":\"oi\",\"pause\":true}",
+    "{\"text\":\"oi\"", "{\"text\":\"oi\",\"extra\":1}", "{\"text\":\"oi\",\"text\":\"x\"}",
+    "{\"text\":\"oi\\nla\"}", "{\"text\":1}", "[]",
+  };
+  for (const std::string &r : ruins) CHECK(notifyParseTest(r, text, sizeof text, &secs, &pause), "notify deveria recusar: %s", r.c_str());
+
+  std::string limite = "{\"text\":\"ok\"}";
+  limite.append(NOTIFY_BODY_MAX - limite.size(), ' ');
+  CHECK(!notifyParseTest(limite, text, sizeof text, &secs, &pause), "notify de 128 B valido");
+  limite.push_back(' ');
+  CHECK(notifyParseTest(limite, text, sizeof text, &secs, &pause), "notify acima de 128 B");
+  CHECK(notifyParseTest("{\"text\":\"12345678\"}", text, 8, &secs, &pause), "notify buffer curto");
+}
+
+static void notify_parser_fuzz(long casos) {
+  static const char *const PARTES_NOTIFY[] = {"text", "s", "pause", "recado", "10", "0", "1", "null", "[]", "{}", "\\", "\""};
+  long aceitos = 0;
+  for (long c = 0; c < casos; c++) {
+    std::string s = "{\"text\":\"Porta aberta\",\"s\":10,\"pause\":0}";
+    for (int k = 1 + rnd(4); k-- && !s.empty();) {
+      size_t a = rnd(s.size());
+      switch (rnd(6)) {
+        case 0: s.resize(a); break;
+        case 1: { static constexpr char alfabeto[] = "{}[]\",:0123456789-.az_ #\\u"; s[a] = alfabeto[rnd(sizeof alfabeto - 1)]; break; }
+        case 2: s.erase(a, 1 + rnd(6)); break;
+        case 3: s.insert(a, PARTES_NOTIFY[rnd(sizeof PARTES_NOTIFY / sizeof *PARTES_NOTIFY)]); break;
+        case 4: s.insert(a, s.substr(rnd(s.size()), 1 + rnd(60))); break;
+        default: s[a] = (char)rnd(256); break;
+      }
+    }
+    if (rnd(30) == 0) s.append(NOTIFY_BODY_MAX + rnd(32), ' ');
+    struct { uint8_t antes; char text[NOTIFY_TEXT_MAX + 1]; uint8_t depois; } out = {0xA5, {}, 0x5A};
+    uint8_t secs = 77, pause = 77;
+    const char *e = notifyParseTest(s, out.text, sizeof out.text, &secs, &pause);
+    CHECK(out.antes == 0xA5 && out.depois == 0x5A, "notify fuzz alterou guardas");
+    if (!e) {
+      aceitos++;
+      CHECK(s.size() <= NOTIFY_BODY_MAX, "notify aceitou corpo de %zu B", s.size());
+      CHECK(strlen(out.text) >= 1 && strlen(out.text) <= NOTIFY_TEXT_MAX, "notify aceitou text com tamanho invalido");
+      CHECK(secs >= 3 && secs <= 30 && pause <= 1, "notify aceitou opcoes invalidas");
+    } else CHECK(*e, "notify recusa sem motivo");
+  }
+  printf("appdata_test: fuzz do parser de notify: %ld casos, %ld aceitos\n", casos, aceitos);
+}
+
 static void invalidos() {
   appDataClear();
   const uint32_t T = 1000;
@@ -603,12 +672,78 @@ static void fuzz(long casos) {
   printf("appdata_test: fuzz do parser: %ld casos, %ld aceitos\n", casos, aceitos);
 }
 
+static Tela *noticeScreen;
+static UiNoticeCard noticeCard;
+static int noticeY;
+
+static void noticeRow(uint16_t *row, int width) {
+  CHECK(width == noticeCard.w && noticeY < noticeCard.y + noticeCard.h, "retangulo do aviso fora do cartao");
+  if (width != noticeCard.w || noticeY >= noticeCard.y + noticeCard.h) return;
+  std::copy(row, row + width, noticeScreen->px + noticeY * 240 + noticeCard.x);
+  ++noticeY;
+}
+
+static void notice_pixels(Tela *tela) {
+  const char *shortMsg = "Porta aberta";
+  const char *longMsg = "Lavadora terminou. As roupas estão prontas. 😊";
+  UiNoticeCard small, large, entry, exit, compact;
+  uiNoticeLayout(shortMsg, 300, 1000, compact);
+  CHECK(!compact.large && compact.w < 224 && compact.h == 32 && compact.lines == 1 && compact.scale == 2,
+        "notificacao compacta e o padrao");
+  uiNoticeLayout(shortMsg, 300, 1000, small, true);
+  uiNoticeLayout(longMsg, 300, 1000, large, true);
+  uiNoticeLayout(longMsg, 0, 1000, entry, true);
+  uiNoticeLayout(longMsg, 300, 50, exit, true);
+  CHECK(small.w == 224 && small.h == 212 && large.w == small.w && large.h == small.h &&
+        small.lines == 2 && small.scale == 4 && large.lines >= 3 && large.scale == 3, "cartao grande com tipografia adaptativa");
+  CHECK(entry.y > large.y && entry.y + entry.h == large.y + large.h &&
+        exit.y == large.y && exit.h == large.h && exit.emphasis < large.emphasis, "entrada com recorte e saida sem sujeira");
+  std::string full(NOTIFY_TEXT_MAX, 'X');
+  uiNoticeLayout(full.c_str(), 300, 1000, noticeCard, true);
+  CHECK(noticeCard.lines == UI_NOTICE_FALLBACK_LINES && noticeCard.scale == 2, "texto maximo cabe em todas as linhas");
+  int printed = 0;
+  for (unsigned line = 0; line < noticeCard.lines; ++line) printed += noticeCard.lengths[line];
+  CHECK(printed == NOTIFY_TEXT_MAX, "texto no limite nao perde glifos");
+
+  noticeScreen = tela;
+  for (uint8_t theme : {THEME_ANALOG, THEME_TOMATO}) {
+    UiState st = estado();
+    st.theme = theme;
+    st.ms = 9300;
+    uiInvalidate();
+    uiRenderClock(st);
+    std::vector<uint16_t> under(tela->px, tela->px + 240 * 240);
+
+    // Testa movimento acumulativo, depois as posições de cada glifo limitado por UTF-8.
+    for (unsigned ms : {0, 120, 300}) {
+      uiNoticeLayout(longMsg, ms, 1000, noticeCard, true);
+      noticeY = noticeCard.y;
+      uiNoticeRows(noticeCard, noticeRow);
+      CHECK(noticeY == noticeCard.y + noticeCard.h, "aviso nao enviou todas as linhas");
+      int outside = 0, changed = 0, ink = 0;
+      for (int y = 0; y < 240; ++y) for (int x = 0; x < 240; ++x) {
+        const bool in = y >= noticeCard.y && y < noticeCard.y + noticeCard.h &&
+                        x >= noticeCard.x && x < noticeCard.x + noticeCard.w;
+        const uint16_t c = tela->px[y * 240 + x];
+        if (c != under[y * 240 + x]) in ? ++changed : ++outside;
+        if (in && c == TEXT) ++ink;
+      }
+      CHECK(!outside && changed && ink, "cartao desenhado apenas no retangulo visivel, com texto");
+    }
+    uiInvalidate();
+    uiRenderClock(st);
+    CHECK(std::equal(under.begin(), under.end(), tela->px), "redesenho deixou pixels do aviso no mostrador");
+  }
+}
+
 int main(int argc, char **argv) {
   const char *arq = argc > 1 ? argv[1] : "apps-seeds/bento-casa.json";
   long casos = argc > 2 ? atol(argv[2]) : 5000;
   Tela *tela = new Tela();
   uiBegin(tela);
+  notice_pixels(tela);
   show_parser_basico();
+  notify_parser_basico();
   invalidos();
   limites();
   parcial_e_atomico();
@@ -620,6 +755,7 @@ int main(int argc, char **argv) {
   exemplos(tela);
   fuzz(casos);
   show_parser_fuzz(casos);
+  notify_parser_fuzz(casos);
   delete tela;
   if (falhas) { printf("appdata_test: %d falha(s)\n", falhas); return 1; }
   printf("appdata_test: ok\n");

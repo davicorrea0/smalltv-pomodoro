@@ -14,6 +14,7 @@
 #include "facepack.h"
 #include "setup_qr.h"
 #include "utf8_pixel.h"
+#include "appdata.h"
 
 Adafruit_GFX *G = nullptr;
 #include <math.h>
@@ -1040,6 +1041,121 @@ void uiRenderPomodoro(const UiState &s) {
   if (changed(cB, st)) {
     G->fillRect(50, 184, 140, 10, BG);
     textC(120, 186, 1, s.running ? MUTED : TEXT, st);
+  }
+}
+
+// Reusa a linha RGB565 do TFT e uma máscara de 1 bit de 864 bytes, uma linha de texto por vez.
+namespace {
+constexpr int NOTICE_W = 224, NOTICE_H = 212, NOTICE_BOTTOM = 228;
+constexpr uint32_t NOTICE_ENTER = 240, NOTICE_EXIT = 240;
+class NoticeMask final : public Adafruit_GFX {
+ public:
+  static constexpr int W = 216, H = 32;
+  NoticeMask() : Adafruit_GFX(W, H) { cp437(true); }
+  void clear() { memset(bits, 0, sizeof bits); }
+  void drawPixel(int16_t x, int16_t y, uint16_t color) override {
+    if (color && x >= 0 && x < W && y >= 0 && y < H) bits[y][x >> 3] |= uint8_t(1u << (x & 7));
+  }
+  bool ink(int x, int y) const { return bits[y][x >> 3] & (1u << (x & 7)); }
+ private:
+  uint8_t bits[H][W / 8]{};
+};
+
+bool noticeWrap(UiNoticeCard &card, int used, int cells, int maxLines, bool allowSplit) {
+  card.lines = 0;
+  int pos = 0;
+  do {
+    int len = used - pos;
+    if (len > cells) {
+      len = cells;
+      // Prefere espaços, desde que o restante ainda caiba. Uma palavra longa pode ser quebrada.
+      const int remaining = (maxLines - card.lines - 1) * cells;
+      int brk = len;
+      while (brk > 0 && card.glyphs[pos + brk] != ' ') --brk;
+      if (brk > 0 && (!allowSplit || used - pos - brk - 1 <= remaining)) len = brk;
+      else if (!allowSplit) return false;
+    }
+    card.starts[card.lines] = pos;
+    card.lengths[card.lines++] = len;
+    pos += len;
+    while (pos < used && card.glyphs[pos] == ' ') ++pos;
+  } while (pos < used && card.lines < maxLines);
+  return pos == used;
+}
+}
+
+void uiNoticeLayout(const char *msg, uint32_t ageMs, uint32_t leftMs, UiNoticeCard &card, bool large) {
+  const unsigned char *p = reinterpret_cast<const unsigned char *>(msg);
+  constexpr int cap = UI_NOTICE_FALLBACK_LINES * UI_NOTICE_CELLS;
+  static_assert(cap == NOTIFY_TEXT_MAX, "todo texto aceito precisa caber no cartao");
+  int used = 0;
+  while (*p && used < cap) {
+    const uint16_t ch = utf8ToCp437(p);
+    card.glyphs[used++] = ch ? ch : '?';
+  }
+  card.large = large;
+  if (!large) {
+    noticeWrap(card, used, UI_NOTICE_CELLS, UI_NOTICE_FALLBACK_LINES, true);
+    card.scale = 2;
+    int widest = 0;
+    for (int i = 0; i < card.lines; ++i) if (card.lengths[i] > widest) widest = card.lengths[i];
+    card.w = widest < 10 ? 144 : widest * 12 + 24;
+  } else if (used <= 16 && noticeWrap(card, used, 8, 2, false)) card.scale = 4;
+  else if (used <= 12 * UI_NOTICE_LINES && noticeWrap(card, used, 12, UI_NOTICE_LINES, false)) card.scale = 3;
+  else {
+    noticeWrap(card, used, UI_NOTICE_CELLS, UI_NOTICE_FALLBACK_LINES, true);
+    card.scale = 2;
+  }
+
+  if (large) card.w = NOTICE_W;
+  card.x = (240 - card.w) / 2;
+  // A borda superior sobe ligeiramente; nenhum quadro deixa área da tela descobrir o anterior.
+  const int shift = ageMs >= NOTICE_ENTER ? 0 : (NOTICE_ENTER - ageMs) * 14 / NOTICE_ENTER;
+  card.h = (large ? NOTICE_H : 32 + (card.lines - 1) * 18) - shift;
+  card.y = NOTICE_BOTTOM - card.h;
+  card.emphasis = leftMs >= NOTICE_EXIT ? 16 : 10 + leftMs * 6 / NOTICE_EXIT;
+}
+
+void uiNoticeRows(const UiNoticeCard &card, void (*sendRow)(uint16_t *, int)) {
+  NoticeMask mask;
+  int prevLine = -1, lineX = 0, lineW = 0;
+  const int glyphH = 8 * card.scale, cellW = 6 * card.scale, step = glyphH + (card.large ? 4 : 2);
+  const int blockH = glyphH + (card.lines - 1) * step;
+  const int top = card.large ? (card.h - blockH) / 2 + 18 : 8;
+  const uint16_t ink = mix16(CARD, TEXT, card.emphasis);
+  const uint16_t accent = mix16(CARD, WORK, card.emphasis);
+  for (int y = 0; y < card.h; ++y) {
+    const int ty = y - top;
+    const int line = ty >= 0 ? ty / step : -1;
+    const int dy = ty >= 0 ? ty % step : -1;
+    const bool textRow = line >= 0 && line < card.lines && dy < glyphH;
+    if (textRow && line != prevLine) {
+      prevLine = line;
+      lineW = card.lengths[line] * cellW;
+      lineX = card.large ? (card.w - lineW + card.scale) / 2 : 12;
+      mask.clear();
+      Adafruit_GFX *display = G;
+      G = &mask;
+      for (int i = 0; i < card.lengths[line]; ++i) {
+        uint16_t ch = card.glyphs[card.starts[line] + i];
+        if (ch >= 0x100) uiDrawCyr(i * cellW, 0, ch - 0x100, 1, card.scale);
+        else mask.drawChar(i * cellW, 0, ch, 1, 1, card.scale);
+      }
+      G = display;
+    }
+    uint16_t *row = uiRowBuf();
+    // Ícone desenhado na mesma linha RGB565, sem novo sprite ou fonte: sino e badalo.
+    const int bellY = y - 16;
+    const int bellHalf = bellY == 0 ? 2 : bellY < 4 ? 4 : bellY < 11 ? 6 : bellY < 14 ? 8 : 2;
+    for (int x = 0; x < card.w; ++x) {
+      const int bellX = x - card.w / 2;
+      if (x < 3) row[x] = accent;
+      else if (x == 3 || x == card.w - 1 || y == 0 || y == card.h - 1) row[x] = DIM;
+      else if (card.large && bellY >= 0 && bellY < 17 && bellY != 14 && bellX >= -bellHalf && bellX < bellHalf) row[x] = accent;
+      else if (textRow && x >= lineX && x < lineX + lineW && mask.ink(x - lineX, dy)) row[x] = ink;
+      else row[x] = CARD;
+    }
+    sendRow(row, card.w);
   }
 }
 
