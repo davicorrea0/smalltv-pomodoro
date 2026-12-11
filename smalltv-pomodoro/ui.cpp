@@ -1088,10 +1088,10 @@ void uiRenderPomodoro(const UiState &s) {
 
   uint32_t secs = (s.remainingMs + 999) / 1000;
   int m = secs / 60 > 99 ? 99 : secs / 60, sec = secs % 60;
-  // pausado: os dígitos piscam devagar
-  bool show = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
-  if (show) drawTime4(pomo, m / 10, m % 10, sec / 10, sec % 10, true, col, BG);
-  else drawTime4(pomo, -1, -1, -1, -1, false, col, BG);
+  // pausado: mantém os dígitos legíveis (suavizados) enquanto os dois pontos piscam devagar
+  bool colonOn = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
+  uint16_t digitCol = s.running ? col : mix16(col, BG, 9);
+  drawTime4(pomo, m / 10, m % 10, sec / 10, sec % 10, colonOn, digitCol, BG);
 
   int total = s.longEvery ? s.longEvery : 1;
   int done = s.phase == PH_LONG ? total : s.cycleDone % total;
@@ -1120,13 +1120,23 @@ void uiRenderPomodoro(const UiState &s) {
     lastFace = key;
   }
 
-  char st[24];
-  if (!s.running) snprintf(st, sizeof st, "%s", tr("PAUSADO", "PAUSED", "PAUSADO"));
+  char st[32], sess[10] = "";
+  if (s.sessionCycles) {
+    uint8_t cur = s.sessionFoci + (s.phase == PH_WORK ? 1 : 0);
+    if (cur > s.sessionCycles) cur = s.sessionCycles;
+    snprintf(sess, sizeof sess, "%u/%u - ", cur, s.sessionCycles);
+  }
+  if (!s.running) snprintf(st, sizeof st, "%s%s", sess, tr("PAUSADO", "PAUSED", "PAUSADO"));
   else if (s.timeOk) {
     struct tm t = s.now, e;
     time_t end = mktime(&t) + secs;
     localtime_r(&end, &e);
-    snprintf(st, sizeof st, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
+    char endTxt[20];
+    snprintf(endTxt, sizeof endTxt, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
+    snprintf(st, sizeof st, "%s%s", sess, endTxt);
+  } else if (sess[0]) {
+    sess[strlen(sess) - 3] = 0;  // remove " - " sem hora
+    snprintf(st, sizeof st, "%s", sess);
   } else st[0] = 0;
   if (changed(cB, st)) {
     G->fillRect(50, 184, 140, 10, BG);

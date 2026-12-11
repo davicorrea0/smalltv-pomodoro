@@ -235,6 +235,8 @@ static UiState makeState() {
   s.totalMs = totalMs;
   s.cycleDone = cycleDone;
   s.longEvery = cfg.longEvery;
+  s.sessionFoci = sessionFoci;
+  s.sessionCycles = cfg.cycles;
   s.today = cfg.todayCount;
   s.dailyGoal = cfg.dailyGoal;
   s.activity = cfg.activity;
