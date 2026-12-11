@@ -552,11 +552,13 @@ async function applySession(x){if(st&&st.phase!='idle'&&!confirm(t('Isso zera o 
 function goPass(){tab(3);const i=document.querySelector('#op input[name=new]');i.scrollIntoView({block:'center'});i.focus()}
 function nopassLater(){try{localStorage.nopass='1'}catch(e){}$('nopass').hidden=true}
 nopassLater.skip=()=>{try{return localStorage.nopass=='1'}catch(e){return false}};
-// Endereço por aba (/#foco etc.), na ordem dos índices de tab(), não dos botões. Favoritos e documentação dependem
-// desses nomes: fixos, sem acento, nunca traduzidos nem renomeados. replaceState: o voltar do navegador não troca de aba.
-const ABAS=['relogio','foco','fotos','ajustes','miniapps'],abaHash=()=>ABAS.indexOf(location.hash.slice(1));
+// Endereço por aba (/focus etc.), na ordem dos índices de tab(), não dos botões. O relógio serve este mesmo painel
+// nesses caminhos (panelPath em web_portal.cpp, mesma lista). Fixos, em inglês, nunca traduzidos nem renomeados:
+// favoritos e documentação dependem deles. Trocar de aba empilha no histórico (o voltar do celular volta para a aba
+// anterior); abrir o painel e o próprio voltar só reescrevem o endereço.
+const ABAS=['clock','focus','photos','settings','miniapps'],abaUrl=()=>ABAS.indexOf(location.pathname.slice(1));let abaPronta=0;
 function tab(i){curTab=i;document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id=='t'+i));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==i));
- try{localStorage.tab=i}catch(e){}if(ABAS[i]&&abaHash()!=i)history.replaceState(null,'','#'+ABAS[i]);if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if((i==0||i==4)&&!FACES.length)facesOnce().catch(()=>{});  // a lista não veio ao abrir o painel: tenta de novo
+ try{localStorage.tab=i}catch(e){}if(ABAS[i]&&abaUrl()!=i)history[abaPronta?'pushState':'replaceState'](null,'','/'+ABAS[i]);abaPronta=1;if(i==2)files();if(i==3){hooksLoad();spkDraw();poll()}if(i==4)appsLoad();if((i==0||i==4)&&!FACES.length)facesOnce().catch(()=>{});  // a lista não veio ao abrir o painel: tenta de novo
  if(i==1){if(!STATS)loadStats();sessLoad()}window.scrollTo(0,0)}
 let SFLT='all';
 function schips(){const c=$('schips');if(!c)return;c.innerHTML='';[['all','Todos'],['con','Conexão'],['scr','Tela'],['sys','Sistema']].forEach(([v,n])=>{const b=el('button','chip'+(v==SFLT?' on':''),t(n));b.setAttribute('aria-pressed',v==SFLT);b.onclick=()=>{SFLT=v;schips()};c.appendChild(b)});document.querySelectorAll('#t3 .grp[data-cat]').forEach(g=>g.hidden=SFLT!='all'&&g.dataset.cat!=SFLT)}
@@ -1212,8 +1214,8 @@ function pollMs(){if(pollFail)return Math.min(10000,1000<<Math.min(pollFail,4));
 function poll(){clearTimeout(pollT);if(pollBusy||(document.hidden&&!bgKeep()))return;if(updating){pollT=setTimeout(poll,1000);return}pollBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),5000);fetch(st&&st.cfg?'/api/state?cfg=0':'/api/state',{signal:ac.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,{signal:ac.signal})).then(()=>{pollFail=0}).catch(()=>{pollFail++;$('net').className='off'}).finally(()=>{clearTimeout(to);pollBusy=false;if(!document.hidden||bgKeep())pollT=setTimeout(poll,pollMs())})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!bgKeep())clearTimeout(pollT)}else{pollFail=0;poll()}});
 addEventListener('pageshow',e=>{if(e.persisted){pollFail=0;poll()}});
-i18n();loadI18n();facesOnce().catch(()=>{});sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}if(abaHash()>=0)t0=abaHash();tab(t0);poll();
-addEventListener('hashchange',()=>{const h=abaHash();if(h>=0&&h!=curTab)tab(h)});
+i18n();loadI18n();facesOnce().catch(()=>{});sessLoad();let t0=0;try{t0=+localStorage.tab||0}catch(e){}if(abaUrl()>=0)t0=abaUrl();tab(t0);poll();
+addEventListener('popstate',()=>{const h=abaUrl();if(h>=0&&h!=curTab)tab(h)});
 </script><script>
 // Relógio no computador: a coluna da esquerda acompanha a rolagem da página. Se for mais alta que a tela, ela desce
 // junto até o fim aparecer e para ali (top negativo), sem rolagem própria.
