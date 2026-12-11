@@ -89,7 +89,8 @@ void statusBar(const UiState &s, const char *right, uint16_t bg);  // data à es
 // ---------- clima ----------
 void weatherIcon(int cx, int cy, float s, int code, bool day, uint16_t bg);  // s=1 -> ~40 px
 bool wxAnimTick(uint32_t ms, uint16_t periodMs);  // true quando a animação do clima deu mais um passo
-static const uint16_t WX_STILL = 0xFFFF;  // passo do ícone para o quadro fixo (uiAnimPaused)
+static const uint16_t WX_STILL = 0xFFFF;  // passo do wxPixIcon para o quadro fixo (animação desligada)
+void wxPixIcon(int x, int y, uint8_t sc, int code, bool day, uint16_t step);  // ícone em pixel art 24 x 24 x sc
 const char *weatherText(int code);                                          // "Chuva", "Nublado"...
 const char *rainSoonText(uint8_t minutes);  // "chuva 15 min" / "chuva logo" (UiWeather::rainIn); "" se 0
 void cloudShape(int cx, int cy, float s, uint16_t c);
