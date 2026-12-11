@@ -300,7 +300,9 @@ static void renderClock() {
     statsFlush(s.now);
     s.today = cfg.todayCount;
   }
-  uiAnimPaused = screenDark();  // brilho 0 (noite com a tela apagada): os ícones do clima não animam
+  // "não animar": tela apagada (brilho 0, ninguém vê) ou a chave Animação desligada no painel. Os ícones do clima
+  // param de redesenhar e de pedir memória; num desenho completo saem no quadro fixo
+  uiAnimPaused = screenDark() || cfg.animOff;
   uiRenderClock(s);
 }
 

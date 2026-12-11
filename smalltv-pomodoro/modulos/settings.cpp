@@ -5,7 +5,7 @@ Settings cfg;
 
 void defaultSettings() {
   cfg = Settings{SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
-                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0};
+                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0};
 }
 
 uint8_t bootCount = 0;
@@ -77,6 +77,7 @@ void loadSettings() {
     cfg.dailyGoal = 8;
     cfg.activity = ACT_READ;
     cfg.albumShuffle = 0;
+    cfg.animOff = 0;
     cfg.magic = SETTINGS_MAGIC;
   } else if (cfg.magic != SETTINGS_MAGIC) {
     defaultSettings();
@@ -104,6 +105,7 @@ void loadSettings() {
   if (cfg.albumClock > 7) cfg.albumClock = 0;
   if (cfg.albumInfo > 1) cfg.albumInfo = 0;
   if (cfg.albumShuffle != ALBUM_SHUFFLE_ON) cfg.albumShuffle = 0;
+  if (cfg.animOff > 1) cfg.animOff = 0;
   cfg.spi80 = 0;  // quem ligou no teste volta aos 40 MHz
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip
