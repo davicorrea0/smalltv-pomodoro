@@ -1771,7 +1771,7 @@ void setupWeb() {
       server.send_P(404, PSTR("text/plain"), PSTR("nao encontrado"));
       return;
     }
-    server.sendHeader("Cache-Control", F("max-age=86400"));
+    server.sendHeader("Cache-Control", F("max-age=2592000"));  // 30 dias: o painel põe &v=<tamanho> na URL
     secHeaders();
     server.streamFile(file, isGif(f) ? F("image/gif") : F("image/jpeg"));
     file.close();
