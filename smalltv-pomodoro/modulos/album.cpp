@@ -159,7 +159,7 @@ void rebuildAlbum() {
   albumListComplete = true;
 }
 
-// Callbacks de arquivo compartilhados pelos decodificadores de GIF e JPEG (mesmo autor, mesma API).
+// Callbacks de arquivo do álbum (GIF e JPEG na tela, mesmo autor, mesma API): um arquivo aberto por vez, o mediaFile.
 static void *mediaOpen(const char *fn, int32_t *size) {
   mediaFile = LittleFS.open(fn, "r");
   if (!mediaFile) return nullptr;
@@ -169,6 +169,27 @@ static void *mediaOpen(const char *fn, int32_t *size) {
 
 static void mediaClose(void *) {
   if (mediaFile) mediaFile.close();
+}
+
+// Arquivo próprio, no heap só durante a decodificação: para quem decodifica um JPEG enquanto o álbum pode estar tocando
+// um GIF (conferência do envio, capa ao vivo, camada de imagem). O GIF lê do mediaFile entre um quadro e outro; abrir
+// outro arquivo nele fechava o do GIF, e o álbum parava no quadro seguinte.
+static void *ownOpen(const char *fn, int32_t *size) {
+  File *fl = new (std::nothrow) File(LittleFS.open(fn, "r"));
+  if (!fl) return nullptr;
+  if (!*fl) {
+    delete fl;
+    return nullptr;
+  }
+  *size = fl->size();
+  return fl;
+}
+
+static void ownClose(void *h) {
+  File *fl = (File *)h;
+  if (!fl) return;
+  fl->close();
+  delete fl;
 }
 
 static int32_t jpgRead(JPEGFILE *f, uint8_t *buf, int32_t len) {
@@ -267,7 +288,7 @@ JpgResult validJpg(const String &path) {
   diagBlkSample();  // minblk: o maior bloco antes de o decodificador pegar ~18 KB
   JPEGDEC *jpg = jpgAlloc();
   if (!jpg) return JPG_NOMEM;
-  bool opened = jpg->open(path.c_str(), mediaOpen, mediaClose, jpgRead, jpgSeek, jpgCheckDraw);
+  bool opened = jpg->open(path.c_str(), ownOpen, ownClose, jpgRead, jpgSeek, jpgCheckDraw);
   bool ok = false;
   if (opened && jpgDimensionsOk(jpg)) {
     // 1/8 acelera a checagem do fluxo (~4x) mantendo a deteccao de truncamento/erro de memoria.
@@ -293,7 +314,7 @@ bool drawJpgAt(const char *file, int x, int y) {
   JPEGDEC *jpg = jpgAlloc();
   if (!jpg) return false;
   bool ok = false;
-  if (jpg->open(path.c_str(), mediaOpen, mediaClose, jpgRead, jpgSeek, jpgDraw) && jpgDimensionsOk(jpg)) {
+  if (jpg->open(path.c_str(), ownOpen, ownClose, jpgRead, jpgSeek, jpgDraw) && jpgDimensionsOk(jpg)) {
     int opt = 0;
     if (isLive) {
       int w = jpg->getWidth(), h = jpg->getHeight(), sc = 1;
