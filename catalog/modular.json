@@ -81,10 +81,10 @@
     {
       "type": "text",
       "x": 100,
-      "y": 128,
+      "y": 125,
       "text": "{TMIN}° / {TMAX}°",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "color": "#8e8e93",
       "when": "weather"
     },
@@ -172,12 +172,13 @@
     {
       "type": "text",
       "x": 120,
-      "y": 190,
-      "text": "{HUM}%",
-      "font": "pixel",
-      "size": 3,
+      "y": 187,
+      "text": "{HUM}",
+      "font": "outfit",
+      "size": 28,
       "align": "center",
-      "color": "#ffffff"
+      "color": "#ffffff",
+      "bg": "#1c1c1e"
     },
     {
       "type": "text",

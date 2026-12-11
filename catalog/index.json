@@ -118,14 +118,14 @@
       "id": "janela",
       "name": "Janela",
       "author": "davicorrea0",
-      "desc": "Cidade na janela, com chuva conforme o clima real.",
+      "desc": "Uma cidade vista da janela, com prédios ao fundo, janelas acendendo e a chuva conforme o clima real",
       "name_en": "Window",
       "desc_en": "A city window with rain following actual weather.",
       "file": "janela.json",
       "preview": "janela.png",
       "anim": "janela.gif",
-      "size": 12111,
-      "fw": "1.21.0",
+      "size": 16462,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
@@ -292,14 +292,14 @@
       "id": "aquario",
       "name": "Aquário",
       "author": "davicorrea0",
-      "desc": "Um aquário em pixel art; bata a meta do dia e aparece o peixe dourado",
+      "desc": "Fundo do mar em pixel art com corais, algas e peixes passando; bata a meta do dia e aparece o peixe dourado",
       "name_en": "Aquarium",
       "desc_en": "A pixel art aquarium; hit your daily goal and the golden fish shows up",
       "file": "aquario.json",
       "preview": "aquario.png",
       "anim": "aquario.gif",
-      "size": 12352,
-      "fw": "1.21.0",
+      "size": 14258,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
@@ -430,17 +430,17 @@
     {
       "id": "bebas-gigante",
       "name": "Bebas Gigante",
-      "author": "davicorrea0",
+      "author": "antoinelibert",
       "desc": "A hora enorme em Bebas Neue, com clima e barra de focos",
       "name_en": "Giant Bebas",
       "desc_en": "The time huge in Bebas Neue, with weather and a focus bar",
       "file": "bebas-gigante.json",
       "preview": "bebas-gigante.png",
-      "size": 1867,
-      "fw": "1.10.0",
+      "size": 2111,
       "tags": [
         "digital"
-      ]
+      ],
+      "fw": "1.10.0"
     },
     {
       "id": "cafe-pixel",
@@ -496,12 +496,12 @@
       "desc_en": "Complication grid: time, large weather and three stats below",
       "file": "modular.json",
       "preview": "modular.png",
-      "size": 3753,
-      "fw": "1.10.0",
+      "size": 3777,
       "tags": [
         "digital",
         "esportivo"
-      ]
+      ],
+      "fw": "1.10.0"
     },
     {
       "id": "infografico",
@@ -513,11 +513,11 @@
       "file": "infografico.json",
       "preview": "infografico.png",
       "size": 3083,
-      "fw": "1.6.6",
       "tags": [
         "analogico",
         "esportivo"
-      ]
+      ],
+      "fw": "1.6.6"
     },
     {
       "id": "romano",
@@ -584,16 +584,17 @@
       "id": "astronauta",
       "name": "Astronauta",
       "author": "davicorrea0",
-      "desc": "Astronauta em pixel art flutuando perto de um planeta",
+      "desc": "Um astronauta flutuando no espaço profundo, perto de um planeta com anel, com nebulosa e satélite passando",
       "name_en": "Astronaut",
       "desc_en": "Pixel art astronaut floating near a planet",
       "file": "astronauta.json",
       "preview": "astronauta.png",
-      "size": 3524,
-      "fw": "1.10.0",
+      "size": 18184,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
-      ]
+      ],
+      "anim": "astronauta.gif"
     },
     {
       "id": "listras",
@@ -620,24 +621,24 @@
       "file": "pilula.json",
       "preview": "pilula.png",
       "size": 2547,
-      "fw": "1.10.0",
       "tags": [
         "esportivo",
         "digital"
-      ]
+      ],
+      "fw": "1.10.0"
     },
     {
       "id": "gato-soneca",
       "name": "Soneca",
       "author": "davicorrea0",
-      "desc": "Um gato laranja dormindo na almofada, respirando devagar, com os Zzz subindo",
+      "desc": "Um gato laranja dormindo na almofada, respirando devagar, num quarto à noite com o abajur aceso",
       "name_en": "Catnap",
       "desc_en": "An orange cat asleep on a cushion, breathing slowly while the Zzz float up",
       "file": "gato-soneca.json",
       "preview": "gato-soneca.png",
       "anim": "gato-soneca.gif",
-      "size": 13817,
-      "fw": "1.21.0",
+      "size": 11790,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
@@ -646,14 +647,14 @@
       "id": "fogueira",
       "name": "Fogueira",
       "author": "davicorrea0",
-      "desc": "Uma fogueira acesa sob o céu estrelado, com fagulhas subindo",
+      "desc": "Uma fogueira acesa sob o céu estrelado, entre morros e pinheiros, com fagulhas subindo",
       "name_en": "Campfire",
       "desc_en": "A crackling campfire under a starry sky, with sparks drifting up",
       "file": "fogueira.json",
       "preview": "fogueira.png",
       "anim": "fogueira.gif",
-      "size": 8747,
-      "fw": "1.21.0",
+      "size": 10337,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
@@ -662,14 +663,14 @@
       "id": "inverno",
       "name": "Inverno",
       "author": "davicorrea0",
-      "desc": "Neve caindo sobre uma cabana com a lareira acesa, entre pinheiros",
+      "desc": "Noite de Natal na neve: a árvore com luzes, a cabana aquecida, o boneco de neve e a neve caindo",
       "name_en": "Winter",
       "desc_en": "Snow falling on a cabin with the fire lit, among pine trees",
       "file": "inverno.json",
       "preview": "inverno.png",
       "anim": "inverno.gif",
-      "size": 9941,
-      "fw": "1.21.0",
+      "size": 11263,
+      "fw": "1.26.0",
       "tags": [
         "pixel"
       ]
