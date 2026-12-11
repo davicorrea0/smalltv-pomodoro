@@ -57,6 +57,7 @@ node catalog.js || exit 1
 node previas_miniapps.js --conferir || exit 1
 $CXX -O1 -std=c++17 -w -Ishim brilho_test.cpp -o "out/brilho_$BIN" && "./out/brilho_$BIN" || exit 1
 $CXX -O1 -std=c++17 -w -I../smalltv-pomodoro album_clock_test.cpp -o "out/album_clock_$BIN" && "./out/album_clock_$BIN" || exit 1
+$CXX -O1 -std=c++17 -w crash_x_test.cpp -o "out/crash_x_$BIN" && "./out/crash_x_$BIN" || exit 1
 node brilho_loop_test.cjs out/brilho_loop.cpp && $CXX -O1 -std=c++17 -w out/brilho_loop.cpp -o "out/brilho_loop_$BIN" && "./out/brilho_loop_$BIN" || exit 1
 node sessoes_test.cjs out/sessoes.cpp && $CXX -O1 -std=c++17 -w out/sessoes.cpp -o "out/sessoes_$BIN" && "./out/sessoes_$BIN" || exit 1
 node sessoes_lista_painel.cjs || exit 1

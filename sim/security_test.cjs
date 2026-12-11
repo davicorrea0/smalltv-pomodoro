@@ -77,8 +77,9 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(i<0||!blk.includes('if (!guard()) return;'))throw Error('/api/crash must be a guarded POST');
  const cl=fn('crashLoad');
  // EEPROM (desgaste da flash) só depois de reset anormal: todo EEPROM.put/commit do crashLoad fica dentro do if da razão do reset
- const ifa=cl.indexOf('if (r &&'),ob=cl.indexOf('{',ifa);let dp=0,ib=ob;for(;ib<cl.length;ib++){if(cl[ib]==='{')dp++;else if(cl[ib]==='}'&&--dp===0)break;}
- if(ifa<0||!cl.slice(ifa,ob).includes('REASON_EXCEPTION_RST'))throw Error('crashLoad must only write after an abnormal reset');
+ // a razão vem do crashReason (crash_x.h, testado em sim/crash_x_test.cpp): 0 em reinício normal, só 1-3 e o abort marcado contam
+ const ifa=cl.indexOf('if (why)'),ob=cl.indexOf('{',ifa);let dp=0,ib=ob;for(;ib<cl.length;ib++){if(cl[ib]==='{')dp++;else if(cl[ib]==='}'&&--dp===0)break;}
+ if(ifa<0||!/uint8_t why = r \? crashReason\(r->reason, x\) : 0;/.test(cl.slice(0,ifa)))throw Error('crashLoad must only write after an abnormal reset');
  for(const m of cl.matchAll(/EEPROM\.(put|commit)/g))if(m.index<ob||m.index>ib)throw Error('crashLoad must only write after an abnormal reset');
  if(!cl.slice(ob,ib).includes('EEPROM.put')||!cl.slice(ob,ib).includes('EEPROM.commit'))throw Error('crashLoad must only write after an abnormal reset');
  // memória RTC 32-33 (crash.up): nunca com comando do eboot pendente (a 1.23.2 quebrou a atualização assim) e fora dos blocos 0-31

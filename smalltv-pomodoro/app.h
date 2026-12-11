@@ -141,13 +141,13 @@ static_assert(PREVW_OFF == 460, "a rede anterior mudou de lugar na EEPROM (o Wif
 static_assert(PREVW_N == 3 && EE_SIZE == 772, "as vagas de rede conhecida mudaram: o buffer da EEPROM fica no heap");
 static_assert(sizeof(CrashRec) == 28, "registro da queda mudou de tamanho");
 static_assert(sizeof(FW_VERSION) <= sizeof(CrashRec::ver), "a versao nao cabe no registro da queda");
-const uint32_t CRASH_RTC_TAG = 0x55505453;  // "UPTS"
 // Memória RTC de usuário: os blocos 0-31 (128 bytes) são do comando que a atualização deixa para o eboot
 // (Updater, eboot_command em 0x60001200). Escrever ali entre o fim da atualização e o reinício corrompe o
 // comando, e o eboot liga a versão antiga (foi o que a 1.23.2 fazia ao guardar a hora). Nossos dados: do 32 em diante.
 // O callback não roda no watchdog de hardware (o assert do SDK do Wi-Fi dentro da interrupção): por isso o diagLoop
 // renova os segundos ligado a cada segundo e o crashLoad zera os dois blocos em todo início.
-const uint32_t RTC_CRASH_BLOCK = 32;  // 2 blocos: marca e segundos ligado
+#include "crash_x.h"  // blocos 32-38 da queda, marcas e a regra do crashLoad
+static_assert(RTC_CRASHX_BLOCK + sizeof(CrashRtcX) / 4 <= 40, "o registro da queda invadiria a hora na RTC (bloco 40)");
 // A hora passa pelo reinício por software na memória RTC (fora dos blocos 0-31 do eboot e dos 32-33 da queda).
 // Volta como hora de reserva: aparece na hora, mas só o SNTP junto do clima a confirma.
 const uint32_t RTC_CLOCK_BLOCK = 40;
@@ -319,7 +319,8 @@ extern uint16_t packLoadMs;  // ms da última carga de pacote de mostrador (modu
 // ---------- funções compartilhadas ----------
 void defaultSettings();
 void crashLoad();
-void crashUpTick(uint32_t sec);  // segundos ligado na memória RTC (diagLoop, 1x/s): crash.up no watchdog de hardware
+void crashUpTick(uint32_t sec, uint32_t minHeap, uint32_t minBlk);  // segundos ligado e mínimos na RTC (diagLoop, 1x/s): valem no watchdog de hardware
+extern uint32_t crashMins;  // mínimos de heap/bloco antes da queda deste início (crashMinsPack; 0 = sem queda agora)
 void setBootCount(uint8_t n);
 void safeRestart();
 void loadSettings();
