@@ -66,6 +66,7 @@ void dsegDigit(int x, int y, int h, int d, uint16_t on, uint16_t off) {
   }
 }
 
+static int lastFk = -1 << 30;  // focos do dia (ou umidade, com a chave desligada) desenhados
 void themeLcd(const UiState &s, bool full) {
   if (full) {
     textC(120, 9, 1, uiRgb(170, 170, 182), lcdLabel(0));
@@ -115,7 +116,8 @@ void themeLcd(const UiState &s, bool full) {
     lastSecW = sec;
   }
   // temperatura (7 segmentos médios) e focos com o tomate monocromático
-  if (full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || lastToday != s.today) {
+  if (full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || lastFk != focusKey(s)) {
+    lastFk = focusKey(s);
     G->fillRect(16, 152, 150, 52, LCD_BG);
     if (s.weatherOn && s.wx.ok) {
       int t = (int)lroundf(s.wx.t);
@@ -130,10 +132,16 @@ void themeLcd(const UiState &s, bool full) {
       degree(74, 156, 1, LCD_ON);
       text(82, 156, 2, LCD_ON, s.fahr ? "F" : "C");
     }
-    uiSprite(&SPR_TOMATE_LCD, 96, 158, 2, 0, LCD_BG);  // tomate monocromático, no estilo do LCD
     char f[12];
-    snprintf(f, sizeof f, "x%u", s.today);
-    text(132, 172, 2, LCD_ON, f);
+    if (uiFocusHide) {  // chave dos focos desligada: umidade no lugar do tomate
+      humText(s, f, sizeof f);
+      text(104, 158, 1, LCD_ON, tr("UMIDADE", "HUMIDITY", "HUMEDAD"));
+      text(104, 172, 2, LCD_ON, f);
+    } else {
+      uiSprite(&SPR_TOMATE_LCD, 96, 158, 2, 0, LCD_BG);  // tomate monocromático, no estilo do LCD
+      snprintf(f, sizeof f, "x%u", s.today);
+      text(132, 172, 2, LCD_ON, f);
+    }
     lastWx = s.wx.version;
     lastWxOn = s.weatherOn;
     lastToday = s.today;

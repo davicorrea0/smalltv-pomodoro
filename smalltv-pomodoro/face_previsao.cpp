@@ -2,9 +2,13 @@
 // mínima a máxima na mesma escala para todos os dias (dá para comparar de relance).
 // Registrado em faces_list.h; usa o kit de desenho de ui_kit.h.
 #include "ui_kit.h"
+#include "assets.h"
 
 static const int ROW_Y = 46, ROW_H = 38;     // primeira linha e altura de cada dia
 static const int BAR_X = 156, BAR_W = 44;    // barra de temperatura
+// coluna dos ícones (x 72-99, entre o nome do dia e a chance de chuva), redesenhada fora da tela a cada passo
+// da animação; o nome do dia e as linhas entre os dias vão por cima, recortados pela faixa
+static const int ICON_X = 72, ICON_W = 28;
 
 // cor da temperatura: azul no frio, verde ameno, amarelo quente, vermelho no calor
 static uint16_t tempColor(int t) {
@@ -14,6 +18,13 @@ static uint16_t tempColor(int t) {
   if (t <= 34) return mix(SUN, WORK, (t - 26) / 8.0f);
   return WORK;
 }
+
+// Ícone do dia em pixel art de 24 x 24 (1x, wxPixIcon em ui.cpp), na caixa (x, y). step anda a cada 150 ms e já
+// vem defasado por linha, para as cinco linhas não se mexerem juntas.
+static void dayIcon(int x, int y, int c, uint16_t step) { wxPixIcon(x, y, 1, c, true, step); }
+
+// passo da animação: 150 ms, defasado por linha
+static uint16_t iconStep(const UiState &s, int i) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150 + i * 7); }
 
 static void paintDays(void *c) {
   const UiState &s = *(const UiState *)c;
@@ -31,7 +42,7 @@ static void paintDays(void *c) {
     if (i) G->drawFastHLine(10, y - 1, 220, CARD);
     const char *name = i ? WD[(s.now.tm_wday + i) % 7] : tr("HOJE", "TODAY", "HOY");
     text(10, cy - 7, 2, i ? TEXT : s.accent, name);
-    weatherIcon(84, cy - 2, 0.42f, d.code, true, BG);
+    dayIcon(ICON_X + 1, cy - 12, d.code, iconStep(s, i));
     if (d.rain != 255 && d.rain >= 10) {
       char r[6];
       snprintf(r, sizeof r, "%d%%", d.rain);
@@ -62,6 +73,17 @@ static void paintDays(void *c) {
   }
 }
 
+static void paintIcons(void *c) {
+  const UiState &s = *(const UiState *)c;
+  G->fillRect(ICON_X, ROW_Y, ICON_W, s.wx.nd * ROW_H - 1, BG);
+  for (int i = 0; i < s.wx.nd; i++) {
+    const int y = ROW_Y + i * ROW_H, cy = y + ROW_H / 2 - 1;
+    if (i) G->drawFastHLine(ICON_X, y - 1, ICON_W, CARD);
+    text(10, cy - 7, 2, i ? TEXT : s.accent, i ? WD[(s.now.tm_wday + i) % 7] : tr("HOJE", "TODAY", "HOY"));
+    dayIcon(ICON_X + 1, cy - 12, s.wx.d[i].code, iconStep(s, i));
+  }
+}
+
 void themeForecast(const UiState &s, bool full) {
   char hm[8] = "--:--";
   if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
@@ -87,7 +109,11 @@ void themeForecast(const UiState &s, bool full) {
   // dias: só quando o clima muda, o dia vira ou o clima liga/desliga
   char key[24];
   snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) return;
+  if (!changed(cA, key) && !full) {
+    if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 150))
+      uiOffscreen(ICON_X, ROW_Y, ICON_W, s.wx.nd * ROW_H - 1, paintIcons, (void *)&s);  // sem memória: pula o passo
+    return;
+  }
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, ROW_Y - 4, 240, 240 - ROW_Y + 4, BG);
     const char *m = !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")

@@ -13,13 +13,13 @@ const cut = (sig, from = 0) => { const a = source.indexOf(sig, from); if (a < 0)
 
 // ---------- 1. campos aditivos ----------
 const OLD = ('phase running remaining total cycle sess sdone today streak best clock showing wx ok t min max h rin tzn off loff rise set desc fs l2 mig used cfg work short long every cycles bri auto h12 tz lock theme mode delay color non nstart nend nbri won fahr rain beta lat lon city bgr inv flip vcom wdown tok tund pkg goal act lang nsun warm lcdg alexa rotmin rot ago ip last pv name heap blk pdraw pseq pshown ver diag rst exc epc rssi minheap frag up draw stall stallAt boot scr wifi wf time src ntp crash n r x va').split(' ');
-const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott', 'wfr', 'wfn', 'wfr0', 'phy'];
+const NEW = ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'jpg', 'gif', 'strip', 'tw', 'twmax', 'fail', 'err', 'cv', 'rott', 'aclk', 'ainfo', 'wfr', 'wfn', 'wfr0', 'phy', 'shuffle', 'animoff', 'focushide', 'pw', 'mh', 'mb'];
 const sendState = cut('static void sendState() {'), diagJson = cut('static void diagJson('), crashJson = cut('static void crashJson(');
 // GIF_CRONO só existe em build de medição (nunca publicada): o gifus dela não conta como campo do /api/state
 const semCrono = t => t.replace(/#ifdef GIF_CRONO[\s\S]*?#endif/g, '');
 const keys = new Set([...semCrono(sendState + diagJson + crashJson).matchAll(/\\"(\w+)\\":/g)].map(m => m[1]));
 for (const k of OLD) assert(keys.has(k), 'chave antiga sumiu do /api/state: ' + k + ' (painéis antigos leem esse JSON)');
-assert.deepStrictEqual([...keys].filter(k => !OLD.includes(k)).sort(), [...NEW].sort(), 'o /api/state só pode ganhar minblk, stack, ramfix, lps, pack, nomem{jpg,gif,strip}, tw, twmax, wfr, wfn, wx.fail, wx.err e cv');
+assert.deepStrictEqual([...keys].filter(k => !OLD.includes(k)).sort(), [...NEW].sort(), 'o /api/state só pode ganhar minblk, stack, ramfix, lps, pack, nomem{jpg,gif,strip}, tw, twmax, wfr, wfn, wx.fail, wx.err, cv e cfg.shuffle');
 // os campos novos ficam dentro de diag
 const d = sendState + diagJson;  // diag abre no sendState (\"diag\":{), os campos vêm no diagJson
 for (const k of ['minblk', 'stack', 'ramfix', 'sk', 'fr', 'fl', 'lps', 'pack', 'nomem', 'tw', 'twmax', 'wfr', 'wfn', 'wfr0']) assert(d.includes('\\"' + k + '\\":'), k + ' fora de diag');
@@ -156,11 +156,12 @@ ${line(/uint8_t diagWhere = 0;/)}
 ${line(/static uint32_t diagStall = 0;/)}
 ${line(/static uint8_t diagStallAt = 0;/)}
 static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0;
+static uint8_t prevWifiCount() { return 3; }  // redes conhecidas guardadas (web_portal.cpp): o maior valor
 // alexa e o resto do último pedaço
 static uint32_t alexaSeen = 5, previewUntil = 0; static uint8_t alexaLast = 1, alexaMin = 25; static char lanName[12] = "cozinha-dav", netName[16] = "smalltv-abcdef"; static uint16_t pomoDrawMs = 120, phaseSeq = 1, shownSeq = 1;
 static struct { String toString() const { return String("192.168.100.200"); } } alexaIp;
 static bool previewActive() { return false; }
-static uint32_t g_upTick = 0, g_upTicks = 0; static void crashUpTick(uint32_t sec) { g_upTick = sec; g_upTicks++; }  // RTC 32-33 (settings.cpp)
+static uint32_t g_upTick = 0, g_upTicks = 0; static uint32_t crashMins = 0; static void crashUpTick(uint32_t sec, uint32_t, uint32_t) { g_upTick = sec; g_upTicks++; }  // RTC 32-34 (settings.cpp)
 ${block}
 static void tail(String &j) {
 ${tail}

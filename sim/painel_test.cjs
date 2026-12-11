@@ -85,6 +85,19 @@ const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x), 'sem tradução en/es: ' + k);
   console.log('painel: card Memória fecha a flash, limita a reserva, mostra o teto e aceita firmware antigo');
 }
+// Ajustes > Wi-Fi: digitar o nome de uma rede oculta mostra a senha e o Conectar, mesmo com o bloco já logo abaixo do campo
+// (como na página recém-aberta e depois de "Procurar redes"); na 1.26.10 ele ficava escondido.
+{
+  const i = html.indexOf("$('wfh').oninput="), src = html.slice(i, html.indexOf('\n', i));
+  const w = { hidden: true }, lb = { nextElementSibling: w, after(x) { this.nextElementSibling = x; } }, wfh = { value: '', closest: () => lb };
+  const els = { wfh, wfpw: w, wfl: { querySelectorAll: () => [] } }, $ = id => els[id];
+  new Function('$', 'let wfSel="x";' + src)($);
+  wfh.oninput();
+  assert(w.hidden, 'campo vazio não abre a senha');
+  wfh.value = 'rede-oculta'; wfh.oninput();
+  assert(!w.hidden && lb.nextElementSibling === w, 'nome digitado precisa mostrar a senha e o Conectar logo abaixo');
+  console.log('painel: rede oculta digitada mostra a senha e o Conectar');
+}
 const i = html.indexOf('async function runSteps('), runSteps = new Function('return ' + html.slice(i, html.indexOf('\n', i)))();
 (async () => {
   const ran = [];
@@ -250,13 +263,17 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     assert(pg.includes(s), 'página Miniapps sem ' + s);
   assert(pg.indexOf('id="apps"') < pg.indexOf('id="exa"') && pg.indexOf('id="exa"') < pg.indexOf('id="apf"'), 'ordem: instalados, exemplos, mais miniapps');
   assert(html.includes("async function appsLoad(){exaLoad();"), 'os exemplos carregam ao abrir a aba');
-  const EXA = html.match(/\bEXA=(\[[^\]]*\])/)[1];
-  assert(!EXA.includes('tokensmall') && !html.includes('localStorage.raw'), 'exemplos: só os que rodam na estável, origem fixa (sem gancho de teste)');
-  assert(/const r=await fetch\(RAW\+e\.p\+'\.json'\);if\(!r\.ok\)throw/.test(html), 'exemplo: resposta de erro (404) não pode virar pacote');
-  for (const p of eval(EXA)) for (const ext of ['.json', '.png']) assert(fs.existsSync(path.join(__dirname, '..', p + ext)), 'exemplo sem arquivo: ' + p + ext);
+  // loja: catálogo do site (docs/exemplos/index.json copiado pelo publicar.sh), origem fixa, sem gancho de teste
+  assert(html.includes("const APPSCAT=SITE+'miniapps/'") && !html.includes('localStorage.raw') && !html.includes('localStorage.appscat'), 'loja: origem fixa no site');
+  assert(/const r=await fetch\(APPSCAT\+e\.file\);if\(!r\.ok\)throw/.test(html), 'loja: resposta de erro (404) não pode virar pacote');
+  assert(/if\(old\(e\)\)\{/.test(html.slice(html.indexOf('function exaSheet('))), 'loja: firmware antigo não instala, pede atualização');
+  const loja = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/exemplos/index.json'), 'utf8')).apps;
+  assert(loja.length >= 3, 'loja vazia');
+  for (const e of loja) for (const k of ['id', 'name', 'file', 'preview', 'fw', 'fields', 'doc']) assert(e[k], 'loja: ' + e.id + ' sem ' + k);
+  for (const e of loja.filter(e => e.group === 'ia')) assert(e.credit && /MIT/.test(e.credit) && /marca/.test(e.credit), 'loja: ' + e.id + ' sem crédito MIT e aviso de marca');
   const extra = ['de', 'ru', 'fr'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
   for (const k of ['Miniapp na tela', 'Último miniapp na tela', 'Fora da tela agora', 'Nenhum miniapp ainda', 'Instale um dos exemplos com um toque.', 'Rodízio', 'Instalados',
-    'Exemplos', 'Mais miniapps', 'Com dados', 'Sem dados', 'Nenhum miniapp neste filtro.', 'Para criar o seu:', 'guia de design dos miniapps', 'receitas dos exemplos',
+    'Loja de miniapps', 'Como configurar no PC', 'Mais miniapps', 'Com dados', 'Sem dados', 'Nenhum miniapp neste filtro.', 'Para criar o seu:', 'guia de design dos miniapps', 'receitas dos exemplos',
     'Miniapps no rodízio: {0}. O rodízio é o mesmo dos mostradores.', 'Nenhum miniapp no rodízio. Toque num miniapp e escolha "Incluir no rodízio".'])
     assert(dict[k] && dict[k].length == 2 && dict[k].every(x => x) && extra.every(d => d[k]), 'sem tradução em todos os idiomas: ' + k);
   console.log('painel: página Miniapps abaixo de Relógio, com o cartão do Home Assistant; Relógio sem miniapps; rodízio com selo');
@@ -301,8 +318,9 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   // o desenho mora em album_gif_renderer.h: maior que 240 é cortado (centrado no topo, linhas fora da tela saem),
   // menor que 120 cresce em escala inteira
   const rend = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/album_gif_renderer.h'), 'utf8');
-  assert(/gifCheck\(gifCheckRead, &file, 480, 480\)/.test(gifc) && /gifOffY = max\(0, \(240 - gif->getCanvasHeight\(\) \* gifScale\) \/ 2\);/.test(gifc) &&
-         /if \(y < 0 \|\| y >= 240\) continue;/.test(rend), 'o corte de GIF no relógio mudou: rever os avisos do painel');
+  assert(/gifCheck\(gifCheckRead, &file, 480, 480\)/.test(gifc) && /gh > 240 \? albumClk\.viewY0/.test(gifc) &&
+         /int clipY0 = 0, int clipY1 = 240/.test(rend) && /if \(y < clipY0 \|\| y >= clipY1\) continue;/.test(rend),
+         'o corte de GIF no relógio mudou: rever os avisos do painel');
   assert(h.includes('static const char *gifCheck('));
   const up = html.slice(html.indexOf("$('up').onchange="), html.indexOf("$('op').onsubmit="));
   assert(up.includes('gw>480||gh>480') && up.includes('gw>240||gh>240') && up.includes('room'), 'envio sem os avisos de GIF e de espaço');
@@ -349,6 +367,26 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   console.log('painel: avisa GIF acima de 240×240 (cortado) e de 480×480 (recusado), confere o espaço livre e reduz fotos com suavização alta');
 })();
 
+// Aba Fotos: as fotos passam na frente das prévias que já estão na fila, das menores para as maiores, com a
+// mesma URL (&v=<tamanho>) na grade e na foto aberta; o backup ignora a cópia de 30 dias do navegador.
+{
+  const fn = html.match(/const imgQ=\[\];let imgBusy=false;\n(function qload[^\n]*\n)/)[1];
+  const imgQ = [], loaded = [];
+  const pump = () => {};
+  const qload = new Function('imgQ', 'pump', fn + 'return qload')(imgQ, pump);
+  qload({}, 'face1'); qload({}, 'face2');
+  for (const [s, u] of [[3, 'big'], [1, 'small'], [2, 'mid']].sort((a, b) => a[0] - b[0])) qload({}, u, () => {}, 1);
+  assert.deepStrictEqual(imgQ.map(x => x.src), ['small', 'mid', 'big', 'face1', 'face2'], 'fotos na frente, das menores para as maiores');
+  qload({}, 'face3'); qload({}, 'outra', () => {}, 1);
+  assert.deepStrictEqual(imgQ.map(x => x.src), ['small', 'mid', 'big', 'outra', 'face1', 'face2', 'face3'], 'prioridade nova entra depois das prioritárias, antes das prévias');
+  assert(/fila\.sort\(\(a,b\)=>a\[0\]-b\[0\]\)\.forEach\(\(\[,i,u\]\)=>qload\(i,u,\(\)=>\{\},1\)\)/.test(html), 'files() enfileira as fotos com prioridade, por tamanho');
+  assert(/function photoSheet[^\n]*i\.src=fsUrl\(x\)/.test(html), 'a foto aberta usa a mesma URL da grade');
+  assert(/fetch\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
+  const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');
+  assert(/max-age=2592000/.test(portal), '/fs guarda por 30 dias');
+  console.log('painel: fotos na frente da fila (menores primeiro), mesma URL com tamanho na grade e na foto aberta, backup sem cache');
+}
+
 // Miniaturas e estados dos miniapps: a prévia guardada no relógio continua na fila; só miniapp tenta a capa
 // publicada antes do catálogo. A tira de estados desaparece inteira se não estiver publicada, sem imagem quebrada.
 {
@@ -370,3 +408,38 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert.deepStrictEqual(dict['Lê'], ['Reads', 'Lee']);
   console.log('painel: miniapp reserva capa no site antes do catálogo, mostrador comum não; tira some no erro e "Lê" está traduzido');
 }
+
+// Mostradores: /api/faces cortado no meio (Wi-Fi fraco, relógio ocupado) não deixa Relógio e Miniapps vazios.
+// Três tentativas; se todas falharem, abrir a aba Relógio ou Miniapps tenta de novo.
+(async () => {
+  const fn = html.match(/\nfunction loadFaces\(n=0\)\{[\s\S]*?loadFaces\(n\+1\)\)\}\)\}/)[0];
+  const run = async (falhas) => {
+    let chamadas = 0, montou = 0;
+    const env = {
+      fetch: async () => { chamadas++; if (chamadas <= falhas) return { ok: true, json: async () => { throw SyntaxError('corte') } }; return { ok: true, json: async () => [{ n: 'A', d: '' }] } },
+      setTimeout: f => f(), buildFaces: () => montou++, $: () => ({ dataset: {} }), st: null, metaTried: true, CATALOG: '', FACES: [],
+    };
+    const loadFaces = new Function(...Object.keys(env), fn + ';return loadFaces')(...Object.values(env));
+    let erro = null;
+    await loadFaces().catch(e => erro = e);
+    return { chamadas, montou, erro };
+  };
+  let r = await run(2);
+  assert.deepStrictEqual([r.chamadas, r.montou, r.erro], [3, 1, null], 'duas respostas cortadas e a terceira vem: a lista aparece');
+  r = await run(5);
+  assert.strictEqual(r.chamadas, 3); assert.strictEqual(r.montou, 0); assert(r.erro, 'depois de três falhas desiste (sem repetir para sempre)');
+  assert(/if\(\(i==0\|\|i==4\)&&!FACES\.length\)facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'abrir Relógio ou Miniapps sem a lista tenta de novo');
+  assert(/i18n\(\);loadI18n\(\);facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'a abertura do painel não deixa erro solto');
+  // abertura na aba Relógio: a busca da abertura e a do tab(0) são o mesmo pedido
+  const once = html.match(/\nlet facesReq=null;const facesOnce=[^\n]*\n/)[0];
+  let pedidos = 0, soltar;
+  const env = { fetch: () => { pedidos++; return new Promise(r => soltar = () => r({ ok: true, json: async () => [{ n: 'A', d: '' }] })) },
+    setTimeout: f => f(), buildFaces: () => {}, $: () => ({ dataset: {} }), st: null, metaTried: true, CATALOG: '' };
+  const fo = new Function(...Object.keys(env), 'let FACES=[];' + fn + once + ';return {facesOnce,len:()=>FACES.length}')(...Object.values(env));
+  const a1 = fo.facesOnce(), a2 = fo.facesOnce();
+  assert.strictEqual(pedidos, 1, 'abrir o painel na aba Relógio pede a lista uma vez só');
+  soltar(); await a1; await a2;
+  assert.strictEqual(fo.len(), 1);
+  fo.facesOnce(); assert.strictEqual(pedidos, 2, 'depois de terminar, uma nova busca pode sair');
+  console.log('painel: lista de mostradores tenta três vezes, uma busca por vez, e de novo ao abrir Relógio ou Miniapps');
+})();

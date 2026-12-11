@@ -38,26 +38,40 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   fs.writeFileSync(path.join(__dirname, 'out', `tz-${tzv}.json`), tz);
   // cartão de compartilhar: web/share.js vai para o site como panel/share-<código>.js (minificado, se der)
   let share = fs.readFileSync(path.join(__dirname, 'share.js'), 'utf8');
-  const shv = crypto.createHash('sha1').update(share).digest('hex').slice(0, 10);
-  html = html.replace(/__SHV__/g, shv);
 
   // JavaScript minificado pelo terser, se estiver instalado (só renomeia o que é local: o HTML chama funções globais)
   let terser = null;
   try { terser = require('terser'); } catch (e) { console.log('aviso: sem o terser (npm install em web/), o painel fica ~1 KB maior'); }
   if (terser) share = (await terser.minify(share, { compress: { passes: 2 }, format: { comments: false } })).code;
+  // nome pelo conteúdo publicado (depois do terser): build com e sem terser não disputam o mesmo panel/*.js no site
+  const shv = crypto.createHash('sha1').update(share).digest('hex').slice(0, 10);
+  html = html.replace(/__SHV__/g, shv);
   fs.writeFileSync(path.join(__dirname, 'out', `share-${shv}.js`), share);
   // SRI do arquivo publicado (já minificado): o navegador recusa rodar se o site servir outra coisa
   html = html.replace(/__SHI__/g, 'sha384-' + crypto.createHash('sha384').update(share).digest('base64'));
   // editor de mostrador: web/editor.js vai para o site como panel/editor-<código>.js, igual ao cartão
   let edit = fs.readFileSync(path.join(__dirname, 'editor.js'), 'utf8');
-  const edv = crypto.createHash('sha1').update(edit).digest('hex').slice(0, 10);
-  html = html.replace(/__EDV__/g, edv);
   if (terser) edit = (await terser.minify(edit, { compress: { passes: 2 }, format: { comments: false } })).code;
+  const edv = crypto.createHash('sha1').update(edit).digest('hex').slice(0, 10);  // pelo conteúdo publicado, como o cartão
+  html = html.replace(/__EDV__/g, edv);
   fs.writeFileSync(path.join(__dirname, 'out', `editor-${edv}.js`), edit);
   html = html.replace(/__EDI__/g, 'sha384-' + crypto.createHash('sha384').update(edit).digest('base64'));
-  // posições do <script> só agora, depois de trocar os marcadores (as SRI são mais longas que __SHI__/__EDI__)
-  const a = html.indexOf('<script>') + 8, b = html.indexOf('</script>');
-  if (terser) html = html.slice(0, a) + (await terser.minify(html.slice(a, b), { compress: { passes: 2 }, format: { comments: false } })).code + html.slice(b);
+  // minifica CSS mantendo o espaço antes de ':' em seletores filhos (ex.: html.sk :is(...)), e minifica todos os <script>
+  html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => '<style>' + css
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*([{};,])\s*/g, '$1').replace(/:\s+/g, ':').replace(/;}/g, '}').trim() + '</style>');
+  if (terser) {
+    const parts = [];
+    let pos = 0;
+    for (;;) {
+      const a = html.indexOf('<script>', pos);
+      if (a < 0) { parts.push(html.slice(pos)); break; }
+      const b = html.indexOf('</script>', a);
+      parts.push(html.slice(pos, a + 8));
+      parts.push((await terser.minify(html.slice(a + 8, b), { compress: { passes: 2 }, format: { comments: false } })).code);
+      pos = b;
+    }
+    html = parts.join('');
+  }
 
   // tira o que o navegador não usa antes de comprimir: comentários de linha inteira (HTML e JS) e indentação
   const min = html.replace(/<!--[\s\S]*?-->/g, '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');

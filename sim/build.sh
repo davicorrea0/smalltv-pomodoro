@@ -56,11 +56,15 @@ node faces.js
 node catalog.js || exit 1
 node previas_miniapps.js --conferir || exit 1
 $CXX -O1 -std=c++17 -w -Ishim brilho_test.cpp -o "out/brilho_$BIN" && "./out/brilho_$BIN" || exit 1
+$CXX -O1 -std=c++17 -w sessao_rtc_test.cpp -o "out/sessao_rtc_$BIN" && "./out/sessao_rtc_$BIN" || exit 1
+$CXX -O1 -std=c++17 -w -I../smalltv-pomodoro album_clock_test.cpp -o "out/album_clock_$BIN" && "./out/album_clock_$BIN" || exit 1
+$CXX -O1 -std=c++17 -w crash_x_test.cpp -o "out/crash_x_$BIN" && "./out/crash_x_$BIN" || exit 1
 node brilho_loop_test.cjs out/brilho_loop.cpp && $CXX -O1 -std=c++17 -w out/brilho_loop.cpp -o "out/brilho_loop_$BIN" && "./out/brilho_loop_$BIN" || exit 1
 node sessoes_test.cjs out/sessoes.cpp && $CXX -O1 -std=c++17 -w out/sessoes.cpp -o "out/sessoes_$BIN" && "./out/sessoes_$BIN" || exit 1
 node sessoes_lista_painel.cjs || exit 1
 node painel_test.cjs
 node state_cfg_test.cjs out/state_cfg.cpp && $CXX -O1 -std=c++17 -w out/state_cfg.cpp -o "out/state_cfg_$BIN" && "./out/state_cfg_$BIN" || exit 1
+$CXX -O1 -std=c++17 album_shuffle_test.cpp -o "out/album_shuffle_$BIN" && "./out/album_shuffle_$BIN" || exit 1
 node clima_leitura_test.cjs out/clima_leitura.cpp && $CXX -O1 -std=c++17 -w out/clima_leitura.cpp -o "out/clima_leitura_$BIN" && "./out/clima_leitura_$BIN" || exit 1
 node ponte_test.cjs || exit 1
 node promover_test.cjs || exit 1
