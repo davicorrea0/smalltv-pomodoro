@@ -104,7 +104,8 @@ static const int FL_W = 108, FL_H = 124, FL_HALF = 62, FL_Y = 40;
 static const int FL_EXT = 4;             // folga lateral: a borda da aba "cresce" em perspectiva
 static const int FL_BW = FL_W + 2 * FL_EXT;
 static const int FL_DTOP = 17;           // topo do dígito dentro do cartão (dígito = 720/8 = 90 px)
-static const int16_t FL_X[2] PROGMEM = {8, 124};  // cartão das horas e dos minutos
+static const int FL_X0 = 8, FL_X1 = 124;     // cartão das horas e dos minutos
+static const int16_t FL_X[2] PROGMEM = {FL_X0, FL_X1};
 static const float FL_D = 14.0f * FL_HALF;  // distância do observador (perspectiva sutil)
 static const uint16_t FL_TOP = uiRgb(46, 46, 52), FL_BOT = uiRgb(37, 37, 42), FL_FG = uiRgb(244, 242, 234);
 static const uint8_t FL_CORNER[10] = {7, 5, 3, 2, 2, 1, 1, 0, 0, 0};  // recuo dos cantos arredondados (raio 10)
@@ -277,26 +278,39 @@ static void flipAnimate(int n, const int *cx, const int *oldV, const int *newV) 
   for (int i = 0; i < n; i++) flipStatic(cx[i], newV[i]);
 }
 
-static void pill(int x, int w) { G->fillRoundRect(x, 186, w, 28, 14, CARD); }
+// Pílulas de baixo: mesma largura e o mesmo canto (raio 10) dos cartões, 8 px abaixo deles
+static const int PL_Y = FL_Y + FL_H + 8, PL_H = 50, PL_R = 10;
+static void pill(int x) { G->fillRoundRect(x, PL_Y, FL_W, PL_H, PL_R, CARD); }
+
+// Ícone do tempo em pixel art 1x (wxPixIcon, grade 24 x 24 com o canto em (WI_GX, WI_GY)) na pílula da esquerda. Só a
+// caixa dele (WI_X..WI_X + WI_W) é redesenhada, fora da tela, a cada passo de 150 ms; parado com uiAnimPaused.
+static const int WI_GX = 20, WI_GY = PL_Y + (PL_H - 24) / 2, WI_X = WI_GX - 1, WI_W = 26, WI_H = 24;
+static uint16_t wxStep(const UiState &s) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150); }
+static void paintWxIcon(void *c) {
+  const UiState &s = *(const UiState *)c;
+  G->fillRect(WI_X, WI_GY, WI_W, WI_H, CARD);
+  wxPixIcon(WI_GX, WI_GY, 1, s.wx.code, s.wx.day, wxStep(s));
+}
 
 // Pílulas de baixo, desenhadas fora da tela e mandadas prontas (sem piscar)
 static void paintWxPill(void *c) {
   const UiState &s = *(const UiState *)c;
-  G->fillRect(8, 184, 110, 32, BG);
-  pill(10, 105);
+  G->fillRect(FL_X0, PL_Y, FL_W, PL_H, BG);
+  pill(FL_X0);
   if (s.weatherOn && s.wx.ok) {
-    weatherIcon(34, 199, 0.42f, s.wx.code, s.wx.day, CARD);
-    tempText(80, 193, 2, TEXT, s.wx.t);
-  } else textC(62, 197, 1, MUTED, tr("sem clima", "no weather", "sin clima"));
+    wxPixIcon(WI_GX, WI_GY, 1, s.wx.code, s.wx.day, wxStep(s));
+    tempText(82, PL_Y + PL_H / 2 - 10, 3, TEXT, s.wx.t);
+  } else textC(FL_X0 + FL_W / 2, PL_Y + PL_H / 2 - 4, 1, MUTED, tr("sem clima", "no weather", "sin clima"));
 }
 static void paintFocusPill(void *c) {
   const UiState &s = *(const UiState *)c;
-  G->fillRect(122, 184, 112, 32, BG);
-  pill(125, 105);
-  mascot(137, 192, 1, s.today >= s.dailyGoal ? FACE_CHEER : FACE_HAPPY);
+  G->fillRect(FL_X1, PL_Y, FL_W, PL_H, BG);
+  pill(FL_X1);
+  mascot(FL_X1 + 8, PL_Y + PL_H / 2 - 16, 2, s.today >= s.dailyGoal ? FACE_CHEER : FACE_HAPPY);
   char f[16];
   snprintf(f, sizeof f, "%u/%u", s.today, s.dailyGoal);
-  text(160, 193, 2, s.today >= s.dailyGoal ? SHORT : TEXT, f);
+  const uint8_t fs = textW(f, 3) <= 62 ? 3 : 2;  // "12/12" não cabe em 3
+  textC(FL_X1 + 76, PL_Y + PL_H / 2 - 4 * fs + 1, fs, s.today >= s.dailyGoal ? SHORT : TEXT, f);
 }
 
 void themeFlip(const UiState &s, bool full) {
@@ -323,18 +337,19 @@ void themeFlip(const UiState &s, bool full) {
   }
   if (n) flipAnimate(n, cx, ov, nv);
   if (full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn) {
-    uiPaint(full, 8, 184, 110, 32, paintWxPill, (void *)&s);
+    uiPaint(full, FL_X0, PL_Y, FL_W, PL_H, paintWxPill, (void *)&s);
     lastWx = s.wx.version;
     lastWxOn = s.weatherOn;
-  }
+  } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
+    uiOffscreen(WI_X, WI_GY, WI_W, WI_H, paintWxIcon, (void *)&s);  // sem memória: pula o passo
   if (full || lastToday != s.today || lastGoal != s.dailyGoal) {
-    uiPaint(full, 122, 184, 112, 32, paintFocusPill, (void *)&s);
+    uiPaint(full, FL_X1, PL_Y, FL_W, PL_H, paintFocusPill, (void *)&s);
     lastToday = s.today;
     lastGoal = s.dailyGoal;
   }
   if (changed(cStatR, s.ip ? s.ip : "")) {
-    G->fillRect(0, 224, 240, 10, BG);
-    textC(120, 226, 1, MUTED, cStatR.s);
+    G->fillRect(0, 227, 240, 12, BG);  // abaixo das pílulas
+    textC(120, 229, 1, MUTED, cStatR.s);
   }
 }
 
