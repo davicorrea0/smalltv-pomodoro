@@ -408,3 +408,38 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert.deepStrictEqual(dict['Lê'], ['Reads', 'Lee']);
   console.log('painel: miniapp reserva capa no site antes do catálogo, mostrador comum não; tira some no erro e "Lê" está traduzido');
 }
+
+// Mostradores: /api/faces cortado no meio (Wi-Fi fraco, relógio ocupado) não deixa Relógio e Miniapps vazios.
+// Três tentativas; se todas falharem, abrir a aba Relógio ou Miniapps tenta de novo.
+(async () => {
+  const fn = html.match(/\nfunction loadFaces\(n=0\)\{[\s\S]*?loadFaces\(n\+1\)\)\}\)\}/)[0];
+  const run = async (falhas) => {
+    let chamadas = 0, montou = 0;
+    const env = {
+      fetch: async () => { chamadas++; if (chamadas <= falhas) return { ok: true, json: async () => { throw SyntaxError('corte') } }; return { ok: true, json: async () => [{ n: 'A', d: '' }] } },
+      setTimeout: f => f(), buildFaces: () => montou++, $: () => ({ dataset: {} }), st: null, metaTried: true, CATALOG: '', FACES: [],
+    };
+    const loadFaces = new Function(...Object.keys(env), fn + ';return loadFaces')(...Object.values(env));
+    let erro = null;
+    await loadFaces().catch(e => erro = e);
+    return { chamadas, montou, erro };
+  };
+  let r = await run(2);
+  assert.deepStrictEqual([r.chamadas, r.montou, r.erro], [3, 1, null], 'duas respostas cortadas e a terceira vem: a lista aparece');
+  r = await run(5);
+  assert.strictEqual(r.chamadas, 3); assert.strictEqual(r.montou, 0); assert(r.erro, 'depois de três falhas desiste (sem repetir para sempre)');
+  assert(/if\(\(i==0\|\|i==4\)&&!FACES\.length\)facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'abrir Relógio ou Miniapps sem a lista tenta de novo');
+  assert(/i18n\(\);loadI18n\(\);facesOnce\(\)\.catch\(\(\)=>\{\}\);/.test(html), 'a abertura do painel não deixa erro solto');
+  // abertura na aba Relógio: a busca da abertura e a do tab(0) são o mesmo pedido
+  const once = html.match(/\nlet facesReq=null;const facesOnce=[^\n]*\n/)[0];
+  let pedidos = 0, soltar;
+  const env = { fetch: () => { pedidos++; return new Promise(r => soltar = () => r({ ok: true, json: async () => [{ n: 'A', d: '' }] })) },
+    setTimeout: f => f(), buildFaces: () => {}, $: () => ({ dataset: {} }), st: null, metaTried: true, CATALOG: '' };
+  const fo = new Function(...Object.keys(env), 'let FACES=[];' + fn + once + ';return {facesOnce,len:()=>FACES.length}')(...Object.values(env));
+  const a1 = fo.facesOnce(), a2 = fo.facesOnce();
+  assert.strictEqual(pedidos, 1, 'abrir o painel na aba Relógio pede a lista uma vez só');
+  soltar(); await a1; await a2;
+  assert.strictEqual(fo.len(), 1);
+  fo.facesOnce(); assert.strictEqual(pedidos, 2, 'depois de terminar, uma nova busca pode sair');
+  console.log('painel: lista de mostradores tenta três vezes, uma busca por vez, e de novo ao abrir Relógio ou Miniapps');
+})();
