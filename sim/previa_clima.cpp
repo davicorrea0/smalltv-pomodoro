@@ -45,6 +45,8 @@ int main(int argc, char **argv) {
   std::vector<Face> faces = {
     {"clima", THEME_WEATHER, {{0, true, 27, {}}, {2, true, 24, {}}, {3, true, 21, {}}, {45, true, 16, {}}, {51, true, 18, {}},
                               {61, true, 19, {}}, {95, true, 22, {}}, {71, true, -2, {}}, {0, false, 15, {}}, {2, false, 14, {}}}, 48},
+    {"matriz", THEME_MATRIX, {{0, true, 27, {}}, {2, true, 24, {}}, {3, true, 21, {}}, {45, true, 16, {}}, {51, true, 18, {}},
+                              {61, true, 19, {}}, {95, true, 22, {}}, {71, true, -2, {}}, {0, false, 15, {}}, {2, false, 14, {}}}, 48},
     {"cartoes", THEME_FORECAST_CARDS, {{0, true, 0, {0, 2, 3, 45}}, {0, true, 0, {61, 95, 71, 51}}}, 96},
     {"lcd", THEME_FORECAST_LCD, {{0, true, 0, {0, 2, 3, 45}}, {0, true, 0, {61, 95, 71, 51}}}, 96},
   };

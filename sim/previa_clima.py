@@ -37,7 +37,7 @@ def gif(frames, path, ms=50, scale=1):
 
 antes, depois, out = sys.argv[1:4]
 os.makedirs(out, exist_ok=True)
-for nome in ('clima', 'cartoes', 'lcd'):
+for nome in sys.argv[4:] or ('clima', 'matriz', 'cartoes', 'lcd'):
     a, _ = load(f'{antes}/previa_{nome}.bin')
     d, raw = load(f'{depois}/previa_{nome}.bin')
     sep = np.full((len(d), 240, 8, 3), 40, np.uint8)
