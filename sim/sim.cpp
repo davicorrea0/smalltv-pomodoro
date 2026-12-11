@@ -1767,6 +1767,24 @@ int main() {
     uiMessage("Conectado", "smalltv-1a2b.local", "192.168.1.108", ""); uiBootProgress(900, 2); save(*f, "12d_inicio_pronto"); delete f; }
   { Frame *f = new Frame(); uiBegin(f);  // sem hora: o mostrador com o indicador "sincronizando"
     UiState t = base(14, 58, 50); t.timeOk = false; t.theme = 0; uiRenderClock(t); uiSyncHint(400); save(*f, "12e_sem_hora"); delete f; }
+  {  // atualização pela rede: envio, reinício e falha, em pt/en/es/de (ota_update.cpp)
+    static const char *const L[4] = {"pt", "en", "es", "de"};
+    for (uint8_t l = 0; l < 4; l++) {
+      uiSetLang(l);
+      Frame *f = new Frame();
+      uiBegin(f);
+      char nome[40];
+      uiUpdateBegin();
+      for (uint8_t p = 0; p <= 37; p++) uiUpdateProgress(p);  // como no envio: só o que muda
+      snprintf(nome, sizeof nome, "12f_atualizando_%s", L[l]); save(*f, nome);
+      uiUpdateDone();
+      snprintf(nome, sizeof nome, "12g_reiniciando_%s", L[l]); save(*f, nome);
+      uiUpdateFail();
+      snprintf(nome, sizeof nome, "12h_falha_%s", L[l]); save(*f, nome);
+      delete f;
+    }
+    uiSetLang(0);
+  }
   { Frame *f = new Frame(); uiBegin(f); uiColorTest(); save(*f, "13_teste_cores"); delete f; }
   { Frame *f = new Frame(); uiBegin(f); uiVcomTest(0x20, true); uiVcomTest(0x1C, false); save(*f, "13b_anti_fantasma"); delete f; }
 

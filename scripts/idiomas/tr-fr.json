@@ -106,5 +106,16 @@
  "para abrir": "pour ouvrir",
  "sem clima": "pas de météo",
  "tentando de novo": "nouvel essai en cours",
- "termina %02d:%02d": "fin %02d:%02d"
+ "termina %02d:%02d": "fin %02d:%02d",
+ "Atualizando": "Mise à jour",
+ "recebendo o firmware": "réception du firmware",
+ "Nao desligue": "Ne pas débrancher",
+ "Reiniciando": "Redémarrage",
+ "a versao nova ja vai abrir": "la nouvelle version démarre",
+ "ate o relogio voltar": "pendant le redémarrage",
+ "Nao atualizou": "Mise à jour ratée",
+ "Nada mudou": "Aucun changement",
+ "O relogio segue na versao atual.": "Version actuelle conservée.",
+ "O motivo aparece no navegador.": "La raison est dans le navigateur.",
+ "Tente de novo": "Réessayez"
 }
