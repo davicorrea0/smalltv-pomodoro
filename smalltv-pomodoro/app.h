@@ -86,8 +86,10 @@ struct Settings {
   uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
   uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
   uint8_t animOff;      // 1 = ícones do clima parados num quadro fixo; 0 = animados (padrão); lixo vira 0
+  uint8_t focusHide;    // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
 };
 static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4

@@ -446,6 +446,13 @@ void weatherIcon(int cx, int cy, float s, int c, bool day, uint16_t bg) {
 
 // Passo da animação dos ícones de clima: um mostrador na tela por vez, então um contador só.
 static uint16_t wxAnimStep = 0xFFFF;
+bool uiFocusHide = false;
+// O que decide redesenhar a parte dos focos: a contagem e a meta, ou (com a chave desligada) a umidade
+int focusKey(const UiState &s) { return uiFocusHide ? -1 - (s.weatherOn && s.wx.ok ? s.wx.hum : 1000) : (int)s.today * 1000 + s.dailyGoal; }
+void humText(const UiState &s, char *b, size_t n) {
+  if (s.weatherOn && s.wx.ok) snprintf(b, n, "%d%%", s.wx.hum);
+  else snprintf(b, n, "--");
+}
 bool uiAnimPaused = false;  // não animar (tela apagada ou chave Animação desligada): não redesenha nem pede memória
 bool wxAnimTick(uint32_t ms, uint16_t periodMs) {
   if (uiAnimPaused) return false;

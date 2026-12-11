@@ -39,6 +39,18 @@ static void weatherCard(const UiState &s, int x, int y) {
 static void focusCard(const UiState &s, int x, int y) {
   const int w = 108, h = 120, cx = x + w / 2;
   G->fillRoundRect(x, y, w, h, 12, CARD);
+  if (uiFocusHide) {  // chave dos focos desligada: cartão da umidade, no mesmo desenho
+    text(x + 12, y + 10, 1, MUTED, tr("UMIDADE", "HUMIDITY", "HUMEDAD"));
+    char hv[8];
+    humText(s, hv, sizeof hv);
+    const uint8_t sz = textW(hv, 5) <= w - 12 ? 5 : 4;
+    textC(cx, y + 30 + (5 - sz) * 4, sz, s.weatherOn && s.wx.ok ? TEXT : DIM, hv);
+    const int bx = x + 12, bw = w - 24, by = y + 92;
+    G->fillRoundRect(bx, by, bw, 8, 4, CARD2);
+    const int fill = s.weatherOn && s.wx.ok ? s.wx.hum * bw / 100 : 0;
+    if (fill > 0) G->fillRoundRect(bx, by, fill < 8 ? 8 : fill, 8, 4, uiRgb(100, 210, 255));
+    return;
+  }
   text(x + 12, y + 10, 1, MUTED, tr("FOCOS HOJE", "FOCUS TODAY", "FOCOS HOY"));
   int goal = s.dailyGoal ? s.dailyGoal : 1;
   bool done = s.today >= goal;
@@ -91,7 +103,9 @@ void themeMatrix(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
   } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
     uiOffscreen(IC_X, IC_GY, IC_W, IC_H, paintIcon, (void *)&s);  // sem memória: pula o passo
-  if (full || lastToday != s.today || lastGoal != s.dailyGoal) {
+  static int fk = -1 << 30;
+  if (full || fk != focusKey(s)) {
+    fk = focusKey(s);
     focusCard(s, 124, 112);
     lastToday = s.today;
     lastGoal = s.dailyGoal;
