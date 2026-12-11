@@ -9,7 +9,7 @@
 
   function getSim() {
     if (!simPromise && window.SmallTVSim) {
-      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=aa1b4c59');
+      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=82f2a221');
     }
     return simPromise || Promise.reject(new Error('SmallTVSim unavailable'));
   }
@@ -110,12 +110,13 @@
       { kind: 'builtin', faceIdx: 9, wx: 'cold', pt: 'Previsão em cartões', en: 'Forecast cards' },
       { kind: 'pomo', pt: 'Pomodoro', en: 'Pomodoro' },
       { kind: 'pack', id: 'astronauta', pt: 'Astronauta', en: 'Astronaut' },
-      { kind: 'builtin', faceIdx: 5, wx: 'sun', pt: 'Flip', en: 'Flip' },
+      { kind: 'builtin', faceIdx: 5, wx: 'sun', turn: true, pt: 'Flip', en: 'Flip' },
       { kind: 'app', id: 'musica-vidro', data: MU, live: { mu_pos: [1, 0, 413] }, pt: 'Música', en: 'Music' },
       { kind: 'pack', id: 'janela', pt: 'Janela', en: 'Window' },
       { kind: 'pack', id: 'infografico', wx: 'cold', pt: 'Infográfico', en: 'Infograph' },
-      { kind: 'builtin', faceIdx: 10, wx: 'soon', pt: 'Previsão LCD', en: 'LCD forecast' },
+      { kind: 'builtin', faceIdx: 10, wx: 'soon', lcd: true, ms: 6500, pt: 'Previsão LCD', en: 'LCD forecast' },
       { kind: 'pack', id: 'koi', pt: 'Koi', en: 'Koi' },
+      { kind: 'builtin', faceIdx: 6, wx: 'sun', lcd: true, ms: 6500, pt: 'LCD retrô', en: 'Retro LCD' },
       { kind: 'pack', id: 'modular', wx: 'storm', pt: 'Modular', en: 'Modular' },
       { kind: 'builtin', faceIdx: 4, wx: 'hot', pt: 'Neon', en: 'Neon' },
       { kind: 'builtin', faceIdx: 1, wx: 'sun', pt: 'Tomate', en: 'Tomato' }
@@ -146,6 +147,9 @@
     var pomoTot = 25 * 60000;
     var ms = 0;
     var slideElapsed = 0;
+    var slideStartMin = 0;
+    var lcdLit = false;
+    var turnQueue = [];
     var lastTick = performance.now();
 
     function paintFrame(forceFull) {
@@ -156,8 +160,11 @@
         useRealTime: true,
         weatherKey: item.wx || 'sun',
         warm: 0,
-        accent: '#ff5a47'
+        accent: '#ff5a47',
+        lcdGreen: !!item.lcd && slideElapsed > 2200  // o LCD começa normal e acende o verde
       });
+      // Flip: começa 2,5 s antes da virada do minuto, para as plaquinhas girarem na tela
+      if (item.turn) simRef.setTime(new Date(slideStartMin - 2500 + slideElapsed));
       simRef.setMs(ms);
       if (item.kind === 'pomo') {
         simRef.setPomodoro({
@@ -178,6 +185,14 @@
         simRef.setTheme(Math.min(item.faceIdx, faces.length - 1));
       } else {
         simRef.setPomodoro({ phase: 0, today: 3, dailyGoal: 8, streak: 5 });
+      }
+      if (item.turn) {
+        // o giro das plaquinhas roda dentro de um render só: os quadros vão para a fila e saem um por passo
+        var frs = simRef.renderFrames(!!forceFull);
+        var ctx = canvas.getContext('2d');
+        if (frs.length > 2) turnQueue = frs.filter(function (f, i) { return i % 2 === 0 || i === frs.length - 1; });
+        else if (ctx) ctx.putImageData(frs[frs.length - 1], 0, 0);
+        return;
       }
       simRef.renderToCanvas(canvas, !!forceFull);
     }
@@ -207,6 +222,9 @@
         }
         activeIdx = idx;
         slideElapsed = 0;
+        slideStartMin = Math.floor(Date.now() / 60000) * 60000;
+        lcdLit = false;
+        turnQueue = [];
         if (item.kind === 'pomo') {
           pomoRem = 18 * 60000;
         }
@@ -256,11 +274,17 @@
         if (item.kind === 'pomo') {
           pomoRem = pomoRem > dt ? pomoRem - dt : pomoTot;
         }
-        if (slideElapsed >= SLIDE_MS) {
+        if (slideElapsed >= (SHOWCASE[activeIdx].ms || SLIDE_MS)) {
           activateSlide((activeIdx + 1) % SHOWCASE.length);
           return;
         }
-        if (item.kind !== 'builtin' || (ms % 200) < 55) {
+        if (turnQueue.length) {
+          var c2 = canvas.getContext('2d');
+          if (c2) c2.putImageData(turnQueue.shift(), 0, 0);
+        } else if (item.lcd && !lcdLit && slideElapsed > 2200) {
+          lcdLit = true;
+          paintFrame(true);  // o tom verde muda a tela inteira
+        } else if (item.kind !== 'builtin' || item.turn || (ms % 200) < 55) {
           paintFrame(false);
         }
       }, 50);

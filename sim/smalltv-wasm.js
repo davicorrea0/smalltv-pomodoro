@@ -199,6 +199,21 @@
         return new Uint8ClampedArray(ex.memory.buffer, ptr, 240 * 240 * 4);
       },
 
+      // Desenha e devolve os quadros intermediários (ImageData) de uma animação que roda num só render, como o giro
+      // das plaquinhas do Flip; o último é a tela final.
+      renderFrames: function (forceFull) {
+        ex.sim_cap(1);
+        ex.sim_render(forceFull ? 1 : 0);
+        var n = ex.sim_cap_count(), out = [];
+        var ptr = ex.sim_fb_rgba();
+        for (var i = 0; i <= n; i++) {
+          ex.sim_cap_frame(i < n ? i : -1);
+          out.push(new ImageData(new Uint8ClampedArray(new Uint8ClampedArray(ex.memory.buffer, ptr, 240 * 240 * 4)), 240, 240));
+        }
+        ex.sim_cap(0);
+        return out;
+      },
+
       renderToCanvas: function (canvas, forceFull) {
         ex.sim_render(forceFull ? 1 : 0);
         if (!canvas) return;
