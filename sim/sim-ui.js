@@ -150,12 +150,14 @@
     var slideStartMin = 0;
     var lcdLit = false;
     var turnQueue = [];
+    var envDone = false;
     var lastTick = performance.now();
 
     function paintFrame(forceFull) {
       if (!simRef) return;
       var item = SHOWCASE[activeIdx];
-      applyEnv(simRef, {
+      // no Flip o ambiente vai uma vez só: aplicar de novo a cada quadro redesenha a tela inteira e o giro não aparece
+      if (!item.turn || !envDone) applyEnv(simRef, {
         lang: en ? 1 : 0,
         useRealTime: true,
         weatherKey: item.wx || 'sun',
@@ -163,6 +165,7 @@
         accent: '#ff5a47',
         lcdGreen: !!item.lcd && slideElapsed > 2200  // o LCD começa normal e acende o verde
       });
+      envDone = true;
       // Flip: começa 2,5 s antes da virada do minuto, para as plaquinhas girarem na tela
       if (item.turn) simRef.setTime(new Date(slideStartMin - 2500 + slideElapsed));
       simRef.setMs(ms);
@@ -225,6 +228,7 @@
         slideStartMin = Math.floor(Date.now() / 60000) * 60000;
         lcdLit = false;
         turnQueue = [];
+        envDone = false;
         if (item.kind === 'pomo') {
           pomoRem = 18 * 60000;
         }
