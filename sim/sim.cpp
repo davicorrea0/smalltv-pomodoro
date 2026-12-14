@@ -119,7 +119,7 @@ static void assetSheet() {
     FILE *fp = fopen("out/assets.bin", "wb");
     uint16_t wh[2] = {(uint16_t)c->w, (uint16_t)c->h};
     fwrite(wh, 2, 2, fp);
-    fwrite(c->px, 2, c->w * c->h, fp);
+    fwrite(c->px, 2, (size_t)c->w * (size_t)c->h, fp);
     fclose(fp);
     delete c;
   }

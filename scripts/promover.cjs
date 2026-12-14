@@ -20,7 +20,7 @@ function conferirNotas(notas, { ponteBeta, ponteEstavel } = {}) {
   const erros = [];
   for (const l of ['pt', 'en', 'es']) if (!notas || !Array.isArray(notas[l]) || !notas[l].length) erros.push('notas sem ' + l);
   const ponte = ponteBeta && ponteBeta !== ponteEstavel
-    ? new RegExp('(^|[^0-9.])' + ponteBeta.replace(/\./g, '\\.') + '(?![0-9]|\\.[0-9])') : null;
+    ? new RegExp('(^|[^0-9.])' + ponteBeta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9]|\\.[0-9])') : null;
   for (const [l, itens] of Object.entries(notas || {})) for (const t of Array.isArray(itens) ? itens : []) {
     if (MARCA_TESTE.test(t)) erros.push(l + ': marca de versão de teste em "' + t.slice(0, 60) + '…"');
     if (ponte && ponte.test(t) && !INCLUI.test(t)) erros.push(l + ': cita a ponte do beta (' + ponteBeta + '; no estável é a ' + ponteEstavel + ') em "' + t.slice(0, 60) + '…"');

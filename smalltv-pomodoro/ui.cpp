@@ -789,7 +789,7 @@ bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
   const int BYTES = 8192;  // ~8 KB por faixa: só existe durante o desenho
   int rows = BYTES / (2 * w);
   if (rows > h) rows = h;
-  uint16_t *b = (uint16_t *)malloc(w * rows * 2);
+  uint16_t *b = (uint16_t *)malloc((size_t)w * (size_t)rows * 2);
   if (!b) {
     if (uiOffscreenFail < 255) uiOffscreenFail++;
     return false;
