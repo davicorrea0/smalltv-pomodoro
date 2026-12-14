@@ -2,8 +2,8 @@
   "pt": [
     {
       "data": "2026-12-11",
-      "titulo": "Versão 1.27.0 em teste: a maior até agora",
-      "texto": "A 1.27.0 junta tudo das versões de teste 1.26.6 a 1.26.10 e mexe em quase tudo que você vê: Wi-Fi, mostradores, painel e o próprio Pomodoro. Abaixo, cada parte com as telas do relógio e do painel. Para relógios no layout novo de memória, com \"Receber versões de teste\" ligado nos Ajustes.",
+      "titulo": "Versão 1.27.0: a maior até agora",
+      "texto": "A 1.27.0 junta tudo das versões de teste 1.26.6 a 1.26.10 e mexe em quase tudo que você vê: Wi-Fi, mostradores, painel e o próprio Pomodoro. Abaixo, cada parte com as telas do relógio e do painel. Para relógios no layout novo de memória. Antes de atualizar, baixe uma cópia de segurança em Ajustes.",
       "grupos": [
         {
           "titulo": "Wi-Fi que se vira sozinho",
@@ -228,8 +228,8 @@
   "en": [
     {
       "data": "2026-12-11",
-      "titulo": "Version 1.27.0 in testing: the biggest one yet",
-      "texto": "1.27.0 brings everything from test versions 1.26.6 to 1.26.10 and touches almost everything you see: Wi-Fi, faces, the panel and the Pomodoro itself. Below, each part with screens from the clock and the panel. For clocks on the new memory layout with \"Get test versions\" turned on in Settings.",
+      "titulo": "Version 1.27.0: the biggest one yet",
+      "texto": "1.27.0 brings everything from test versions 1.26.6 to 1.26.10 and touches almost everything you see: Wi-Fi, faces, the panel and the Pomodoro itself. Below, each part with screens from the clock and the panel. For clocks on the new memory layout. Download a backup in Settings before updating.",
       "grupos": [
         {
           "titulo": "Wi-Fi that sorts itself out",
