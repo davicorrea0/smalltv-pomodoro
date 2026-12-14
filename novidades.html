@@ -71,8 +71,16 @@
   </article>
   <article class="rel">
     <div class="rel-head"><h2>MCP do SmallTV PomoDesk: crie mostradores e miniapps com IA</h2><time datetime="2026-12-14">14 de dez. de 2026</time></div>
-    <p>O servidor MCP local (<code>tools/pomo-desk-mcp</code>) agora permite criar, validar e pré-visualizar mostradores e miniapps diretamente pelo Claude, Codex ou Antigravity. Ele inclui guias de pixel art e do motor de animação, exemplos prontos de cena e miniapp e renderização de prévias em PNG usando o próprio motor do firmware.</p>
-    <div class="btns"><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp">Ver o MCP no GitHub</a></div>
+    <p>O servidor MCP local (<code>tools/pomo-desk-mcp</code>, Node.js 22+) conecta Claude, Codex ou Antigravity às regras reais do firmware para criar, validar e pré-visualizar mostradores, cenas animadas e miniapps sem nuvem e sem enviar nada ao relógio.</p>
+    <p><strong>Como funciona na prática:</strong></p>
+    <ol class="list">
+      <li><strong>Conecte o servidor local:</strong> clone o repositório, rode <code>npm --prefix tools/pomo-desk-mcp ci</code> (e <code>sh sim/build.sh</code> ou <code>zig c++</code> no Windows para compilar o renderizador <code>previa_miniapp</code>) e aponte o seu cliente MCP para <code>tools/pomo-desk-mcp/server.mjs</code>.</li>
+      <li><strong>Descreva o que quer na tela:</strong> peça um mostrador, cena em pixel art ou miniapp com dados vivos (por exemplo, temperatura de um cômodo ou aviso do Home Assistant). O MCP entrega o guia de limites, paleta, animações e modelos iniciais.</li>
+      <li><strong>Prévia real pelo motor do firmware:</strong> a ferramenta <code>preview_package</code> gera um PNG com o próprio código C++ do relógio (<code>sim/previa_miniapp</code>), conferindo valor de exemplo, zero, sem dados, modo noturno, textos cortados e custo por quadro da animação.</li>
+      <li><strong>Importe no painel do relógio:</strong> salve o <code>.json</code> pronto e envie em <strong>Relógio → Mais mostradores → Instalar de um arquivo</strong> (ou <strong>Miniapps → Instalar miniapp de um arquivo</strong>), sem recompilar o firmware.</li>
+    </ol>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0"><img src="img/novidades/mcp/preview-states.png" alt="Prévia gerada pelo MCP mostrando os estados de um miniapp: exemplo, zero, sem dados e noite" width="752" height="504" loading="lazy" style="image-rendering:pixelated;width:100%;max-width:340px;height:auto;border-radius:10px;border:1px solid var(--line);background:#000"><img src="img/novidades/mcp/baloes.png" alt="Cena animada de exemplo Balões ao entardecer renderizada pelo motor do firmware" width="504" height="256" loading="lazy" style="image-rendering:pixelated;width:100%;max-width:340px;height:auto;border-radius:10px;border:1px solid var(--line);background:#000"></div>
+    <div class="btns"><a class="btn small primary" href="https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp">Ver guia e configuração no GitHub</a><a class="btn small" href="simulador.html">Abrir o simulador no navegador</a></div>
   </article>
   <article class="rel">
     <div class="rel-head"><h2>Versão 1.27.0: a maior até agora</h2><time datetime="2026-12-11">11 de dez. de 2026</time></div>
