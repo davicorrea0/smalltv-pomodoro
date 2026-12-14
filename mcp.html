@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP para IA: criar mostradores e miniapps | SmallTV PomoDesk</title>
+<meta name="description" content="Como criar e rodar o servidor MCP local do SmallTV PomoDesk, configurar Claude Desktop, Antigravity, Cursor ou Codex e gerar mostradores e miniapps em JSON com prévia PNG.">
+<link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/mcp.html">
+<link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/mcp.html">
+<link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/mcp.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SmallTV PomoDesk">
+<meta property="og:title" content="MCP para IA: criar mostradores e miniapps | SmallTV PomoDesk">
+<meta property="og:description" content="Crie e rode o servidor MCP local no seu PC para desenhar mostradores 240x240 e miniapps com IA, ver prévia em PNG e importar no painel do relógio.">
+<meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/mcp.html">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/novidades/mcp/preview-states.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MCP para IA: criar mostradores e miniapps | SmallTV PomoDesk">
+<meta name="twitter:description" content="Como montar o servidor MCP local, ligar no cliente de IA e criar mostradores 240x240 com prévia PNG.">
+<meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/novidades/mcp/preview-states.png">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="img/tomate.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="style.css?v=23">
+<style>
+.mcp-page pre.mcp-pre{
+  margin:10px 0 0; padding:14px 16px; border-radius:8px;
+  background:#090b0e; border:1px solid var(--line);
+  color:#e9ecf1; font:13px/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace;
+  overflow-x:auto; white-space:pre;
+}
+.mcp-callout{
+  margin:18px 0 24px; padding:16px 18px; border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(255,90,71,.12),rgba(22,26,32,.95));
+  border:1px solid rgba(255,90,71,.35);
+}
+.mcp-callout h3{ margin:0 0 6px; font-size:1rem; }
+.mcp-callout p{ margin:0; color:var(--muted); font-size:15px; }
+.mcp-os-grid{ display:grid; gap:12px; margin-top:10px; }
+@media (min-width:780px){ .mcp-os-grid{ grid-template-columns:1fr 1fr; } }
+.mcp-os-box{
+  background:var(--bg-2); border:1px solid var(--line); border-radius:8px; padding:12px 14px;
+}
+.mcp-os-box strong{ display:block; font-size:13px; color:var(--text); margin-bottom:4px; }
+.mcp-cfg-bar{ display:grid; gap:10px; margin-top:12px; }
+@media (min-width:720px){ .mcp-cfg-bar{ grid-template-columns:1fr auto; align-items:end; } }
+.mcp-field label{ display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+.mcp-field input{
+  width:100%; padding:10px 12px; border-radius:6px;
+  border:1px solid var(--line); background:#090b0e; color:var(--text);
+  font:14px ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+.mcp-field input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+.mcp-client-paths{
+  margin:12px 0 0; padding:10px 14px; border-radius:8px;
+  background:var(--bg-2); border:1px solid var(--line);
+  font-size:14px; color:var(--muted);
+}
+.mcp-examples{ display:grid; gap:16px; grid-template-columns:1fr; }
+@media (min-width:860px){ .mcp-examples{ grid-template-columns:repeat(2,1fr); } }
+.mcp-ex{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden; display:flex; flex-direction:column;
+}
+.mcp-ex-wide{ grid-column:1 / -1; }
+.mcp-ex-img{
+  background:#050709; border-bottom:1px solid var(--line);
+  padding:14px; display:flex; justify-content:center; align-items:center;
+}
+.mcp-ex-img img{
+  border-radius:6px; image-rendering:pixelated; max-height:290px; width:auto;
+}
+.mcp-ex-body{ padding:16px 18px; display:flex; flex-direction:column; gap:10px; flex:1; }
+.mcp-ex-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.mcp-ex-top h3{ margin:0; font-size:1.05rem; }
+.mcp-pill{
+  font:400 11px var(--pixel); padding:3px 8px; border-radius:999px;
+  background:rgba(255,90,71,.12); color:var(--accent-2); border:1px solid rgba(255,90,71,.3);
+}
+.mcp-ex-body p{ margin:0; color:var(--muted); font-size:14px; }
+.mcp-ex-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:4px; }
+.mcp-tools{ display:grid; gap:12px; }
+@media (min-width:720px){ .mcp-tools{ grid-template-columns:repeat(2,1fr); } }
+.mcp-tool{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px;
+}
+.mcp-tool h3{ margin:0 0 6px; font:600 15px ui-monospace,"Cascadia Mono",Consolas,monospace; color:var(--accent-2); }
+.mcp-tool p{ margin:0; color:var(--muted); font-size:14px; }
+.mcp-status{ font-size:13px; color:var(--green); min-height:20px; margin-top:6px; }
+</style>
+</head>
+<body class="mcp-page">
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
+    <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
+    <nav class="nav">
+      <a href="./">Início</a>
+      <a href="galeria.html">Loja</a>
+      <a href="mcp.html" aria-current="page">MCP</a>
+      <a href="docs.html">Docs</a>
+      <a href="versoes.html">Versões</a>
+      <a href="novidades.html">Novidades</a>
+      <a href="jogo.html">Jogo</a>
+      <a class="opt" href="https://github.com/davicorrea0/smalltv-pomodoro" aria-label="GitHub"><span class="gh" aria-hidden="true"></span><span class="gt">Git<span class="hub">Hub</span></span></a>
+    </nav>
+    <a class="lang" href="en/mcp.html" hreflang="en" lang="en"><img class="px" src="img/icons/globo.svg" alt="">EN</a>
+  </div>
+</header>
+
+<main>
+  <section id="topo" class="page-head">
+    <div class="wrap">
+      <div class="eyebrow">MCP · IA no mostrador</div>
+      <h1>Crie mostradores e miniapps com a sua IA</h1>
+      <p class="section-lead">O servidor MCP do SmallTV PomoDesk conecta Claude Desktop, Antigravity, Cursor ou Codex ao simulador real da tela de 240x240 px. A IA consulta as regras de pixel art, valida o JSON, gera prévias PNG e entrega o arquivo pronto para importar no painel do relógio, sem compilar o firmware.</p>
+      <div class="btns">
+        <a class="btn primary" href="#servidor">Criar e rodar o servidor</a>
+        <a class="btn" href="#como-usar">Como usar o MCP</a>
+        <a class="btn" href="#exemplos">Ver exemplos prontos</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="servidor">
+    <div class="wrap">
+      <div class="eyebrow">Passo a passo</div>
+      <h2>Como criar e rodar o servidor MCP na sua máquina</h2>
+      <p class="section-lead">O servidor já vem dentro do repositório em <code>tools/pomo-desk-mcp/</code>. Você não precisa hospedar nada na nuvem nem deixar um servidor web aberto num terminal: ele usa transporte local <code>stdio</code>.</p>
+
+      <div class="mcp-callout">
+        <h3>Como esse servidor funciona por baixo dos panos</h3>
+        <p>Quando você abre uma conversa no cliente de IA, ele próprio inicia <code>node tools/pomo-desk-mcp/server.mjs</code> em segundo plano via entrada/saída padrão (<code>stdio</code>). O script em Node lê as especificações do projeto e chama o binário C++ local <code>sim/out/previa_miniapp</code> em modo somente leitura para validar camadas e renderizar os PNGs reais de 240x240 px antes de gerar o JSON final.</p>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <h3>Pré-requisitos e dependências do servidor Node</h3>
+          <p>Instale o <strong>Node.js 22 ou superior</strong> e baixe o repositório principal do projeto. Em seguida instale as dependências de <code>tools/pomo-desk-mcp</code>.</p>
+          <pre class="mcp-pre">git clone https://github.com/davicorrea0/smalltv-pomodoro.git
+cd smalltv-pomodoro
+npm --prefix tools/pomo-desk-mcp ci</pre>
+        </li>
+        <li>
+          <h3>Compilar o renderizador C++ local (<code>previa_miniapp</code>)</h3>
+          <p>O MCP precisa do executável do simulador compilado uma vez na sua máquina. Escolha o comando do seu sistema operacional:</p>
+          <div class="mcp-os-grid">
+            <div class="mcp-os-box">
+              <strong>Linux, macOS ou Git Bash (<code>g++</code> / <code>clang++</code>)</strong>
+              <p>Roda o script padrão do simulador e desfaz os arquivos gerados no repositório para manter a árvore limpa:</p>
+              <pre class="mcp-pre">sh sim/build.sh
+git checkout -- faces/ docs/ smalltv-pomodoro/web.h</pre>
+            </div>
+            <div class="mcp-os-box">
+              <strong>Windows (PowerShell com <code>zig c++</code> ou MinGW <code>g++</code>)</strong>
+              <p>Compila apenas o binário <code>sim/out/previa_miniapp.exe</code> usado pelo MCP, sem alterar nenhum arquivo rastreado:</p>
+              <pre class="mcp-pre">New-Item -ItemType Directory -Force sim\out | Out-Null
+zig c++ -std=c++17 -O2 -target x86-windows-gnu -I. -Isim `
+  -o sim/out/previa_miniapp.exe `
+  sim/previa_miniapp.cpp sim/canvas.cpp src/faces.cpp `
+  tools/miniapp/miniapp.cpp src/pal.cpp src/widgets.cpp</pre>
+            </div>
+          </div>
+        </li>
+        <li>
+          <h3>Testar o servidor antes de ligar na IA</h3>
+          <p>Confirme que o servidor sobe, passa pelos testes de contrato e encontra o executável <code>previa_miniapp</code>:</p>
+          <pre class="mcp-pre">npm --prefix tools/pomo-desk-mcp test</pre>
+        </li>
+        <li>
+          <h3>Ligar o servidor no seu cliente de IA</h3>
+          <p>Informe abaixo onde você clonou o repositório, escolha o aplicativo e copie o bloco de configuração gerado. Reinicie ou recarregue os MCPs no app depois de salvar.</p>
+
+          <div class="tabs" role="tablist" aria-label="Cliente de IA">
+            <button type="button" role="tab" aria-pressed="true" data-client="claude">Claude Desktop</button>
+            <button type="button" role="tab" aria-pressed="false" data-client="antigravity">Antigravity</button>
+            <button type="button" role="tab" aria-pressed="false" data-client="cursor">Cursor</button>
+            <button type="button" role="tab" aria-pressed="false" data-client="codex">Codex</button>
+          </div>
+
+          <div class="mcp-cfg-bar">
+            <div class="mcp-field">
+              <label for="mcp-root">Caminho da pasta <code>smalltv-pomodoro</code> no seu computador</label>
+              <input id="mcp-root" type="text" value="C:/Users/voce/smalltv-pomodoro" autocomplete="off" spellcheck="false">
+            </div>
+            <button class="btn primary" id="mcp-copy-cfg" type="button">Copiar configuração</button>
+          </div>
+
+          <div class="mcp-client-paths" id="mcp-client-hint"></div>
+          <pre class="mcp-pre" id="mcp-code"></pre>
+          <div class="mcp-status" id="mcp-cfg-status" role="status"></div>
+
+          <div class="note warn" style="margin-top:14px">
+            <strong>Se o aplicativo não encontrar <code>node</code>:</strong> clientes gráficos no Windows e macOS nem sempre herdam o <code>PATH</code> do seu terminal. Nesse caso, descubra o caminho completo com <code>where.exe node</code> (Windows) ou <code>which node</code> (macOS/Linux) e troque <code>"node"</code> em <code>command</code> pelo caminho inteiro (por exemplo <code>C:/Program Files/nodejs/node.exe</code>).
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="como-usar">
+    <div class="wrap">
+      <div class="eyebrow">Fluxo prático</div>
+      <h2>Como usar o MCP no dia a dia</h2>
+      <p class="section-lead">Com o cliente conectado ao <code>pomo-desk</code>, você cria telas conversando em português ou inglês e confere o resultado exato antes mesmo de ligar o relógio.</p>
+
+      <div class="grid two">
+        <div class="card feature">
+          <h3><span class="ico">1</span>Peça o mostrador ou miniapp na conversa</h3>
+          <p>Descreva o visual, as cores e os dados que quer ver nos 240x240 px. A IA consulta automaticamente <code>get_authoring_brief</code>, <code>get_guidelines</code> e <code>get_face_example</code> para respeitar fontes nativas, áreas seguras e limites de RAM da tela.</p>
+        </div>
+        <div class="card feature">
+          <h3><span class="ico">2</span>Valide e veja os PNGs antes de gravar</h3>
+          <p>Peça para a IA conferir a prévia. Ela chama <code>validate_face_package</code> e <code>preview_package</code> no renderizador C++ local, mostrando como a tela fica com dados reais, zerados, sem dados, de noite ou em frames de animação.</p>
+        </div>
+        <div class="card feature">
+          <h3><span class="ico">3</span>Importe o JSON no painel do relógio</h3>
+          <p>Salve o arquivo <code>.json</code> gerado e abra o painel web do SmallTV PomoDesk: use <strong>Relógio &gt; Mais mostradores &gt; Instalar de um arquivo</strong> para mostradores, ou <strong>Miniapps &gt; Instalar miniapp de um arquivo</strong> + <strong>Ver no relógio</strong> para miniapps.</p>
+        </div>
+        <div class="card feature">
+          <h3><span class="ico">4</span>Alimente miniapps vivos pela rede local</h3>
+          <p>Se o seu pacote for um miniapp dinâmico, copie o <code>id</code> e a chave em <strong>Ajustes &gt; Miniapps</strong> no painel e envie valores via <code>POST http://&lt;ip-do-relogio&gt;/api/data</code> com Python ou <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/HOME-ASSISTANT.md">Home Assistant</a>.</p>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:16px">
+        <strong>Dica para economizar tempo:</strong> peça também para a IA usar <code>preview_package</code> passando <code>states: ["sample", "zero", "missing", "night"]</code> e <code>animation: true</code> quando houver sprite animado ou barra de progresso. Assim você detecta texto encavalado ou fundo estourado logo no primeiro rascunho.
+      </div>
+    </div>
+  </section>
+
+  <section id="exemplos">
+    <div class="wrap">
+      <div class="eyebrow">Feito com o servidor</div>
+      <h2>Exemplos prontos para baixar e prompts para testar</h2>
+      <p class="section-lead">Todas as imagens abaixo foram geradas diretamente pelo <code>previa_miniapp</code> através do servidor MCP. Você pode baixar o JSON pronto para instalar no relógio ou copiar o prompt para pedir variações para a sua IA.</p>
+
+      <div class="mcp-examples">
+        <article class="mcp-ex">
+          <div class="mcp-ex-img"><img src="img/novidades/mcp/cafe-chuva.png" alt="Mostrador Café &amp; Chuva gerado via MCP"></div>
+          <div class="mcp-ex-body">
+            <div class="mcp-ex-top">
+              <h3>Café &amp; Chuva</h3>
+              <span class="mcp-pill">mostrador</span>
+            </div>
+            <p>Relógio de mesa aconchegante com data, temperatura, condição do tempo e duas cenas (sol de dia e chuva à noite) na paleta creme sobre fundo escuro.</p>
+            <div class="mcp-ex-actions">
+              <a class="btn small primary" href="mcp-exemplos/cafe-chuva.json" download>Baixar JSON</a>
+              <button class="btn small copy-prompt" type="button" data-prompt="Use a ferramenta get_authoring_brief e create_visualizer do MCP pomo-desk para criar um mostrador 240x240 em JSON chamado Cafe e Chuva com data no topo, hora grande central, clima atual embaixo e pixel art de xicara quente. Valide com validate_face_package e gere preview_package em sample e night.">Copiar prompt</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="mcp-ex">
+          <div class="mcp-ex-img"><img src="img/novidades/mcp/ar-co2.png" alt="Miniapp Ar &amp; CO2 em 4 estados"></div>
+          <div class="mcp-ex-body">
+            <div class="mcp-ex-top">
+              <h3>Ar &amp; CO2</h3>
+              <span class="mcp-pill">miniapp</span>
+            </div>
+            <p>Monitor de qualidade do ar com PPM de CO2 em destaque, barra de saturação com faixa verde/amarela/vermelha e leitura de temperatura e umidade.</p>
+            <div class="mcp-ex-actions">
+              <a class="btn small primary" href="mcp-exemplos/ar-co2.json" download>Baixar JSON</a>
+              <button class="btn small copy-prompt" type="button" data-prompt="Consulte get_authoring_brief e get_guidelines do MCP pomo-desk e crie um miniapp JSON chamado Ar e CO2 com leitura grande de PPM, barra colorida de 400 a 2000 ppm e rodape com temperatura e umidade. Rode validate_face_package e preview_package com sample, zero, missing e night.">Copiar prompt</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="mcp-ex">
+          <div class="mcp-ex-img"><img src="img/novidades/mcp/ci-status.png" alt="Miniapp Status do CI em 4 estados"></div>
+          <div class="mcp-ex-body">
+            <div class="mcp-ex-top">
+              <h3>Status do CI</h3>
+              <span class="mcp-pill">miniapp</span>
+            </div>
+            <p>Painel de build para a mesa de trabalho: ramo atual, duração, taxa de sucesso e estado visual verde ou vermelho alimentado por webhook ou script local.</p>
+            <div class="mcp-ex-actions">
+              <a class="btn small primary" href="mcp-exemplos/ci-status.json" download>Baixar JSON</a>
+              <button class="btn small copy-prompt" type="button" data-prompt="Leia get_authoring_brief do MCP pomo-desk e monte um miniapp JSON de Status do CI para a tela 240x240 mostrando nome do repo, status PASS/FAIL com icone, duracao do build e barra de progresso. Valide e renderize os 4 estados no preview_package.">Copiar prompt</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="mcp-ex">
+          <div class="mcp-ex-img"><img src="img/novidades/mcp/baloes.png" alt="Animação de sprite de balões renderizada pelo MCP"></div>
+          <div class="mcp-ex-body">
+            <div class="mcp-ex-top">
+              <h3>Animações quadro a quadro</h3>
+              <span class="mcp-pill">animation: true</span>
+            </div>
+            <p>Quando uma tela usa sprites animados ou transição de frames, o <code>preview_package</code> gera a tira de quadros lado a lado para você conferir o movimento antes de instalar.</p>
+            <div class="mcp-ex-actions">
+              <button class="btn small copy-prompt" type="button" data-prompt="Use get_authoring_brief e get_face_example do MCP pomo-desk para criar uma animacao em pixel art com sprites no mostrador 240x240 e rode preview_package com animation=true para eu ver os quadros.">Copiar prompt de animação</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="mcp-ex mcp-ex-wide">
+          <div class="mcp-ex-img"><img src="img/novidades/mcp/preview-states.png" alt="Grade com estados sample, zero, missing e night no simulador MCP"></div>
+          <div class="mcp-ex-body">
+            <div class="mcp-ex-top">
+              <h3>Prévia automática dos 4 cenários reais</h3>
+              <span class="mcp-pill">sample / zero / missing / night</span>
+            </div>
+            <p>O renderizador C++ devolve a imagem exata para dados cheios, zerados, ausentes (quando o PC ou Home Assistant ainda não enviou valor) e modo noturno, junto com avisos automáticos caso algum texto corte ou encoste em outro bloco.</p>
+          </div>
+        </article>
+      </div>
+      <div class="mcp-status" id="mcp-prompt-status" role="status"></div>
+    </div>
+  </section>
+
+  <section id="ferramentas">
+    <div class="wrap">
+      <div class="eyebrow">Referência técnica</div>
+      <h2>As 7 ferramentas do servidor MCP</h2>
+      <p class="section-lead">Todas as ferramentas expostas por <code>tools/pomo-desk-mcp/server.mjs</code> ficam disponíveis automaticamente para a IA após configurar o cliente.</p>
+
+      <div class="mcp-tools">
+        <div class="mcp-tool">
+          <h3>get_authoring_brief</h3>
+          <p>Entrega para a IA o resumo completo do formato de pacote JSON, fontes, sprites disponíveis e limites seguros da tela 240x240 px.</p>
+        </div>
+        <div class="mcp-tool">
+          <h3>get_guidelines</h3>
+          <p>Retorna as regras de ergonomia visual: contraste, margens mínimas, leitura à distância e como lidar com texto curto ou longo.</p>
+        </div>
+        <div class="mcp-tool">
+          <h3>get_face_example</h3>
+          <p>Fornece exemplos reais de pacotes prontos do projeto para a IA partir de uma base testada em vez de chutar coordenadas.</p>
+        </div>
+        <div class="mcp-tool">
+          <h3>list_visualizers</h3>
+          <p>Lista visualizadores e templates já existentes no repositório para reutilizar layouts ou inspirar variações.</p>
+        </div>
+        <div class="mcp-tool">
+          <h3>create_visualizer</h3>
+          <p>Monta um esqueleto de pacote JSON estruturado para mostrador ou miniapp já dentro do esquema aceito pelo firmware.</p>
+        </div>
+        <div class="mcp-tool">
+          <h3>validate_face_package</h3>
+          <p>Verifica schema, cores, fontes, chaves de dados e restrições de memória antes de renderizar a prévia.</p>
+        </div>
+        <div class="mcp-tool" style="grid-column:1 / -1">
+          <h3>preview_package</h3>
+          <p>Executa o binário local <code>sim/out/previa_miniapp</code> sobre o JSON via <code>stdin</code>, devolve as imagens PNG dos estados pedidos (<code>sample</code>, <code>zero</code>, <code>missing</code>, <code>night</code> ou quadros de <code>animation</code>) e aponta <code>layoutWarnings</code> se algum elemento sobrepor outro.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comunidade">
+    <div class="wrap">
+      <div class="eyebrow">Comunidade</div>
+      <h2>Compartilhe o que você criou</h2>
+      <p class="section-lead">Criou um mostrador ou miniapp legal usando o MCP? Publique o JSON junto com o PNG da prévia na discussão aberta para ajudar a testar e entrar na Loja do projeto. Precisando instalar o firmware antes, o novo SmallTV Loader sem tomate já está pronto na documentação.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/davicorrea0/smalltv-pomodoro/issues/84">Enviar tela na issue #84</a>
+        <a class="btn" href="galeria.html">Abrir a Loja de mostradores</a>
+        <a class="btn" href="simulador.html">Abrir simulador no navegador</a>
+        <a class="btn" href="docs.html#trocar-firmware">Instalar com SmallTV Loader</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-main">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
+        <p>Firmware de código aberto para o GeekMagic SmallTV Ultra. Feito por Davi Mattos.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <h3>Site</h3>
+        <a href="./">Início</a>
+        <a href="galeria.html">Loja</a>
+        <a href="mcp.html">MCP</a>
+        <a href="docs.html">Docs</a>
+        <a href="versoes.html">Versões</a>
+        <a href="novidades.html">Novidades</a>
+        <a href="jogo.html">Jogo</a>
+      </nav>
+      <nav class="foot-nav" aria-label="Projeto">
+        <h3>Projeto</h3>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro"><span class="gh" aria-hidden="true"></span>Código no GitHub</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/issues">Relatar um problema</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/LICENSE">Licença GPL v3</a>
+        <a href="en/mcp.html" hreflang="en" lang="en">English</a>
+      </nav>
+    </div>
+    <p class="fine">GeekMagic e SmallTV são marcas dos seus donos. Este é um projeto independente, sem ligação com a GeekMagic. Gravar outro firmware é por sua conta e risco.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const input = document.getElementById('mcp-root');
+  const codeEl = document.getElementById('mcp-code');
+  const hintEl = document.getElementById('mcp-client-hint');
+  const copyBtn = document.getElementById('mcp-copy-cfg');
+  const cfgStatus = document.getElementById('mcp-cfg-status');
+  const promptStatus = document.getElementById('mcp-prompt-status');
+  const tabs = Array.from(document.querySelectorAll('[data-client]'));
+  let currentClient = 'claude';
+
+  const hints = {
+    claude: 'Arquivo do Claude Desktop: <code>%APPDATA%\\Claude\\claude_desktop_config.json</code> (Windows), <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> (macOS) ou <code>~/.config/Claude/claude_desktop_config.json</code> (Linux).',
+    antigravity: 'Arquivo do Antigravity: cole dentro do <code>mcp_config.json</code> (ou configurações de servidores MCP no IDE).',
+    cursor: 'Arquivo do Cursor: <code>.cursor/mcp.json</code> dentro do projeto ou <code>~/.cursor/mcp.json</code> global.',
+    codex: 'Arquivo do Codex CLI: adicione o bloco TOML abaixo em <code>~/.codex/config.toml</code>.'
+  };
+
+  function serverScriptPath(raw){
+    const clean = (raw || 'C:/Users/voce/smalltv-pomodoro').trim().replace(/[\\/]+$/, '');
+    const sep = clean.includes('\\') && !clean.includes('/') ? '\\' : '/';
+    return clean + sep + ['tools', 'pomo-desk-mcp', 'server.mjs'].join(sep);
+  }
+
+  function renderConfig(){
+    const scriptPath = serverScriptPath(input.value);
+    hintEl.innerHTML = hints[currentClient];
+    if (currentClient === 'codex') {
+      const tomlEsc = scriptPath.replace(/\\/g, '\\\\');
+      codeEl.textContent = '[mcp_servers.pomo-desk]\ncommand = "node"\nargs = ["' + tomlEsc + '"]';
+      return;
+    }
+    const jsonObj = {
+      mcpServers: {
+        'pomo-desk': {
+          command: 'node',
+          args: [scriptPath]
+        }
+      }
+    };
+    codeEl.textContent = JSON.stringify(jsonObj, null, 2);
+  }
+
+  tabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      currentClient = btn.getAttribute('data-client');
+      tabs.forEach(function(b){
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      cfgStatus.textContent = '';
+      renderConfig();
+    });
+  });
+
+  input.addEventListener('input', renderConfig);
+
+  function copyText(text, targetStatus, msg){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){
+        targetStatus.textContent = msg;
+      }).catch(function(){
+        targetStatus.textContent = 'Selecione o texto acima para copiar manualmente.';
+      });
+      return;
+    }
+    targetStatus.textContent = 'Selecione o texto acima para copiar manualmente.';
+  }
+
+  copyBtn.addEventListener('click', function(){
+    copyText(codeEl.textContent, cfgStatus, 'Configuração copiada para a área de transferência.');
+  });
+
+  document.querySelectorAll('.copy-prompt').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      copyText(btn.getAttribute('data-prompt') || '', promptStatus, 'Prompt copiado! Cole direto no seu cliente de IA.');
+    });
+  });
+
+  renderConfig();
+})();
+</script>
+
+</body>
+</html>
