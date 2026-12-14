@@ -708,9 +708,15 @@ class BufGfx : public Adafruit_GFX {
   }
   void fill(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
     if (!rect(x, y, w, h)) return;
+    typedef uint32_t __attribute__((__may_alias__)) u32a;
+    uint32_t c2 = ((uint32_t)c << 16) | c;
     for (int r = 0; r < h; r++) {
       uint16_t *p = buf + (y - by + r) * bw + (x - bx);
-      for (int i = 0; i < w; i++) p[i] = c;
+      int n = w;
+      if (((uintptr_t)p & 2) && n > 0) { *p++ = c; n--; }
+      u32a *q = (u32a *)p;
+      while (n >= 2) { *q++ = c2; n -= 2; }
+      if (n) *(uint16_t *)q = c;
     }
   }
   void put(int16_t x, int16_t y, const uint16_t *px, int16_t w, int16_t h) {
@@ -775,6 +781,15 @@ void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h) {
 }
 
 uint8_t uiOffscreenFail = 0;
+static uint16_t *offBuf = nullptr;
+static size_t offCap = 0;
+
+void uiOffscreenRelease() {
+  if (offscreen || !offBuf) return;
+  free(offBuf);
+  offBuf = nullptr;
+  offCap = 0;
+}
 
 bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
   if (offscreen) {  // já dentro de uma faixa (troca por rolagem): a cena já recorta para ela
@@ -786,19 +801,34 @@ bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
   if (x + w > 240) w = 240 - x;
   if (y + h > 240) h = 240 - y;
   if (w <= 0 || h <= 0) return true;
-  const int BYTES = 8192;  // ~8 KB por faixa: só existe durante o desenho
+  const int BYTES = 8192;  // ~8 KB por faixa: fica retida entre desenhos e é solta sob demanda (álbum/OTA)
   int rows = BYTES / (2 * w);
   if (rows > h) rows = h;
-  uint16_t *b = (uint16_t *)malloc((size_t)w * (size_t)rows * 2);
-  if (!b) {
-    if (uiOffscreenFail < 255) uiOffscreenFail++;
-    return false;
+  size_t need = (size_t)w * (size_t)rows * 2;
+  if (!offBuf || offCap < need) {
+    if (offBuf) {
+      free(offBuf);
+      offBuf = nullptr;
+      offCap = 0;
+    }
+    size_t want = need < (size_t)BYTES ? (size_t)BYTES : need;
+    uint16_t *b = (uint16_t *)malloc(want);
+    if (!b && want > need) {
+      want = need;
+      b = (uint16_t *)malloc(want);
+    }
+    if (!b) {
+      if (uiOffscreenFail < 255) uiOffscreenFail++;
+      return false;
+    }
+    offBuf = b;
+    offCap = want;
   }
   Adafruit_GFX *g0 = G;
   UiClip c0 = uiClip;
   for (int sy = y; sy < y + h; sy += rows) {
     int sh = y + h - sy < rows ? y + h - sy : rows;
-    bufGfx.buf = b;
+    bufGfx.buf = offBuf;
     bufGfx.bx = x;
     bufGfx.by = sy;
     bufGfx.bw = w;
@@ -811,10 +841,9 @@ bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
     G = g0;
     offscreen = false;
     uiClip = c0;
-    rawBlit(x, sy, b, w, sh);
+    rawBlit(x, sy, offBuf, w, sh);
     if (uiFrameHook) uiFrameHook();  // cede tempo ao Wi-Fi entre as faixas
   }
-  free(b);
   return true;
 }
 

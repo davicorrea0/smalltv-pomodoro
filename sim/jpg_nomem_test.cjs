@@ -37,6 +37,7 @@ enum { THEME_MATRIX = 0, THEME_PACK = 200 };
 struct { int theme = THEME_MATRIX; char facePkg[24] = "koi"; uint8_t albumClock = 0, albumInfo = 0, lang = 0, hour12 = 0, weatherOn = 0, fahr = 0; char city[32] = ""; } cfg;
 static struct { bool ok = false; float t = 0; uint8_t code = 0; bool day = true; } wx;
 bool facePackLoaded() { return g_packLoaded; }
+void uiOffscreenRelease() {}
 void facePackUnload() { if (g_packLoaded) { g_packLoaded = false; g_unloads++; g_maxBlock += 6627; g_freeHeap += 6627; if (g_recoverOnUnload) { g_alloc = g_open = g_decode = true; g_gifPlayR = 1; g_gifErr = 0; } } }  // libera ~6,6 KB de bloco
 bool loadPack(const String &) { g_loads++; g_packLoaded = g_loadOk; return g_loadOk; }
 struct { uint32_t getMaxFreeBlockSize() { return g_maxBlock; } uint32_t getFreeHeap() { return g_freeHeap < g_maxBlock ? g_maxBlock : g_freeHeap; } } ESP;
