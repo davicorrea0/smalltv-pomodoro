@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- seo: gerado por scripts/site-seo.cjs (repositório principal); não edite à mão -->
-<title>How to install and use Smalltv Pomo Desk — step-by-step guide</title>
-<meta name="description" content="Step by step guide to Smalltv Pomo Desk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
+<title>How to install and use SmallTV PomoDesk — step-by-step guide</title>
+<meta name="description" content="Step by step guide to SmallTV PomoDesk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
 <link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html">
 <link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/docs.html">
 <link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Smalltv Pomo Desk">
-<meta property="og:title" content="How to install and use Smalltv Pomo Desk — step-by-step guide">
-<meta property="og:description" content="Step by step guide to Smalltv Pomo Desk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
+<meta property="og:site_name" content="SmallTV PomoDesk">
+<meta property="og:title" content="How to install and use SmallTV PomoDesk — step-by-step guide">
+<meta property="og:description" content="Step by step guide to SmallTV PomoDesk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
 <meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
 <meta property="og:image:width" content="1160">
 <meta property="og:image:height" content="950">
-<meta property="og:image:alt" content="Smalltv Pomo Desk clock faces">
+<meta property="og:image:alt" content="SmallTV PomoDesk clock faces">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How to install and use Smalltv Pomo Desk — step-by-step guide">
-<meta name="twitter:description" content="Step by step guide to Smalltv Pomo Desk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
+<meta name="twitter:title" content="How to install and use SmallTV PomoDesk — step-by-step guide">
+<meta name="twitter:description" content="Step by step guide to SmallTV PomoDesk: install, connect to Wi-Fi, find the panel, use Pomodoro, faces, photos, weather, backup, recovery and FAQ.">
 <meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
-<meta name="twitter:image:alt" content="Smalltv Pomo Desk clock faces">
+<meta name="twitter:image:alt" content="SmallTV PomoDesk clock faces">
 <!-- /seo -->
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="../img/tomate.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img class="px" src="../img/tomate.svg" alt=""><span>SmallTV Pomodoro</span></a>
+    <a class="brand" href="./"><img class="px" src="../img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
     <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
     <nav class="nav">
       <a href="./">Home</a>
@@ -82,6 +82,7 @@
    <div class="grp"><a href="#manutencao">Maintenance</a>
     <ul>
      <li><a href="#atualizacoes">Updates</a></li>
+     <li><a href="#trocar-firmware">SmallTV Loader &amp; switching</a></li>
      <li><a href="#backup">Backup and restore</a></li>
      <li><a href="#senha">Panel password</a></li>
      <li><a href="#diagnostico">Diagnostics</a></li>
@@ -110,8 +111,8 @@
   <ol class="steps"><li><h3>Download the file</h3><p>Get the latest <code>.bin</code> from the <a href="https://github.com/davicorrea0/smalltv-pomodoro/releases">releases page</a> (or the download button on the <a href="./">home page</a>). Use the <strong>stable</strong> version.</p></li><li><h3>Open the factory clock's page</h3><p>In your browser, open the clock's address (the IP shown on its screen) and go to <strong>Firmware Upgrade</strong>.</p></li><li><h3>Upload the file</h3><p>Pick the <code>.bin</code>, upload it and wait for the clock to restart by itself. The Pomodoro screens appear next.</p></li></ol>
   <div class="note warn"><p><strong>Got ERROR[4]: Not Enough Space?</strong> The factory update space varies between units. Fix it in two steps:</p>
    <ol style="margin:6px 0 0;padding-left:20px;color:var(--muted)">
-    <li>First upload the loader <a href="https://github.com/giovi321/smalltv-mod/releases/tag/v2.8.2"><code>smalltv-mod-loader.bin</code></a> (giovi321/smalltv-mod v2.8.2) through the same <strong>Firmware Upgrade</strong>. <strong>The screen goes black with the loader, and that is normal:</strong> the clock is on and waiting for the next step.</li>
-    <li>Join the open network <code>SmallTV-Loader</code> and upload the Pomodoro <code>.bin</code> at <code>http://192.168.4.1/update</code> (from your phone or computer). <strong>Do not unplug it until the Pomodoro screen (the Wi-Fi QR code) appears.</strong> The clock restarts by itself after the upload.</li>
+    <li>First upload <a href="../firmware/smalltv-loader.bin" download><code>smalltv-loader.bin</code></a> (284 KB, <a href="../firmware/smalltv-loader.sha256">SHA-256</a>) through the same <strong>Firmware Upgrade</strong>. The screen stays on, showing the <code>SmallTV-Loader</code> network and <code>192.168.4.1</code>.</li>
+    <li>Join the open <code>SmallTV-Loader</code> network, open <code>http://192.168.4.1/</code> and upload the SmallTV PomoDesk <code>.bin</code> (do not use <code>.bin.gz</code>). The screen shows a progress bar; <strong>do not unplug it</strong> until the SmallTV PomoDesk start screen appears. See screenshots and details in <a href="#trocar-firmware">SmallTV Loader &amp; switching firmware</a>.</li>
    </ol></div>
   <div class="note"><p><strong>Photos and GIFs from the factory firmware:</strong> installing formats the file storage, so the original's photos are <strong>not kept</strong>. The saved Wi-Fi stays; settings start from scratch. Upload the photos again from the panel afterwards.</p></div>
 
@@ -213,6 +214,26 @@
    </div>
   </div>
 
+  <div class="topic" id="trocar-firmware"><h3>The update screen and the SmallTV Loader</h3>
+   <p><strong>In version 1.28</strong>, while the firmware arrives over the network (panel, test versions or recovery mode), the screen shows <em>Updating</em>, the bar with the percentage and <strong>Do not unplug</strong>; at the end, <em>Restarting</em>. If the upload fails, <em>Update failed / Nothing changed</em> shows for 10 seconds and the clock goes back to its face; the browser shows the reason.</p>
+   <div class="strip">
+    <figure><img class="px" src="../docs/img/atualizacao/ota-updating-en.png" width="240" height="240" loading="lazy" alt="Updating, bar at 37% and Do not unplug"><figcaption>Uploading</figcaption></figure>
+    <figure><img class="px" src="../docs/img/atualizacao/ota-reiniciando.png" width="240" height="240" loading="lazy" alt="Restarting with the bar full"><figcaption>At the end (Portuguese)</figcaption></figure>
+   </div>
+   <p>The <strong>SmallTV Loader</strong> is a small (~284 KB) firmware whose only job is to receive another firmware: it handles the first install when the factory clock refuses the file (<code>Not Enough Space</code>) and makes switching firmware easy (for example to try <a href="https://github.com/giovi321/smalltv-mod">smalltv-mod</a>, a partner project). It opens the <code>SmallTV-Loader</code> network, keeps the screen on with <code>192.168.4.1</code> and the progress bar, includes a Portuguese/English/Spanish upload page, and refuses truncated files, <code>.bin.gz</code> archives, or wrong-device images without changing anything. <a href="#backup">Back up</a> before switching.</p>
+   <div class="btns" style="margin:12px 0">
+    <a class="btn small primary" href="../firmware/smalltv-loader.bin" download><img class="px" src="../img/icons/download.svg" alt="">Download smalltv-loader.bin <span class="sz">284 KB</span></a>
+    <a class="btn small" href="../firmware/smalltv-loader.sha256">SHA-256</a>
+    <a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.en.md">Full guide</a>
+   </div>
+   <div class="strip" style="grid-template-columns:repeat(3,1fr)">
+    <figure><img class="px" src="../docs/img/atualizacao/loader-inicio-en.png" width="240" height="240" loading="lazy" alt="SmallTV Loader showing the SmallTV-Loader network and 192.168.4.1"><figcaption>Network and address</figcaption></figure>
+    <figure><img src="../docs/img/atualizacao/loader-pagina.png" loading="lazy" alt="SmallTV Loader upload page in the browser"><figcaption>Upload page (Portuguese)</figcaption></figure>
+    <figure><img class="px" src="../docs/img/atualizacao/loader-enviando-pt.png" width="240" height="240" loading="lazy" alt="SmallTV Loader progress bar at 40%"><figcaption>Progress bar (Portuguese)</figcaption></figure>
+   </div>
+   <p style="color:var(--muted);font-size:14px">Screens captured from the SmallTV Loader simulator (based on <a href="https://github.com/giovi321/smalltv-mod">giovi321/smalltv-mod</a>). Guide also in <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.md">Portuguese</a> and <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/ATUALIZACAO.es.md">Spanish</a>.</p>
+  </div>
+
   <div class="topic" id="backup"><h3>Backup and restore</h3>
    <ol class="steps"><li><p>In <strong>Settings</strong>, tap <em>Back up</em>. The panel saves a <code>smalltv-backup-….json</code> file on your device with settings, focus history, downloaded faces, notifications, photos and GIFs. It does <strong>not</strong> include passwords or Wi-Fi details.</p></li><li><p>To go back, tap <em>Restore backup</em> and pick the file. Current settings and history are replaced. If a face is not in the gallery, install it again from its file; photos that do not fit are left out and the panel tells you.</p></li></ol>
   </div>
@@ -270,7 +291,7 @@
   <div class="wrap">
     <div class="foot-main">
       <div class="foot-brand">
-        <a class="brand" href="./"><img class="px" src="../img/tomate.svg" alt=""><span>SmallTV Pomodoro</span></a>
+        <a class="brand" href="./"><img class="px" src="../img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
         <p>Open-source firmware for the GeekMagic SmallTV Ultra. Made by Davi Mattos.</p>
       </div>
       <nav class="foot-nav" aria-label="Site">

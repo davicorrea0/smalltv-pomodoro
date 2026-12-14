@@ -32,14 +32,14 @@
       "type": "weather",
       "x": 120,
       "y": 70,
-      "size": 6,
+      "size": 8,
       "when": "weather"
     },
     {
       "type": "arc",
       "x": 70,
       "y": 124,
-      "r": 24,
+      "r": 26,
       "size": 5,
       "value": "hum",
       "color": "#64d2ff",
@@ -48,10 +48,10 @@
     {
       "type": "text",
       "x": 70,
-      "y": 120,
+      "y": 117,
       "text": "{HUM}",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "align": "center",
       "color": "#64d2ff"
     },
@@ -59,7 +59,7 @@
       "type": "arc",
       "x": 170,
       "y": 124,
-      "r": 24,
+      "r": 26,
       "size": 5,
       "value": "focos",
       "color": "#30d158",
@@ -68,10 +68,10 @@
     {
       "type": "text",
       "x": 170,
-      "y": 120,
+      "y": 117,
       "text": "{FOCOS}",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "align": "center",
       "color": "#30d158"
     },
@@ -81,7 +81,7 @@
       "y": 166,
       "text": "{WD} {DD}",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "align": "center",
       "color": "#ff453a"
     },
@@ -108,20 +108,20 @@
     {
       "type": "text",
       "x": 4,
-      "y": 222,
+      "y": 220,
       "text": "{TMIN}°",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "color": "#8e8e93",
       "when": "weather"
     },
     {
       "type": "text",
       "x": 236,
-      "y": 222,
+      "y": 220,
       "text": "{TMAX}°",
       "font": "pixel",
-      "size": 1,
+      "size": 2,
       "align": "right",
       "color": "#8e8e93",
       "when": "weather"

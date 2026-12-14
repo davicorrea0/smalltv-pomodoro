@@ -63,7 +63,8 @@
     .then(function (rel) {
       var asset = (rel.assets || []).filter(function (a) { return /\.bin$/i.test(a.name); })[0];
       document.getElementById("rel-ver").textContent = rel.tag_name + (en ? " · latest version" : " · versão mais recente");
-      document.getElementById("rel-name").textContent = rel.name || rel.tag_name;
+      var ver = (rel.tag_name || "").replace(/^v/i, "");
+      document.getElementById("rel-name").textContent = ver ? "SmallTV PomoDesk " + ver : "SmallTV PomoDesk";
       if (asset) {
         bin.href = asset.browser_download_url;
         var info = document.getElementById("rel-info");

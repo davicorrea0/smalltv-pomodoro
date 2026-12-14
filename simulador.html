@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- seo: gerado por scripts/site-seo.cjs (repositório principal); não edite à mão -->
+<title>Simulador e editor de mostradores — SmallTV PomoDesk</title>
+<meta name="description" content="Teste os mostradores embutidos e o timer Pomodoro, e crie ou valide pacotes .json direto no navegador.">
+<link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/simulador.html">
+<link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/simulador.html">
+<link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/simulator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SmallTV PomoDesk">
+<meta property="og:title" content="Simulador e editor de mostradores — SmallTV PomoDesk">
+<meta property="og:description" content="Teste os mostradores embutidos e o timer Pomodoro, e crie ou valide pacotes .json direto no navegador.">
+<meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/simulador.html">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
+<meta property="og:image:width" content="1160">
+<meta property="og:image:height" content="950">
+<meta property="og:image:alt" content="Simulador ao vivo do SmallTV PomoDesk no navegador">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Simulador e editor de mostradores — SmallTV PomoDesk">
+<meta name="twitter:description" content="Teste os mostradores embutidos e o timer Pomodoro, e crie ou valide pacotes .json direto no navegador.">
+<meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
+<meta name="twitter:image:alt" content="Simulador ao vivo do SmallTV PomoDesk no navegador">
+<!-- /seo -->
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="img/tomate.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="style.css?v=23">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
+    <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
+    <nav class="nav">
+      <a href="./">Início</a>
+      <a href="galeria.html">Loja</a>
+      <a href="simulador.html" aria-current="page">Simulador</a>
+      <a href="docs.html">Docs</a>
+      <a href="versoes.html">Versões</a>
+      <a href="novidades.html">Novidades</a>
+      <a href="jogo.html">Jogo</a>
+      <a class="opt" href="https://github.com/davicorrea0/smalltv-pomodoro" aria-label="GitHub"><span class="gh" aria-hidden="true"></span><span class="gt">Git<span class="hub">Hub</span></span></a>
+    </nav>
+    <a class="lang" href="en/simulator.html" hreflang="en" lang="en"><img class="px" src="img/icons/globo.svg" alt="">EN</a>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <div class="eyebrow">WebAssembly</div>
+      <h1>Simulador ao vivo do firmware</h1>
+      <p>O mesmo código C++ que roda no SmallTV Ultra compilado para WebAssembly no seu navegador: teste os <!--g:builtin-->13<!--/g--> mostradores, o Pomodoro ou crie e valide pacotes <code>.json</code> antes de enviar ao relógio.</p>
+    </div>
+  </div>
+
+  <section style="padding-top:24px">
+    <div class="wrap sim-layout" id="sim-workbench">
+      <div class="sim-stage">
+        <div class="device" aria-label="Tela do SmallTV PomoDesk">
+          <div class="screen">
+            <canvas id="sim-canvas" class="px on" width="240" height="240"></canvas>
+          </div>
+        </div>
+        <div class="sim-meta">
+          <span id="sim-status">Carregando WebAssembly…</span>
+          <span id="sim-ram"></span>
+        </div>
+        <div class="sim-stage-bar">
+          <button type="button" class="btn small" id="sim-pause">Pausar</button>
+          <button type="button" class="btn small primary" id="sim-shot">Baixar PNG 240×240</button>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-tabs" role="group" aria-label="Áreas do simulador">
+          <button type="button" data-sim-tab="clock" aria-pressed="true">Relógio &amp; Pomodoro</button>
+          <button type="button" data-sim-tab="editor" aria-pressed="false">Editor &amp; testar .json</button>
+        </div>
+
+        <div data-sim-panel="clock">
+          <div class="sim-group">
+            <div class="sim-lbl">Mostradores embutidos</div>
+            <div class="sim-pills" id="sim-builtins"></div>
+          </div>
+
+          <div class="sim-group">
+            <label class="sim-lbl" for="sim-pkg-select">Ou testar mostrador da galeria (.json)</label>
+            <select id="sim-pkg-select">
+              <option value="">Escolha um pacote da galeria…</option>
+            </select>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-lbl">Pomodoro</div>
+            <div class="sim-pills" id="sim-pomo-phases"></div>
+            <div class="sim-lbl" style="margin-top:12px">Atividade</div>
+            <div class="sim-pills" id="sim-activities"></div>
+            <div class="sim-row2" style="margin-top:14px">
+              <div>
+                <div class="sim-lbl">Focos hoje <span class="sim-val" id="sim-today-val">3 / 8</span></div>
+                <input type="range" id="sim-today" min="0" max="8" value="3">
+              </div>
+              <div>
+                <div class="sim-lbl">Sequência (horta) <span class="sim-val" id="sim-streak-val">5 d</span></div>
+                <input type="range" id="sim-streak" min="0" max="10" value="5">
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-row2">
+              <div>
+                <div class="sim-lbl">Horário <span class="sim-val" id="sim-hour-val">14:37</span></div>
+                <input type="range" id="sim-hour" min="0" max="1439" value="877">
+                <label class="sim-chk" style="margin-top:6px"><input type="checkbox" id="sim-real-time" checked> Usar hora do navegador</label>
+              </div>
+              <div>
+                <div class="sim-lbl">Idioma na tela</div>
+                <select id="sim-lang">
+                  <option value="0">Português</option>
+                  <option value="1">English</option>
+                  <option value="2">Español</option>
+                  <option value="3">Deutsch</option>
+                  <option value="4">Русский</option>
+                  <option value="5">Français</option>
+                </select>
+                <div style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap">
+                  <label class="sim-chk"><input type="checkbox" id="sim-h12"> 12 h</label>
+                  <label class="sim-chk"><input type="checkbox" id="sim-fahr"> °F</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-lbl">Clima simulado</div>
+            <div class="sim-pills" id="sim-weather"></div>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-row2">
+              <div>
+                <div class="sim-lbl">Cor de destaque</div>
+                <div class="sim-swatches" id="sim-accents"></div>
+              </div>
+              <div>
+                <div class="sim-lbl">Noite quente (ST7789V) <span class="sim-val" id="sim-warm-val">0%</span></div>
+                <input type="range" id="sim-warm" min="0" max="100" value="0">
+                <label class="sim-chk" style="margin-top:6px"><input type="checkbox" id="sim-lcd-green"> Modo verde nos LCDs</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div data-sim-panel="editor" hidden>
+          <div class="sim-pills" style="margin-bottom:14px">
+            <button type="button" class="sim-pill" data-ed-sub="visual" aria-pressed="true">Editor visual</button>
+            <button type="button" class="sim-pill" data-ed-sub="json" aria-pressed="false">Código JSON</button>
+          </div>
+
+          <div id="sim-ed-visual"></div>
+
+          <div id="sim-ed-json" hidden>
+            <div class="sim-row2" style="margin-bottom:12px">
+              <div>
+                <label class="sim-lbl" for="sim-ed-load">Carregar da galeria</label>
+                <select id="sim-ed-load">
+                  <option value="">Abrir um modelo pronto…</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+                <label class="btn small sim-file">Abrir .json<input type="file" id="sim-json-file" accept=".json,application/json"></label>
+              </div>
+            </div>
+            <label class="sim-lbl" for="sim-json-text">JSON do pacote <span class="sim-val" id="sim-json-fields">Sem campos externos x.*</span></label>
+            <textarea class="sim-textarea" id="sim-json-text" spellcheck="false"></textarea>
+            <label class="sim-lbl" for="sim-appdata-text" style="margin-top:12px"><span>Dados simulados de miniapp (<code>/api/apps/data</code>)</span></label>
+            <textarea class="sim-textarea small" id="sim-appdata-text" spellcheck="false" placeholder='{"temp":"24","msg":"OK"}'></textarea>
+          </div>
+
+          <div class="sim-err" id="sim-json-err" hidden></div>
+
+          <div class="sim-group">
+            <div class="sim-lbl">Memória de sprites no firmware <span class="sim-val" id="sim-ram-text">0 / 8192 B (0%)</span></div>
+            <div class="ram-bar"><div class="ram-fill" id="sim-ram-fill"></div></div>
+            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+              <button type="button" class="btn small primary" id="sim-json-dl"><img class="px" src="img/icons/download.svg" alt="">Baixar .json</button>
+              <a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/PACOTES.md" target="_blank" rel="noopener">Guia do formato JSON</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-main">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
+        <p>Firmware de código aberto para o GeekMagic SmallTV Ultra. Feito por Davi Mattos.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <h3>Site</h3>
+        <a href="./">Início</a>
+        <a href="galeria.html">Loja</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="docs.html">Docs</a>
+        <a href="versoes.html">Versões</a>
+        <a href="novidades.html">Novidades</a>
+        <a href="jogo.html">Jogo</a>
+      </nav>
+      <nav class="foot-nav" aria-label="Projeto">
+        <h3>Projeto</h3>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro"><span class="gh" aria-hidden="true"></span>Código no GitHub</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/issues">Relatar um problema</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/LICENSE">Licença GPL v3</a>
+        <a href="en/simulator.html" hreflang="en" lang="en">English</a>
+      </nav>
+    </div>
+    <p class="fine">GeekMagic e SmallTV são marcas dos seus donos. Este é um projeto independente, sem ligação com a GeekMagic. Gravar outro firmware é por sua conta e risco.</p>
+  </div>
+</footer>
+
+<script src="faces.js?v=0b04f8b5"></script>
+<script src="sim/smalltv-wasm.js?v=127d65db"></script>
+<script src="sim/sim-ui.js?v=60ec2c8c"></script>
+</body>
+</html>
