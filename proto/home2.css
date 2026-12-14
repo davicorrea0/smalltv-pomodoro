@@ -161,13 +161,13 @@ body.pd2 .tabs.states button { border-radius: 99px; }
 /* camadas dos ícones do painel: sem as variáveis de cor fica só o contorno, na cor do texto (versão clara) */
 symbol .f { fill: var(--pf, none); } symbol .w { fill: var(--pw, none); } symbol .c { fill: var(--pc, none); }
 symbol .k { fill: var(--pk, currentColor); } symbol .v { fill: var(--pv, currentColor); } symbol .b { fill: var(--pb, currentColor); } symbol .y { fill: var(--py, currentColor); }
-.pd-ico { width: 64px; height: 64px; color: #ece6d6; fill: var(--po, currentColor); display: block; margin-bottom: 36px; shape-rendering: crispEdges; }
+.pd-ico { width: 32px; height: 32px; color: #ece6d6; fill: var(--po, currentColor); display: block; margin-bottom: 18px; shape-rendering: crispEdges; }
 .pd-ico.cor { --pf: #e8402f; --po: #a8261e; --pw: #ff9178; --pk: #fff1d6; --pc: #fff1d6; --pv: #60c454; --pb: #4f8dff; --py: #ffcc33; }
 .pd-icor { width: 32px; height: 32px; display: block; margin-bottom: 16px; image-rendering: pixelated; }
 .pd-tres .pd-ico + h3 { border-top: 1px solid var(--line); }
 @media (max-width: 639px) {
   .pd-tres article:has(.pd-ico) { display: flex; flex-direction: column; align-items: stretch; }
-  .pd-ico { width: 48px; height: 48px; margin-bottom: 20px; }
+  .pd-ico { width: 32px; height: 32px; margin-bottom: 14px; }
   .pd-tres article:has(.pd-ico) h3 { border-top: 1px solid var(--line); padding-top: 16px; }
 }
 
