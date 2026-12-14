@@ -1,28 +1,32 @@
 {
   "pt": {
     "titulo": "O que vem por aí",
-    "lead": "Pronto ou quase pronto, entra nas próximas versões de teste. Quer outra coisa primeiro? Diga na conversa aberta no GitHub.",
+    "lead": "Pronto ou quase pronto, entra na próxima versão de teste. Quer outra coisa primeiro? Diga na conversa aberta no GitHub.",
     "itens": [
-      { "t": "Miniapps", "d": "Mostradores com dados da casa que o Home Assistant manda: lavadora, luzes, tomadas. Página própria no painel, com miniatura e os estados de cada um.", "i": "grade" },
-      { "t": "Rodízio com tempo por item", "d": "Cada mostrador ou miniapp fica o tempo que você escolher. Miniapp sem dados perde a vez, e o Home Assistant pode mostrar um deles na hora.", "i": "relogio" },
-      { "t": "Sessões de foco", "d": "Sessões que terminam sozinhas depois de N focos, como Deep focus (3h15) e Gentle focus (1h15), e seus próprios modelos de sessão.", "i": "focado" },
-      { "t": "Uso de IA", "d": "Os limites do Claude e do Codex no relógio, enviados por um programinha no PC que manda só os números.", "i": "notebook" },
-      { "t": "Mais idiomas", "d": "Letras alemãs e russas nos mostradores. Painel e relógio em alemão, russo e francês como idiomas extras, baixados só por quem escolher.", "i": "globo" },
-      { "t": "Memória em Ajustes", "d": "Quanto o firmware, os arquivos e a RAM ocupam e quanto ainda cabe, explicado para quem não é técnico.", "i": "prancheta" }
+      { "t": "Nome PomoDesk", "d": "O projeto passa a se chamar PomoDesk no painel, na tela do relógio e no site. O endereço smalltv.local, as redes Wi-Fi do relógio e os links continuam os mesmos, sem reinstalar nada.", "i": "tomate" },
+      { "t": "Fotos sem espera", "d": "Uma prévia de cada foto e GIF aparece na hora, desde a primeira visita ao painel, e some o ícone de imagem quebrada enquanto carrega.", "i": "foto" },
+      { "t": "Voltar do celular", "d": "Cada aba do painel ganha o próprio endereço: o botão voltar do celular volta para a aba anterior e dá para salvar um atalho direto.", "i": "celular" },
+      { "t": "Ferramenta em Python", "d": "Num repositório à parte, para enviar dados do PC aos miniapps com mais facilidade.", "i": "notebook" },
+      { "t": "Seu mostrador na galeria", "d": "Dá para criar um mostrador sem recompilar o firmware e mandar na issue #84, com uma imagem de como ele fica na tela.", "i": "grade" }
     ],
-    "link": { "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152", "texto": "Debater as próximas novidades" }
+    "link": {
+      "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152",
+      "texto": "Debater as próximas novidades"
+    }
   },
   "en": {
     "titulo": "What's coming",
-    "lead": "Built or nearly built, coming in the next test versions. Want something else first? Tell us in the open discussion on GitHub.",
+    "lead": "Built or nearly built, coming in the next test version. Want something else first? Tell us in the open discussion on GitHub.",
     "itens": [
-      { "t": "Miniapps", "d": "Faces with live data that Home Assistant sends: washer, lights, plugs. Their own page in the panel, with a thumbnail and the states each one can show.", "i": "grade" },
-      { "t": "Rotation per item", "d": "Each face or miniapp stays on screen for the time you pick. A miniapp with no data skips its turn, and Home Assistant can show one right away.", "i": "relogio" },
-      { "t": "Focus sessions", "d": "Sessions that end by themselves after N focuses, like Deep focus (3h15) and Gentle focus (1h15), plus your own session templates.", "i": "focado" },
-      { "t": "AI usage", "d": "Claude and Codex limits on the clock, sent by a small PC companion that only sends the numbers.", "i": "notebook" },
-      { "t": "More languages", "d": "German and Russian letters in faces. Panel and clock in German, Russian and French as extra languages, downloaded only by those who pick them.", "i": "globo" },
-      { "t": "Memory in Settings", "d": "How much the firmware, files and RAM use and how much is left, explained for non-technical people.", "i": "prancheta" }
+      { "t": "The PomoDesk name", "d": "The project becomes PomoDesk in the panel, on the clock screen and on the site. The smalltv.local address, the clock's Wi-Fi networks and the links stay the same, with nothing to reinstall.", "i": "tomate" },
+      { "t": "Photos without the wait", "d": "A preview of every photo and GIF shows up right away, from the first visit to the panel, and the broken image icon is gone while they load.", "i": "foto" },
+      { "t": "Back button on the phone", "d": "Each panel tab gets its own address: the phone's back button returns to the previous tab and you can save a direct shortcut.", "i": "celular" },
+      { "t": "Python tool", "d": "In its own repository, to send data from your PC to the miniapps more easily.", "i": "notebook" },
+      { "t": "Your face in the gallery", "d": "You can make a face without recompiling the firmware and share it in issue #84, with a picture of how it looks on screen.", "i": "grade" }
     ],
-    "link": { "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152", "texto": "Discuss what comes next" }
+    "link": {
+      "href": "https://github.com/davicorrea0/smalltv-pomodoro/issues/152",
+      "texto": "Discuss what comes next"
+    }
   }
 }
