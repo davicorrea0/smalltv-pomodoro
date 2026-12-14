@@ -45,6 +45,22 @@ args = ["/absolute/path/to/smalltv-pomodoro/tools/pomo-desk-mcp/server.mjs"]
 
 If the client cannot find Node, use the absolute path to the Node executable as `command`. Node resolves the project files relative to the server script, so the working directory does not matter.
 
+## Remote option: Cloudflare Workers (Streamable HTTP + WASM)
+
+To expose `pomo-desk-mcp` over a single `https://.../mcp` URL without asking users to clone the repo or compile C++, use [`cloudflare/`](cloudflare/README.md). It compiles the real firmware renderer to `wasm32-wasi` with Zig, bundles the reference docs/examples, and runs Streamable HTTP inside Cloudflare Workers (`workerd`).
+
+```json
+{
+  "mcpServers": {
+    "pomo-desk": {
+      "url": "https://pomo-desk-mcp.<subdomain>.workers.dev/mcp"
+    }
+  }
+}
+```
+
+See [tools/pomo-desk-mcp/cloudflare/README.md](cloudflare/README.md) for local `wrangler dev`, deployment, and CI setup.
+
 ## Design before generating
 
 The server advertises the authoring workflow to clients when they connect. Start with **get_authoring_brief** and select **clock_face**, **animated_scene** or **miniapp**. The result covers hierarchy, typography, safe areas, night tint, pixel art, animation and memory budgets. It links tool IDs for the project's original guides and examples (such as Bento, the Aquarium and the washing machine), plus the cases the design must pass in the firmware simulator.
