@@ -74,7 +74,8 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   }
 
   // tira o que o navegador não usa antes de comprimir: comentários de linha inteira (HTML e JS) e indentação
-  const min = html.replace(/<!--[\s\S]*?-->/g, '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
+  const stripComments = s => { let p; do { p = s; s = s.replace(/<!--[\s\S]*?-->/g, ''); } while (s !== p); return s; };
+  const min = stripComments(html).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
   const gzip = s => {
     const g = zlib.gzipSync(s, { level: 9 });
     g[4] = g[5] = g[6] = g[7] = 0;  // zera o horário no cabeçalho gzip: mesmo HTML -> mesmo arquivo
@@ -89,7 +90,7 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   const file = `panel-${hash}.html.gz`;
   fs.writeFileSync(path.join(__dirname, 'out', file), gz);
   // carregador mínimo (web/loader.html), este sim na flash: instala o painel na primeira vez
-  const loader = gzip(fs.readFileSync(path.join(__dirname, 'loader.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+  const loader = gzip(stripComments(fs.readFileSync(path.join(__dirname, 'loader.html'), 'utf8'))
     .replace(/__PANEL_FILE__/g, file).replace(/__PANEL_SRI__/g, sri).split('\n').map(l => l.trim()).filter(l => l).join('\n'));
   let h = '// Gerado por web/build.js a partir de web/index.html e web/loader.html — não edite à mão.\n';
   h += '#pragma once\n#include <pgmspace.h>\n\n';

@@ -1979,6 +1979,12 @@ static void wifiRadioDefaults() {
   WiFi.setOutputPower(20.5f);
 }
 
+// Limpa memória com senhas de forma que o compilador não possa eliminar antes de sair do escopo.
+static void wipeMem(void *p, size_t n) {
+  volatile uint8_t *b = (volatile uint8_t *)p;
+  while (n--) *b++ = 0;
+}
+
 // Redes conhecidas (vagas PrevWifi na EEPROM, ver app.h). Uma vaga vale só com a marca e os dois textos terminados dentro do
 // registro; vaga com lixo, ou com 0xFF, é vaga vazia.
 static bool prevWifiLoad(int i, PrevWifi &p) {
@@ -1990,7 +1996,7 @@ static uint8_t prevWifiCount() {
   PrevWifi p;
   uint8_t n = 0;
   for (int i = 0; i < PREVW_N; i++) n += prevWifiLoad(i, p);
-  memset(&p, 0, sizeof p);
+  wipeMem(&p, sizeof p);
   return n;
 }
 
@@ -1999,7 +2005,7 @@ static bool prevWifiKnows(const char *name) {
   bool sim = false;
   for (int i = 0; i < PREVW_N; i++)
     if (prevWifiLoad(i, p) && !strcmp(p.ssid, name)) sim = true;
-  memset(&p, 0, sizeof p);
+  wipeMem(&p, sizeof p);
   return sim;
 }
 
@@ -2029,14 +2035,14 @@ static void prevWifiRemember(const char *old, const char *oldPsk, const char *no
     PrevWifi g;
     EEPROM.get(prevWifiOff(i), g);
     if (memcmp(&g, &nova[i], sizeof g)) igual = false;
-    memset(&g, 0, sizeof g);
+    wipeMem(&g, sizeof g);
   }
   if (!igual) {
     for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), nova[i]);
     EEPROM.commit();
   }
-  memset(cur, 0, sizeof cur);
-  memset(nova, 0, sizeof nova);
+  wipeMem(cur, sizeof cur);
+  wipeMem(nova, sizeof nova);
 }
 
 // "Esquecer a rede" esquece também as conhecidas: nenhuma senha fica na EEPROM. Sem vaga com a marca não grava a flash.
@@ -2047,8 +2053,8 @@ void prevWifiClear() {
     EEPROM.get(prevWifiOff(i), p);
     if (p.magic == PREVW_MAGIC) algum = true;
   }
+  wipeMem(&p, sizeof p);
   if (!algum) return;
-  memset(&p, 0, sizeof p);
   for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), p);
   EEPROM.commit();
 }
@@ -2096,7 +2102,7 @@ static bool connectSaved(const String &cur, const String &curPsk) {
       wifiLastReason = wifiNormalReason;
     }
   }
-  memset(s, 0, sizeof s);
+  wipeMem(s, sizeof s);
   return ok;
 }
 

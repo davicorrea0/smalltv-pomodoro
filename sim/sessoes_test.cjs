@@ -16,7 +16,7 @@ for (const nome of ['phaseMinutes', 'startPhase', 'advance', 'tickPomodoro', 'co
 
 const fm = html.match(/function sessionMinutes\(x\)\{[^}]+\}/);
 if (!fm) throw Error('não achei sessionMinutes no painel');
-const sessionMinutes = Function('return (' + fm[0].replace(/^function /, 'function ') + ')')();
+const sessionMinutes = Function('return (' + fm[0] + ')')();
 if (sessionMinutes({work:50,short:10,long:25,every:3,cycles:3}) !== 195 ||
     sessionMinutes({work:25,short:5,long:20,every:2,cycles:2}) !== 75) throw Error('fórmula dos templates incorreta');
 
