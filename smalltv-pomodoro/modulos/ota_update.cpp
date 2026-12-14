@@ -238,6 +238,7 @@ void setupUpdate() {
         }
         else {
           eboot_command_clear();  // nenhum comando de um envio anterior (ou de outra parte do mesmo POST) vale para este
+          settingsFlush(true);
           diagBlkSample();  // minblk: o maior bloco antes de o OTA soltar o álbum e o pacote
           if (inAlbum) stopAlbum();  // libera RAM e o LittleFS durante a gravação
           facePackUnload();  // dicionário de 8 KB do .gz e RSA (7,5 KB contíguos) precisam do heap; o relógio recarrega o pacote se o OTA falhar

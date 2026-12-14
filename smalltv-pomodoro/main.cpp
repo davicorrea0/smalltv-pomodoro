@@ -462,6 +462,7 @@ void loop() {
   server.handleClient();
   mdnsLoop();
   statsFlush();
+  settingsFlush(false);
   wifiGuardLoop();
   alexaLoop();
   tickPomodoro();
