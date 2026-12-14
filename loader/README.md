@@ -1,6 +1,6 @@
 # SmallTV Loader
 
-Firmware pequeno, separado do relógio, para instalar outro firmware no **GeekMagic SmallTV Ultra (ESP8266)** em duas etapas, sem cabo. Ele mostra na tela a rede e o endereço, a barra de progresso do envio e o resultado, com as cores, o tomate e a fonte em pixels do Pomo Desk.
+Firmware pequeno, separado do relógio, para instalar outro firmware no **GeekMagic SmallTV Ultra (ESP8266)** em duas etapas, sem cabo. Ele mostra na tela a rede e o endereço, a barra de progresso do envio e o resultado, com as cores e a fonte em pixels do Pomo Desk.
 
 ![As telas do loader: início em inglês e em português, envio, reinício, falha e envio em alemão](docs/img/folha-telas.png)
 

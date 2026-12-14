@@ -5,8 +5,8 @@
 // instalado, a página dele (http://192.168.4.1) aceita o firmware inteiro: o Pomo Desk, o original da GeekMagic ou
 // outro firmware para ESP8266. Também é o caminho para trocar de firmware e voltar.
 //
-// A tela mostra a rede e o endereço, a barra de progresso do envio e o resultado, com as cores, o tomate e a fonte
-// em pixels do Pomo Desk (a mesma fonte 6x8 da Adafruit GFX que o relógio usa). O desenho são poucos comandos do
+// A tela mostra a rede e o endereço, a barra de progresso do envio e o resultado, com as cores e a fonte em pixels
+// do Pomo Desk (a mesma fonte 6x8 da Adafruit GFX que o relógio usa). O desenho são poucos comandos do
 // ST7789, sem biblioteca gráfica e sem buffer.
 //
 // Copyright (c) 2026 Davi Mattos (davicorrea0). Licença GPL-3.0, a do repositório (LICENSE na raiz).
@@ -112,50 +112,7 @@ static void scrText(int y, uint8_t s, uint16_t fg, const char* str, uint16_t bg 
     scrChar(x, y, pgm_read_byte(str + i), s, fg, bg);
 }
 
-// O tomate do Pomo Desk (assets/tomate_*.txt, 16x16, 4 bits por pixel), em escala 3.
-static const uint16_t kTomPal[] PROGMEM = {0x2c06, 0x662a, 0xa923, 0xea05, 0xfc8f, 0x2861, 0xfd14};
-static const uint8_t kTomFeliz[] PROGMEM = {
-  0x00, 0x00, 0x00, 0x12, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x12, 0x22, 0x22, 0x21, 0x00, 0x00,
-  0x00, 0x03, 0x44, 0x12, 0x21, 0x44, 0x30, 0x00, 0x00, 0x34, 0x44, 0x41, 0x14, 0x44, 0x43, 0x00,
-  0x03, 0x45, 0x54, 0x44, 0x44, 0x44, 0x44, 0x30, 0x03, 0x45, 0x44, 0x44, 0x44, 0x44, 0x44, 0x30,
-  0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43, 0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43,
-  0x34, 0x44, 0x46, 0x44, 0x44, 0x64, 0x44, 0x43, 0x34, 0x44, 0x46, 0x44, 0x44, 0x64, 0x44, 0x43,
-  0x34, 0x47, 0x44, 0x44, 0x44, 0x44, 0x74, 0x43, 0x03, 0x44, 0x44, 0x64, 0x46, 0x44, 0x44, 0x30,
-  0x03, 0x44, 0x44, 0x46, 0x64, 0x44, 0x44, 0x30, 0x00, 0x33, 0x44, 0x44, 0x44, 0x44, 0x33, 0x00,
-  0x00, 0x00, 0x33, 0x33, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};
-static const uint8_t kTomFocado[] PROGMEM = {
-  0x00, 0x00, 0x00, 0x12, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x12, 0x22, 0x22, 0x21, 0x00, 0x00,
-  0x00, 0x03, 0x44, 0x12, 0x21, 0x44, 0x30, 0x00, 0x00, 0x34, 0x44, 0x41, 0x14, 0x44, 0x43, 0x00,
-  0x03, 0x45, 0x54, 0x44, 0x44, 0x44, 0x44, 0x30, 0x03, 0x45, 0x44, 0x44, 0x44, 0x44, 0x44, 0x30,
-  0x34, 0x44, 0x64, 0x44, 0x44, 0x46, 0x44, 0x43, 0x34, 0x44, 0x46, 0x44, 0x44, 0x64, 0x44, 0x43,
-  0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43, 0x34, 0x44, 0x46, 0x44, 0x44, 0x64, 0x44, 0x43,
-  0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43, 0x03, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x30,
-  0x03, 0x44, 0x44, 0x66, 0x66, 0x44, 0x44, 0x30, 0x00, 0x33, 0x44, 0x44, 0x44, 0x44, 0x33, 0x00,
-  0x00, 0x00, 0x33, 0x33, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};
-static const uint8_t kTomRelax[] PROGMEM = {
-  0x00, 0x00, 0x00, 0x12, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x12, 0x22, 0x22, 0x21, 0x00, 0x00,
-  0x00, 0x03, 0x44, 0x12, 0x21, 0x44, 0x30, 0x00, 0x00, 0x34, 0x44, 0x41, 0x14, 0x44, 0x43, 0x00,
-  0x03, 0x45, 0x54, 0x44, 0x44, 0x44, 0x44, 0x30, 0x03, 0x45, 0x44, 0x44, 0x44, 0x44, 0x44, 0x30,
-  0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43, 0x34, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x43,
-  0x34, 0x44, 0x46, 0x44, 0x44, 0x64, 0x44, 0x43, 0x34, 0x44, 0x64, 0x64, 0x46, 0x46, 0x44, 0x43,
-  0x34, 0x47, 0x44, 0x44, 0x44, 0x44, 0x74, 0x43, 0x03, 0x44, 0x44, 0x46, 0x64, 0x44, 0x44, 0x30,
-  0x03, 0x44, 0x44, 0x47, 0x74, 0x44, 0x44, 0x30, 0x00, 0x33, 0x44, 0x44, 0x44, 0x44, 0x33, 0x00,
-  0x00, 0x00, 0x33, 0x33, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};
-
-static void scrTomato(const uint8_t* px, int y) {   // centralizado, escala 3; pixels vizinhos iguais num retângulo só
-  const int x = 120 - 24;
-  for (int r = 0; r < 16; r++)
-    for (int c = 0; c < 16;) {
-      auto at = [&](int i) { uint8_t b = pgm_read_byte(px + i / 2); return i & 1 ? b & 15 : b >> 4; };
-      int i = r * 16 + c, v = at(i), run = 1;
-      while (c + run < 16 && at(i + run) == v) run++;
-      scrFill(x + c * 3, y + r * 3, run * 3, 3, v ? pgm_read_word(kTomPal + v - 1) : C_BG);
-      c += run;
-    }
-}
+static void scrAccent(int y, uint16_t c) { scrFill(120 - 24, y, 48, 4, c); }
 
 static void scrClear() { scrFill(0, 0, SCR_W, SCR_W, C_BG); }
 
@@ -200,30 +157,30 @@ static void scrWhere(int y) {
 static void scrHome() {
   g_scr = 0;
   scrClear();
-  scrTomato(kTomFeliz, 8);
-  scrText(64, 2, C_TEXT, PSTR("SmallTV Loader"));
-  scrWhere(90);
-  scrText(200, 1, C_MUTED, L(PSTR("e envie o firmware (.bin)|and upload the firmware (.bin)|y envia el firmware (.bin)|und die Firmware (.bin) senden")));
-  scrText(222, 1, C_CARD2, PSTR("smalltv-pomodoro"));
+  scrAccent(22, C_WORK);
+  scrText(36, 2, C_TEXT, PSTR("SmallTV Loader"));
+  scrWhere(70);
+  scrText(180, 1, C_MUTED, L(PSTR("e envie o firmware (.bin)|and upload the firmware (.bin)|y envia el firmware (.bin)|und die Firmware (.bin) senden")));
+  scrText(214, 1, C_CARD2, PSTR("smalltv-pomodoro"));
 }
 
 // Guarda a rede e o endereço: o "tente de novo" diz para onde ir.
 static void scrFail(const char* why) {
   g_scr = 2;
   scrClear();
-  scrTomato(kTomRelax, 4);
-  scrText(56, 2, C_WORK, L(PSTR("Nao atualizou|Update failed|No se actualizo|Fehlgeschlagen")));
-  scrText(78, 1, C_TEXT, why);
-  scrText(92, 1, C_MUTED, L(PSTR("Nada mudou. Tente de novo:|Nothing changed. Try again:|Nada cambio. Intenta de nuevo:|Nichts passiert. Nochmal:")));
-  scrWhere(110);
-  scrText(216, 1, C_MUTED, L(PSTR("nao precisa desligar|no need to unplug|no hace falta desconectar|kein Neustart noetig")));
+  scrAccent(16, C_WORK);
+  scrText(28, 2, C_WORK, L(PSTR("Nao atualizou|Update failed|No se actualizo|Fehlgeschlagen")));
+  scrText(52, 1, C_TEXT, why);
+  scrText(68, 1, C_MUTED, L(PSTR("Nada mudou. Tente de novo:|Nothing changed. Try again:|Nada cambio. Intenta de nuevo:|Nichts passiert. Nochmal:")));
+  scrWhere(88);
+  scrText(202, 1, C_MUTED, L(PSTR("nao precisa desligar|no need to unplug|no hace falta desconectar|kein Neustart noetig")));
 }
 
 // Barra no estilo da tela de início do Pomo Desk: moldura de cantos recortados e 20 blocos de 8x8.
 #define BAR_N 20
 #define BAR_W (BAR_N * 10 - 2 + 8)
 #define BAR_X (120 - BAR_W / 2)
-#define BAR_Y 122
+#define BAR_Y 104
 static int16_t g_barPx = -1;   // pixels acesos (-1: barra nova)
 
 static void scrBar(int px) {
@@ -243,16 +200,16 @@ static void scrProgress(uint8_t pct) {
   char buf[5];
   snprintf_P(buf, sizeof(buf), PSTR("%u%%"), pct);
   scrBar(pct * BAR_N * 8 / 100);
-  scrFill(60, 148, 120, 24, C_BG);
-  scrText(148, 3, C_TEXT, buf);
+  scrFill(60, 132, 120, 24, C_BG);
+  scrText(132, 3, C_TEXT, buf);
 }
 
 static void scrBusy() {
   g_scr = 1;
   scrClear();
-  scrTomato(kTomFocado, 18);
-  scrText(76, 2, C_TEXT, L(PSTR("Atualizando|Updating|Actualizando|Aktualisiere")));
-  scrText(100, 1, C_MUTED, L(PSTR("recebendo o firmware|receiving the firmware|recibiendo el firmware|Firmware wird empfangen")));
+  scrAccent(34, C_WORK);
+  scrText(48, 2, C_TEXT, L(PSTR("Atualizando|Updating|Actualizando|Aktualisiere")));
+  scrText(72, 1, C_MUTED, L(PSTR("recebendo o firmware|receiving the firmware|recibiendo el firmware|Firmware wird empfangen")));
   const int h = 16;
   scrFill(BAR_X + 2, BAR_Y, BAR_W - 4, 2, C_MUTED);
   scrFill(BAR_X + 2, BAR_Y + h - 2, BAR_W - 4, 2, C_MUTED);
@@ -260,7 +217,7 @@ static void scrBusy() {
   scrFill(BAR_X + BAR_W - 2, BAR_Y + 2, 2, h - 4, C_MUTED);
   g_barPx = -1;
   scrProgress(0);
-  scrText(196, 2, C_SUN, L(PSTR("Nao desligue|Do not unplug|No lo desconectes|Nicht ausstecken")));
+  scrText(184, 2, C_SUN, L(PSTR("Nao desligue|Do not unplug|No lo desconectes|Nicht ausstecken")));
 }
 
 // Fica "Não desligue": depois do reinício o gerenciador de boot ainda copia o firmware novo para o lugar, e a tela
@@ -268,11 +225,11 @@ static void scrBusy() {
 static void scrDone() {
   g_scr = 3;
   scrProgress(100);
-  scrTomato(kTomFeliz, 18);
-  scrFill(0, 72, SCR_W, 40, C_BG);
-  scrText(76, 2, C_SHORT, L(PSTR("Reiniciando|Restarting|Reiniciando|Neustart")));
-  scrText(100, 1, C_MUTED, L(PSTR("o firmware novo ja vai abrir|the new firmware starts next|el firmware nuevo ya abre|gleich startet die neue Firmware")));
-  scrText(220, 1, C_MUTED, L(PSTR("ate o firmware novo abrir|until the new firmware starts|hasta que abra el nuevo|bis die neue Firmware laeuft")));
+  scrAccent(34, C_SHORT);
+  scrFill(0, 44, SCR_W, 44, C_BG);
+  scrText(48, 2, C_SHORT, L(PSTR("Reiniciando|Restarting|Reiniciando|Neustart")));
+  scrText(72, 1, C_MUTED, L(PSTR("o firmware novo ja vai abrir|the new firmware starts next|el firmware nuevo ya abre|gleich startet die neue Firmware")));
+  scrText(208, 1, C_MUTED, L(PSTR("ate o firmware novo abrir|until the new firmware starts|hasta que abra el nuevo|bis die neue Firmware laeuft")));
 }
 
 // ---- página e /update ---------------------------------------------------------------------------------------------
