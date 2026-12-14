@@ -36,7 +36,7 @@ Abra no navegador `http://IP-DO-RELOGIO/api/state` (troque pelo IP do seu relóg
 
 | O que aparece | O que quer dizer | O que fazer |
 |---|---|---|
-| `"ok":0` | A memória não abre | Formatar (seção 2). Os arquivos já estavam perdidos |
+| `"ok":0` | A memória não abre | Formatar (seção 3). Os arquivos já estavam perdidos |
 | `"ok":1` e `used` **maior** que `total` | A memória está corrompida | Baixar o histórico e formatar (seções 2 e 3) |
 | `"ok":1` e `used` quase igual a `total` | A memória está cheia | Baixar o histórico e formatar (seções 2 e 3) |
 | `"ok":1` com bastante espaço livre | A memória está boa | Abra uma [issue](https://github.com/davicorrea0/smalltv-pomodoro/issues) com esse texto |
@@ -47,7 +47,16 @@ Se apareceu `"ok":1`, o histórico ainda está lá e a formatação vai apagá-l
 
 ## 3. Formate a memória de arquivos
 
-**Windows** (abra o PowerShell):
+**Pelo navegador** (mais rápido, direto na página do erro):
+
+1. Na própria tela de erro do relógio, aperte `F12` e abra a aba **Console**.
+2. Cole o comando abaixo e aperte Enter (se o Chrome ou Edge bloquear a colagem na primeira vez, digite `allow pasting`, dê Enter e cole de novo):
+
+```js
+fetch('/api/format', {method: 'POST', headers: {'X-SmallTV': '1'}}).then(r => r.text()).then(console.log)
+```
+
+**Ou pelo terminal (Windows, abra o PowerShell):**
 
 ```powershell
 curl.exe -X POST -H "X-SmallTV: 1" http://IP-DO-RELOGIO/api/format
@@ -84,7 +93,7 @@ Se não lembrar a senha, use o modo de recuperação:
 
 ## Pedir ajuda a uma IA
 
-Se preferir que alguém te guie passo a passo, cole o texto abaixo no ChatGPT, no Claude ou em outro assistente:
+Se preferir que alguém te guie passo a passo (ou rode o comando com você), cole o texto abaixo no Claude, no ChatGPT, no Antigravity ou em outro assistente:
 
 ```text
 Leia este guia: https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/PAINEL-NAO-ABRE.md
