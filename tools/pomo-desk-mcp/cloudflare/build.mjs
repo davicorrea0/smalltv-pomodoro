@@ -83,6 +83,7 @@ function buildWasm() {
     '-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0',
     '-DARDUINOJSON_ENABLE_ARDUINO_PRINT=0',
     '-DARDUINOJSON_ENABLE_PROGMEM=0',
+    '-DTRIG_SEM_SIMBOLOS',
     '-I' + join(rootDir, 'sim', 'shim'),
     '-I' + join(rootDir, 'sim'),
     '-I' + fwDir,
