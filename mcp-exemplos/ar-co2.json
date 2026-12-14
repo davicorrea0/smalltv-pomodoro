@@ -1,0 +1,237 @@
+{
+  "format": 2,
+  "id": "ar-co2",
+  "name": "Qualidade do ar (CO2)",
+  "name_en": "Air quality (CO2)",
+  "name_es": "Calidad del aire (CO2)",
+  "author": "pomo-desk-mcp",
+  "desc": "Sensor de CO2 em ppm: envie ar_co2 (numero) e ar_est (BOM, VENTILAR ou ALTO) pelo Home Assistant",
+  "bg": "#0b141a",
+  "layers": [
+    {
+      "type": "rect",
+      "x": 12,
+      "y": 12,
+      "w": 216,
+      "h": 216,
+      "r": 16,
+      "color": "#111e27"
+    },
+    {
+      "type": "text",
+      "x": 22,
+      "y": 20,
+      "font": "pixel",
+      "size": 2,
+      "align": "left",
+      "color": "#82d6b6",
+      "text": "CO2"
+    },
+    {
+      "type": "text",
+      "x": 218,
+      "y": 20,
+      "font": "pixel",
+      "size": 2,
+      "align": "right",
+      "color": "#d7e6f0",
+      "text": "{HH}:{MM}"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 72,
+      "font": "pixel",
+      "size": 6,
+      "align": "center",
+      "color": "#ffb84d",
+      "text": "--",
+      "when": "!x.ar_est"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 176,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#ffb84d",
+      "text": {
+        "pt": "SEM DADOS",
+        "en": "NO DATA",
+        "es": "SIN DATOS"
+      },
+      "when": "!x.ar_est"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 54,
+      "font": "bebas",
+      "size": 68,
+      "align": "center",
+      "overlay": true,
+      "color": "#eff8ff",
+      "text": "{x.ar_co2}",
+      "when": "x.ar_est=BOM"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 54,
+      "font": "bebas",
+      "size": 68,
+      "align": "center",
+      "overlay": true,
+      "color": "#ffd066",
+      "text": "{x.ar_co2}",
+      "when": "x.ar_est=VENTILAR"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 54,
+      "font": "bebas",
+      "size": 68,
+      "align": "center",
+      "overlay": true,
+      "color": "#ff7066",
+      "text": "{x.ar_co2}",
+      "when": "x.ar_est=ALTO"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 122,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#7fa1b3",
+      "text": "ppm"
+    },
+    {
+      "type": "bar",
+      "x": 24,
+      "y": 146,
+      "w": 192,
+      "h": 12,
+      "r": 6,
+      "value": "x.ar_co2",
+      "max": 1600,
+      "color": "#4fe08a",
+      "track": "#1c2f3b",
+      "when": "x.ar_est=BOM"
+    },
+    {
+      "type": "bar",
+      "x": 24,
+      "y": 146,
+      "w": 192,
+      "h": 12,
+      "r": 6,
+      "value": "x.ar_co2",
+      "max": 1600,
+      "color": "#ffb84d",
+      "track": "#3b2e16",
+      "when": "x.ar_est=VENTILAR"
+    },
+    {
+      "type": "bar",
+      "x": 24,
+      "y": 146,
+      "w": 192,
+      "h": 12,
+      "r": 6,
+      "value": "x.ar_co2",
+      "max": 1600,
+      "color": "#ff5a47",
+      "track": "#3b181c",
+      "when": "x.ar_est=ALTO"
+    },
+    {
+      "type": "rect",
+      "x": 24,
+      "y": 146,
+      "w": 192,
+      "h": 12,
+      "r": 6,
+      "color": "#1c2f3b",
+      "when": "!x.ar_est"
+    },
+    {
+      "type": "rect",
+      "x": 52,
+      "y": 174,
+      "w": 136,
+      "h": 28,
+      "r": 10,
+      "color": "#153a28",
+      "when": "x.ar_est=BOM"
+    },
+    {
+      "type": "rect",
+      "x": 42,
+      "y": 174,
+      "w": 156,
+      "h": 28,
+      "r": 10,
+      "color": "#3b2d12",
+      "when": "x.ar_est=VENTILAR"
+    },
+    {
+      "type": "rect",
+      "x": 52,
+      "y": 174,
+      "w": 136,
+      "h": 28,
+      "r": 10,
+      "color": "#42161b",
+      "when": "x.ar_est=ALTO"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 180,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#6ff0a6",
+      "text": {
+        "pt": "BOM",
+        "en": "GOOD",
+        "es": "BUENO"
+      },
+      "when": "x.ar_est=BOM"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 180,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#ffd066",
+      "text": {
+        "pt": "VENTILAR",
+        "en": "AIR OUT",
+        "es": "VENTILAR"
+      },
+      "when": "x.ar_est=VENTILAR"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 180,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#ff8a7a",
+      "text": {
+        "pt": "ALTO",
+        "en": "HIGH",
+        "es": "ALTO"
+      },
+      "when": "x.ar_est=ALTO"
+    }
+  ]
+}
