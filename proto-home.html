@@ -45,7 +45,7 @@
 @media (min-width: 760px) { .pd-pilares { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1100px) { .pd-pilares { grid-template-columns: repeat(4, 1fr); } }
 </style>
-<link rel="stylesheet" href="proto/home2.css?v=26">
+<link rel="stylesheet" href="proto/home2.css?v=27">
 </head>
 <body class="pd2">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-apps" viewBox="0 0 16 16"><path class="f" d="M2 1h4v1h-4zM10 1h4v1h-4zM1 2h2v1h-2zM4 2h3v1h-3zM9 2h6v4h-6zM1 3h1v2h-1zM3 3h4v2h-4zM1 5h6v1h-6zM2 6h4v1h-4zM10 6h4v1h-4zM2 9h4v1h-4zM10 9h4v1h-4zM1 10h6v4h-6zM9 10h6v1h-6zM9 11h2v2h-2zM13 11h2v2h-2zM9 13h6v1h-6zM2 14h4v1h-4zM10 14h4v1h-4z"/><path class="w" d="M3 2h1v1h-1zM2 3h1v2h-1z"/><path class="c" d="M11 11h2v2h-2z"/><path d="M2 0h4v1h-4zM10 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM14 1h1v1h-1zM0 2h1v4h-1zM7 2h2v4h-2zM15 2h1v4h-1zM1 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM14 6h1v1h-1zM2 7h4v2h-4zM10 7h4v2h-4zM1 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM0 10h1v4h-1zM7 10h2v4h-2zM15 10h1v4h-1zM1 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM14 14h1v1h-1zM2 15h4v1h-4zM10 15h4v1h-4z"/></symbol><symbol id="i-relogio" viewBox="0 0 16 16"><path class="f" d="M5 1h6v1h-6zM3 2h4v1h-4zM9 2h4v1h-4zM2 3h2v1h-2zM6 3h8v1h-8zM2 4h1v1h-1zM4 4h3v3h-3zM8 4h6v1h-6zM1 5h2v2h-2zM8 5h7v2h-7zM1 7h1v2h-1zM3 7h4v2h-4zM8 7h5v1h-5zM14 7h1v2h-1zM12 8h1v1h-1zM1 9h14v2h-14zM2 11h12v2h-12zM3 13h4v1h-4zM9 13h4v1h-4zM5 14h6v1h-6z"/><path class="w" d="M4 3h2v1h-2zM3 4h1v3h-1z"/><path class="c" d="M7 2h2v1h-2zM2 7h1v2h-1zM13 7h1v2h-1zM7 13h2v1h-2z"/><path class="k" d="M7 4h1v4h-1zM7 8h5v1h-5z"/><path d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v2h-1zM14 3h1v2h-1zM0 5h1v6h-1zM15 5h1v6h-1zM1 11h1v2h-1zM14 11h1v2h-1zM2 13h1v1h-1zM13 13h1v1h-1zM3 14h2v1h-2zM11 14h2v1h-2zM5 15h6v1h-6z"/></symbol><symbol id="i-ajustes" viewBox="0 0 16 16"><path class="f" d="M9 3h2v2h-2zM3 7h2v2h-2zM7 11h2v2h-2z"/><path class="k" d="M1 3h7v2h-7zM12 3h3v2h-3zM1 7h1v2h-1zM6 7h9v2h-9zM1 11h5v2h-5zM10 11h5v2h-5z"/><path d="M9 2h2v1h-2zM8 3h1v2h-1zM11 3h1v2h-1zM9 5h2v1h-2zM3 6h2v1h-2zM2 7h1v2h-1zM5 7h1v2h-1zM3 9h2v1h-2zM7 10h2v1h-2zM6 11h1v2h-1zM9 11h1v2h-1zM7 13h2v1h-2z"/></symbol></svg>
@@ -110,69 +110,65 @@
   <div class="wrap">
     <div class="pd-dia-topo">
       <div class="pd-kicker">Ao longo do dia</div>
-      <h2 class="pd-h">A tela acompanha o seu dia</h2>
-      <p class="pd-sub">Ela muda conforme a hora e o que está acontecendo. Um dia comum fica mais ou menos assim.</p>
+      <h2 class="pd-h">Um relógio que muda junto com a sua rotina</h2>
+      <p class="pd-sub">Da previsão antes de sair de casa ao brilho baixo na hora de dormir, a tela mostra o que importa em cada momento, sem notificações nem distrações.</p>
     </div>
-    <div class="pd-dia-grid">
-      <div class="pd-dia-palco" data-fase="manha">
-        <div class="pd-dia-meta">
-          <div class="pd-dia-pill"><span class="pd-dia-dot" aria-hidden="true"></span><span id="dia-hora">07:12</span><span class="pd-dia-sep" aria-hidden="true">·</span><span id="dia-tag">Manhã</span></div>
-          <span class="pd-dia-idx" id="dia-idx">01 / 06</span>
+    <div class="pd-zigs">
+      <article class="pd-zig">
+        <div class="pd-zig-vis" data-fase="manha">
+          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-manha.png" alt="Previsão de cinco dias com chuva na quarta" width="240" height="240"></div></div>
         </div>
-        <div class="pd-dia-dev">
-          <div class="device">
-            <div class="screen">
-              <img class="px on" data-fase="manha" src="img/dia/pt-manha.png" alt="Previsão de cinco dias com chuva na quarta" width="240" height="240">
-              <img class="px" data-fase="foco" src="img/dia/pt-foco.png" alt="Timer Pomodoro no meio de um foco" width="240" height="240" loading="lazy">
-              <img class="px" data-fase="musica" src="img/dia/pt-musica.png" alt="Miniapp de música com a capa do álbum" width="240" height="240" loading="lazy">
-              <img class="px" data-fase="ia" src="img/dia/pt-ia.png" alt="Uso do Claude, do Codex e do Antigravity" width="240" height="240" loading="lazy">
-              <img class="px" data-fase="casa" src="img/dia/pt-casa.png" alt="Lavadora avisando que terminou" width="240" height="240" loading="lazy">
-              <img class="px" data-fase="noite" src="img/dia/pt-noite.png" alt="Mostrador Soneca à noite, com o gato dormindo" width="240" height="240" loading="lazy">
-            </div>
-          </div>
+        <div class="pd-zig-txt">
+          <div class="pd-zig-k">07:12 · Manhã</div>
+          <h3>Saiba como vai ser o dia antes mesmo de sair</h3>
+          <p>Logo cedo, o PomoDesk já traz a previsão para os próximos cinco dias com alerta de chuva. Basta bater o olho na mesa para decidir o casaco ou o guarda-chuva, sem precisar destravar o celular.</p>
+          <div class="pd-zig-tags"><span>Open-Meteo</span><span>Previsão de 5 dias</span></div>
         </div>
-        <div class="pd-dia-scrubber" role="tablist" aria-label="Momentos do dia">
-          <button type="button" class="pd-dia-seg on" data-i="0" role="tab" aria-selected="true"><span>07:12</span></button>
-          <button type="button" class="pd-dia-seg" data-i="1" role="tab" aria-selected="false"><span>09:40</span></button>
-          <button type="button" class="pd-dia-seg" data-i="2" role="tab" aria-selected="false"><span>11:05</span></button>
-          <button type="button" class="pd-dia-seg" data-i="3" role="tab" aria-selected="false"><span>15:20</span></button>
-          <button type="button" class="pd-dia-seg" data-i="4" role="tab" aria-selected="false"><span>18:40</span></button>
-          <button type="button" class="pd-dia-seg" data-i="5" role="tab" aria-selected="false"><span>22:31</span></button>
-        </div>
-      </div>
+      </article>
 
-      <div class="pd-dia-lista">
-        <button type="button" class="pd-dia-item on" data-i="0" data-fase="manha" data-hora="07:12" data-tag="Manhã" aria-pressed="true">
-          <time>07:12</time>
-          <b>Antes de sair</b>
-          <span>A previsão dos próximos cinco dias, com chance de chuva. Dá para decidir o guarda-chuva sem abrir app.</span>
-        </button>
-        <button type="button" class="pd-dia-item" data-i="1" data-fase="foco" data-hora="09:40" data-tag="Foco" aria-pressed="false">
-          <time>09:40</time>
-          <b>Hora de focar</b>
-          <span>O anel mostra quanto falta, e embaixo aparece a hora em que o foco termina.</span>
-        </button>
-        <button type="button" class="pd-dia-item" data-i="2" data-fase="musica" data-hora="11:05" data-tag="Música" aria-pressed="false">
-          <time>11:05</time>
-          <b>Música</b>
-          <span>O que toca no Spotify ou no Windows, com a capa do disco.</span>
-        </button>
-        <button type="button" class="pd-dia-item" data-i="3" data-fase="ia" data-hora="15:20" data-tag="Uso de IA" aria-pressed="false">
-          <time>15:20</time>
-          <b>Uso das IAs</b>
-          <span>Quanto do limite do Claude, do Codex e do Antigravity já foi usado, e quando renova.</span>
-        </button>
-        <button type="button" class="pd-dia-item" data-i="4" data-fase="casa" data-hora="18:40" data-tag="Casa" aria-pressed="false">
-          <time>18:40</time>
-          <b>Lavadora pronta</b>
-          <span>O Home Assistant avisa, e a tela mostra a hora em que ela terminou.</span>
-        </button>
-        <button type="button" class="pd-dia-item" data-i="5" data-fase="noite" data-hora="22:31" data-tag="Noite" aria-pressed="false">
-          <time>22:31</time>
-          <b>Fim do dia</b>
-          <span>No horário que você escolher, o brilho baixa sozinho. Os focos do dia contam para a sua sequência.</span>
-        </button>
-      </div>
+      <article class="pd-zig rev">
+        <div class="pd-zig-vis pd-zig-duo" data-fase="foco">
+          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-foco.png" alt="Timer Pomodoro no meio de um foco" width="240" height="240" loading="lazy"></div></div>
+          <figure class="pd-zig-pip">
+            <img class="px" src="img/dia/pt-musica.png" alt="Miniapp de música com a capa do álbum" width="240" height="240" loading="lazy">
+            <figcaption>11:05 · Música</figcaption>
+          </figure>
+        </div>
+        <div class="pd-zig-txt">
+          <div class="pd-zig-k">09:40 · 11:05 · Foco e música</div>
+          <h3>Quando o trabalho começa, a tela entra no seu ritmo</h3>
+          <p>Ao iniciar um Pomodoro, o timer toma o mostrador inteiro com o anel de progresso e o horário exato em que a fase termina. Nos intervalos ou no trabalho leve, entra a faixa que está tocando no Spotify ou no Windows, com a capa do disco.</p>
+          <div class="pd-zig-tags"><span>Pomodoro</span><span>Spotify e Windows</span></div>
+        </div>
+      </article>
+
+      <article class="pd-zig">
+        <div class="pd-zig-vis pd-zig-duo" data-fase="ia">
+          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-ia.png" alt="Uso do Claude, do Codex e do Antigravity" width="240" height="240" loading="lazy"></div></div>
+          <figure class="pd-zig-pip">
+            <img class="px" src="img/dia/pt-casa.png" alt="Lavadora avisando que terminou" width="240" height="240" loading="lazy">
+            <figcaption>18:40 · Casa</figcaption>
+          </figure>
+        </div>
+        <div class="pd-zig-txt">
+          <div class="pd-zig-k">15:20 · 18:40 · Computador e casa</div>
+          <h3>O que importa no computador e na casa, num relance</h3>
+          <p>À tarde, acompanhe o uso e a renovação dos seus limites no Claude, Codex e Antigravity sem trocar de aba. Mais tarde, o Home Assistant avisa direto na tela quando a lavadora termina ou algo muda na casa.</p>
+          <div class="pd-zig-tags"><span>Claude, Codex e Antigravity</span><span>Home Assistant</span></div>
+        </div>
+      </article>
+
+      <article class="pd-zig rev">
+        <div class="pd-zig-vis" data-fase="noite">
+          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-noite.png" alt="Mostrador Soneca à noite, com o gato dormindo" width="240" height="240" loading="lazy"></div></div>
+        </div>
+        <div class="pd-zig-txt">
+          <div class="pd-zig-k">22:31 · Noite</div>
+          <h3>No fim do dia, o brilho cai sozinho</h3>
+          <p>No horário que você definir, a tela reduz a luminosidade para não incomodar no quarto ou no escritório escuro. O mostrador noturno fica calmo na mesa, guardando a contagem de focos que você completou ao longo do dia.</p>
+          <div class="pd-zig-tags"><span>Brilho automático</span><span>Sequência de focos</span></div>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -417,7 +413,6 @@
 <script src="sim/smalltv-wasm.js?v=127d65db"></script>
 <script src="sim/sim-ui.js?v=60ec2c8c"></script>
 <script src="proto/celular.js?v=5"></script>
-<script src="proto/dia.js?v=1"></script>
 <script src="site.js?v=8"></script>
 </body>
 </html>
