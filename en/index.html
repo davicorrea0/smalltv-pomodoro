@@ -177,7 +177,15 @@
 
     <div class="note warn" style="margin-top:14px">Installing formats the clock's file storage: <strong>photos from the factory firmware are not kept</strong>. The saved Wi-Fi stays; settings start from scratch.</div>
 
-    <p class="more">Got <em>ERROR[4]: Not Enough Space</em>, a black screen or Wi-Fi that will not connect? The <a href="docs.html#primeiros-passos">full guide</a> covers each case, <a href="docs.html#recuperacao">recovery mode</a> and the status of <a href="docs.html#voltar-original">going back to the original</a> (on hold for now).</p>
+    <div class="note" style="margin-top:12px">
+      <p style="margin:0"><strong>Got <code>ERROR[4]: Not Enough Space</code> or want to switch firmware?</strong> Use the <strong>SmallTV Loader</strong> (284 KB): it keeps the screen on with the <code>SmallTV-Loader</code> network, <code>192.168.4.1</code>, and a progress bar.</p>
+      <div class="btns" style="margin-top:10px">
+        <a class="btn small" href="../firmware/smalltv-loader.bin" download><img class="px" src="../img/icons/download.svg" alt="">Download SmallTV Loader <span class="sz">284 KB</span></a>
+        <a class="btn small" href="docs.html#trocar-firmware">How to use the loader</a>
+      </div>
+    </div>
+
+    <p class="more">Got <em>ERROR[4]: Not Enough Space</em> or Wi-Fi will not connect? The <a href="docs.html#primeiros-passos">full guide</a> covers each case, the <a href="docs.html#trocar-firmware">SmallTV Loader section</a>, <a href="docs.html#recuperacao">recovery mode</a> and the status of <a href="docs.html#voltar-original">going back to the original</a> (on hold for now).</p>
   </div>
 </section>
 
@@ -198,7 +206,7 @@
         <ul>
           <li>Code, pixel art and clock faces under the <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/LICENSE">GPL v3 license</a>: use, study, change and share them; modified versions you distribute must also be GPL, with their source code</li>
           <li>Pinout: <a href="https://devices.esphome.io/devices/geekmagic-ultra/">ESPHome devices</a></li>
-          <li>Color order and loader: <a href="https://github.com/giovi321/smalltv-mod">giovi321/smalltv-mod</a></li>
+          <li>Color order and SmallTV Loader base: <a href="https://github.com/giovi321/smalltv-mod">giovi321/smalltv-mod</a></li>
           <li><a href="https://github.com/keshikan/DSEG">DSEG7 Classic</a> (keshikan), <a href="https://github.com/dharmatype/Bebas-Neue">Bebas Neue</a> (Dharma Type), Outfit and Righteous, SIL Open Font License 1.1 (<a href="https://github.com/davicorrea0/smalltv-pomodoro/tree/main/licenses">licenses</a>), converted to polygons</li>
           <li>Weather: <a href="https://open-meteo.com/">Open-Meteo</a></li>
           <li>Adafruit GFX and ST7789, ArduinoJson, JPEGDEC and AnimatedGIF (bitbank2), uzlib and Project Nayuki's QR generator</li>
