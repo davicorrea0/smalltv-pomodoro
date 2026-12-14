@@ -111,11 +111,9 @@ body.pd2 .pd-hero .device-caption { font: 500 13px var(--sans); color: var(--mut
 .pd-usa li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
 .pd-usa a { color: var(--text); }
 
-/* seções reaproveitadas (timer, instalar, mexer) */
-body.pd2 #de-perto, body.pd2 #instalar, body.pd2 #mexer { padding: 72px 0; }
-body.pd2 #de-perto h2, body.pd2 #instalar h2, body.pd2 #mexer h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.1; }
-body.pd2 #de-perto { background: var(--bg-2); }
-body.pd2 .tabs.states button { border-radius: 99px; }
+/* seções reaproveitadas (instalar, mexer) */
+body.pd2 #instalar, body.pd2 #mexer { padding: 72px 0; }
+body.pd2 #instalar h2, body.pd2 #mexer h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.1; }
 
 /* ---------- Painel no celular: o painel anima no celular e o relógio responde ---------- */
 .pd-app .wrap { display: grid; gap: 40px; align-items: center; }
