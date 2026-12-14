@@ -71,8 +71,16 @@
   </article>
   <article class="rel">
     <div class="rel-head"><h2>SmallTV PomoDesk MCP: build faces and miniapps with AI</h2><time datetime="2026-12-14">Dec 14, 2026</time></div>
-    <p>The local MCP server (<code>tools/pomo-desk-mcp</code>) lets you create, validate and preview clock faces and live miniapps right from Claude, Codex or Antigravity. It bundles pixel-art and animation-engine guidelines, worked scene and miniapp examples, and real PNG previews rendered by the firmware's own engine.</p>
-    <div class="btns"><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp">View the MCP on GitHub</a></div>
+    <p>The local MCP server (<code>tools/pomo-desk-mcp</code>, Node.js 22+) connects Claude, Codex or Antigravity to the firmware's real rules so you can create, validate and preview clock faces, animated scenes and live miniapps without any cloud account or flashing.</p>
+    <p><strong>How it works in practice:</strong></p>
+    <ol class="list">
+      <li><strong>Connect the local server:</strong> clone the repository, run <code>npm --prefix tools/pomo-desk-mcp ci</code> (plus <code>sh sim/build.sh</code> or <code>zig c++</code> on Windows to build the <code>previa_miniapp</code> renderer) and point your MCP client to <code>tools/pomo-desk-mcp/server.mjs</code>.</li>
+      <li><strong>Describe what you want on screen:</strong> ask for a clock face, pixel-art scene or live miniapp (such as room temperature or a Home Assistant alert). The MCP supplies limits, palettes, pixel-art/animation guides and starter layouts.</li>
+      <li><strong>Real firmware preview:</strong> <code>preview_package</code> renders a PNG with the clock's own C++ engine (<code>sim/previa_miniapp</code>), checking sample values, zero, missing data, night mode, clipped text and animation redraw cost.</li>
+      <li><strong>Import in the clock panel:</strong> save the generated <code>.json</code> file and upload it under <strong>Clock → More faces → Install from a file</strong> (or <strong>Miniapps → Install miniapp from a file</strong>), with no firmware rebuild.</li>
+    </ol>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0"><img src="../img/novidades/mcp/preview-states.png" alt="MCP preview showing miniapp states: sample, zero, no data and night" width="752" height="504" loading="lazy" style="image-rendering:pixelated;width:100%;max-width:340px;height:auto;border-radius:10px;border:1px solid var(--line);background:#000"><img src="../img/novidades/mcp/baloes.png" alt="Worked animated scene example Balloons at dusk rendered by the firmware engine" width="504" height="256" loading="lazy" style="image-rendering:pixelated;width:100%;max-width:340px;height:auto;border-radius:10px;border:1px solid var(--line);background:#000"></div>
+    <div class="btns"><a class="btn small primary" href="https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp">View guide &amp; setup on GitHub</a><a class="btn small" href="simulator.html">Open browser simulator</a></div>
   </article>
   <article class="rel">
     <div class="rel-head"><h2>Version 1.27.0: the biggest one yet</h2><time datetime="2026-12-11">Dec 11, 2026</time></div>
