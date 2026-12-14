@@ -3,8 +3,6 @@
 
 const char *PHASE_KEY[] = {"idle", "work", "short", "long"};
 
-static const char *PHASE_LABEL[] = {"", "FOCO", "PAUSA", "PAUSA LONGA"};
-
 Phase phase = IDLE;
 
 bool running = false;

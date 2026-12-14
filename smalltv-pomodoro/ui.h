@@ -49,6 +49,7 @@ struct UiState {
   bool running;
   uint32_t remainingMs, totalMs;
   uint8_t cycleDone, longEvery;
+  uint8_t sessionFoci, sessionCycles;  // focos na sessão atual e meta da sessão (0 = sem fim)
   uint16_t today;
   uint8_t dailyGoal;
   uint8_t activity;  // UiActivity
@@ -120,6 +121,7 @@ void uiInvalidate();                         // redesenha tudo na próxima chama
 // troca é uma rolagem vertical por hardware (o antigo sobe e sai, o novo entra por baixo) em vez de
 // apagar e redesenhar na frente da pessoa. Sem uiScrollHw (simulador), vira uiInvalidate().
 void uiInvalidateSlide();
+void uiRenderNotify(const UiState &s, const char *message);
 extern void (*uiStepHook)();  // fim de cada quadro da troca LCD retrô <-> Previsão LCD (o simulador guarda os quadros)
 
 // ---- rolagem vertical por hardware (ST7789: VSCRDEF 0x33 e VSCSAD 0x37) ----
@@ -158,6 +160,8 @@ const char *trP(PGM_P pt, PGM_P en, PGM_P es);
 uint16_t *uiRowBuf();
 extern uint32_t uiEnters;                    // contador de trocas de tela inteira
 extern uint8_t uiOffscreenFail;              // faixas de uiOffscreen recusadas por falta de memória (satura em 255; diag.nomem)
+extern bool uiFocusHide;   // focos do dia escondidos nos mostradores (Flip, Matriz, LCD retrô, Neon): umidade no lugar
+extern bool uiAnimPaused;                   // não animar (tela apagada ou chave Animação): ícones do clima no quadro fixo
 void uiRenderClock(const UiState &s);        // tela de relógio no tema escolhido
 void uiRenderPomodoro(const UiState &s);     // anel de progresso do Pomodoro
 void uiMessage(const char *title, const char *l1, const char *l2, const char *l3);

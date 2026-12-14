@@ -106,5 +106,6 @@
  "para abrir": "um das Panel",
  "sem clima": "kein Wetter",
  "tentando de novo": "neuer Versuch läuft",
- "termina %02d:%02d": "endet %02d:%02d"
+ "termina %02d:%02d": "endet %02d:%02d",
+ "umidade %s": "Feuchte %s"
 }

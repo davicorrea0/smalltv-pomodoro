@@ -35,7 +35,7 @@ extern "C" uint32_t _FS_start;
 void blit(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);  // ui.cpp: recorta para a área suja; fora da tela, cai na faixa
 
 
-#define FW_VERSION "1.26.10"
+#define FW_VERSION "1.27.0"
 #define HOSTNAME   "smalltv"
 #define AP_NAME    "SmallTV-Pomodoro"
 #define PIN_DC  0
@@ -82,7 +82,15 @@ struct Settings {
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
+  uint8_t albumClock;   // overlay nas fotos/GIFs: 0 off, 1..4 cantos, 5 barra embaixo, 6 barra em cima, 7 variar; lixo vira 0
+  uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
+  uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
+  uint8_t animOff;      // 1 = ícones do clima parados num quadro fixo; 0 = animados (padrão); lixo vira 0
+  uint8_t focusHide;    // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
 };
+static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
+const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
 // ---------- recuperação: 3 inicializações curtas seguidas ----------
@@ -113,20 +121,39 @@ const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 struct WifiHint { uint32_t magic; uint32_t ssid; uint8_t bssid[6]; uint8_t chan, pad; };
 const uint32_t WIFI_MAGIC = 0x57494648;  // "WIFH"
 const int WIFIH_OFF = FS_OFF + sizeof(FsMark);
-const int EE_SIZE = WIFIH_OFF + sizeof(WifiHint);
+// Redes conhecidas: as que estavam gravadas no SDK antes de uma troca pelo painel (wifiTryNew) ou de uma troca de lugar no
+// boot. O SDK guarda uma rede só; sem estas, trocar para uma rede passageira (o hotspot do celular) e desligá-la, ou mudar
+// de lugar, deixava o relógio no portal. Três vagas, todas do mesmo registro PrevWifi (cada uma com a sua marca): a vaga 0
+// é a "rede anterior" do #257, no mesmo offset (sem migração: vaga com lixo é vaga vazia), e a lista anda uma vaga a cada
+// rede nova, a mais antiga sai. No boot, se a atual não conecta, o connectStored varre uma vez e tenta as conhecidas que
+// aparecerem, da de sinal mais forte para a mais fraca; conectando, a que funcionou vira a do SDK e a atual entra na lista.
+// Gravadas só quando a troca dá certo: ligar não gasta flash. /api/wifireset, /rec/wifi, /api/wififorget (só a lista) e
+// /rec/wipe as apagam (prevWifiClear).
+struct PrevWifi { uint32_t magic; char ssid[33]; char psk[65]; };
+const uint32_t PREVW_MAGIC = 0x50525657;  // "PRVW"
+const int PREVW_N = 3;
+const int PREVW_OFF = WIFIH_OFF + sizeof(WifiHint);
+inline int prevWifiOff(int i) { return PREVW_OFF + i * (int)sizeof(PrevWifi); }
+const int EE_SIZE = PREVW_OFF + PREVW_N * sizeof(PrevWifi);
 static_assert(sizeof(WifiHint) == 16, "registro do Wi-Fi mudou de tamanho");
+static_assert(sizeof(PrevWifi) == 104, "registro da rede anterior mudou de tamanho");
+static_assert(PREVW_OFF == 460, "a rede anterior mudou de lugar na EEPROM (o WifiHint fica reservado antes dela)");
+static_assert(PREVW_N == 3 && EE_SIZE == 772, "as vagas de rede conhecida mudaram: o buffer da EEPROM fica no heap");
 static_assert(sizeof(CrashRec) == 28, "registro da queda mudou de tamanho");
 static_assert(sizeof(FW_VERSION) <= sizeof(CrashRec::ver), "a versao nao cabe no registro da queda");
-const uint32_t CRASH_RTC_TAG = 0x55505453;  // "UPTS"
 // Memória RTC de usuário: os blocos 0-31 (128 bytes) são do comando que a atualização deixa para o eboot
 // (Updater, eboot_command em 0x60001200). Escrever ali entre o fim da atualização e o reinício corrompe o
 // comando, e o eboot liga a versão antiga (foi o que a 1.23.2 fazia ao guardar a hora). Nossos dados: do 32 em diante.
 // O callback não roda no watchdog de hardware (o assert do SDK do Wi-Fi dentro da interrupção): por isso o diagLoop
 // renova os segundos ligado a cada segundo e o crashLoad zera os dois blocos em todo início.
-const uint32_t RTC_CRASH_BLOCK = 32;  // 2 blocos: marca e segundos ligado
+#include "crash_x.h"  // blocos 32-38 da queda, marcas e a regra do crashLoad
+static_assert(RTC_CRASHX_BLOCK + sizeof(CrashRtcX) / 4 <= 40, "o registro da queda invadiria a hora na RTC (bloco 40)");
 // A hora passa pelo reinício por software na memória RTC (fora dos blocos 0-31 do eboot e dos 32-33 da queda).
 // Volta como hora de reserva: aparece na hora, mas só o SNTP junto do clima a confirma.
 const uint32_t RTC_CLOCK_BLOCK = 40;
+#include "sessao_rtc.h"  // 44-49: a sessão do Pomodoro atravessa o reinício por software e o travamento
+static_assert(RTC_SESSION_BLOCK >= RTC_CLOCK_BLOCK + sizeof(RtcClock) / 4, "a sessão na RTC invadiria a hora");
+static_assert(RTC_SESSION_BLOCK + sizeof(SessionRtc) / 4 <= 128, "a sessão passa do fim da memória RTC de usuário");
 // ---------- brilho (com horário noturno) ----------
 // Sigma-delta em HARDWARE do ESP8266 no pino do backlight (pino invertido: alto = apagado), em 1/256. O analogWrite do
 // core 3.1.2 é PWM por software numa NMI: cada atraso da interrupção esticava o trecho aceso ou apagado, e o brilho
@@ -271,7 +298,6 @@ extern bool inAlbum;
 extern uint32_t viewUntil;
 extern String curFile;
 extern AnimatedGIF * gif;
-extern File packUpload;
 extern String packUploadError;
 extern bool packFaceReady;
 extern int8_t setupQrShown;
@@ -279,8 +305,10 @@ extern ESP8266WebServer server;
 extern String formToken;
 extern uint8_t diagWhere;
 extern File uploadFile;
-extern File panelUpload;
-extern DNSServer dns;
+extern DNSServer *dns;
+uint32_t liveImageVersion();
+void liveImageSet();
+void liveImageClear();
 extern bool portalMode;
 extern Adafruit_ST7789 tft;
 extern uint32_t vcomTestUntil;
@@ -294,7 +322,8 @@ extern uint16_t packLoadMs;  // ms da última carga de pacote de mostrador (modu
 // ---------- funções compartilhadas ----------
 void defaultSettings();
 void crashLoad();
-void crashUpTick(uint32_t sec);  // segundos ligado na memória RTC (diagLoop, 1x/s): crash.up no watchdog de hardware
+void crashUpTick(uint32_t sec, uint32_t minHeap, uint32_t minBlk);  // segundos ligado e mínimos na RTC (diagLoop, 1x/s): valem no watchdog de hardware
+extern uint32_t crashMins;  // mínimos de heap/bloco antes da queda deste início (crashMinsPack; 0 = sem queda agora)
 void setBootCount(uint8_t n);
 void safeRestart();
 void loadSettings();
@@ -314,6 +343,9 @@ void briFade();
 void updateBrightness(bool force = false);
 void startPhase(Phase p, bool run);
 void tickPomodoro();
+void sessionRtcSave(bool now);  // loop 1x/s (now = false) e antes de um reinício pedido (now = true)
+void sessionRtcLoad();         // setup: devolve a sessão depois de um reinício por software ou travamento
+void sessionRtcClear();        // recuperação e redefinição: o próximo início não traz a sessão de volta
 void command(const String &c);
 void hooksLoad();
 String hookClean(String u);
@@ -351,6 +383,8 @@ bool validGif(const String &path);
 void stopAlbum();
 bool showAlbumItem(const String &f);
 void albumLoop();
+void albumClockTick();
+void albumClockRefresh(bool full = false);
 void scheduleView();
 bool idOk(const String &id);
 bool loadPackFile(const String &path, String &msg);
@@ -362,8 +396,14 @@ void rotSet(const String &v);
 void rotLoop();
 void rotTimesSet(const String &v);
 void rotTimesLoad();
-bool telaLivre(bool comAlbum = false);
+bool telaLivre(bool comAlbum = false, bool comPausa = false);
 bool screenDark();
+bool notifyActive(uint32_t now);
+bool notifyRateLimited(uint32_t now);
+void notifyStart(const char *text, uint8_t secs, bool pause, uint32_t now);
+void notifyTick(uint32_t now);
+const char *notifyMessage();
+void notifyClear();
 void setupUpdate();
 void setupQrScreen(bool recovery);
 void startRecovery();
@@ -392,6 +432,7 @@ void wifiGuardBegin();
 void wifiGuardLoop();
 bool connectStored(uint32_t timeoutMs);
 void wifiTryNew(const String &ssid, const String &psk);  // troca de rede pelo painel: testa na RAM, grava só se conectar, reinicia
+void prevWifiClear();  // apaga as redes conhecidas (vagas PrevWifi) da EEPROM, se houver
 void portalWhyNote(String &c);         // frase do portal com o motivo da última falha do Wi-Fi
 void startPortal();
 void portalRetryLoop();                // no laço do portal: nova tentativa da rede salva, sem bloquear (issue #250)

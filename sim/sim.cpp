@@ -661,6 +661,41 @@ static int testSpriteLimits() {
 
 // "when" sem clima (sem Wi-Fi, API fora, hora ainda não sincronizada): day/night caem no 6h-18h e rain/dry em "seco",
 // sem ler dado ausente. Usa o quartinho da galeria, que muda a janela e o fundo conforme o clima.
+// Chave Animação desligada (uiAnimPaused, também com a tela apagada): a Previsão desenha o quadro fixo e não muda
+// mais nenhum pixel com o relógio andando; ligada de novo, os ícones voltam a se mexer.
+static int testAnimacaoDesligada() {
+  int fails = 0;
+  Frame *a = new Frame(), *b = new Frame();
+  UiState s = base(14, 37, 0);
+  s.theme = THEME_FORECAST;
+  s.wx.d[0].code = 0; s.wx.d[1].code = 61; s.wx.d[2].code = 95; s.wx.d[3].code = 71; s.wx.d[4].code = 45;
+  uiAnimPaused = true;
+  s.ms = 0;
+  uiBegin(a); uiRenderClock(s);
+  memcpy(b->px, a->px, sizeof a->px);
+  int mudou = 0;
+  for (int k = 1; k <= 60; k++) {  // 9 s
+    s.ms = k * 150;
+    uiBegin(a); uiRenderClock(s);
+    mudou += memcmp(a->px, b->px, sizeof a->px) != 0;
+  }
+  if (mudou) { printf("animação desligada FALHOU: a Previsão mudou em %d de 60 passos\n", mudou); fails++; }
+  s.wx.version++;  // desenho completo com a chave desligada: igual ao primeiro quadro fixo
+  uiBegin(a); uiRenderClock(s);
+  if (memcmp(a->px, b->px, sizeof a->px)) { printf("animação desligada FALHOU: o quadro fixo mudou num desenho completo\n"); fails++; }
+  uiAnimPaused = false;
+  int anda = 0;
+  for (int k = 61; k <= 80; k++) {
+    s.ms = k * 150;
+    uiBegin(a); uiRenderClock(s);
+    anda += memcmp(a->px, b->px, sizeof a->px) != 0;
+  }
+  if (!anda) { printf("animação desligada FALHOU: ligada de novo, os ícones não voltaram a se mexer\n"); fails++; }
+  delete a; delete b;
+  if (!fails) printf("animação desligada: Previsão parada no quadro fixo por 9 s e de volta ao ligar: ok\n");
+  return fails;
+}
+
 static int testSemClima() {
   int fails = 0;
   FILE *fp = fopen("../faces/quartinho.json", "rb");
@@ -715,6 +750,43 @@ static int testSemClima() {
 // Texto "overlay" sobre sprites (formato 2): o desenho incremental (só o que mudou, em faixas) fica igual ao completo quadro
 // a quadro, e os dígitos misturam a borda com o fundo. "world3d" (retirado da 1.26.0) é recusado com mensagem: um pacote
 // de terceiros com cena 3D não pode ser aceito pela metade.
+// Temperatura negativa nas fontes dos pacotes: o sinal de menos tem que aparecer (#243). Bebas, outfit e righteous só
+// têm dígitos e ":" (o menos é um traço, com e sem overlay); geo desenha um traço e dseg acende o segmento do meio.
+static int testMenosFontes() {
+  int fails = 0;
+  char err[96];
+  static const char *const FONTE[5] = {"bebas", "outfit", "righteous", "geo", "dseg"};
+  for (int f = 0; f < 5; f++)
+    for (int ov = 0; ov < (f < 3 ? 2 : 1); ov++) {  // overlay só nas fontes suaves
+      std::string js = std::string(R"({"format":2,"bg":"#000000","layers":[{"type":"text","x":120,"y":90,"font":")") + FONTE[f] +
+                       R"(","size":60,"align":"center","color":"#ffffff","overlay":)" + (ov ? "true" : "false") + R"(,"text":"{TEMP}°"}]})";
+      int branco[2] = {0, 0};
+      for (int neg = 0; neg < 2; neg++) {
+        UiState st = base(14, 37, 0);
+        st.theme = THEME_PACK;
+        st.wx.t = neg ? -5 : 5;
+        Frame *fr = new Frame();
+        if (!facePackLoad((char *)js.c_str(), js.size(), err, sizeof err)) { printf("menos %s: pacote recusado: %s\n", FONTE[f], err); delete fr; return 1; }
+        uiBegin(fr);
+        facePackRender(st, true);
+        facePackUnload();
+        for (int i = 0; i < 240 * 240; i++) branco[neg] += fr->px[i] == 0xFFFF;
+        if (neg && ov == (f < 3)) {
+          char n[32];
+          snprintf(n, sizeof n, "menos_%s", FONTE[f]);
+          save(*fr, n);
+        }
+        delete fr;
+      }
+      if (branco[1] - branco[0] < 40) {
+        printf("menos %s (overlay %d) FALHOU: -5 tem %d pixels brancos e 5 tem %d (sem o traço do menos)\n", FONTE[f], ov, branco[1], branco[0]);
+        fails++;
+      }
+    }
+  if (!fails) printf("menos nas fontes dos pacotes (bebas, outfit e righteous com e sem overlay, geo, dseg): ok\n");
+  return fails;
+}
+
 static int testOverlay() {
   int fails = 0;
   char err[96];
@@ -1416,6 +1488,65 @@ static int testGlifosTextoUtf8() {
   return fails;
 }
 
+// Tela da notificação HTTP (/api/notify): o texto sai na fonte da tela (acentos latinos e cirílico), o que a fonte não
+// tem vira "?", cabe no cartão e o desenho é o mesmo quadro a quadro.
+static int testNotificacaoTela() {
+  int fails = 0;
+  const uint16_t bg = uiRgb(11, 70, 84), card = uiRgb(24, 43, 58), ink = uiRgb(244, 246, 255);
+  UiState st = base(14, 37, 0);
+  auto desenha = [&](Frame &f, const char *msg) { uiBegin(&f); uiInvalidate(); uiRenderNotify(st, msg); };
+  auto tinta = [&](const Frame &f) {
+    int n = 0;
+    for (int y = 32; y < 196; y++) for (int x = 10; x < 230; x++) n += f.px[y * 240 + x] == ink;
+    return n;
+  };
+  auto igual = [](const Frame &a, const Frame &b) { return !memcmp(a.px, b.px, sizeof a.px); };
+  Frame a, b, c;
+  desenha(a, u8"Ação Привет");
+  desenha(b, u8"Ação Привет");
+  desenha(c, "A?o ??????");
+  if (!igual(a, b) || igual(a, c) || tinta(a) < 100) { printf("notificacao: acentos latinos e cirilico FALHOU\n"); fails++; }
+  save(a, "notificacao_acentos");
+  desenha(a, u8"Oi \U0001F600 你好");
+  desenha(b, "Oi ? ??");
+  if (!igual(a, b)) { printf("notificacao: caractere sem glifo deveria virar ? FALHOU\n"); fails++; }
+  desenha(a, u8"Porta aberta");
+  save(a, "notificacao_porta");
+  const char *longos[] = {"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "a b c d e f g h i j k l m n o p q r s t u v w x",
+                          u8"ÀÉÎÕÜ ÇÃ ÑÓ ШЩЮЯ ШЩЮЯ ШЩЮЯ", "Reuniao comecando agora na sala de projetos", "x"};
+  for (const char *m : longos) {
+    if (strlen(m) > 48) { printf("notificacao: caso de teste maior que 48 B FALHOU\n"); fails++; continue; }
+    desenha(a, m);
+    bool dentro = tinta(a) > 0;
+    for (int y = 32; y < 196 && dentro; y++)
+      for (int x = 0; x < 240; x++) {
+        uint16_t p = a.px[y * 240 + x];
+        if ((x < 12 || x >= 228) && p != card && p != bg) { dentro = false; break; }
+      }
+    if (!dentro) { printf("notificacao: texto sai do cartao: %s FALHOU\n", m); fails++; }
+  }
+  // o texto nunca é cortado: sem a última palavra o quadro tem de ser outro (no tamanho 2, 48 B chegam a 6 linhas)
+  const char *seis[] = {"aaaaaaaa aaaaaaaa aaaaaaaa aaaaaaaa aaaaaaaa aaa", "Lembrete importante: verificar documentacao hoje",
+                        "aaaaaaaaa bbbbbbb ccccccccc ddddddd eeeeeeeee ff", u8"Прекрасный день для сна"};
+  for (const char *m : seis) {
+    if (strlen(m) > 48) { printf("notificacao: caso de teste maior que 48 B FALHOU\n"); fails++; continue; }
+    std::string sem(m);
+    sem.erase(sem.find_last_of(' '));
+    desenha(a, m);
+    desenha(b, sem.c_str());
+    if (igual(a, b)) { printf("notificacao: ultima palavra cortada: %s FALHOU\n", m); fails++; }
+  }
+  desenha(a, "Porta aberta");
+  std::vector<uint16_t> antes(a.px, a.px + 240 * 240);
+  st.now.tm_min = 38;  // só o relógio muda: o redesenho incremental tem de ser igual ao quadro cheio
+  uiRenderNotify(st, "Porta aberta");
+  desenha(b, "Porta aberta");
+  st.now.tm_min = 37;
+  if (!igual(a, b) || !memcmp(antes.data(), a.px, sizeof a.px)) { printf("notificacao: hora incremental FALHOU\n"); fails++; }
+  printf("tela da notificacao: %s (UTF-8 latino e cirilico, ? sem glifo, cabe no cartao)\n", fails ? "FALHOU" : "ok");
+  return fails;
+}
+
 static const uint8_t TEMAS_IDIOMA[] = {THEME_WEATHER, THEME_FLIP, THEME_NEON, THEME_FORECAST, THEME_TOMATO,
                                        THEME_ANALOG, THEME_LCD, THEME_WORLD, THEME_FORECAST_CARDS,
                                        THEME_FORECAST_LCD, THEME_WORLD_WATCH};
@@ -1529,6 +1660,7 @@ static int testIdiomaTela() {
 
   fails += testDecodificadorUtf8();
   fails += testGlifosTextoUtf8();
+  fails += testNotificacaoTela();
 
   for (int sz = 1; sz <= 3; sz++) {
     if (textW(u8"Müller", sz) != textW("Muller", sz)) fails++;
@@ -1747,6 +1879,7 @@ int main() {
   // ---- Pomodoro ----
   UiState p = base(14, 37, 25);
   p.phase = PH_WORK; p.running = true; p.totalMs = 25 * 60000; p.remainingMs = 10 * 60000 + 12000; p.cycleDone = 2;
+  p.sessionFoci = 1; p.sessionCycles = 3;
   shot("09_pomo_foco", p, true);
   { UiState t = p; t.phase = PH_SHORT; t.totalMs = 5 * 60000; t.remainingMs = 3 * 60000 + 40000; t.running = false; t.now.tm_sec = 0; shot("10_pomo_pausa_pausado", t, true); }
   { UiState t = p; t.phase = PH_LONG; t.totalMs = 15 * 60000; t.remainingMs = 14 * 60000; t.cycleDone = 4; shot("11_pomo_pausa_longa", t, true); }
@@ -1818,10 +1951,12 @@ int main() {
   fails += testSpriteOracle(2000, 8, 10);
   fails += testSpriteOracle(2000, 16, 10, 2);
   fails += testOverlay();
+  fails += testMenosFontes();
   fails += testMetaLonga();
   fails += testAlemao();
   fails += testRusso();
   fails += testSemClima();
+  fails += testAnimacaoDesligada();
   fails += testMotion();
   fails += testMuitasAreas();
   fails += TintTest::run();

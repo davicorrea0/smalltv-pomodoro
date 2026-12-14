@@ -11,9 +11,12 @@
 #include "ui_kit.h"
 #include "utf8_pixel.h"
 #include <ArduinoJson.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdlib.h>
 
 bool (*uiDrawImage)(const char *path, int x, int y) = nullptr;
+uint32_t (*uiLiveImageVer)() = nullptr;
 
 enum : uint8_t { L_RECT, L_CIRCLE, L_LINE, L_TEXT, L_SPRITE, L_MASCOT, L_WEATHER, L_BAR, L_HAND, L_IMAGE, L_ARC, L_TICKS, L_PLANT, L_TYPES };
 enum : uint8_t { F_PIXEL, F_DM, F_GEO, F_DSEG, F_BEBAS, F_OUTFIT, F_RIGHTEOUS, F_FONTS };
@@ -66,31 +69,58 @@ struct Motion { uint16_t period; uint8_t n; MotionKey k[6]; };
 static Motion *motPool = nullptr;
 
 // Condições e valores ligados a dados empurrados (POST /api/apps/data, appdata.h), só no formato 2:
-// "when": "x.campo" (chegou e não é "" nem "0"), "x.campo=VALOR" (igual ao texto), e "!" na frente para negar;
-// "value": "x.campo" em bar e arc (inteiro; "max" opcional, padrão 100). Até XREF_MAX referências diferentes por pacote,
+// "when": "x.campo", "x.campo=VALOR", "x.campo>N", ">=N", "<N", "<=N", e "!" na frente para negar;
+// "value"/"max": "x.campo" em bar e arc (inteiro). Até XREF_MAX referências diferentes por pacote,
 // guardadas num bloco à parte, alocado junto com o pacote (só quando ele usa alguma): 0 B de RAM fixa.
-static const uint8_t XREF_MAX = 8, W_XREF = 16, W_XNOT = 32, V_XREF = 16;  // when: 16-23 sim, 32-39 negado; value: 16-23
-struct XRef { char k[APPDATA_NAME + 1]; char v[APPDATA_VALUE + 1]; uint8_t eq; };  // eq: compara com v (que pode ser "")
+static const uint8_t XREF_MAX = 12, W_XREF = 16, W_XNOT = 32, V_XREF = 16;  // when: 16-27 sim, 32-43 negado; value/max: 16-27
+enum XOp : uint8_t { XOP_TRUTHY = 0, XOP_EQ = 1, XOP_GT = 2, XOP_GE = 3, XOP_LT = 4, XOP_LE = 5 };
+struct XRef { char k[APPDATA_NAME + 1]; char v[APPDATA_VALUE + 1]; uint8_t op; int32_t num; };
 static XRef *xref = nullptr;
 static uint8_t nXref = 0;
 static_assert(W_XREF >= W_WHENS && W_XNOT >= W_XREF + XREF_MAX && V_XREF >= V_VARS, "faixas de when/value se sobrepõem");
 
-// "x.campo" ou "x.campo=VALOR" (sem o "!"): devolve o índice na tabela, -1 se não é referência a campo, -2 se é mas é
-// inválida (nome, valor ou tabela cheia) ou falta memória
-static int xrefAdd(const char *s) {
+static bool parseInt32Strict(const char *s, int32_t &out) {
+  if (!s || !*s) return false;
+  const char *p = s;
+  if (*p == '-') p++;
+  if (*p < '0' || *p > '9') return false;
+  for (; *p; p++)
+    if (*p < '0' || *p > '9') return false;
+  errno = 0;
+  char *end = nullptr;
+  long v = strtol(s, &end, 10);
+  if (errno != 0 || end != p || v < INT32_MIN || v > INT32_MAX) return false;
+  out = (int32_t)v;
+  return true;
+}
+
+// "x.campo", "x.campo=VALOR" ou "x.campo[>|>=|<|<=]N" (sem o "!"): devolve o índice na tabela, -1 se não começa
+// com "x.", -2 se é inválido (nome, valor, operador ou tabela cheia) ou falta memória
+static int xrefAdd(const char *s, bool allowOp = true) {
   if (!s || s[0] != 'x' || s[1] != '.') return -1;
   s += 2;
-  const char *eq = strchr(s, '=');
-  size_t kl = eq ? (size_t)(eq - s) : strlen(s);
-  if (kl < 1 || kl > APPDATA_NAME || (eq && strlen(eq + 1) > APPDATA_VALUE)) return -2;
+  const char *op = s;
+  while (*op && ((*op >= 'a' && *op <= 'z') || (*op >= '0' && *op <= '9') || *op == '_')) op++;
+  size_t kl = (size_t)(op - s);
+  if (kl < 1 || kl > APPDATA_NAME) return -2;
   XRef r;
   memset(&r, 0, sizeof r);
   memcpy(r.k, s, kl);
-  for (const char *c = r.k; *c; c++)
-    if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_')) return -2;
-  if (eq) {
-    strcpy(r.v, eq + 1);
-    r.eq = 1;
+  if (*op == 0) {
+    r.op = XOP_TRUTHY;
+  } else if (!allowOp) {
+    return -2;
+  } else if (*op == '=') {
+    if (strlen(op + 1) > APPDATA_VALUE) return -2;
+    strcpy(r.v, op + 1);
+    r.op = XOP_EQ;
+  } else if (*op == '>' || *op == '<') {
+    bool gt = *op == '>';
+    bool eq = op[1] == '=';
+    if (!parseInt32Strict(op + (eq ? 2 : 1), r.num)) return -2;
+    r.op = gt ? (eq ? XOP_GE : XOP_GT) : (eq ? XOP_LE : XOP_LT);
+  } else {
+    return -2;
   }
   for (uint8_t i = 0; i < nXref; i++)
     if (!memcmp(&xref[i], &r, sizeof r)) return i;
@@ -140,7 +170,7 @@ void FieldScan::feed(char c) {
       k[kl++] = c;
       return;
     }
-    if (kl >= 1 && kl <= APPDATA_NAME && (mode == 1 ? c == '}' : c == '"' || c == '=')) {
+    if (kl >= 1 && kl <= APPDATA_NAME && (mode == 1 ? c == '}' : c == '"' || c == '=' || c == '>' || c == '<')) {
       size_t oo = o;
       fieldAdd(out, sizeof out, oo, k, kl);
       o = (uint8_t)oo;
@@ -148,8 +178,9 @@ void FieldScan::feed(char c) {
     mode = 0;
   }
   w = w << 8 | (uint8_t)c;
-  if ((w & 0xFFFFFF) == ('{' << 16 | 'x' << 8 | '.')) mode = 1;
-  else if ((w & 0xFFFFFF) == ('"' << 16 | 'x' << 8 | '.') || w == ((uint32_t)'"' << 24 | '!' << 16 | 'x' << 8 | '.')) mode = 2;
+  uint32_t m3 = w & 0xFFFFFFu;
+  if (m3 == ('{' << 16 | 'x' << 8 | '.') || m3 == ('{' << 16 | 't' << 8 | '.')) mode = 1;
+  else if (m3 == ('"' << 16 | 'x' << 8 | '.') || w == ((uint32_t)'"' << 24 | '!' << 16 | 'x' << 8 | '.')) mode = 2;
   if (mode) kl = 0;
 }
 
@@ -159,7 +190,7 @@ void facePackFields(char *out, size_t n) {
   auto add = [&](const char *k, size_t kl) { fieldAdd(out, n, o, k, kl); };
   for (uint8_t i = 0; i < nXref; i++) add(xref[i].k, strlen(xref[i].k));
   for (uint16_t i = 0; i + 3 < poolUsed; i++) {
-    if (pool[i] != '{' || pool[i + 1] != 'x' || pool[i + 2] != '.') continue;
+    if (pool[i] != '{' || (pool[i + 1] != 'x' && pool[i + 1] != 't') || pool[i + 2] != '.') continue;
     size_t kl = 0;
     const char *k = pool + i + 3;
     while (i + 3 + kl < poolUsed && kl <= APPDATA_NAME && ((k[kl] >= 'a' && k[kl] <= 'z') || (k[kl] >= '0' && k[kl] <= '9') || k[kl] == '_')) kl++;
@@ -677,7 +708,22 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
     bool wnot = ws && ws[0] == '!';
     int xw = xrefAdd(wnot ? ws + 1 : ws);
     L.when = xw >= 0 ? (wnot ? W_XNOT : W_XREF) + xw : xw == -2 || wnot ? 255 : pick(ws, WHENS, W_WHENS, W_ALWAYS);
-    int xv = L.type == L_BAR || L.type == L_ARC ? xrefAdd(l["value"] | (const char *)nullptr) : -1;
+    int xv = L.type == L_BAR || L.type == L_ARC ? xrefAdd(l["value"] | (const char *)nullptr, false) : -1;
+    if (L.type == L_BAR || L.type == L_ARC) {
+      if (l["max"].is<const char *>()) {
+        int xm = xrefAdd(l["max"].as<const char *>(), false);
+        if (xm < 0) {
+          snprintf_P(err, errLen, PSTR("camada %d: max invalido"), nLay + 1);
+          facePackUnload();
+          return false;
+        }
+        L.mx = (int16_t)-(xm + 1);
+        v2 = true;
+      } else {
+        int m = l["max"] | 0;
+        L.mx = m > 0 ? (int16_t)(m > 32767 ? 32767 : m) : 0;
+      }
+    }
     if (xw >= 0 || xv >= 0) v2 = true;  // dados de fora: só no formato 2 (o formato 1 recusa, mais abaixo)
     L.var = L.type == L_MASCOT ? pick(l["mood"] | (const char *)nullptr, MOODS, 9, 8)
                      : xv >= 0 ? V_XREF + xv : xv == -2 ? 255 : pick(l["value"] | (const char *)nullptr, VARS, V_VARS, V_SEC);
@@ -840,6 +886,16 @@ static void variable(const char *k, const UiState &s, char *v, size_t n) {
   if (k[0] == 'x' && k[1] == '.') {  // dado empurrado de fora (POST /api/apps/data); "--" se ausente ou vencido
     const char *x = appDataGet(k + 2, s.ms);
     snprintf_P(v, n, PSTR("%s"), x ? x : "--");
+  } else if (k[0] == 't' && k[1] == '.') {  // segundos inteiros >= 0 formatados em M:SS ou H:MM:SS
+    int32_t sec = 0;
+    if (!parseInt32Strict(appDataGet(k + 2, s.ms), sec) || sec < 0) {
+      snprintf_P(v, n, PSTR("--:--"));
+    } else {
+      if (sec > 359999) sec = 359999;
+      long h = sec / 3600, mn = (sec % 3600) / 60, sc = sec % 60;
+      if (h > 0) snprintf_P(v, n, PSTR("%ld:%02ld:%02ld"), h, mn, sc);
+      else snprintf_P(v, n, PSTR("%ld:%02ld"), mn, sc);
+    }
   } else if (!strcmp_P(k, PSTR("HH"))) t ? snprintf_P(v, n, PSTR("%02d"), displayHour(s)) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("H"))) t ? snprintf_P(v, n, PSTR("%d"), displayHour(s)) : snprintf_P(v, n, PSTR("-"));
   else if (!strcmp_P(k, PSTR("MM"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_min) : snprintf_P(v, n, PSTR("--"));
@@ -896,7 +952,20 @@ static bool cond(uint8_t w, const UiState &s) {
     bool no = w >= W_XNOT;
     const XRef &r = xref[w - (no ? W_XNOT : W_XREF)];
     const char *v = appDataGet(r.k, s.ms);
-    bool yes = v && (r.eq ? !strcmp(v, r.v) : v[0] && strcmp(v, "0"));
+    bool yes = false;
+    if (v) {
+      if (r.op == XOP_TRUTHY) yes = v[0] && strcmp(v, "0");
+      else if (r.op == XOP_EQ) yes = !strcmp(v, r.v);
+      else {
+        int32_t lhs = 0;
+        if (parseInt32Strict(v, lhs)) {
+          yes = r.op == XOP_GT ? lhs > r.num
+              : r.op == XOP_GE ? lhs >= r.num
+              : r.op == XOP_LT ? lhs < r.num
+                               : lhs <= r.num;
+        }
+      }
+    }
     return no ? !yes : yes;
   }
   bool wx = s.weatherOn && s.wx.ok;
@@ -939,6 +1008,16 @@ static int value(const Layer &L, const UiState &s, int &mx) {
   }
   mx = 60;
   return s.timeOk ? s.now.tm_sec : 0;
+}
+
+static int resolvedMax(const Layer &L, const UiState &s, int defMx) {
+  if (L.mx > 0) return L.mx;
+  if (L.mx < 0) {
+    int32_t m = 0;
+    if (parseInt32Strict(appDataGet(xref[-L.mx - 1].k, s.ms), m) && m > 0) return m > 100000 ? 100000 : (int)m;
+    return 0;
+  }
+  return defMx;
 }
 
 static float handAngle(const Layer &L, const UiState &s) {
@@ -1008,13 +1087,16 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
             G->fillCircle(x + 1.5f * s10, y + 7 * s10, sw / 2 + 1, fg);
           }
           x += (int)(3 * s10);
+        } else if (ch == '-') {  // menos: traço na altura do meio do dígito, com a espessura dele
+          if (draw) G->fillRect(x + (int)s10, y + (int)(5 * s10) - sw / 2, (int)(3 * s10), sw, fg);
+          x += (int)(6 * s10);
         } else x += (int)(3 * s10);
         break;
       }
       case F_DSEG: {
         const int dw = sz * 618 / 1000, adv = dw + sz / 10;
-        if (ch >= '0' && ch <= '9') {
-          if (draw) dsegDigit(x, y, sz, ch - '0', fg, c2 == C_NONE ? fg : (uint16_t)c2);  // off == on: só os acesos
+        if ((ch >= '0' && ch <= '9') || ch == '-') {  // 10 = o segmento do meio: o menos de um LCD
+          if (draw) dsegDigit(x, y, sz, ch == '-' ? 10 : ch - '0', fg, c2 == C_NONE ? fg : (uint16_t)c2);  // off == on: só os acesos
           x += adv;
         } else if (ch == ':') {
           if (draw) {
@@ -1034,6 +1116,10 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
         if (draw && (ch == ':' || (ch >= '0' && ch <= '9'))) {
           if (L.ov) vecTextOver(vf, x, y, sz, one, fg);  // borda misturada com o que já está na faixa
           else vecText(vf, x, y, sz, one, fg, c2 == C_NONE ? bgColor : (uint16_t)c2);
+        } else if (draw && ch == '-') {  // a fonte só tem dígitos e ":": o menos (temperatura negativa) é um traço
+          const int t = sz / 12 > 2 ? sz / 12 : 2;
+          if (!L.ov) G->fillRect(x, y, w, sz, c2 == C_NONE ? bgColor : (uint16_t)c2);
+          G->fillRect(x + 1, y + sz / 2 - t / 2, w - 2, t, fg);
         }
         x += w;
         break;
@@ -1153,10 +1239,28 @@ static uint32_t signature(const Layer &L, const UiState &s, char *txt, size_t n)
     case L_MASCOT: { uint8_t m = L.var == 8 ? autoMood(s) : L.var; h = fnv(h, &m, 1); break; }
     case L_PLANT: { const UiSprite *p = plantSprite(s.streak); h = fnv(h, &p, sizeof p); break; }
     case L_WEATHER: { int v = s.weatherOn && s.wx.ok ? s.wx.code * 2 + s.wx.day + 1 : 0; h = fnv(h, &v, sizeof v); break; }
-    case L_BAR: { int mx, v = value(L, s, mx); int fw = L.mx > 0 ? (v > L.mx ? L.mx : v) * L.w / L.mx : (v > mx ? mx : v) * L.w / mx; h = fnv(h, &fw, sizeof fw); break; }
+    case L_BAR: {
+      int mx, v = value(L, s, mx);
+      mx = resolvedMax(L, s, mx);
+      int fw = mx > 0 ? (int32_t)(v > mx ? mx : v) * L.w / mx : 0;
+      h = fnv(h, &fw, sizeof fw);
+      break;
+    }
     case L_HAND: { int a = (int)(handAngle(L, s) * 1000); h = fnv(h, &a, sizeof a); break; }
-    case L_ARC: { int mx, v = value(L, s, mx); if (L.mx > 0) mx = L.mx; int q = (v > mx ? mx : v) * 720 / mx; h = fnv(h, &q, sizeof q); break; }
+    case L_ARC: {
+      int mx, v = value(L, s, mx);
+      mx = resolvedMax(L, s, mx);
+      int q = mx > 0 ? (int32_t)(v > mx ? mx : v) * 720 / mx : 0;
+      h = fnv(h, &q, sizeof q);
+      break;
+    }
     case L_SPRITE: if (sprNf(spr + L.str) > 1) { uint8_t f = sprFrame(L, s); h = fnv(h, &f, 1); } break;  // só animado muda
+    case L_IMAGE:
+      if (!strcmp(pool + L.str, "$live")) {
+        uint32_t v = uiLiveImageVer ? uiLiveImageVer() : 0;
+        h = fnv(h, &v, sizeof v);
+      }
+      break;
   }
   if (L.mot != 0xFF) {  // o sprite que anda muda de lugar (moveLayer já pôs a posição do instante)
     h = fnv(h, &L.x, sizeof L.x);
@@ -1251,9 +1355,8 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
       break;
     case L_BAR: {
       int mx, v = value(L, s, mx);
-      if (L.mx > 0) mx = L.mx;
-      if (v > mx) v = mx;
-      int fw = v * L.w / mx;
+      mx = resolvedMax(L, s, mx);
+      int fw = mx > 0 ? (int32_t)(v > mx ? mx : v) * L.w / mx : 0;
       if (L.c2 != C_NONE) G->fillRoundRect(L.x, L.y, L.w, L.h, L.r, col(L.c2, s));
       if (fw > 0) G->fillRoundRect(L.x, L.y, fw < 2 * L.r ? 2 * L.r : fw, L.h, L.r, c1);
       break;
@@ -1265,8 +1368,9 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
     }
     case L_ARC: {
       int mx, v = value(L, s, mx);
-      if (L.mx > 0) mx = L.mx;
-      arcRing(L.x, L.y, L.r, L.size, (float)(v > mx ? mx : v) / mx, c1, L.c2, s);
+      mx = resolvedMax(L, s, mx);
+      float frac = mx > 0 ? (float)(v > mx ? mx : v) / mx : 0.0f;
+      arcRing(L.x, L.y, L.r, L.size, frac, c1, L.c2, s);
       break;
     }
     case L_TICKS:
@@ -1363,13 +1467,28 @@ void facePackRender(const UiState &s, bool full) {
   struct Area { Box d; const UiState *s; char *txt; } area = {{0, 0, 0, 0}, &s, txt};
   auto paint = [](void *p) {
     Area &a = *(Area *)p;
-    G->fillRect(a.d.x, a.d.y, a.d.w, a.d.h, bgColor);
-    for (int i = 0; i < nLay; i++) {
+    int rx0 = a.d.x > uiClip.x0 ? a.d.x : uiClip.x0;
+    int ry0 = a.d.y > uiClip.y0 ? a.d.y : uiClip.y0;
+    int rx1 = a.d.x + a.d.w < uiClip.x1 ? a.d.x + a.d.w : uiClip.x1;
+    int ry1 = a.d.y + a.d.h < uiClip.y1 ? a.d.y + a.d.h : uiClip.y1;
+    int start = 0;
+    if (rx0 < rx1 && ry0 < ry1) {
+      for (int i = (int)nLay - 1; i >= 0; i--) {
+        const Layer &L = lay[i];
+        if (L.sig && L.type == L_RECT && L.r == 0 && L.c1 != C_NONE &&
+            L.x <= rx0 && L.y <= ry0 && L.x + L.w >= rx1 && L.y + L.h >= ry1) {
+          start = i;
+          break;
+        }
+      }
+    }
+    if (start == 0) G->fillRect(a.d.x, a.d.y, a.d.w, a.d.h, bgColor);
+    Box cb = {uiClip.x0, uiClip.y0, (int16_t)(uiClip.x1 - uiClip.x0), (int16_t)(uiClip.y1 - uiClip.y0)};
+    for (int i = start; i < nLay; i++) {
       const Layer &L = lay[i];
       Box lb = {L.bx, L.by, L.bw, L.bh};
       // a camada precisa tocar a área (que acabou de ser limpa) e a faixa que está sendo desenhada (uiClip): uma camada
       // fora da faixa não pinta nada nela e só gastava CPU
-      Box cb = {uiClip.x0, uiClip.y0, (int16_t)(uiClip.x1 - uiClip.x0), (int16_t)(uiClip.y1 - uiClip.y0)};
       if (!L.sig || !overlap(lb, a.d) || !overlap(lb, cb)) continue;
       if (L.type == L_TEXT) resolve(layerText(L), *a.s, a.txt, 48);
       drawLayer(L, *a.s, a.txt);

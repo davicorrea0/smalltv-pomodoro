@@ -5,7 +5,7 @@ Settings cfg;
 
 void defaultSettings() {
   cfg = Settings{SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
-                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0};
+                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0};
 }
 
 uint8_t bootCount = 0;
@@ -16,22 +16,42 @@ FsMark fsMark;
 
 CrashRec crashRec;  // magic != CRASH_MAGIC: nenhuma queda guardada
 
-// roda no travamento (o core chama no lugar do aviso extra): guarda há quanto tempo estava ligado
-extern "C" void custom_crash_callback(struct rst_info *, uint32_t, uint32_t) {
+uint32_t crashMins;
+
+extern "C" {
+extern void *umm_last_fail_alloc_addr;  // core 3.1.2 (heap.cpp): chamador e tamanho da última alocação recusada
+extern int umm_last_fail_alloc_size;
+}
+
+// Roda no travamento (o core chama antes de reiniciar), com o sistema quebrado: só variáveis globais e escrita na RTC,
+// nada de String, malloc ou printf. Guarda há quanto tempo estava ligado e, no bloco CRSX, o motivo que o core passou
+// (2 exceção, 3 watchdog, 253 pilha estourada, 254 abort/panic/new sem memória) e a última alocação recusada.
+extern "C" void custom_crash_callback(struct rst_info *ri, uint32_t, uint32_t) {
   uint32_t v[2] = {CRASH_RTC_TAG, millis() / 1000};
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
+  CrashRtcX x = {CRASHX_RTC_TAG, ri ? ri->reason : 0, (uint32_t)(uintptr_t)umm_last_fail_alloc_addr,
+                 (uint32_t)umm_last_fail_alloc_size};
+  ESP.rtcUserMemoryWrite(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
 }
 
 void crashLoad() {
   EEPROM.get(CRASH_OFF, crashRec);
   if (crashRec.magic != CRASH_MAGIC) crashRec.magic = 0;
   const rst_info *r = ESP.getResetInfoPtr();
-  uint32_t v[2] = {0, 0};
-  if (r && (r->reason == REASON_WDT_RST || r->reason == REASON_EXCEPTION_RST || r->reason == REASON_SOFT_WDT_RST)) {
+  uint32_t v[3] = {0, 0, 0};  // marca, segundos ligado, mínimos
+  CrashRtcX x = {};
+  ESP.rtcUserMemoryRead(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
+  uint8_t why = r ? crashReason(r->reason, x) : 0;
+  if (why) {
     ESP.rtcUserMemoryRead(RTC_CRASH_BLOCK, v, sizeof v);
+    bool tagged = v[0] == CRASH_RTC_TAG;
+    crashMins = tagged ? v[2] : 0;
     uint8_t n = crashRec.magic ? crashRec.n : 0;
-    crashRec = {CRASH_MAGIC, (uint8_t)(n < 255 ? n + 1 : n), (uint8_t)r->reason, (uint8_t)r->exccause, 0,
-                r->epc1, r->excvaddr, v[0] == CRASH_RTC_TAG ? v[1] : 0, {}};
+    // abort/pilha (motivo >= 253): o epc e o va do rst_info são de um reinício por software e não dizem nada;
+    // no lugar vão o chamador e o tamanho da última alocação recusada (0 = nenhuma desde que ligou)
+    bool ab = why >= CRASH_STACK_SMASH;
+    crashRec = {CRASH_MAGIC, (uint8_t)(n < 255 ? n + 1 : n), why, ab ? (uint8_t)0 : (uint8_t)r->exccause, 0,
+                ab ? x.failAddr : r->epc1, ab ? x.failSize : r->excvaddr, tagged ? v[1] : 0, {}};
     strlcpy(crashRec.ver, FW_VERSION, sizeof crashRec.ver);
     EEPROM.put(CRASH_OFF, crashRec);
     EEPROM.commit();
@@ -40,13 +60,16 @@ void crashLoad() {
   if (ebootPending()) return;
   v[0] = CRASH_RTC_TAG;
   v[1] = 0;
+  v[2] = crashMinsPack(0xFFFF, 0xFFFF);
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
+  x = {};  // sem a marca CRSX, o próximo reinício por software é só um reinício
+  ESP.rtcUserMemoryWrite(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
 }
 
 // Segundos ligado na memória RTC (diagLoop, 1x/s): o crash.up do watchdog de hardware, que não chama o callback.
-void crashUpTick(uint32_t sec) {
+void crashUpTick(uint32_t sec, uint32_t minHeap, uint32_t minBlk) {
   if (ebootPending()) return;
-  uint32_t v[2] = {CRASH_RTC_TAG, sec};
+  uint32_t v[3] = {CRASH_RTC_TAG, sec, crashMinsPack(minHeap, minBlk)};
   ESP.rtcUserMemoryWrite(RTC_CRASH_BLOCK, v, sizeof v);
 }
 
@@ -60,6 +83,7 @@ void setBootCount(uint8_t n) {
 void safeRestart() {
   if (bootCount) setBootCount(0);
   rtcTimeSave();  // a hora atravessa o reinício (memória RTC): o mostrador já volta com ela
+  sessionRtcSave(true);  // e a sessão do Pomodoro, com o tempo que falta deste instante
   ESP.restart();
 }
 
@@ -76,6 +100,9 @@ void loadSettings() {
     cfg.flip = 0;
     cfg.dailyGoal = 8;
     cfg.activity = ACT_READ;
+    cfg.albumShuffle = 0;
+    cfg.animOff = 0;
+    cfg.focusHide = 0;
     cfg.magic = SETTINGS_MAGIC;
   } else if (cfg.magic != SETTINGS_MAGIC) {
     defaultSettings();
@@ -100,11 +127,16 @@ void loadSettings() {
   if (cfg.warm > 100) cfg.warm = 0;
   if (cfg.lcdGreen > 1) cfg.lcdGreen = 1;
   if (cfg.cycles > 99) cfg.cycles = 0;
+  if (cfg.albumClock > 7) cfg.albumClock = 0;
+  if (cfg.albumInfo > 1) cfg.albumInfo = 0;
+  if (cfg.albumShuffle != ALBUM_SHUFFLE_ON) cfg.albumShuffle = 0;
+  if (cfg.animOff > 1) cfg.animOff = 0;
+  if (cfg.focusHide > 1) cfg.focusHide = 0;
   cfg.spi80 = 0;  // quem ligou no teste volta aos 40 MHz
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip
   // na primeira vez (ou se a memória tiver lixo) e mostrada na tela quando a rede está no ar
-  static const char AP_CHARS[] = "abcdefghjkmnpqrstuvwxyz23456789";
+  static const char AP_CHARS[] PROGMEM = "abcdefghjkmnpqrstuvwxyz23456789";
   // VCOM: só fica o valor que a pessoa calibrou (com a marca); lixo de memória antiga, a 1.16.0
   // (marca 0x5A) e quem nunca calibrou seguem o padrão atual
   if (cfg.vcom > 0x3F || cfg.vcomChk != (cfg.vcom ^ 0xDA)) {
@@ -112,9 +144,9 @@ void loadSettings() {
     cfg.vcomChk = 0;
   }
   bool apOk = strnlen(cfg.apPass, sizeof cfg.apPass) == 8;
-  for (int i = 0; apOk && i < 8; i++) apOk = strchr(AP_CHARS, cfg.apPass[i]) != nullptr;
+  for (int i = 0; apOk && i < 8; i++) apOk = cfg.apPass[i] && memchr_P(AP_CHARS, cfg.apPass[i], sizeof AP_CHARS - 1) != nullptr;
   if (!apOk) {
-    for (int i = 0; i < 8; i++) cfg.apPass[i] = AP_CHARS[ESP.random() % (sizeof AP_CHARS - 1)];
+    for (int i = 0; i < 8; i++) cfg.apPass[i] = pgm_read_byte(&AP_CHARS[ESP.random() % (sizeof AP_CHARS - 1)]);
     cfg.apPass[8] = 0;
     EEPROM.put(0, cfg);  // grava já (saveSettings vem mais abaixo)
     EEPROM.commit();

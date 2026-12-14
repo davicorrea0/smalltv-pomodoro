@@ -26,6 +26,7 @@
 #include "modulos/weather.cpp"
 #include "modulos/storage_stats.cpp"
 #include "modulos/album.cpp"
+#include "modulos/notify.cpp"
 #include "modulos/ota_update.cpp"
 #include "modulos/web_portal.cpp"
 
@@ -234,6 +235,8 @@ static UiState makeState() {
   s.totalMs = totalMs;
   s.cycleDone = cycleDone;
   s.longEvery = cfg.longEvery;
+  s.sessionFoci = sessionFoci;
+  s.sessionCycles = cfg.cycles;
   s.today = cfg.todayCount;
   s.dailyGoal = cfg.dailyGoal;
   s.activity = cfg.activity;
@@ -297,6 +300,10 @@ static void renderClock() {
     statsFlush(s.now);
     s.today = cfg.todayCount;
   }
+  // "não animar": tela apagada (brilho 0, ninguém vê) ou a chave Animação desligada no painel. Os ícones do clima
+  // param de redesenhar e de pedir memória; num desenho completo saem no quadro fixo
+  uiAnimPaused = screenDark() || cfg.animOff;
+  uiFocusHide = cfg.focusHide;  // chave "Focos do dia nos mostradores" desligada: umidade no lugar dos focos
   uiRenderClock(s);
 }
 
@@ -317,6 +324,8 @@ static void renderPomodoro() {
     pomoDrawMs = millis() - t0;
   }
 }
+
+static void renderNotify() { uiRenderNotify(makeState(), notifyMessage()); }
 
 static void renderAlert() {
   // pisca a tela alternando a inversão de cores
@@ -362,6 +371,7 @@ void setup() {
   uint8_t boots = bc.magic == BOOT_MAGIC ? bc.n : 0;
   crashLoad();
   rtcTimeRestore();  // reinício por software: a hora de antes já vale (sem confirmar) enquanto o Wi-Fi conecta
+  sessionRtcLoad();  // e a sessão do Pomodoro que estava em andamento (não depois da tomada)
   recoveryMode = boots + 1 >= 3;
   setBootCount(recoveryMode ? 0 : boots + 1);  // a recuperação vale uma vez; o próximo reinício é normal
   wakeUntil = (millis() + 30000) | 1;  // boot (inclusive depois de OTA) aparece mesmo com o brilho noturno em 0
@@ -400,11 +410,15 @@ void setup() {
   }
   hooksLoad();
   if (recoveryMode) {  // sem pacotes, álbum nem clima: só o necessário para consertar
+    phase = IDLE;  // e sem a sessão restaurada: se as quedas vinham dela, o laço acaba aqui
+    running = false;
+    sessionRtcClear();
     startRecovery();
     return;
   }
   diagFlashBoot();  // boot normal: uma leitura só, fora da recuperação, do loop e do caminho de atualização
   uiDrawImage = drawJpgAt;
+  uiLiveImageVer = liveImageVersion;
   if (cfg.theme == THEME_PACK) restoreActivePack();  // pacote ausente/inválido: volta ao Matriz
   rebuildAlbum();
 
@@ -439,7 +453,7 @@ void loop() {
     return;
   }
   if (portalMode) {
-    dns.processNextRequest();
+    if (dns) dns->processNextRequest();
     server.handleClient();
     setupQrScreen(false);
     portalRetryLoop();  // tenta a rede salva em segundo plano, só com o AP vazio (não reinicia mais a cada 5 min)
@@ -451,9 +465,11 @@ void loop() {
   wifiGuardLoop();
   alexaLoop();
   tickPomodoro();
+  sessionRtcSave(false);
   weatherLoop();
   rotLoop();
   hookLoop();
+  notifyTick(millis());  // vence ou sai se outra tela tomou o lugar
 
   uint32_t now = millis();
   if (warmPreviewUntil && (int32_t)(now - warmPreviewUntil) >= 0) {  // fim da prévia: volta ao que vale agora
@@ -526,6 +542,8 @@ void loop() {
   }
   if (previewActive()) {
     if (inAlbum) stopAlbum();
+  } else if (notifyActive(now)) {
+    if (inAlbum) stopAlbum();
   } else if (phase == IDLE) {
     scheduleView();
     albumLoop();  // quadros de GIF precisam rodar fora do limite de 100 ms
@@ -541,10 +559,14 @@ void loop() {
     if ((int32_t)(now - alertUntil) < 0) renderAlert();
     else { alertUntil = 0; tft.invertDisplay(cfg.invert); }  // volta ao ajuste do painel
   }
-  if (phase != IDLE) renderPomodoro();
+  if (notifyActive(now)) {
+    pomoShown = false;
+    renderNotify();
+  } else if (phase != IDLE) renderPomodoro();
   else {
     pomoShown = false;  // na próxima entrada a tela do Pomodoro é desenhada inteira de novo
     if (!inAlbum) renderClock();
+    else albumClockTick();
   }
 }
 

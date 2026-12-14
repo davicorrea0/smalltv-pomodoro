@@ -275,7 +275,7 @@ bool changed(Cache &c, const char *now) {
 // Tela na frente: o número do mostrador (0..THEME_COUNT-1) ou uma das telas abaixo. Os números das outras
 // telas ficam longe dos mostradores: até a 1.19 o Pomodoro era 10, o mesmo do 11º mostrador (Previsão LCD),
 // e ao trocar entre os dois a tela não era limpa (um aparecia por cima do outro).
-enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM };
+enum : int8_t { SCR_PACK = 100, SCR_POMO, SCR_NOTIFY, SCR_MSG, SCR_COLOR, SCR_ERROR, SCR_VCOM };
 static_assert(THEME_COUNT < SCR_PACK, "número de mostrador colidiria com o de outra tela");
 static int8_t screen = -1;
 Cache cStatL, cStatR, cA, cB, cC;
@@ -444,6 +444,24 @@ void weatherIcon(int cx, int cy, float s, int c, bool day, uint16_t bg) {
   }
 }
 
+// Passo da animação dos ícones de clima: um mostrador na tela por vez, então um contador só.
+static uint16_t wxAnimStep = 0xFFFF;
+bool uiFocusHide = false;
+// O que decide redesenhar a parte dos focos: a contagem e a meta, ou (com a chave desligada) a umidade
+int focusKey(const UiState &s) { return uiFocusHide ? -1 - (s.weatherOn && s.wx.ok ? s.wx.hum : 1000) : (int)s.today * 1000 + s.dailyGoal; }
+void humText(const UiState &s, char *b, size_t n) {
+  if (s.weatherOn && s.wx.ok) snprintf(b, n, "%d%%", s.wx.hum);
+  else snprintf(b, n, "--");
+}
+bool uiAnimPaused = false;  // não animar (tela apagada ou chave Animação desligada): não redesenha nem pede memória
+bool wxAnimTick(uint32_t ms, uint16_t periodMs) {
+  if (uiAnimPaused) return false;
+  const uint16_t st = (uint16_t)(ms / periodMs);
+  if (st == wxAnimStep) return false;
+  wxAnimStep = st;
+  return true;
+}
+
 const char *rainSoonText(uint8_t m) {
   static char b[20];
   if (!m) return "";
@@ -462,6 +480,87 @@ const char *weatherText(int c) {
   if ((c >= 71 && c <= 77) || c == 85 || c == 86) return tr("Neve", "Snow", "Nieve");
   if (c >= 95) return tr("Tempestade", "Storm", "Tormenta");
   return "";
+}
+
+// Ícone do tempo em pixel art (sprites assets/clima_*.txt), numa grade de 24 x 24 em escala sc: (x, y) é o canto
+// da grade; tudo fica dentro de x - sc a x + 24 sc e de y a y + 24 sc. A Previsão usa 1x, os Cartões 2x e o Clima 3x.
+// step anda a cada 150 ms (o mostrador defasa por linha); WX_STILL = quadro fixo (animação desligada): sol com
+// raios, nuvem centrada, gotas e flocos espalhados, raio aceso e estrelas acesas. Movimentos de 1 px da grade: os
+// raios do sol respiram, a nuvem desliza, gotas e flocos caem em ciclo, o raio aparece por ~0,45 s a cada 3,6 s e
+// as estrelas da noite brilham uma de cada vez (~0,6 s a cada 1,8 s). day = false troca o sol pela lua.
+void wxPixIcon(int x, int y, uint8_t sc, int c, bool day, uint16_t step) {
+  const bool still = step == WX_STILL;
+  if (still) step = 0;
+  const bool rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), snow = (c >= 71 && c <= 77) || c == 85 || c == 86;
+  const bool storm = c >= 95, fog = c == 45 || c == 48, drizzle = c >= 51 && c <= 57;
+  auto R = [&](int gx, int gy, int w, int h, uint16_t col) { G->fillRect(x + gx * sc, y + gy * sc, w * sc, h * sc, col); };
+  auto S = [&](const UiSprite *sp, int gx, int gy, uint8_t f) { uiSprite(sp, x + gx * sc, y + gy * sc, sc, f); };
+  static const int8_t DRIFT[8] PROGMEM = {0, 0, 1, 1, 0, 0, -1, -1};  // nuvem: 1 px para cada lado, devagar
+  const int dx = still ? 0 : (int8_t)pgm_read_byte(&DRIFT[step / 4 % 8]);
+  const uint8_t sunF = still ? 0 : step / 2 % 4;
+  if (c <= 2 && !day) {  // noite: lua (com estrelas no céu limpo)
+    if (c == 0) {
+      static const int8_t STAR[3][2] PROGMEM = {{19, 3}, {21, 13}, {14, 20}};
+      for (int k = 0; k < 3; k++) {
+        const int sx = (int8_t)pgm_read_byte(&STAR[k][0]), sy = (int8_t)pgm_read_byte(&STAR[k][1]);
+        const bool on = still || (step + k * 4) % 12 < 4;
+        if (on) {
+          R(sx - 1, sy, 3, 1, uiRgb(150, 150, 120));
+          R(sx, sy - 1, 1, 3, uiRgb(150, 150, 120));
+        }
+        R(sx, sy, 1, 1, on ? uiRgb(255, 246, 200) : uiRgb(120, 118, 96));
+      }
+      S(&SPR_CLIMA_LUA, 3, 4, 0);
+      return;
+    }
+    S(&SPR_CLIMA_LUA, 0, 0, 0);
+    S(&SPR_CLIMA_NUVEM, 3 + dx, 12, 0);
+    return;
+  }
+  if (c == 0) {
+    S(&SPR_CLIMA_SOL, 0, 0, sunF);
+    return;
+  }
+  if (c <= 2) {  // poucas nuvens: sol atrás, nuvem na frente
+    S(&SPR_CLIMA_SOL_P, 0, 0, sunF);
+    S(&SPR_CLIMA_NUVEM, 3 + dx, 12, 0);
+    return;
+  }
+  if (fog) {  // nuvem clara e três faixas de neblina indo e vindo, cada uma no seu tempo
+    S(&SPR_CLIMA_NUVEM, 2, 1, 0);
+    for (int k = 0; k < 3; k++) {
+      const int o = still ? 0 : (int8_t)pgm_read_byte(&DRIFT[(step / 3 + k * 3) % 8]) * (k == 1 ? -2 : 2);
+      const int bx = 1 + k * 2 + o, w = 20 - k * 3;
+      R(bx + 1, 14 + k * 4, w - 2, 1, CLOUD);
+      R(bx, 15 + k * 4, w, 1, DCLOUD);
+    }
+    return;
+  }
+  if (!rain && !snow && !storm) {  // nublado: nuvem carregada atrás, clara na frente, deslizando ao contrário
+    S(&SPR_CLIMA_NUVEM_ESCURA, 4 - dx, 3, 0);
+    S(&SPR_CLIMA_NUVEM, dx, 10, 0);
+    return;
+  }
+  // chuva, garoa, neve e tempestade: gotas ou flocos nascem sob a nuvem e caem 10 px em ciclo
+  const int top = 9;
+  if (rain || storm) {
+    const int n = drizzle ? 3 : 4;
+    for (int k = 0; k < n; k++) {
+      const int col = 4 + k * (drizzle ? 6 : 5), fall = (step + k * 3) % 10;
+      const int len = drizzle ? 2 : 3, yy = top + fall;
+      if (storm && k == 2) continue;  // lugar do raio
+      R(col - fall / 3, yy, 1, len, RAIN);
+      R(col - fall / 3, yy + len, 1, 1, uiRgb(170, 214, 255));  // ponta mais clara
+    }
+  }
+  if (snow)
+    for (int k = 0; k < 3; k++) {
+      const int fall = (step / 2 + k * 4) % 11, fx = 5 + k * 6 + (((step / 4 + k) & 2) ? 1 : 0), fy = top + 1 + fall;
+      R(fx - 1, fy, 3, 1, TEXT);
+      R(fx, fy - 1, 1, 3, TEXT);
+    }
+  S(snow ? &SPR_CLIMA_NUVEM : &SPR_CLIMA_NUVEM_ESCURA, 2 + dx, 0, 0);
+  if (storm && (still || step % 24 < 3)) S(&SPR_CLIMA_RAIO, 12, 13, 0);  // ~0,45 s a cada 3,6 s
 }
 
 // ---------- sprites em pixel art (assets/*.txt -> assets.h) ----------
@@ -962,8 +1061,97 @@ void uiRenderClock(const UiState &s) {
   ((FaceFn)pgm_read_ptr(&FACE_FN[t]))(s, full);
 }
 
+static void notifyClean(const char *in, char out[49]) {
+  char *q = out;
+  for (const unsigned char *p = (const unsigned char *)in; *p;) {
+    const unsigned char *begin = p;
+    uint16_t glyph = utf8ToCp437(p);
+    if (!glyph) *q++ = '?';
+    else while (begin < p) *q++ = *begin++;
+  }
+  *q = 0;
+}
+
+// Quebra em até maxRows linhas; devolve maxRows + 1 se não coube. No tamanho 2 cabem 16 caracteres por linha e 48 B chegam a 6 linhas.
+static const int NOTIFY_ROWS = 6;
+static int notifyWrap(const char *s, uint8_t sz, char line[NOTIFY_ROWS][49], int maxRows) {
+  memset(line, 0, NOTIFY_ROWS * 49);
+  int row = 0;
+  const char *p = s;
+  while (*p) {
+    while (*p == ' ') p++;
+    if (!*p) break;
+    const char *word = p;
+    while (*p && *p != ' ') p++;
+    const char *end = p;
+
+    size_t used = strlen(line[row]), wordLen = (size_t)(end - word);
+    if (used) {
+      char test[49];
+      memcpy(test, line[row], used);
+      test[used] = ' ';
+      memcpy(test + used + 1, word, wordLen);
+      test[used + 1 + wordLen] = 0;
+      if (textW(test, sz) <= 192) {
+        memcpy(line[row], test, used + 2 + wordLen);
+        continue;
+      }
+      if (++row >= maxRows) return maxRows + 1;
+    }
+
+    const char *part = word;
+    while (part < end) {
+      used = strlen(line[row]);
+      const unsigned char *next = (const unsigned char *)part;
+      utf8ToCp437(next);
+      size_t n = (size_t)(next - (const unsigned char *)part);
+      memcpy(line[row] + used, part, n);
+      line[row][used + n] = 0;
+      if (textW(line[row], sz) > 192) {
+        line[row][used] = 0;
+        if (++row >= maxRows) return maxRows + 1;
+        continue;
+      }
+      part += n;
+    }
+  }
+  return row + 1;
+}
+
+void uiRenderNotify(const UiState &s, const char *message) {
+  notifyLcdView(false);
+  bool full = enter(SCR_NOTIFY);
+  static int lastMinute = -2;
+  if (full) {
+    const uint16_t bg = uiRgb(11, 70, 84), card = uiRgb(24, 43, 58), ink = uiRgb(244, 246, 255);
+    G->fillScreen(bg);
+    G->fillRoundRect(10, 32, 220, 164, 14, card);
+    G->fillCircle(28, 20, 8, uiRgb(95, 240, 224));
+    G->fillTriangle(22, 25, 20, 31, 28, 26, uiRgb(95, 240, 224));
+    char clean[49], line[NOTIFY_ROWS][49];
+    notifyClean(message, clean);
+    uint8_t sz = 3;
+    int rows = notifyWrap(clean, sz, line, 3);
+    if (rows > 3) { sz = 2; rows = notifyWrap(clean, sz, line, NOTIFY_ROWS); }  // nunca corta o texto
+    int gap = sz == 3 ? 9 : 8;
+    int total = rows * 8 * sz + (rows - 1) * gap;
+    int y = 32 + (164 - total) / 2;
+    for (int i = 0; i < rows; i++, y += 8 * sz + gap) textC(120, y, sz, ink, line[i]);
+    lastMinute = -2;
+  }
+  int minute = s.timeOk ? s.now.tm_min : -1;
+  if (minute != lastMinute) {
+    char hm[8];
+    if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
+    else snprintf(hm, sizeof hm, "--:--");
+    G->fillRect(150, 210, 78, 18, uiRgb(11, 70, 84));
+    textR(226, 212, 2, uiRgb(244, 246, 255), hm);
+    lastMinute = minute;
+  }
+}
+
 // ---------- Pomodoro: anel de progresso ----------
-static const TimeLayout TL_POMO = {{44, 79, 132, 167}, 70, 6, 117};
+static const TimeLayout TL_POMO PROGMEM = {{44, 79, 132, 167}, 70, 6, 117};
 
 static uint16_t phaseColor(uint8_t p) { return p == PH_WORK ? WORK : p == PH_SHORT ? SHORT : LONG; }
 
@@ -975,6 +1163,8 @@ static void ringDot(int deg, uint16_t c) {
 }
 
 void uiRenderPomodoro(const UiState &s) {
+  TimeLayout pomo;
+  memcpy_P(&pomo, &TL_POMO, sizeof pomo);
   notifyLcdView(false);
   bool full = enter(SCR_POMO);
   uint16_t col = phaseColor(s.phase);
@@ -997,10 +1187,10 @@ void uiRenderPomodoro(const UiState &s) {
 
   uint32_t secs = (s.remainingMs + 999) / 1000;
   int m = secs / 60 > 99 ? 99 : secs / 60, sec = secs % 60;
-  // pausado: os dígitos piscam devagar
-  bool show = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
-  if (show) drawTime4(TL_POMO, m / 10, m % 10, sec / 10, sec % 10, true, col, BG);
-  else drawTime4(TL_POMO, -1, -1, -1, -1, false, col, BG);
+  // pausado: mantém os dígitos legíveis (suavizados) enquanto os dois pontos piscam devagar
+  bool colonOn = s.running || (s.timeOk ? s.now.tm_sec % 2 == 0 : true);
+  uint16_t digitCol = s.running ? col : mix16(col, BG, 9);
+  drawTime4(pomo, m / 10, m % 10, sec / 10, sec % 10, colonOn, digitCol, BG);
 
   int total = s.longEvery ? s.longEvery : 1;
   int done = s.phase == PH_LONG ? total : s.cycleDone % total;
@@ -1029,13 +1219,23 @@ void uiRenderPomodoro(const UiState &s) {
     lastFace = key;
   }
 
-  char st[24];
-  if (!s.running) snprintf(st, sizeof st, "%s", tr("PAUSADO", "PAUSED", "PAUSADO"));
+  char st[32], sess[10] = "";
+  if (s.sessionCycles) {
+    uint8_t cur = s.sessionFoci + (s.phase == PH_WORK ? 1 : 0);
+    if (cur > s.sessionCycles) cur = s.sessionCycles;
+    snprintf(sess, sizeof sess, "%u/%u - ", cur, s.sessionCycles);
+  }
+  if (!s.running) snprintf(st, sizeof st, "%s%s", sess, tr("PAUSADO", "PAUSED", "PAUSADO"));
   else if (s.timeOk) {
     struct tm t = s.now, e;
     time_t end = mktime(&t) + secs;
     localtime_r(&end, &e);
-    snprintf(st, sizeof st, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
+    char endTxt[20];
+    snprintf(endTxt, sizeof endTxt, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
+    snprintf(st, sizeof st, "%s%s", sess, endTxt);
+  } else if (sess[0]) {
+    sess[strlen(sess) - 3] = 0;  // remove " - " sem hora
+    snprintf(st, sizeof st, "%s", sess);
   } else st[0] = 0;
   if (changed(cB, st)) {
     G->fillRect(50, 184, 140, 10, BG);
