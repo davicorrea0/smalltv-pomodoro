@@ -90,20 +90,26 @@ Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pom
 
 Veja o que está planejado no [roteiro](ROADMAP.md) (em inglês).
 
+## Novidades da 1.27.0
+
+- **Loja de miniapps.** Casa, Música (a faixa que toca no PC com Windows, com capa) e Uso de IA, um app cada, instalados pelo painel.
+- **Seu PC e sua casa no relógio.** Aviso quando o Claude Code está esperando por você e mensagens curtas do Home Assistant ou de um script (`POST /api/notify`).
+- **Ícones do clima animados** em Clima, Matriz, Previsão, Previsão em cartões, Previsão LCD e Flip, com chaves em Aparência para deixar tudo parado e esconder a contagem de focos.
+- **Pomodoro que sobrevive ao reinício.** O foco ou a pausa continua de onde parou depois de uma atualização ou de um reinício.
+- **Redes salvas.** O relógio lembra até três outras redes de Wi-Fi e entra na conhecida mais forte se a atual sumir.
+
+## O que melhorou da 1.26.6 à 1.26.10
+
+- **Wi-Fi.** A conexão do Wi-Fi ao ligar foi refeita. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
+- **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
+- **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
+
 ## O que melhorou da 1.26.2 à 1.26.5
 
 - **Segurança.** O relógio interrompe envios de arquivo lentos demais. O painel avisa quando está sem senha, e a chave do Home Assistant tem seu próprio limite de tentativas inválidas. Veja a [política de segurança](../SECURITY.md).
 - **Clima.** Se o serviço parar de responder, o relógio continua mostrando a última leitura por até uma hora.
 - **Fotos e GIFs.** Usam menos memória, as cores da tela estão mais fiéis e os GIFs tocam na velocidade definida no arquivo.
 - **Sessões de foco e miniapps.** Crie e salve suas próprias sessões de foco no painel. Os miniapps podem mostrar dados do Home Assistant no relógio.
-
-## Em teste: da 1.26.6 à 1.26.10
-
-Ligue *Receber versões de teste* no painel para recebê-las antes da estável.
-
-- **Wi-Fi.** A conexão do Wi-Fi ao ligar foi refeita. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
-- **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
-- **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
 
 ## Perguntas frequentes
 

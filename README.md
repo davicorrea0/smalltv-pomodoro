@@ -90,20 +90,26 @@ See every face in the [gallery](https://davicorrea0.github.io/smalltv-pomodoro/e
 
 See what’s planned in the [roadmap](docs/ROADMAP.md).
 
+## New in 1.27.0
+
+- **Miniapp store.** Home, Music (the track playing on a Windows PC, with the cover) and AI usage, one app each, installed from the panel.
+- **Your PC and your home on the clock.** An alert when Claude Code is waiting for you, and short messages from Home Assistant or a script (`POST /api/notify`).
+- **Animated weather icons** in Weather, Matrix, Forecast, Forecast cards, Forecast LCD and Flip, with switches in Appearance to keep them still and to hide the focus count.
+- **A Pomodoro that survives a restart.** A focus or break picks up where it was after an update or a restart.
+- **Saved networks.** The clock remembers up to three other Wi-Fi networks and joins the strongest known one if the current one is missing.
+
+## What improved in 1.26.6–1.26.10
+
+- **Wi-Fi.** The Wi-Fi connection at startup was reworked. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
+- **Change Wi-Fi from the panel.** Scan and switch networks in Settings; the new one is saved only if it connects.
+- **A simpler panel.** Settings are grouped and collapsed, with a clock status card (with *Copy diagnostics*), a memory map and the Wi-Fi signal, plus a new Miniapps tab.
+
 ## What improved in 1.26.2–1.26.5
 
 - **Security.** The clock cuts off uploads that take too long. The panel warns when it has no password, and the Home Assistant key has its own limit on failed attempts. See the [security policy](SECURITY.md).
 - **Weather.** If the service stops responding, the clock keeps showing the last reading for up to an hour.
 - **Photos and GIFs.** They use less memory, screen colours are more accurate, and GIFs play at the speed set in the file.
 - **Focus sessions and miniapps.** Create and save your own focus sessions in the panel. Miniapps can show data from Home Assistant on the clock.
-
-## In beta: 1.26.6–1.26.10
-
-Turn on *Get test versions* in the panel to get these before the stable release.
-
-- **Wi-Fi.** The Wi-Fi connection at startup was reworked. If the saved network is missing, the setup page stays open instead of restarting every 5 minutes, and the clock reconnects by itself when the network comes back.
-- **Change Wi-Fi from the panel.** Scan and switch networks in Settings; the new one is saved only if it connects.
-- **A simpler panel.** Settings are grouped and collapsed, with a clock status card (with *Copy diagnostics*), a memory map and the Wi-Fi signal, plus a new Miniapps tab.
 
 ## FAQ
 
