@@ -1,0 +1,334 @@
+{
+  "format": 2,
+  "id": "cafe-chuva",
+  "name": "Cafe na janela",
+  "name_en": "Rainy Coffee",
+  "name_es": "Cafe y lluvia",
+  "author": "pomo-desk-mcp",
+  "bg": "#0c101a",
+  "sprites": {
+    "chuva": {
+      "fps": 4,
+      "pal": {
+        "d": "#4f7ea8",
+        "l": "#82bce8"
+      },
+      "frames": [
+        [
+          "..l.............d.....",
+          ".l.............d......",
+          "........l.............",
+          ".......l.........l....",
+          "..d.............l.....",
+          ".d......d.............",
+          ".......d.......d......",
+          "..............d......."
+        ],
+        [
+          "........l.............",
+          ".......l.........l....",
+          "..d.............l.....",
+          ".d......d.............",
+          ".......d.......d......",
+          "..l...........d.......",
+          ".l..............d.....",
+          "...............d......"
+        ],
+        [
+          "..d.............l.....",
+          ".d......d.............",
+          ".......d.......d......",
+          "..l...........d.......",
+          ".l..............d.....",
+          "........l......d......",
+          ".......l..............",
+          "..................l..."
+        ],
+        [
+          ".......d.......d......",
+          "..l...........d.......",
+          ".l..............d.....",
+          "........l......d......",
+          ".......l..............",
+          "..d...............l...",
+          ".d...............l....",
+          "........d............."
+        ]
+      ]
+    },
+    "cafe": {
+      "fps": 2,
+      "pal": {
+        "s": "#aebfd6",
+        "S": "#dce6f5",
+        "c": "#f2e4cf",
+        "C": "#cbb89f",
+        "d": "#6a4430",
+        "f": "#3e2316",
+        "o": "#8a6b56",
+        "k": "#1c1721"
+      },
+      "frames": [
+        [
+          ".......s..............",
+          "........s.....S.......",
+          ".......S......s.......",
+          "......s......S........",
+          ".......s..............",
+          "......................",
+          "....ddddddddddddd.....",
+          "...dfffffffffffffd....",
+          "...ccccccccccccccccc..",
+          "...cccccccccccccc.c.c.",
+          "...cccccccccccccC.c.c.",
+          "...cccccCCCCCCCcC...c.",
+          "...cccccCCCCCCCcC.ccc.",
+          "....ccccCCCCCCCcCc....",
+          ".....ccCCCCCCCcCc.....",
+          "......oooooooooo......",
+          "....kkkkkkkkkkkkkk...."
+        ],
+        [
+          "........s.....s.......",
+          ".......S.......s......",
+          "......s.......S.......",
+          ".......s.....s........",
+          "........s.............",
+          "......................",
+          "....ddddddddddddd.....",
+          "...dfffffffffffffd....",
+          "...ccccccccccccccccc..",
+          "...cccccccccccccc.c.c.",
+          "...cccccccccccccC.c.c.",
+          "...cccccCCCCCCCcC...c.",
+          "...cccccCCCCCCCcC.ccc.",
+          "....ccccCCCCCCCcCc....",
+          ".....ccCCCCCCCcCc.....",
+          "......oooooooooo......",
+          "....kkkkkkkkkkkkkk...."
+        ],
+        [
+          ".......S......s.......",
+          "......s......S........",
+          ".......s......s.......",
+          "........s....S........",
+          ".......s..............",
+          "......................",
+          "....ddddddddddddd.....",
+          "...dfffffffffffffd....",
+          "...ccccccccccccccccc..",
+          "...cccccccccccccc.c.c.",
+          "...cccccccccccccC.c.c.",
+          "...cccccCCCCCCCcC...c.",
+          "...cccccCCCCCCCcC.ccc.",
+          "....ccccCCCCCCCcCc....",
+          ".....ccCCCCCCCcCc.....",
+          "......oooooooooo......",
+          "....kkkkkkkkkkkkkk...."
+        ],
+        [
+          "......s.......S.......",
+          ".......s.....s........",
+          "........s.....s.......",
+          ".......S.....s........",
+          "......s...............",
+          "......................",
+          "....ddddddddddddd.....",
+          "...dfffffffffffffd....",
+          "...ccccccccccccccccc..",
+          "...cccccccccccccc.c.c.",
+          "...cccccccccccccC.c.c.",
+          "...cccccCCCCCCCcC...c.",
+          "...cccccCCCCCCCcC.ccc.",
+          "....ccccCCCCCCCcCc....",
+          ".....ccCCCCCCCcCc.....",
+          "......oooooooooo......",
+          "....kkkkkkkkkkkkkk...."
+        ]
+      ]
+    },
+    "vela": {
+      "fps": 3,
+      "pal": {
+        "y": "#ffd24a",
+        "o": "#ff7b3b",
+        "w": "#fff5cf",
+        "c": "#d8b48c",
+        "k": "#4a352a"
+      },
+      "frames": [
+        [
+          "..w..",
+          ".yoy.",
+          ".yoy.",
+          "..o..",
+          "ccccc",
+          "ccccc",
+          "ckkkc",
+          "ckkkc"
+        ],
+        [
+          "..y..",
+          ".wyw.",
+          ".yoy.",
+          "..o..",
+          "ccccc",
+          "ccccc",
+          "ckkkc",
+          "ckkkc"
+        ],
+        [
+          ".y...",
+          ".wyw.",
+          ".yoy.",
+          "..o..",
+          "ccccc",
+          "ccccc",
+          "ckkkc",
+          "ckkkc"
+        ],
+        [
+          "...y.",
+          ".ywy.",
+          ".yoy.",
+          "..o..",
+          "ccccc",
+          "ccccc",
+          "ckkkc",
+          "ckkkc"
+        ]
+      ]
+    }
+  },
+  "layers": [
+    {
+      "type": "rect",
+      "x": 14,
+      "y": 12,
+      "w": 212,
+      "h": 162,
+      "r": 8,
+      "color": "#101b2e"
+    },
+    {
+      "type": "rect",
+      "x": 18,
+      "y": 16,
+      "w": 204,
+      "h": 98,
+      "r": 4,
+      "color": "#162540"
+    },
+    {
+      "type": "rect",
+      "x": 18,
+      "y": 114,
+      "w": 204,
+      "h": 56,
+      "r": 0,
+      "color": "#0d1628"
+    },
+    {
+      "type": "sprite",
+      "sprite": "chuva",
+      "x": 24,
+      "y": 100,
+      "size": 3
+    },
+    {
+      "type": "sprite",
+      "sprite": "chuva",
+      "x": 142,
+      "y": 100,
+      "size": 3
+    },
+    {
+      "type": "rect",
+      "x": 118,
+      "y": 16,
+      "w": 4,
+      "h": 154,
+      "color": "#242b3b"
+    },
+    {
+      "type": "rect",
+      "x": 18,
+      "y": 98,
+      "w": 204,
+      "h": 4,
+      "color": "#242b3b"
+    },
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 170,
+      "w": 240,
+      "h": 10,
+      "color": "#4d3326"
+    },
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 180,
+      "w": 240,
+      "h": 60,
+      "color": "#18141c"
+    },
+    {
+      "type": "sprite",
+      "sprite": "vela",
+      "x": 28,
+      "y": 146,
+      "size": 3
+    },
+    {
+      "type": "sprite",
+      "sprite": "cafe",
+      "x": 138,
+      "y": 124,
+      "size": 3
+    },
+    {
+      "type": "text",
+      "x": 122,
+      "y": 20,
+      "font": "bebas",
+      "size": 54,
+      "align": "center",
+      "color": "#0a0f1c",
+      "overlay": true,
+      "text": "{HH}:{MM}"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 18,
+      "font": "bebas",
+      "size": 54,
+      "align": "center",
+      "color": "#fff0d6",
+      "overlay": true,
+      "text": "{HH}:{MM}"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 74,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#9cc7ec",
+      "text": "{WD} {DD} {MON}  {TEMP}°"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 202,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#c7a483",
+      "text": "{FOCOS}/{META} focos"
+    }
+  ]
+}

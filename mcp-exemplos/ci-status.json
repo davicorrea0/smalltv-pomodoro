@@ -1,0 +1,233 @@
+{
+  "format": 2,
+  "id": "ci-status",
+  "name": "Status do CI",
+  "name_en": "CI Build Status",
+  "name_es": "Estado del CI",
+  "author": "pomo-desk-mcp",
+  "desc": "Status do build no GitHub Actions ou script local: envie ci_st (OK, RODANDO, FALHOU) e ci_repo",
+  "bg": "#0c0e14",
+  "sprites": {
+    "ok": {
+      "pal": {
+        "g": "#5ee07d",
+        "G": "#2f9e4d"
+      },
+      "px": [
+        "..........",
+        "........g.",
+        ".......gg.",
+        "......ggG.",
+        ".g...ggG..",
+        ".gg.ggG...",
+        "..gggg....",
+        "...gg.....",
+        "...G......",
+        ".........."
+      ]
+    },
+    "run": {
+      "pal": {
+        "y": "#ffd066",
+        "o": "#e08b28"
+      },
+      "px": [
+        ".yyyyyyyy.",
+        "..yyyyyy..",
+        "...y..y...",
+        "....yy....",
+        "....oo....",
+        "...o..o...",
+        "..oooooo..",
+        ".oooooooo.",
+        "..........",
+        ".........."
+      ]
+    },
+    "err": {
+      "pal": {
+        "r": "#ff5a47",
+        "R": "#b83227"
+      },
+      "px": [
+        "..........",
+        ".rr....rr.",
+        "..rr..rr..",
+        "...rrrr...",
+        "....rr....",
+        "...rrrr...",
+        "..rR..Rr..",
+        ".rR....Rr.",
+        "..........",
+        ".........."
+      ]
+    }
+  },
+  "layers": [
+    {
+      "type": "rect",
+      "x": 12,
+      "y": 12,
+      "w": 216,
+      "h": 216,
+      "r": 16,
+      "color": "#141824"
+    },
+    {
+      "type": "text",
+      "x": 24,
+      "y": 22,
+      "font": "pixel",
+      "size": 2,
+      "align": "left",
+      "color": "#8e9ab0",
+      "text": "BUILD CI"
+    },
+    {
+      "type": "text",
+      "x": 216,
+      "y": 22,
+      "font": "pixel",
+      "size": 2,
+      "align": "right",
+      "color": "#eef3ff",
+      "text": "{HH}:{MM}"
+    },
+    {
+      "type": "circle",
+      "x": 120,
+      "y": 98,
+      "r": 34,
+      "color": "#163d28",
+      "when": "x.ci_st=OK"
+    },
+    {
+      "type": "circle",
+      "x": 120,
+      "y": 98,
+      "r": 34,
+      "color": "#3d2c12",
+      "when": "x.ci_st=RODANDO"
+    },
+    {
+      "type": "circle",
+      "x": 120,
+      "y": 98,
+      "r": 34,
+      "color": "#42161c",
+      "when": "x.ci_st=FALHOU"
+    },
+    {
+      "type": "circle",
+      "x": 120,
+      "y": 98,
+      "r": 34,
+      "color": "#1e2433",
+      "when": "!x.ci_st"
+    },
+    {
+      "type": "sprite",
+      "sprite": "ok",
+      "x": 105,
+      "y": 83,
+      "size": 3,
+      "when": "x.ci_st=OK"
+    },
+    {
+      "type": "sprite",
+      "sprite": "run",
+      "x": 105,
+      "y": 86,
+      "size": 3,
+      "when": "x.ci_st=RODANDO"
+    },
+    {
+      "type": "sprite",
+      "sprite": "err",
+      "x": 105,
+      "y": 83,
+      "size": 3,
+      "when": "x.ci_st=FALHOU"
+    },
+    {
+      "type": "rect",
+      "x": 108,
+      "y": 95,
+      "w": 24,
+      "h": 6,
+      "r": 3,
+      "color": "#8e9ab0",
+      "when": "!x.ci_st"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 146,
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#6ff0a6",
+      "text": "TUDO OK",
+      "when": "x.ci_st=OK"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 146,
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#ffd066",
+      "text": "RODANDO",
+      "when": "x.ci_st=RODANDO"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 146,
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#ff8a7a",
+      "text": "FALHOU",
+      "when": "x.ci_st=FALHOU"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 146,
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#ffb84d",
+      "text": {
+        "pt": "SEM DADOS",
+        "en": "NO DATA",
+        "es": "SIN DATOS"
+      },
+      "when": "!x.ci_st"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 188,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#9aa7bf",
+      "text": "{x.ci_repo}",
+      "when": "x.ci_repo"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 188,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#5e687d",
+      "text": "aguardando envio",
+      "when": "!x.ci_st"
+    }
+  ]
+}
