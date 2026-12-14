@@ -30,18 +30,24 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       ARDUINO_CLI_VERSION: "1.5.1"
+      ZIG_VERSION: "0.14.0"
       GFX: /home/runner/Arduino/libraries/Adafruit_GFX_Library
       JSON: /home/runner/Arduino/libraries/ArduinoJson/src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
-          node-version: "24"
+          node-version: "24.18.0"
 
-      - uses: mlugg/setup-zig@v2
-        with:
-          version: 0.14.0
+      - name: Install Zig
+        run: |
+          set -o pipefail
+          file="zig-linux-x86_64-${ZIG_VERSION}.tar.xz"
+          curl -fsSLO "https://ziglang.org/download/${ZIG_VERSION}/${file}"
+          mkdir -p "$HOME/zig"
+          tar -xJf "$file" --strip-components=1 -C "$HOME/zig"
+          echo "$HOME/zig" >> "$GITHUB_PATH"
 
       - name: Install Arduino headers (GFX + ArduinoJson)
         run: |
@@ -68,10 +74,14 @@ jobs:
           npm --prefix tools/pomo-desk-mcp/cloudflare test
 
       - name: Deploy to Cloudflare Workers
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.CLOUDFLARE_API_TOKEN != ''
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: tools/pomo-desk-mcp/cloudflare
-          command: deploy
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set; skipping deploy."
+            exit 0
+          fi
+          cd tools/pomo-desk-mcp/cloudflare
+          npx wrangler deploy
