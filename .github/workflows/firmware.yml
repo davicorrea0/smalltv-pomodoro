@@ -5,8 +5,18 @@ name: firmware
 
 on:
   push:
+    branches:
+      - main
+      - 'integracao/*'
+      - 'release/*'
+    tags:
+      - 'v*'
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -26,11 +36,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: "24.18.0"  # a mesma do build local: o gzip do painel (web.h) sai igual byte a byte
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: g++ de 32 bits (simulador e testes)
         run: sudo apt-get update -q && sudo apt-get install -y -q g++-multilib
 
+      - name: cache do arduino-cli, núcleo ESP8266 e bibliotecas
+        id: arduino-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/bin/arduino-cli
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: esp8266-arduino-${{ runner.os }}-${{ env.ARDUINO_CLI_VERSION }}-${{ env.ESP8266_CORE }}-gfx1.13.0-st1.11.0-busio1.17.4-json7.4.3
+
       - name: arduino-cli (conferido pelo SHA-256 do release oficial)
+        if: steps.arduino-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           base="https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}"
@@ -38,9 +61,12 @@ jobs:
           curl -fsSLO "$base/$file"
           curl -fsSL "$base/${ARDUINO_CLI_VERSION}-checksums.txt" | grep " $file\$" | sha256sum -c -
           mkdir -p "$HOME/bin" && tar -xzf "$file" -C "$HOME/bin" arduino-cli
-          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: arduino-cli no PATH
+        run: echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: núcleo ESP8266 e bibliotecas (versões do projeto)
+        if: steps.arduino-cache.outputs.cache-hit != 'true'
         run: |
           arduino-cli core update-index --additional-urls "$ESP8266_INDEX"
           arduino-cli core install "$ESP8266_CORE" --additional-urls "$ESP8266_INDEX"
