@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- seo: gerado por scripts/site-seo.cjs (repositório principal); não edite à mão -->
+<title>Loja do PomoDesk (protótipo)</title><meta name="robots" content="noindex">
+<meta name="description" content="Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.">
+<link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/">
+<link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/">
+<link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PomoDesk">
+<meta property="og:title" content="PomoDesk — firmware para o GeekMagic SmallTV Ultra">
+<meta property="og:description" content="Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.">
+<meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
+<meta property="og:image:width" content="1160">
+<meta property="og:image:height" content="950">
+<meta property="og:image:alt" content="Os mostradores do PomoDesk no relógio GeekMagic SmallTV Ultra">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PomoDesk — firmware para o GeekMagic SmallTV Ultra">
+<meta name="twitter:description" content="Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.">
+<meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
+<meta name="twitter:image:alt" content="Os mostradores do PomoDesk no relógio GeekMagic SmallTV Ultra">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://davicorrea0.github.io/smalltv-pomodoro/#site","name":"PomoDesk","url":"https://davicorrea0.github.io/smalltv-pomodoro/","description":"Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.","inLanguage":"pt-BR","publisher":{"@type":"Person","name":"Davi Mattos","url":"https://github.com/davicorrea0"}},{"@type":"SoftwareSourceCode","@id":"https://davicorrea0.github.io/smalltv-pomodoro/#codigo","name":"PomoDesk","url":"https://davicorrea0.github.io/smalltv-pomodoro/","description":"Firmware de código aberto para o GeekMagic SmallTV Ultra, em constante evolução: timer de foco, mostradores animados, clima, álbum de fotos e GIFs e miniapps do Home Assistant. Sem conta e sem nuvem.","codeRepository":"https://github.com/davicorrea0/smalltv-pomodoro","license":"https://www.gnu.org/licenses/gpl-3.0.html","programmingLanguage":["C++","JavaScript"],"runtimePlatform":"ESP8266","version":"1.26.10","dateModified":"2026-12-08","author":{"@type":"Person","name":"Davi Mattos","url":"https://github.com/davicorrea0"},"inLanguage":"pt-BR","isPartOf":{"@id":"https://davicorrea0.github.io/smalltv-pomodoro/#site"}}]}</script>
+<!-- /seo -->
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="img/tomate.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="style.css?v=23">
+<style>
+.rec-card{display:flex;gap:16px;align-items:flex-start}
+.rec-card img{width:96px;height:96px;flex:none;border-radius:10px;image-rendering:pixelated;background:#000}
+.rec-card h3{margin:6px 0 6px}.rec-card p{margin:0;color:var(--muted)}
+@media(max-width:560px){.rec-card{flex-direction:column;align-items:stretch}.rec-card img{width:100%;height:auto;max-width:none}}
+.rec-tag{display:inline-block;font:600 11px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#ff5a47);border:1px solid currentColor;border-radius:99px;padding:4px 8px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>PomoDesk</span></a>
+    <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
+    <nav class="nav">
+      <a href="proto-home.html">Início</a>
+      <a href="proto-loja.html" aria-current="page">Loja</a>
+      <a href="docs.html">Docs</a>
+      <a href="versoes.html">Versões</a>
+      <a href="novidades.html">Novidades</a>
+      <a href="jogo.html">Jogo</a>
+      <a class="opt" href="https://github.com/davicorrea0/smalltv-pomodoro" aria-label="GitHub"><span class="gh" aria-hidden="true"></span><span class="gt">Git<span class="hub">Hub</span></span></a>
+    </nav>
+    <a class="lang" href="en/" hreflang="en" lang="en"><img class="px" src="img/icons/globo.svg" alt="">EN</a>
+  </div>
+</header>
+
+<main>
+<style>
+/* ---------- Loja (protótipo) ---------- */
+.lj-head { padding: 34px 0 0; }
+.lj-body { padding-top: 0; border-top: 0; }
+.lj-head h1 { font-size: clamp(30px, 6vw, 46px); margin: 6px 0 8px; }
+.lj-head .lead { color: var(--muted); max-width: 640px; margin: 0 0 18px; }
+.lj-search { position: relative; max-width: 520px; }
+.lj-search input { width: 100%; box-sizing: border-box; padding: 12px 14px 12px 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: 15px var(--sans); }
+.lj-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lj-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity: .6; }
+.lj-tabs { display: flex; gap: 4px; padding: 4px; margin: 18px 0 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: max-content; max-width: 100%; }
+.lj-tabs button { border: 0; background: none; color: var(--muted); font: 600 14px var(--sans); padding: 9px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.lj-tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.lj-tabs .n { font: 400 11px var(--pixel); opacity: .7; margin-left: 4px; }
+.lj-sec { margin: 22px 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.lj-sec h2 { font-size: 20px; margin: 0; }
+.lj-sec p { margin: 0; color: var(--muted); font-size: 14px; }
+.lj-rail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 2px 0 12px; }
+@media (min-width: 760px) { .lj-rail { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 759px) { .lj-rail > :nth-child(n+5) { display: none; } }
+.lj-hl { scroll-snap-align: start; position: relative; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit; }
+.lj-hl img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-hl .cap { position: absolute; inset: auto 0 0 0; padding: 30px 12px 10px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+.lj-hl .cap b { display: block; font-size: 16px; }
+.lj-hl .cap span { font-size: 12px; color: #cfd5de; }
+.lj-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 10px; }
+.lj-chips button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 99px; padding: 7px 13px; font: 600 13px var(--sans); cursor: pointer; }
+.lj-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a0705; }
+.lj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+@media (min-width: 900px) { .lj-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+.lj-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit; display: flex; flex-direction: column; transition: transform .15s, border-color .15s; }
+.lj-card:hover { transform: translateY(-2px); border-color: #3a414d; }
+.lj-card .pv { position: relative; background: #000; }
+.lj-card .pv img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-card .bd { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.lj-card h3 { font-size: 15px; margin: 0; }
+.lj-card p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lj-badges { display: flex; gap: 4px; min-height: 0; }
+.lj-badges:empty { display: none; }
+.lj-b { font: 400 10px var(--pixel); padding: 2px 6px; border-radius: 5px; background: var(--card-2); color: var(--muted); letter-spacing: .3px; }
+.lj-b.novo { background: var(--accent); color: #1a0705; }
+.lj-b.fw { background: rgba(96,196,84,.9); color: #07210a; }
+.lj-empty { color: var(--muted); padding: 30px 0; text-align: center; }
+.lj-group { margin-top: 8px; }
+.lj-app .styles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.lj-app .styles button { border: 1px solid var(--line); background: var(--bg-2); color: var(--muted); border-radius: 6px; padding: 4px 8px; font: 600 12px var(--sans); cursor: pointer; }
+.lj-app .styles button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.lj-need { font: 400 11px var(--pixel); color: var(--muted); margin-top: 4px; }
+.lj-how { display: grid; gap: 12px; margin: 34px 0 10px; }
+@media (min-width: 760px) { .lj-how { grid-template-columns: repeat(3, 1fr); } }
+.lj-how div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.lj-how b { display: block; font-family: var(--pixel); font-weight: 400; color: var(--accent); font-size: 12px; margin-bottom: 6px; }
+.lj-how p { margin: 0; font-size: 14px; color: var(--muted); }
+dialog.lj-sheet { border: 0; padding: 0; background: var(--card); color: var(--text); border-radius: 18px; width: min(900px, 96vw); max-height: 92vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); overflow: hidden; }
+dialog.lj-sheet::backdrop { background: rgba(5,7,10,.75); }
+.lj-sheet .inner { max-height: 92vh; overflow-y: auto; }
+@media (max-width: 700px) { dialog.lj-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 18px 18px 0 0; } }
+.lj-sheet .top { display: grid; gap: 18px; padding: 18px; }
+@media (min-width: 701px) { .lj-sheet .top { grid-template-columns: 360px 1fr; padding: 22px; } }
+.lj-sheet .big { position: relative; background: #000; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 8px #1f242c, 0 0 0 9px #2b313b; margin: 9px; }
+.lj-sheet .big img, .lj-sheet .big canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-sheet .live { position: absolute; top: 8px; right: 8px; font: 400 10px var(--pixel); background: rgba(0,0,0,.7); color: #ff6b5a; padding: 3px 6px; border-radius: 5px; }
+.lj-sheet .live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff3b2f; margin-right: 5px; vertical-align: 1px; animation: ljpulse 1.4s infinite; }
+.lj-sheet canvas[hidden] + img + .live, .lj-sheet canvas[hidden] ~ .live { display: none; }
+@keyframes ljpulse { 50% { opacity: .25; } }
+.lj-ctl { display: grid; gap: 8px; margin-top: 14px; }
+.lj-row { display: grid; gap: 4px; }
+.lj-row .lb { font-size: 12px; color: var(--muted); }
+.lj-row .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.lj-row .seg button { border: 1px solid var(--line); background: var(--bg-2); color: var(--text); border-radius: 8px; padding: 5px 10px; font: 600 12px var(--sans); cursor: pointer; }
+.lj-row .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.lj-row .seg.cores button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.lj-row .seg.cores button[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.lj-sheet h2 { margin: 4px 0 2px; font-size: 24px; }
+.lj-sheet .by { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.lj-sheet .by .autor { border: 0; background: none; color: var(--accent); font: inherit; padding: 0; cursor: pointer; text-decoration: underline; }
+.lj-sheet .desc { color: var(--text); opacity: .85; margin: 0 0 14px; font-size: 15px; }
+.lj-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; margin: 0 0 16px; padding: 12px; background: var(--bg-2); border-radius: 10px; }
+.lj-facts dt { color: var(--muted); }
+.lj-facts dd { margin: 0; }
+.lj-facts dd.ok::before { content: "✓ "; color: var(--green); font-weight: 700; }
+.lj-sheet .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+.lj-sheet .lj-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.lj-relbox { padding: 0 18px 20px; }
+@media (min-width: 701px) { .lj-relbox { padding: 0 22px 22px; } }
+.lj-relbox h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.lj-rel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 6px; }
+@media (min-width: 701px) { .lj-rel { grid-template-columns: repeat(6, 1fr); } }
+.lj-rel .rel { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; font: 12px var(--sans); text-align: left; }
+.lj-rel .rel img { width: 96px; height: 96px; border-radius: 8px; image-rendering: pixelated; display: block; margin-bottom: 4px; background: #000; }
+.lj-sheet .x { position: absolute; z-index: 3; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-size: 18px; cursor: pointer; }
+.lj-card .pv .play { position: absolute; right: 8px; bottom: 8px; font: 600 11px var(--sans); background: rgba(0,0,0,.72); color: #fff; border-radius: 99px; padding: 4px 9px 4px 22px; opacity: 0; transition: opacity .15s; }
+.lj-card .pv .play::before { content: ""; position: absolute; left: 9px; top: 50%; transform: translateY(-50%); border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.lj-card:hover .pv .play, .lj-card:focus-visible .pv .play { opacity: 1; }
+@media (hover: none) { .lj-card .pv .play { opacity: 1; } }
+.lj-ord { font-size: 13px; color: var(--muted); }
+.lj-ord select { margin-left: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: 13px var(--sans); }
+
+/* ---------- v2: escuro, no jeito do AWTRIX Hub, do LaMetric Market e da loja do Raycast ---------- */
+body { --bg: #07080a; --bg-2: #0b0c0f; --card: #0e1014; --card-2: #15181d; --line: #1c2027; --muted: #8e96a3; background: var(--bg); }
+.top { background: rgba(7,8,10,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.wrap { max-width: 1160px; }
+.lj-eye { font: 400 11px var(--pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.lj-head { padding: 40px 0 0; }
+.lj-hero { display: grid; gap: 28px; align-items: center; }
+@media (min-width: 940px) { .lj-head { padding: 64px 0 0; } }
+.lj-hero-txt { max-width: 760px; margin: 0 auto; text-align: center; }
+.lj-hero-txt .lead, .lj-hero-txt .lj-search { margin-left: auto; margin-right: auto; }
+.lj-hero-txt .lj-search { text-align: left; }
+.lj-hero-txt .lj-stats { justify-content: center; }
+.lj-head h1 { font-size: clamp(32px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -0.025em; margin: 0 0 14px; }
+.lj-head h1 em { font-style: normal; color: var(--accent); }
+.lj-head .lead { font-size: 17px; line-height: 1.55; max-width: 560px; margin: 0 auto 22px; }
+.lj-search { display: block; max-width: 560px; }
+.lj-search input { padding: 15px 16px 15px 44px; border-radius: 14px; font-size: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); border: 0; }
+.lj-search svg { left: 16px; }
+.lj-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; font: 400 11px var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lj-stats b { font-weight: 400; color: var(--text); font-size: 15px; margin-right: 4px; }
+.lj-card .pv img { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; image-rendering: pixelated; background: #000; box-shadow: 0 0 0 calc(var(--s)*.035) #0d0d0d; }
+.lj-flag { position: absolute; top: 10px; left: 10px; font: 400 10px var(--pixel); letter-spacing: .05em; background: rgba(7,8,10,.85); color: var(--accent); border: 1px solid rgba(255,90,71,.4); padding: 3px 7px; border-radius: 6px; }
+.lj-tabs { margin: 40px auto 6px; border-radius: 99px; }
+.lj-tabs button { border-radius: 99px; }
+.lj-sec { margin: 40px 0 16px; align-items: end; }
+.lj-sec h2 { font-size: 24px; letter-spacing: -0.015em; }
+.lj-rail { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 760px) { .lj-rail { grid-template-columns: repeat(4, 1fr); } }
+.lj-grid { gap: 14px; }
+@media (min-width: 900px) { .lj-grid { grid-template-columns: repeat(4, 1fr); } }
+.lj-card { border-radius: 18px; padding: 8px; background: var(--card); transition: border-color .2s, transform .2s, box-shadow .2s; }
+.lj-card:hover { border-color: #2c313a; }
+.lj-card .pv { --s: 150px; padding: 18px 18% 22px; border-radius: 12px; background: var(--bg-2); }
+.lj-card .cubo { padding: 7.5% 7.5% 16%; border-radius: 8%; background: linear-gradient(160deg, #f4f1ea, #d9d4c9); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(0,0,0,.10), inset 0 -5px 9px rgba(0,0,0,.16), 0 14px 24px -12px rgba(0,0,0,.95); transition: transform .2s; }
+.lj-card:hover .cubo { transform: translateY(-3px); }
+.lj-card .pv img { box-shadow: 0 0 0 4px #0d0d0d; }
+.lj-card .bd { padding: 12px 6px 6px; gap: 6px; }
+.lj-card h3 { font-size: 15.5px; letter-spacing: -0.01em; }
+.lj-card .mt { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.lj-card .mt .cat::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.lj-card .mt .au { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-b { font-size: 10px; text-transform: uppercase; border: 1px solid var(--line); background: none; padding: 2px 7px; border-radius: 6px; }
+.lj-b.fw { background: none; color: var(--green); border-color: rgba(96,196,84,.35); }
+.lj-card .pv .play { background: var(--accent); }
+.lj-chips button { border-radius: 99px; background: none; }
+.lj-chips button[aria-pressed="true"] { color: #fff; }
+.lj-how { margin-top: 56px; }
+.lj-how div { border-radius: 18px; padding: 20px; }
+.lj-how b { letter-spacing: .05em; }
+dialog.lj-sheet { background: #0c0e11; border: 1px solid var(--line); }
+.lj-sheet .big { box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px rgba(0,0,0,.25), 0 0 0 22px #e8e4db, 0 30px 50px -20px #000; margin: 24px; }
+@media (max-width: 559px) {
+  .lj-card .pv { padding: 14px 12% 16px; }
+  .lj-card .pv .play { display: none; }
+  .lj-card .mt { flex-direction: column; gap: 2px; }
+  .lj-card .mt .au { font-size: 11.5px; }
+}
+</style>
+
+<section class="lj-head">
+  <div class="wrap lj-hero">
+    <div class="lj-hero-txt">
+      <div class="lj-eye">Loja · grátis</div>
+      <h1>Mostradores e miniapps <em>para o seu PomoDesk</em></h1>
+      <p class="lead">Abra qualquer um para ver funcionando. A prévia é o próprio firmware rodando no navegador, e você pode trocar o clima, a hora e os focos para ver como ele reage.</p>
+    <label class="lj-search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="2"/></svg><input id="lj-q" type="search" placeholder="Buscar: aquário, clima, música, IA…" aria-label="Buscar na loja"></label>
+      <div class="lj-stats"><span><b id="n-faces2">57</b> mostradores</span><span><b>5</b> miniapps</span><span><b>13</b> no firmware</span></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="lj-tabs" role="tablist">
+      <button role="tab" data-tab="faces" aria-selected="true">Mostradores<span class="n" id="n-faces"></span></button>
+      <button role="tab" data-tab="apps" aria-selected="false">Miniapps<span class="n" id="n-apps"></span></button>
+    </div>
+  </div>
+</section>
+
+<section class="lj-body">
+  <div class="wrap">
+    <div id="tab-faces">
+      <div id="lj-destaque">
+        <div class="lj-sec"><div><div class="lj-eye">Recém-saídos</div><h2>Novos e renovados</h2></div><p>Todos animados</p></div>
+        <div class="lj-rail" id="lj-rail"></div>
+      </div>
+      <div class="lj-sec"><div><div class="lj-eye">Catálogo</div><h2 id="lj-faces-h">Todos os mostradores</h2></div><label class="lj-ord">Ordem <select id="lj-ord"><option value="novos">Novos primeiro</option><option value="nome">Nome</option><option value="leves">Mais leves</option></select></label></div>
+      <div class="lj-chips" id="lj-chips"></div>
+      <div class="lj-grid" id="lj-faces"></div>
+    </div>
+    <div id="tab-apps" hidden>
+      <div class="lj-sec"><div><div class="lj-eye">Home Assistant</div><h2>Da sua casa</h2></div></div>
+      <div class="lj-grid lj-group" id="lj-casa"></div>
+      <div class="lj-sec"><div><div class="lj-eye">Script no PC</div><h2>Do seu computador</h2></div></div>
+      <div class="lj-grid lj-group" id="lj-pc"></div>
+    </div>
+
+    <div class="lj-how">
+      <div><b>01 · Teste aqui</b><p>A prévia é o firmware do relógio rodando no navegador. Troque o clima, a hora e a situação para ver como ele reage.</p></div>
+      <div><b>02 · Instale pelo painel</b><p>Abra o painel do relógio no celular. Mostradores ficam na aba Relógio e miniapps na aba Miniapps, prontos para instalar.</p></div>
+      <div><b>03 · Troque quando quiser</b><p>"Ver no relógio" testa por 15 segundos antes de salvar. Não gostou? Volte para o anterior com um toque.</p></div>
+    </div>
+  </div>
+</section>
+
+<dialog class="lj-sheet" id="lj-sheet" aria-labelledby="lj-s-name">
+  <button class="x" type="button" aria-label="Fechar" id="lj-x">×</button>
+  <div class="inner">
+  <div class="top">
+    <div class="stage">
+      <div class="big"><canvas id="lj-live" width="240" height="240" hidden aria-label="Prévia ao vivo"></canvas><img id="lj-s-img" alt="" width="240" height="240"><span class="live">AO VIVO</span></div>
+      <div class="lj-ctl" id="lj-ctl" hidden></div>
+    </div>
+    <div class="info">
+      <h2 id="lj-s-name"></h2>
+      <p class="by" id="lj-s-by"></p>
+      <p class="desc" id="lj-s-desc"></p>
+      <dl class="lj-facts" id="lj-s-facts"></dl>
+      <div class="acts" id="lj-s-acts"></div>
+      <p class="lj-note" id="lj-s-note"></p>
+    </div>
+  </div>
+  <div class="lj-relbox"><h3>Parecidos</h3><div class="lj-rel" id="lj-s-rel"></div></div>
+  </div>
+</dialog>
+
+<script src="sim/smalltv-wasm.js?v=127d65db"></script>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-main">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>PomoDesk</span></a>
+        <p>Firmware de código aberto para o GeekMagic SmallTV Ultra. Feito por Davi Mattos.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <h3>Site</h3>
+        <a href="./">Início</a>
+        <a href="galeria.html">Recursos</a>
+        <a href="docs.html">Docs</a>
+        <a href="versoes.html">Versões</a>
+        <a href="novidades.html">Novidades</a>
+        <a href="jogo.html">Jogo</a>
+      </nav>
+      <nav class="foot-nav" aria-label="Projeto">
+        <h3>Projeto</h3>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro"><span class="gh" aria-hidden="true"></span>Código no GitHub</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/issues">Relatar um problema</a>
+        <a href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/LICENSE">Licença GPL v3</a>
+        <a href="en/" hreflang="en" lang="en">English</a>
+      </nav>
+    </div>
+    <p class="fine">GeekMagic e SmallTV são marcas dos seus donos. Este é um projeto independente, sem ligação com a GeekMagic. Gravar outro firmware é por sua conta e risco.</p>
+  </div>
+</footer>
+
+<script src="faces.js?v=0b04f8b5"></script>
+<script src="proto/loja.js?v=v1271c"></script>
+<script src="site.js?v=8"></script>
+</body>
+</html>

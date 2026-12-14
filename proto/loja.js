@@ -1,0 +1,324 @@
+// Loja (protótipo): mostradores do catálogo e embutidos, miniapps, e uma prévia ao vivo no detail que roda o
+// firmware em WebAssembly (sim/smalltv-wasm.js), com clima, hora, focos, Pomodoro e os estados de exemplo dos miniapps.
+(function () {
+  var root = window.SITE_ROOT || '';
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FW_ATUAL = '1.27.0';
+  // protótipo: simulador e prévias da 1.27.1 (ícone do clima animado nos pacotes de clima)
+  var WASM = root + 'proto/sim1271/smalltv-sim.wasm?v=1271a';
+  var V1271 = { 'bebas-gigante': 1, pilula: 1, infografico: 1, modular: 1, bento: 1 };
+  var ARQ1271 = { bento: 1, 'bebas-gigante': 1 };  // pacotes que mudaram na 1.27.1 (Bebas: máxima/mínima numa linha)
+  var NOVOS = ['aquario', 'fogueira', 'inverno', 'gato-soneca', 'astronauta', 'janela'];
+  var DESTAQUE = NOVOS.concat(['globo', 'quartinho', 'koi', 'odisseia-estelar']);
+  var ESTILOS = [['all', 'Todos'], ['anim', 'Animados'], ['pixel', 'Pixel art'], ['digital', 'Digital'], ['analogico', 'Analógico'], ['retro', 'Retrô'], ['esportivo', 'Esportivo'], ['builtin', 'Já no relógio']];
+  var ESTILO_APP = { vidro: 'Vidro', player: 'Player', mini: 'Mini', trio: 'Trio', arcade: 'Arcade', 'clawd-rosto': 'Rosto do Clawd', clawd: 'Clawd', codex: 'Codex', 'clawd-mesa': 'Clawd na mesa', combinado: 'Claude e Codex' };
+  var LCD = [6, 10];  // embutidos com o tom verde
+  var WX = {
+    sol: { n: 'Sol', t: 23.4, tmin: 14, tmax: 27, hum: 44, code: 1, rainIn: 0 },
+    chuva: { n: 'Chuva', t: 19, tmin: 15, tmax: 21, hum: 86, code: 61, rainIn: 0 },
+    tempestade: { n: 'Tempestade', t: 18, tmin: 14, tmax: 20, hum: 94, code: 95, rainIn: 5 },
+    frio: { n: 'Frio', t: 8, tmin: 4, tmax: 12, hum: 65, code: 3, rainIn: 0 },
+    neve: { n: 'Neve', t: -2, tmin: -5, tmax: 1, hum: 80, code: 71, rainIn: 0 }
+  };
+  var HORAS = { manha: { n: 'Manhã', h: 8, m: 14, day: true }, tarde: { n: 'Tarde', h: 14, m: 37, day: true }, noite: { n: 'Noite', h: 21, m: 41, day: false } };
+  var FOCOS = { 0: 'Nenhum', 3: '3 de 8', 8: 'Meta batida' };
+
+  var faces = [], packs = [], apps = [], estilo = 'all', ordem = 'novos', q = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function kb(n) { return (n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB'; }
+  function img(src, alt) { var i = new Image(240, 240); i.src = src; i.alt = alt || ''; i.loading = 'lazy'; i.decoding = 'async'; return i; }
+  function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
+  function curta(v) { return String(v).replace(/\.0$/, ''); }
+  var cache = {};
+  function texto(url) { return cache[url] || (cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.text(); })); }
+
+  // ---------- prévia ao vivo ----------
+  var simP = null, SIM = null;
+  function getSim() {
+    if (!simP) simP = window.SmallTVSim.create(WASM).then(function (s) { SIM = s; s.setLang(0); s.setCity('Florianopolis'); return s; });
+    return simP;
+  }
+  var pv = null, raf = 0, t0 = 0, lastStep = -1, queue = [], lastQ = 0, ctx = null, token = 0;
+
+  function aplicaPomo(el) {
+    if (pv.pomo) SIM.setPomodoro({ phase: 1, running: true, remainingMs: Math.max(0, 18 * 60000 + 31000 - el), totalMs: 25 * 60000, cycleDone: 1, longEvery: 4, today: pv.focos, dailyGoal: 8, activity: 2, streak: 5 });
+    else SIM.setPomodoro({ phase: 0, today: pv.focos, dailyGoal: 8, streak: 5 });
+  }
+  function aplicaAmbiente() {
+    var w = WX[pv.wx], h = HORAS[pv.hora];
+    SIM.setWeather({ on: true, t: w.t, tmin: w.tmin, tmax: w.tmax, hum: w.hum, code: w.code, day: h.day, rainIn: w.rainIn, fahr: false });
+    SIM.setDisplay({ warm: 0, lcdGreen: !!pv.lcd, brightness: 100 });
+    SIM.setAccentHex(pv.cor || '#f2f2f2');
+  }
+  function passo(el, full) {
+    var h = HORAS[pv.hora];
+    SIM.setTime(new Date(new Date(2026, 10, 16, h.h, h.m, 55).getTime() + el), { hour12: !!pv.h12 });
+    SIM.setMs((1000 + el) >>> 0);
+    aplicaPomo(el);
+    if (!(pv.item.builtin && pv.item.idx === 5)) {  // só o Flip tem quadros intermediários que valem mostrar
+      SIM.render(full || pv.item.kind === 'app');  // miniapps: a capa de exemplo do simulador cobre a tela toda, então redesenha tudo
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(SIM.rgba()), 240, 240), 0, 0);
+      return;
+    }
+    var fr = SIM.renderFrames(full);
+    if (fr.length > 2) {  // o giro das plaquinhas do Flip: toca os quadros guardados
+      queue = fr.filter(function (f, k) { return k % 2 === 0 || k === fr.length - 1; });
+      ctx.putImageData(queue.shift(), 0, 0); lastQ = performance.now();
+    } else ctx.putImageData(fr[fr.length - 1], 0, 0);
+  }
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    if (document.hidden || !pv) return;
+    if (queue.length) { if (now - lastQ >= 40) { ctx.putImageData(queue.shift(), 0, 0); lastQ = now; } return; }
+    var el = now - t0, st = Math.floor(el / 100);
+    if (st === lastStep) return;
+    lastStep = st; passo(el, false);
+  }
+  function carregaItem() {
+    var meu = ++token, it = pv.item;
+    var dados = it.builtin ? Promise.resolve(null) : texto(it.file);
+    var est = it.kind === 'app' ? texto(root + 'miniapps/estados/' + it.id + '.json').then(JSON.parse).catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([getSim(), dados, est]).then(function (r) {
+      if (meu !== token) return;
+      if (it.kind === 'app' && r[2] && !pv.estados) { pv.estados = r[2].estados; if (pv.estado == null) pv.estado = r[2].capa || 0; controles(); }
+      SIM.clearAppData();
+      if (it.builtin) { SIM.unloadPack(); SIM.setTheme(it.idx); }
+      else {
+        var ok = SIM.loadPack(r[1]);
+        if (!ok.ok) throw new Error(ok.err);
+        SIM.setCoverGlass(it.id === 'musica-vidro');
+        enviaEstado();
+      }
+      aplicaAmbiente();
+      $('lj-live').hidden = false; $('lj-s-img').hidden = true;
+      queue = []; passo(performance.now() - t0, true);
+      if (!raf && !still) raf = requestAnimationFrame(loop);
+    }).catch(function () { $('lj-live').hidden = true; $('lj-s-img').hidden = false; $('lj-ctl').hidden = true; });
+  }
+  function enviaEstado() {
+    if (!pv.estados) return;
+    SIM.clearAppData();
+    var e = pv.estados[pv.estado] || pv.estados[0];
+    (e.envios || []).forEach(function (x) { var o = { ttl: 86400, values: x.values }; if (x.live) o.live = x.live; SIM.putAppData(o); });
+  }
+  function muda(k, v) {
+    pv[k] = v;
+    if (!SIM) return;
+    if (k === 'estado') enviaEstado();
+    aplicaAmbiente();
+    queue = []; passo(performance.now() - t0, true);
+    controles();
+  }
+  function para() { if (raf) cancelAnimationFrame(raf); raf = 0; pv = null; token++; queue = []; }
+
+  // ---------- controles ao lado da prévia ----------
+  function linha(rotulo, opcoes, chave) {
+    var d = el('div', 'lj-row'); d.appendChild(el('span', 'lb', rotulo));
+    var g = el('div', 'seg');
+    opcoes.forEach(function (o) {
+      var b = el('button', null, o[1]); b.type = 'button';
+      b.setAttribute('aria-pressed', String(pv[chave]) === String(o[0]));
+      b.onclick = function () { muda(chave, o[0]); };
+      g.appendChild(b);
+    });
+    d.appendChild(g); return d;
+  }
+  function controles() {
+    var c = $('lj-ctl'); c.textContent = ''; c.hidden = false;
+    var it = pv.item;
+    if (it.kind === 'app') {
+      if (pv.estados) c.appendChild(linha('Situação', pv.estados.map(function (e, i) { return [i, e.n]; }), 'estado'));
+      c.appendChild(linha('Hora', Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
+      return;
+    }
+    c.appendChild(linha('Clima', Object.keys(WX).map(function (k) { return [k, WX[k].n]; }), 'wx'));
+    c.appendChild(linha('Hora', Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
+    c.appendChild(linha('Focos do dia', Object.keys(FOCOS).map(function (k) { return [+k, FOCOS[k]]; }), 'focos'));
+    c.appendChild(linha('Pomodoro', [[false, 'Parado'], [true, 'Em foco']], 'pomo'));
+    if (it.builtin) {
+      c.appendChild(linha('Formato', [[false, '24 h'], [true, '12 h']], 'h12'));
+      if (LCD.indexOf(it.idx) >= 0) c.appendChild(linha('Tom verde', [[false, 'Desligado'], [true, 'Ligado']], 'lcd'));
+      else {
+        var d = el('div', 'lj-row'); d.appendChild(el('span', 'lb', 'Cor dos números'));
+        var g = el('div', 'seg cores');
+        ['#f2f2f2', '#ff5a47', '#60c454', '#4aa3ff', '#ffc23d', '#c08bff'].forEach(function (h) {
+          var b = el('button', 'cor'); b.type = 'button'; b.style.background = h; b.setAttribute('aria-label', 'Cor ' + h);
+          b.setAttribute('aria-pressed', (pv.cor || '#f2f2f2') === h); b.onclick = function () { muda('cor', h); };
+          g.appendChild(b);
+        });
+        d.appendChild(g); c.appendChild(d);
+      }
+    }
+  }
+
+  // ---------- detalhe ----------
+  function fact(k, v, cls) { var dl = $('lj-s-facts'); dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', cls, v)); }
+  function abrir(it, grupo) {
+    para();
+    pv = { item: it, wx: 'sol', hora: 'tarde', focos: 3, pomo: false, lcd: false, cor: null, h12: false, estado: null, estados: null };
+    $('lj-s-img').src = it.anim && !still ? it.anim : it.preview; $('lj-s-img').alt = 'Prévia de ' + it.name;
+    $('lj-s-img').hidden = false; $('lj-live').hidden = true;
+    $('lj-s-name').textContent = grupo && grupo.itens.length > 1 ? grupo.nome + ': ' + it.estilo : it.name;
+    var por = $('lj-s-by'); por.textContent = '';
+    if (it.author) { por.appendChild(document.createTextNode('por ')); var a = el('button', 'autor', it.author); a.type = 'button'; a.onclick = function () { $('lj-sheet').close(); buscar(it.author); }; por.appendChild(a); }
+    else por.textContent = it.builtin ? 'Já vem no relógio' : '';
+    $('lj-s-desc').textContent = it.desc;
+    $('lj-s-facts').textContent = '';
+    if (it.builtin) fact('Compatível', 'Vem em todas as versões', 'ok');
+    else {
+      fact('Compatível', verNum(it.fw) <= verNum(FW_ATUAL) ? 'Funciona na versão atual (' + curta(FW_ATUAL).replace(/\.0$/, '') + '), desde a ' + curta(it.fw) : 'Precisa da ' + curta(it.fw), 'ok');
+      fact('Ocupa no relógio', kb(it.size));
+    }
+    if (grupo) fact('Precisa', grupo.precisa);
+    var ac = $('lj-s-acts'); ac.textContent = '';
+    var ins = el('a', 'btn primary small', it.builtin ? 'Escolher no painel' : 'Instalar pelo painel'); ins.href = 'http://smalltv.local/'; ins.target = '_blank'; ins.rel = 'noopener';
+    ac.appendChild(ins);
+    if (it.doc) { var how = el('a', 'btn small', 'Como configurar'); how.href = it.doc; ac.appendChild(how); }
+    if (!it.builtin) { var d = el('a', 'btn small ghost', 'Baixar .json'); d.href = it.file; d.download = it.id + '.json'; ac.appendChild(d); }
+    $('lj-s-note').textContent = (it.builtin ? 'Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. Escolha na aba Relógio.' : 'Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. ' + (it.kind === 'app' ? 'Instale na aba Miniapps.' : 'Instale na aba Relógio, sem baixar nada.')) + (it.credit ? ' ' + it.credit : '');
+    parecidos(it);
+    $('lj-ctl').hidden = true;
+    var dlg = $('lj-sheet'); if (!dlg.open) dlg.showModal();
+    dlg.querySelector('.inner').scrollTop = 0;
+    history.replaceState(null, '', '#' + it.id);
+    t0 = performance.now(); lastStep = -1;
+    controles();
+    carregaItem();
+  }
+  function parecidos(it) {
+    var box = $('lj-s-rel'); box.textContent = '';
+    if (it.kind === 'app') { box.parentNode.hidden = true; return; }
+    var tag = (it.tags || [])[0];
+    var l = faces.filter(function (f) { return f !== it && (f.tags || []).indexOf(tag) >= 0; }).sort(function (a, b) { return (b.anim ? 1 : 0) - (a.anim ? 1 : 0); }).slice(0, 6);
+    box.parentNode.hidden = !l.length;
+    l.forEach(function (f) {
+      var b = el('button', 'rel'); b.type = 'button'; b.appendChild(img(f.preview, '')); b.appendChild(el('span', null, f.name));
+      b.onclick = function () { abrir(f); }; box.appendChild(b);
+    });
+  }
+
+  // ---------- grade ----------
+  var ROTULO = {}; ESTILOS.forEach(function (e) { ROTULO[e[0]] = e[1]; });
+  function kb(n) { return n ? Math.max(1, Math.round(n / 1024)) + ' KB' : ''; }
+  // cartão no jeito das lojas de relógio de pixel: a tela num "aparelho", nome, categoria, autor e etiquetas
+  function faceCard(f) {
+    var c = el('button', 'lj-card'); c.type = 'button';
+    var pvw = el('div', 'pv'); var cb = el('div', 'cubo'); cb.appendChild(img(f.anim && !still ? f.anim : f.preview, 'Prévia de ' + f.name)); pvw.appendChild(cb);
+    if (f.novo) pvw.appendChild(el('span', 'lj-flag', 'NOVO'));
+    pvw.appendChild(el('span', 'play', 'Testar')); c.appendChild(pvw);
+    var bd = el('div', 'bd');
+    bd.appendChild(el('h3', null, f.name));
+    var mt = el('div', 'mt');
+    var cat = el('span', 'cat', ROTULO[(f.tags || [])[0]] || (f.builtin ? 'No firmware' : 'Mostrador')); mt.appendChild(cat);
+    mt.appendChild(el('span', 'au', f.builtin ? 'PomoDesk' : (f.author || '')));
+    bd.appendChild(mt);
+    var bs = el('div', 'lj-badges');
+    if (f.builtin) bs.appendChild(el('span', 'lj-b fw', 'no relógio'));
+    if (f.anim) bs.appendChild(el('span', 'lj-b', 'animado'));
+    if (f.size) bs.appendChild(el('span', 'lj-b', kb(f.size)));
+    bd.appendChild(bs);
+    c.appendChild(bd);
+    c.onclick = function () { abrir(f); };
+    return c;
+  }
+  function appCard(grupo) {
+    var cur = grupo.itens[0];
+    var c = el('div', 'lj-card lj-app'); c.tabIndex = 0; c.setAttribute('role', 'button');
+    var pvw = el('div', 'pv'); var im = img(cur.preview, 'Prévia de ' + cur.name); var cb = el('div', 'cubo'); cb.appendChild(im); pvw.appendChild(cb); pvw.appendChild(el('span', 'play', 'Ao vivo')); c.appendChild(pvw);
+    var bd = el('div', 'bd'); bd.appendChild(el('h3', null, grupo.nome)); bd.appendChild(el('p', null, grupo.desc || cur.desc));
+    if (grupo.itens.length > 1) {
+      var st = el('div', 'styles');
+      grupo.itens.forEach(function (it, i) {
+        var b = el('button', null, it.estilo); b.type = 'button'; b.setAttribute('aria-pressed', i === 0);
+        b.onclick = function (ev) { ev.stopPropagation(); cur = it; im.src = it.preview; st.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); };
+        st.appendChild(b);
+      });
+      bd.appendChild(st);
+    }
+    bd.appendChild(el('div', 'lj-need', 'PRECISA: ' + grupo.precisa.toUpperCase()));
+    c.appendChild(bd);
+    c.onclick = function () { abrir(cur, grupo); };
+    c.onkeydown = function (e) { if (e.key === 'Enter') abrir(cur, grupo); };
+    grupo.itens.forEach(function (it) { it.grupo = grupo; });
+    return c;
+  }
+  function filtra(f) {
+    if (q && norm(f.name + ' ' + f.desc + ' ' + (f.author || '') + ' ' + (f.tags || []).join(' ')).indexOf(q) < 0) return false;
+    if (estilo === 'all') return true;
+    if (estilo === 'anim') return !!f.anim;
+    if (estilo === 'builtin') return !!f.builtin;
+    return (f.tags || []).indexOf(estilo) >= 0;
+  }
+  var ORD = {
+    novos: function (a, b) { return (b.novo - a.novo) || ((b.anim ? 1 : 0) - (a.anim ? 1 : 0)) || ((a.builtin ? 1 : 0) - (b.builtin ? 1 : 0)); },
+    nome: function (a, b) { return a.name.localeCompare(b.name, 'pt'); },
+    leves: function (a, b) { return (a.size || 0) - (b.size || 0); }
+  };
+  function desenha() {
+    var g = $('lj-faces'); g.textContent = '';
+    var l = faces.filter(filtra).sort(ORD[ordem]);
+    l.forEach(function (f) { g.appendChild(faceCard(f)); });
+    if (!l.length) g.appendChild(el('p', 'lj-empty', 'Nada encontrado. Tente outra palavra ou outro estilo.'));
+    $('lj-destaque').hidden = !!q || estilo !== 'all';
+    $('lj-faces-h').textContent = q || estilo !== 'all' ? l.length + (l.length === 1 ? ' mostrador' : ' mostradores') : 'Todos os mostradores';
+    ['lj-casa', 'lj-pc'].forEach(function (id) {
+      $(id).querySelectorAll('.lj-card').forEach(function (c) { c.hidden = !!q && norm(c.textContent).indexOf(q) < 0; });
+    });
+  }
+  function buscar(t) { $('lj-q').value = t; q = norm(t); aba('faces'); desenha(); $('lj-q').scrollIntoView({ block: 'center' }); }
+  function aba(t) {
+    document.querySelectorAll('.lj-tabs button').forEach(function (x) { x.setAttribute('aria-selected', x.dataset.tab === t); });
+    $('tab-faces').hidden = t !== 'faces'; $('tab-apps').hidden = t !== 'apps';
+  }
+
+  ESTILOS.forEach(function (e) {
+    var b = el('button', null, e[1]); b.type = 'button'; b.setAttribute('aria-pressed', e[0] === 'all');
+    b.onclick = function () { estilo = e[0]; $('lj-chips').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); desenha(); };
+    $('lj-chips').appendChild(b);
+  });
+  $('lj-ord').onchange = function () { ordem = this.value; desenha(); };
+  $('lj-q').oninput = function () { q = norm(this.value.trim()); desenha(); };
+  document.querySelectorAll('.lj-tabs button').forEach(function (b) { b.onclick = function () { aba(b.dataset.tab); }; });
+  $('lj-x').onclick = function () { $('lj-sheet').close(); };
+  $('lj-sheet').onclick = function (e) { if (e.target === this) this.close(); };
+  $('lj-sheet').addEventListener('close', function () { if (this.open) return; para(); history.replaceState(null, '', location.pathname); });  // o evento chega depois: se já reabriu, não desliga a prévia nova
+  ctx = $('lj-live').getContext('2d');
+
+  var base = function (u, dir) { return /^https?:/.test(u) ? u : root + dir + u; };
+  Promise.all([
+    fetch(root + 'catalog/index.json').then(function (r) { return r.json(); }),
+    fetch(root + 'miniapps/index.json').then(function (r) { return r.json(); })
+  ]).then(function (res) {
+    packs = res[0].faces.map(function (f) {
+      return { kind: 'face', id: f.id, name: f.name, desc: f.desc, author: f.author, size: f.size, fw: f.fw, tags: f.tags || [],
+        file: ARQ1271[f.id] ? root + 'proto/cat1271/' + f.id + '.json' : base(f.file, 'catalog/'),
+        preview: V1271[f.id] ? root + 'proto/cat1271/' + f.id + '.png' : base(f.preview, 'catalog/'),
+        anim: V1271[f.id] ? root + 'proto/cat1271/' + f.id + '.gif' : (f.anim ? base(f.anim, 'catalog/') : null), novo: NOVOS.indexOf(f.id) >= 0 };
+    });
+    var bi = (window.BUILTIN_FACES || []).map(function (f, i) { return { kind: 'face', id: 'embutido-' + f.id, idx: i, name: f.name, desc: f.desc, tags: f.tags || [], preview: f.preview, builtin: true, novo: false }; });
+    faces = packs.concat(bi);
+    $('n-faces').textContent = faces.length;
+    var dest = DESTAQUE.map(function (id) { return packs.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+    dest.slice(0, 8).forEach(function (f) { $('lj-rail').appendChild(faceCard(f)); });
+    apps = res[1].apps.map(function (a) {
+      var est = a.id.replace(/^(musica|tokensmall|casa)-/, '');
+      return { kind: 'app', id: a.id, name: a.name, desc: a.desc, size: a.size, fw: a.fw, group: a.group, doc: a.doc, credit: a.credit, author: a.author,
+        file: base(a.file, 'miniapps/'), preview: base(a.preview, 'miniapps/'), estilo: ESTILO_APP[est] || a.name };
+    });
+    var casa = apps.filter(function (a) { return a.group === 'casa'; });
+    casa.forEach(function (a) { $('lj-casa').appendChild(appCard({ nome: a.name, itens: [a], precisa: 'Home Assistant' })); });
+    var mus = apps.filter(function (a) { return a.group === 'musica'; });
+    var ia = apps.filter(function (a) { return a.group === 'ia'; });
+    if (mus.length) $('lj-pc').appendChild(appCard({ nome: 'Música', desc: 'A música que toca no PC, com a capa do álbum e o progresso.', itens: mus, precisa: 'script no PC' }));
+    if (ia.length) $('lj-pc').appendChild(appCard({ nome: 'Uso de IA', desc: 'Quanto do limite do Claude, do Codex e do Antigravity você já usou, com mascotes.', itens: ia, precisa: 'TokenSmall no PC' }));
+    $('n-apps').textContent = casa.length + (mus.length ? 1 : 0) + (ia.length ? 1 : 0);
+    desenha();
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (h) {
+      var f = faces.concat(apps).filter(function (x) { return x.id === h; })[0];
+      if (f) { if (f.kind === 'app') aba('apps'); abrir(f, f.grupo); }
+    }
+  });
+})();
