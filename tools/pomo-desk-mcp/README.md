@@ -1,6 +1,6 @@
-# Pomo Desk MCP
+# SmallTV PomoDesk MCP
 
-Create visualizers and live miniapps for Smalltv Pomo Desk from an MCP client. Give it a short description, choose a layout and sample value, and get the screen as the clock draws it, plus the complete JSON package to install. You stay in control of what goes on your clock.
+Create visualizers and live miniapps for SmallTV PomoDesk from an MCP client. Give it a short description, choose a layout and sample value, and get the screen as the clock draws it, plus the complete JSON package to install. You stay in control of what goes on your clock.
 
 ## Build the preview
 
@@ -61,7 +61,7 @@ Two worked examples are drawn for this server, each with the script that writes 
 
 1. **`list_visualizers`** lists the clock, numeric metric, gauge and text status templates.
 2. **`create_visualizer`** takes a template, short title, package ID and optionally a palette and sample. Miniapps also need a unique, prefixed field name. It returns `packageJson` (save it as the given `filename`), a PNG preview and a sample data body if needed. Miniapps show `--` and a NO DATA notice while their field is missing or expired, and keep a real zero.
-3. Import the package in your Pomo Desk web panel: **Miniapps → Install miniapp from a file**, or **Clock → More faces → Install from a file** for the clock template. The generated live-data miniapps require firmware 1.26.2 or later. Use the [Home Assistant setup guide](../../docs/HOME-ASSISTANT.md) to wire up real values. A sample is never sent by the MCP.
+3. Import the package in your SmallTV PomoDesk web panel: **Miniapps → Install miniapp from a file**, or **Clock → More faces → Install from a file** for the clock template. The generated live-data miniapps require firmware 1.26.2 or later. Use the [Home Assistant setup guide](../../docs/HOME-ASSISTANT.md) to wire up real values. A sample is never sent by the MCP.
 
 ### Preview
 
