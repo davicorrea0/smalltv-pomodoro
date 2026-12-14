@@ -266,7 +266,7 @@ details.note li + li { margin-top: 4px; }
 
 /* Downloads */
 .download {
-  display: grid; gap: 16px; align-items: center;
+  display: grid; gap: 16px; align-items: center; margin-bottom: 18px;
   background: linear-gradient(135deg, #1d1416, var(--card));
   border: 1px solid #3a2523; border-radius: var(--radius); padding: 22px;
 }

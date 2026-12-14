@@ -212,7 +212,7 @@
     bd.appendChild(el('h3', null, f.name));
     var mt = el('div', 'mt');
     var cat = el('span', 'cat', ROTULO[(f.tags || [])[0]] || (f.builtin ? 'No firmware' : 'Mostrador')); mt.appendChild(cat);
-    mt.appendChild(el('span', 'au', f.builtin ? 'PomoDesk' : (f.author || '')));
+    mt.appendChild(el('span', 'au', f.builtin ? 'SmallTV PomoDesk' : (f.author || '')));
     bd.appendChild(mt);
     var bs = el('div', 'lj-badges');
     if (f.builtin) bs.appendChild(el('span', 'lj-b fw', 'no relógio'));

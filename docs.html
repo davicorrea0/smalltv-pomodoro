@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- seo: gerado por scripts/site-seo.cjs (repositório principal); não edite à mão -->
-<title>Como instalar e usar o Smalltv Pomo Desk — guia passo a passo</title>
-<meta name="description" content="Guia passo a passo do Smalltv Pomo Desk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
+<title>Como instalar e usar o SmallTV PomoDesk — guia passo a passo</title>
+<meta name="description" content="Guia passo a passo do SmallTV PomoDesk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
 <link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/docs.html">
 <link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/docs.html">
 <link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/docs.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Smalltv Pomo Desk">
-<meta property="og:title" content="Como instalar e usar o Smalltv Pomo Desk — guia passo a passo">
-<meta property="og:description" content="Guia passo a passo do Smalltv Pomo Desk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
+<meta property="og:site_name" content="SmallTV PomoDesk">
+<meta property="og:title" content="Como instalar e usar o SmallTV PomoDesk — guia passo a passo">
+<meta property="og:description" content="Guia passo a passo do SmallTV PomoDesk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
 <meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/docs.html">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
 <meta property="og:image:width" content="1160">
 <meta property="og:image:height" content="950">
-<meta property="og:image:alt" content="Os mostradores do Smalltv Pomo Desk">
+<meta property="og:image:alt" content="Os mostradores do SmallTV PomoDesk">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Como instalar e usar o Smalltv Pomo Desk — guia passo a passo">
-<meta name="twitter:description" content="Guia passo a passo do Smalltv Pomo Desk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
+<meta name="twitter:title" content="Como instalar e usar o SmallTV PomoDesk — guia passo a passo">
+<meta name="twitter:description" content="Guia passo a passo do SmallTV PomoDesk: instalar, conectar ao Wi-Fi, achar o painel, usar o Pomodoro, mostradores, fotos, clima, backup, recuperação e perguntas frequentes.">
 <meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
-<meta name="twitter:image:alt" content="Os mostradores do Smalltv Pomo Desk">
+<meta name="twitter:image:alt" content="Os mostradores do SmallTV PomoDesk">
 <!-- /seo -->
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="img/tomate.svg" type="image/svg+xml">
@@ -38,11 +38,11 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV Pomodoro</span></a>
+    <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
     <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
     <nav class="nav">
       <a href="./">Início</a>
-      <a href="galeria.html">Recursos</a>
+      <a href="galeria.html">Loja</a>
       <a href="docs.html" aria-current="page">Docs</a>
       <a href="versoes.html">Versões</a>
       <a href="novidades.html">Novidades</a>
@@ -112,7 +112,7 @@
   <div class="note warn"><p><strong>Deu ERROR[4]: Not Enough Space?</strong> O espaço de atualização de fábrica varia de um relógio para outro. Resolva em dois passos:</p>
    <ol style="margin:6px 0 0;padding-left:20px;color:var(--muted)">
     <li>Envie primeiro o <a href="firmware/smalltv-loader.bin" download><code>smalltv-loader.bin</code></a> (284 KB, <a href="firmware/smalltv-loader.sha256">SHA-256</a>) pelo mesmo <strong>Firmware Upgrade</strong>. A tela continua acesa mostrando a rede <code>SmallTV-Loader</code> e o endereço <code>192.168.4.1</code>.</li>
-    <li>Entre na rede aberta <code>SmallTV-Loader</code>, abra <code>http://192.168.4.1/</code> e envie o <code>.bin</code> do PomoDesk (não use <code>.bin.gz</code>). A tela mostra a barra de progresso; <strong>não desligue o relógio</strong> até aparecer a tela inicial do PomoDesk. Veja as telas e detalhes em <a href="#trocar-firmware">SmallTV Loader e troca de firmware</a>.</li>
+    <li>Entre na rede aberta <code>SmallTV-Loader</code>, abra <code>http://192.168.4.1/</code> e envie o <code>.bin</code> do SmallTV PomoDesk (não use <code>.bin.gz</code>). A tela mostra a barra de progresso; <strong>não desligue o relógio</strong> até aparecer a tela inicial do SmallTV PomoDesk. Veja as telas e detalhes em <a href="#trocar-firmware">SmallTV Loader e troca de firmware</a>.</li>
    </ol></div>
   <div class="note"><p><strong>Fotos e GIFs do firmware de fábrica:</strong> a instalação formata a memória de arquivos, então as fotos do original <strong>não ficam</strong>. O Wi-Fi salvo fica; os ajustes começam do zero. Envie as fotos de novo pelo painel depois.</p></div>
 
@@ -291,13 +291,13 @@
   <div class="wrap">
     <div class="foot-main">
       <div class="foot-brand">
-        <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV Pomodoro</span></a>
+        <a class="brand" href="./"><img class="px" src="img/tomate.svg" alt=""><span>SmallTV PomoDesk</span></a>
         <p>Firmware de código aberto para o GeekMagic SmallTV Ultra. Feito por Davi Mattos.</p>
       </div>
       <nav class="foot-nav" aria-label="Site">
         <h3>Site</h3>
         <a href="./">Início</a>
-        <a href="galeria.html">Recursos</a>
+        <a href="galeria.html">Loja</a>
         <a href="docs.html">Docs</a>
         <a href="versoes.html">Versões</a>
         <a href="novidades.html">Novidades</a>

@@ -114,6 +114,7 @@ body.pd2 .pd-hero .device-caption { font: 500 13px var(--sans); color: var(--mut
 /* seções reaproveitadas (instalar, mexer) */
 body.pd2 #instalar, body.pd2 #mexer { padding: 72px 0; }
 body.pd2 #instalar h2, body.pd2 #mexer h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.1; }
+body.pd2 .download { margin-bottom: 18px; }
 
 /* ---------- Painel no celular: o painel anima no celular e o relógio responde ---------- */
 .pd-app .wrap { display: grid; gap: 40px; align-items: center; }
@@ -129,11 +130,11 @@ body.pd2 #instalar h2, body.pd2 #mexer h2 { font-size: clamp(30px, 3.8vw, 46px);
 .pd-passos li.on::before { color: var(--accent); }
 .pd-app-nota { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
 .pd-app-palco { display: flex; justify-content: center; }
-.pd-cel { position: relative; width: min(300px, 50vw); aspect-ratio: 810 / 1600; flex: none; filter: drop-shadow(0 40px 50px rgba(0,0,0,.7)); }
-.pd-cel canvas { position: absolute; left: 6.006%; top: 3.615%; width: 87.987%; height: 92.77%; border-radius: 15.1% / 7.25%; background: #000; }
-.pd-cel img { position: relative; display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+.pd-cel { position: relative; width: min(286px, 50vw); aspect-ratio: 780 / 1624; padding: 11px; border-radius: 44px; flex: none; background: linear-gradient(155deg, #2b303a 0%, #15181e 50%, #0d0f13 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.08), 0 40px 60px -16px rgba(0,0,0,.85); box-sizing: border-box; }
+.pd-cel canvas { display: block; width: 100%; height: 100%; border-radius: 34px; background: #0b0b0d; }
+.pd-cel::after { content: ""; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 68px; height: 17px; border-radius: 99px; background: #000; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 @media (max-width: 639px) {
-  .pd-cel { width: min(72vw, 280px); }
+  .pd-cel { width: min(72vw, 272px); }
 }
 
 /* ---------- Ao longo do dia, no estilo da faixa do TRMNL: colunas sem cartão, linha fina, título, texto e um detalhe ---------- */
