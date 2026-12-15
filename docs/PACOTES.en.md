@@ -1,8 +1,14 @@
 # Face packages (install without updating the firmware)
 
-Translation of [PACOTES.md](PACOTES.md) at commit 08f11ec. The Portuguese file is the reference: if they disagree, it wins.
+Translation of [PACOTES.md](PACOTES.md) at commit 6a4e65c. The Portuguese file is the reference: if they disagree, it wins.
 
 A **package** is a small `.json` file (a few KB) that describes a face in layers. It is installed from the clock panel (*Clock → More faces*) and stored in file memory, alongside the photos. You do not need to flash the firmware again.
+
+### Quick ways to create
+
+1. **Visual, in the clock panel:** *Clock → More faces → Create face* builds a face from ready-made layouts without writing JSON.
+2. **With AI (MCP):** the [Pomo Desk MCP](../tools/pomo-desk-mcp/README.md) generates the `.json`, validates firmware limits, and returns a screen preview.
+3. **Editing `.json` by hand:** start from the example below or a file in [`faces/`](../faces) and test it directly in the panel (*Install from a file*) or in the simulator.
 
 Ready-made examples: [`faces/`](../faces) (`bebas-gigante.json`, `cafe-pixel.json`, `radar-analogico.json`).
 
@@ -180,11 +186,11 @@ per package (the same one used in several layers, with or without `!`, counts on
 
 | `font` | `size` | Notes |
 |---|---|---|
-| `pixel` | scale of the 6×8 font (1, 2, 3…) | any text (`ä ö ü ß Ä Ö Ü` and Russian letters `А-Я, а-я, Ё ё` appear; other accented Latin letters become the unaccented letter, and other Cyrillic letters, such as Ukrainian ones, are ignored) |
-| `dm` | side of each digit "pixel" (5×7) | digits, `:`, `-`, `.`; `off` draws the unlit pixels |
-| `geo` | height in px | digits and `:`; `w` changes the stroke thickness |
-| `dseg` | height in px | 7-segment LCD; `off` shows the unlit segments |
-| `bebas` | height in px | smoothed digits and `:`; `bg` is the smoothing background color (default: package `bg`) |
+| `pixel` | scale of the 6×8 font (1, 2, 3…) | any text, already draws with a transparent background (no `overlay` needed). Displays Latin accents (Portuguese, Spanish, French, and German: `á à â ã é è ê í ó ô õ ú ç ñ ä ö ü ß Ä Ö Ü`, among others) and Russian letters (`А-Я, а-я, Ё ё`); other Cyrillic letters, such as Ukrainian ones, are ignored |
+| `dm` | side of each digit "pixel" (5×7) | digits, `:`, `-`, `.`; transparent background by default (`off` draws the unlit pixels) |
+| `geo` | height in px | digits, `:`, and `-` (since 1.27.0); transparent background by default; `w` changes the stroke thickness |
+| `dseg` | height in px | 7-segment LCD (digits, `:`, and `-` since 1.27.0); transparent background by default (`off` shows the unlit segments) |
+| `bebas` | height in px | smoothed digits, `:`, and `-` (since 1.27.0); `bg` is the smoothing background color (default: package `bg`) or use `"overlay": true` |
 | `outfit` | height in px | clean geometric, widget style (Outfit SemiBold); otherwise like `bebas` (requires firmware 1.6.5+) |
 | `righteous` | height in px | rounded geometric, Bauhaus/art deco style (Righteous); otherwise like `bebas` (requires firmware 1.6.5+) |
 
@@ -276,7 +282,9 @@ Examples: [`cena-espacial`](../faces/cena-espacial.json), [`odisseia-estelar`](.
 
 ### Time over the background (`overlay`)
 
-In text using the `bebas`, `outfit`, or `righteous` font, `"overlay": true` draws the digits without a background, with the edge blended into the colors behind them (background, shapes, and sprites). Without it, each digit has a rectangle in the `bg` color (or `color2`). Other fonts reject `overlay`.
+In text using the `bebas`, `outfit`, or `righteous` font, `"overlay": true` draws the digits without a background, with the edge blended into the colors behind them (background, shapes, and sprites). Without it, each digit has a rectangle in the `bg` color (or `color2`).
+
+The `pixel`, `geo`, `dm`, and `dseg` fonts **already draw with a transparent background by default** (no rectangle behind the text), so they do not need `overlay` and the field is rejected on them.
 
 ### Memory and performance
 
