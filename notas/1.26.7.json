@@ -1,0 +1,17 @@
+{
+  "pt": [
+    "Versão 1.26.7 (teste): tentativa de melhorar o Wi-Fi de quem instalou por cima do firmware original (#250)",
+    "Ao ligar, o relógio põe o rádio no modo e na potência padrão antes de conectar, e o diagnóstico copiado mostra o modo em uso (phy)",
+    "Na primeira conexão e nas novas tentativas, o relógio procura as redes antes de conectar"
+  ],
+  "en": [
+    "Version 1.26.7 (test): an attempt to improve Wi-Fi for those who installed over the original firmware (#250)",
+    "At startup the clock sets the radio to the default mode and power before connecting, and the copied diagnostics show the mode in use (phy)",
+    "On the first connection and on retries, the clock scans for networks before connecting"
+  ],
+  "es": [
+    "Versión 1.26.7 (prueba): intento de mejorar el Wi-Fi de quienes instalaron sobre el firmware original (#250)",
+    "Al encender, el reloj pone la radio en el modo y la potencia predeterminados antes de conectar, y el diagnóstico copiado muestra el modo en uso (phy)",
+    "En la primera conexión y en los reintentos, el reloj busca las redes antes de conectar"
+  ]
+}

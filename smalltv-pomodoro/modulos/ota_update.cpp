@@ -116,7 +116,8 @@ extern "C" uint32_t thunk_br_rsa_i15_pkcs1_vrfy(const unsigned char *x, size_t x
 
 make_stack_thunk(br_rsa_i15_pkcs1_vrfy);
 
-static br_sha256_context otaHash;
+// Compartilhado com o envio do painel (web_portal.cpp): um envio por vez, ver uploadFile.
+static br_sha256_context uploadSha;
 
 // A assinatura (256 bytes) só existe durante o envio: alocada aqui e liberada no fim (ou ao abortar), em vez de
 // ocupar a RAM fixa o tempo todo.
@@ -131,7 +132,7 @@ static void otaSigFree() {
 }
 
 static void otaSigBegin() {
-  br_sha256_init(&otaHash);
+  br_sha256_init(&uploadSha);
   otaSigFree();
   const String &b64 = server.header("X-Firmware-Sig");
   if (b64.length() < 340 || b64.length() > 348) return;  // 256 bytes = 344 caracteres
@@ -159,7 +160,7 @@ static bool otaSigOk() {
   memcpy_P(n, OTA_KEY_N, sizeof n);  // o BearSSL lê a chave byte a byte: precisa estar na RAM
   memcpy_P(e, OTA_KEY_E, sizeof e);
   br_rsa_public_key key = {n, sizeof n, e, sizeof e};
-  br_sha256_out(&otaHash, want);
+  br_sha256_out(&uploadSha, want);
   stack_thunk_add_ref();
   bool ok = thunk_br_rsa_i15_pkcs1_vrfy(otaSig, 256, BR_HASH_OID_SHA256, sizeof got, &key, got) &&
             !memcmp(got, want, sizeof got);
@@ -189,25 +190,31 @@ void setupUpdate() {
     if (!recoveryMode && !authed()) return;
     secHeaders();
     server.sendHeader(F("Cache-Control"), F("no-store"));
+    PageLang lang;
     String p = F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>SmallTV</title>"
                  "<style>body{font:16px system-ui;background:#111;color:#eee;max-width:420px;margin:auto;padding:20px}"
-                 "input,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit}"
-                 "button{background:#ff5a47;border:0;font-weight:700}</style><h2>");
+                 "a{color:#8fb4ff;text-decoration:none;font-size:14px}h2{margin-top:12px}"
+                 "input,button{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit}"
+                 "button{background:#ff5a47;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.55}"
+                 "#st{min-height:20px;font-size:14px;color:#ffb4a8}</style><a href=/>&larr; SmallTV</a><h2>");
     p += tr("Atualizar firmware", "Update firmware", "Actualizar firmware");
     p += F("</h2><form method=post enctype=multipart/form-data><input type=file name=firmware accept=.bin,.gz required>");
     if (!recoveryMode) {  // fora do modo de recuperação só entra firmware assinado: o .sig vem junto no site
       p += tr("Assinatura (.sig)", "Signature (.sig)", "Firma (.sig)");
       p += F("<input type=file name=sig accept=.sig required>");
     }
-    p += F("<button>");
+    p += F("<button id=go>");
     p += tr("Enviar", "Upload", "Enviar");
     // Só o firmware vai no corpo; a assinatura segue em base64 no cabeçalho X-Firmware-Sig.
-    p += F("</button></form><small>v" FW_VERSION "</small>"
-           "<script>document.forms[0].onsubmit=async e=>{e.preventDefault();const f=e.target,h={'X-SmallTV':'1'},d=new FormData();"
+    p += F("</button></form><p id=st></p><small>v" FW_VERSION "</small>"
+           "<script>document.forms[0].onsubmit=async e=>{e.preventDefault();const f=e.target,b=document.getElementById('go'),st=document.getElementById('st'),h={'X-SmallTV':'1'},d=new FormData();"
            "d.append('firmware',f.firmware.files[0]);"
            "if(f.sig&&f.sig.files[0])h['X-Firmware-Sig']=btoa(String.fromCharCode(...new Uint8Array(await f.sig.files[0].arrayBuffer())));"
-           "document.body.textContent='...';"
-           "fetch('/update',{method:'POST',body:d,headers:h}).then(async r=>{const t=await r.text();if(r.ok){document.body.textContent='Update Success! Rebooting...';setTimeout(()=>location='/',20000)}else document.body.textContent=t})}</script>");
+           "b.disabled=true;st.style.color='#bbb';st.textContent='...';"
+           "try{const r=await fetch('/update',{method:'POST',body:d,headers:h}),t=await r.text();"
+           "if(r.ok){st.style.color='#3ecf7a';st.textContent='Update Success! Rebooting...';setTimeout(()=>location='/',20000)}"
+           "else{b.disabled=false;st.style.color='#ffb4a8';st.textContent=t||'Update error'}}"
+           "catch(x){b.disabled=false;st.style.color='#ffb4a8';st.textContent=String(x)}};</script>");
     server.send(200, "text/html", p);
   });
   server.on("/update", HTTP_POST, [authOk] {
@@ -249,7 +256,7 @@ void setupUpdate() {
           if (!size || !Update.begin(size, U_FLASH)) ota.err = size ? Update.getErrorString() : String(F("tamanho desconhecido"));
         }
         if (!ota.gz) otaConsume(up.buf, up.currentSize);
-        br_sha256_update(&otaHash, up.buf, up.currentSize);
+        br_sha256_update(&uploadSha, up.buf, up.currentSize);
         if (!ota.err.length() && Update.write(up.buf, up.currentSize) != up.currentSize) ota.err = Update.getErrorString();
         if (ota.err.length()) otaCancel();  // desiste: o firmware atual continua
       } else if (up.status == UPLOAD_FILE_END && !ota.err.length()) {
@@ -348,6 +355,7 @@ void startRecovery() {
     if (!hostOk() || !formOk()) { deny(); return; }
     WiFi.persistent(true);
     WiFi.disconnect(true);
+    prevWifiClear();
     done(F("ok"));
   });
   server.on("/rec/restart", HTTP_POST, [] {
@@ -363,7 +371,7 @@ void startRecovery() {
     server.send(200, "text/plain", "ok");
     delay(300);
     if (fsOk) LittleFS.format();
-    for (int i = 0; i < EE_SIZE; i++) EEPROM.write(i, 0);
+    for (int i = 0; i < EE_SIZE; i++) EEPROM.write(i, 0);  // inclui a rede anterior (PrevWifi)
     if (fsLayout2()) {  // memória já formatada: sem a marca o próximo início formataria de novo e ofereceria um backup que não existe
       fsMark = {FS_MAGIC, 0};
       EEPROM.put(FS_OFF, fsMark);
@@ -372,6 +380,7 @@ void startRecovery() {
     WiFi.persistent(true);
     WiFi.disconnect(true);
     ESP.eraseConfig();
+    sessionRtcClear();  // redefinição: o Pomodoro não volta depois do reinício
     delay(300);
     ESP.restart();
   });

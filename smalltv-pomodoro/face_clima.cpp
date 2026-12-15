@@ -4,6 +4,10 @@
 #include "assets.h"
 
 // ---------- tema 3: CLIMA ----------
+// Ícone do tempo em pixel art 3x (wxPixIcon): grade de 24 x 24 com o canto em (IC_GX, IC_GY). Só a caixa do ícone
+// (IC_X..IC_X + IC_W) é redesenhada, fora da tela, a cada passo de 150 ms da animação.
+static const int IC_GX = 28, IC_GY = 42, IC_X = IC_GX - 3, IC_Y = IC_GY, IC_W = 78, IC_H = 72;
+static uint16_t iconStep(const UiState &s) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150); }
 static void miniCard(int x, const char *label, const char *value, bool deg) {
   const int y = 160, w = 70, h = 72, cx = x + w / 2;
   G->fillRoundRect(x, y, w, h, 12, CARD);
@@ -27,7 +31,7 @@ static void paintWeather(void *c) {
     else if (s.wx.fail) textC(120, 124, 1, MUTED, tr("tentando de novo", "retrying", "reintentando"));
     return;
   }
-  weatherIcon(64, 82, 1.6f, s.wx.code, s.wx.day, BG);
+  wxPixIcon(IC_GX, IC_GY, 3, s.wx.code, s.wx.day, iconStep(s));
   int v = (int)lroundf(s.wx.t);
   if (v < -9) v = -9;
   if (v > 199) v = 199;
@@ -62,6 +66,12 @@ static void paintWeather(void *c) {
   miniCard(162, tr("UMIDADE", "HUMIDITY", "HUMEDAD"), h, false);
 }
 
+static void paintIcon(void *c) {
+  const UiState &s = *(const UiState *)c;
+  G->fillRect(IC_X, IC_Y, IC_W, IC_H, BG);
+  wxPixIcon(IC_GX, IC_GY, 3, s.wx.code, s.wx.day, iconStep(s));
+}
+
 void themeWeather(const UiState &s, bool full) {
   char hm[8] = "--:--";
   if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
@@ -75,7 +85,11 @@ void themeWeather(const UiState &s, bool full) {
     G->fillRect(150, 0, 90, 22, BG);
     textR(230, 4, 2, s.accent, hm);
   }
-  if (!(full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn)) return;
+  if (!(full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn)) {
+    if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
+      uiOffscreen(IC_X, IC_Y, IC_W, IC_H, paintIcon, (void *)&s);  // sem memória: pula o passo
+    return;
+  }
   lastWx = s.wx.version;
   lastWxOn = s.weatherOn;
   uiPaint(full, 0, 24, 240, 216, paintWeather, (void *)&s);

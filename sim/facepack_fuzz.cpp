@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
     std::vector<std::string> nomes;  // em ordem alfabética: a ordem do readdir muda de sistema para sistema e mudaria as mutações
     for (struct dirent *e; d && (e = readdir(d));) {
       size_t n = strlen(e->d_name);
-      if (n < 6 || strcmp(e->d_name + n - 5, ".json") || !strcmp(e->d_name, "catalog.json")) continue;
+      if (n < 6 || strcmp(e->d_name + n - 5, ".json") || !strcmp(e->d_name, "catalog.json") || !strcmp(e->d_name, "index.json")) continue;
       nomes.push_back(e->d_name);
     }
     std::sort(nomes.begin(), nomes.end());

@@ -1,0 +1,17 @@
+{
+  "pt": [
+    "Versão 1.26.9 (teste): Ajustes mais curtos, com um cartão Estado do relógio e o botão Copiar diagnóstico",
+    "Ver a memória: um gráfico simples da RAM e do armazenamento. Wi-Fi: a procura de redes mostra a intensidade do sinal",
+    "Fotos: cada mostrador baixado vira uma linha só, com um Apagar para todos os arquivos dele"
+  ],
+  "en": [
+    "Version 1.26.9 (test): shorter Settings, with a Clock status card and a Copy diagnostics button",
+    "See the memory: a simple chart of RAM and storage. Wi-Fi: the network search shows the signal strength",
+    "Photos: each downloaded face is a single line, with one Delete for all its files"
+  ],
+  "es": [
+    "Versión 1.26.9 (prueba): Ajustes más cortos, con una tarjeta Estado del reloj y el botón Copiar diagnóstico",
+    "Ver la memoria: un gráfico simple de la RAM y el almacenamiento. Wi-Fi: la búsqueda de redes muestra la intensidad de la señal",
+    "Fotos: cada esfera descargada es una sola línea, con un Borrar para todos sus archivos"
+  ]
+}

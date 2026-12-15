@@ -1,0 +1,18 @@
+# Nuvem clara da lista do mostrador Previsão (19 x 11, 1x): nublado, poucas nuvens, neve e neblina.
+cor o #8a94a6   # contorno
+cor H #ffffff   # luz em cima
+cor w #e4e9f1   # nuvem
+cor S #b4bdcb   # sombra embaixo
+fundo #000000
+
+........oooo.......
+......ooHHHHoo.....
+.....oHHwwwwwHo....
+...oooHwwwwwwwHooo.
+..oHHHwwwwwwwwwHHHo
+.oHwwwwwwwwwwwwwwwo
+oHwwwwwwwwwwwwwwwwo
+owwwwwwwwwwwwwwwwSo
+oSwwwwwwwwwwwwwwSSo
+.oSSSSSSSSSSSSSSSo.
+..ooooooooooooooo..

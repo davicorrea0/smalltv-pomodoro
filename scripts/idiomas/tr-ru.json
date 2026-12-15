@@ -24,6 +24,7 @@
  "Clima indisponivel": "Погода недоступна",
  "Conectado": "Подключено",
  "Conectando Wi-Fi": "Подключение Wi-Fi",
+ "Testando rede": "Проверка сети",
  "DESENHANDO": "РИСОВАНИЕ",
  "ESTUDANDO": "УЧЕБА",
  "ETAPA": "ШАГ",
@@ -105,5 +106,6 @@
  "para abrir": "чтобы открыть",
  "sem clima": "нет погоды",
  "tentando de novo": "повторная попытка",
- "termina %02d:%02d": "конец %02d:%02d"
+ "termina %02d:%02d": "конец %02d:%02d",
+ "umidade %s": "влажность %s"
 }

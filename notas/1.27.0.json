@@ -1,0 +1,32 @@
+{
+  "pt": [
+    "Versão 1.27.0 estável. O relógio passa a reagir ao seu computador e à sua casa: mensagens na tela, aviso do Claude Code, música com capa, loja de miniapps, ícones do clima animados e um Pomodoro que sobrevive ao reinício.",
+    "Só para relógios no layout novo de memória (4M2M). Se o relógio ainda usa o layout antigo, o painel oferece primeiro a 1.26.1, que faz a troca, e depois a 1.27.0. Antes de atualizar, baixe uma cópia de segurança em Ajustes.",
+    "Painel: Loja de miniapps, com os da casa, a Música (a faixa que toca no PC com Windows, com capa e o tempo andando no relógio) e o Uso de IA, um app cada, com o estilo escolhido no cartão.",
+    "Uso de IA: o relógio avisa quando o Claude Code está esperando por você (hooks instalados pelo tokensmall, só com a sua confirmação), com régua de ritmo nos 7 dias, mascotes animados e leitura também do Claude Desktop e do Antigravity.",
+    "Mensagens na tela: o Home Assistant ou um script mostra um texto curto por alguns segundos (POST /api/notify, com a chave dos miniapps); não aparece durante o foco. Os miniapps passam a ter 30 campos de dados, comparação de números e imagem enviada pelo PC.",
+    "Mostradores: os ícones do clima em Clima, Matriz, Previsão, Previsão em cartões, Previsão LCD e Flip viram pixel art animada, com lua e estrelas à noite. Em Aparência, a chave Animações nos mostradores deixa tudo parado, e a chave Focos do dia troca a contagem de focos pela umidade. Temperatura negativa aparece com o sinal de menos em todas as fontes (#243).",
+    "Pomodoro: o foco ou a pausa continua de onde parou depois de uma atualização, de um reinício ou de um travamento (tirar da tomada começa do zero). Numa sessão de N focos, a tela mostra em que foco você está e a hora em que ela termina.",
+    "Wi-Fi: o relógio lembra até três outras redes e, se a atual não conectar ao ligar, entra na conhecida mais forte. Painel com menus revistos e botões sempre à vista; álbum com ordem aleatória."
+  ],
+  "en": [
+    "Stable version 1.27.0. The clock now reacts to your computer and your home: messages on screen, a Claude Code alert, music with the album cover, a miniapp store, animated weather icons and a Pomodoro that survives a restart.",
+    "Only for clocks on the new memory layout (4M2M). If your clock still uses the old layout, the panel offers 1.26.1 first, which does the switch, and then 1.27.0. Download a backup in Settings before updating.",
+    "Panel: Miniapp store, with the home miniapps, Music (the track playing on a Windows PC, with the cover and the time running on the clock) and AI usage, one app each, with the style picked on the card.",
+    "AI usage: the clock tells you when Claude Code is waiting for you (hooks installed by tokensmall, only with your confirmation), with a pace marker on the 7-day bar, animated mascots and support for Claude Desktop and Antigravity too.",
+    "Messages on screen: Home Assistant or a script shows a short text for a few seconds (POST /api/notify, with the miniapp key); it never shows during a focus. Miniapps now get 30 data fields, number comparisons and an image sent by the PC.",
+    "Faces: the weather icons in Weather, Matrix, Forecast, Forecast cards, Forecast LCD and Flip become animated pixel art, with moon and stars at night. In Appearance, the Animations on faces switch keeps everything still, and the Focus count switch shows the humidity instead of the focus count. Negative temperatures show the minus sign in every font (#243).",
+    "Pomodoro: a focus or break picks up where it was after an update, a restart or a crash (unplugging starts from zero). In an N-focus session, the screen shows which focus you are on and when it ends.",
+    "Wi-Fi: the clock remembers up to three other networks and, if the current one does not connect at boot, joins the strongest known one. Panel with revised menus and buttons always in view; random order in the album."
+  ],
+  "es": [
+    "Versión 1.27.0 estable. El reloj reacciona a tu computadora y a tu casa: mensajes en pantalla, aviso de Claude Code, música con portada, tienda de miniapps, iconos del clima animados y un Pomodoro que sobrevive al reinicio.",
+    "Solo para relojes con la nueva distribución de memoria (4M2M). Si tu reloj aún usa la distribución antigua, el panel ofrece primero la 1.26.1, que hace el cambio, y después la 1.27.0. Descarga una copia de seguridad en Ajustes antes de actualizar.",
+    "Panel: Tienda de miniapps, con los de la casa, Música (la canción que suena en el PC con Windows, con portada y el tiempo avanzando en el reloj) y Uso de IA, una app cada uno, con el estilo elegido en la tarjeta.",
+    "Uso de IA: el reloj avisa cuando Claude Code te está esperando (hooks instalados por tokensmall, solo con tu confirmación), con regla de ritmo en la barra de 7 días, mascotas animadas y lectura también de Claude Desktop y Antigravity.",
+    "Mensajes en pantalla: Home Assistant o un script muestra un texto corto por unos segundos (POST /api/notify, con la clave de los miniapps); nunca aparece durante el foco. Los miniapps pasan a tener 30 campos de datos, comparación de números e imagen enviada por el PC.",
+    "Esferas: los iconos del clima en Clima, Matriz, Pronóstico, Pronóstico en tarjetas, Pronóstico LCD y Flip pasan a pixel art animado, con luna y estrellas de noche. En Apariencia, el interruptor Animaciones en las esferas deja todo quieto, y el interruptor Focos del día muestra la humedad en lugar del conteo de focos. La temperatura negativa aparece con el signo menos en todas las fuentes (#243).",
+    "Pomodoro: el foco o la pausa sigue donde estaba después de una actualización, un reinicio o un bloqueo (desenchufar empieza de cero). En una sesión de N focos, la pantalla muestra en qué foco estás y a qué hora termina.",
+    "Wi-Fi: el reloj recuerda hasta tres redes más y, si la actual no conecta al encender, entra en la conocida más fuerte. Panel con menús revisados y botones siempre a la vista; orden aleatorio en el álbum."
+  ]
+}

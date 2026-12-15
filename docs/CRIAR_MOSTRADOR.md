@@ -1,5 +1,7 @@
 # Como criar um mostrador
 
+> Quer criar um mostrador ou miniapp sem recompilar o firmware? Use o editor visual do painel (*Relógio → Mais mostradores → Criar mostrador*), um [pacote `.json`](PACOTES.md) ou o [MCP do Pomo Desk](../tools/pomo-desk-mcp/README.md). Este guia é para mostradores nativos em C++.
+
 Projetando o visual (tamanhos, cores, noite, animação, direitos e como compartilhar)? Veja as [diretrizes de design](PACOTES.md#diretrizes-de-design).
 
 Um mostrador é **um arquivo** em `smalltv-pomodoro/` e **uma linha** em `faces_list.h`. O resto sai sozinho: o número do tema, a galeria do painel (com prévia), os testes e as imagens do simulador.
@@ -58,10 +60,10 @@ sim/build.sh
 ## 4. Compile e confira o tamanho
 
 ```
-arduino-cli compile --fqbn "esp8266:esp8266:generic:eesz=4M2M,xtal=160,ip=lm2n" --output-dir build smalltv-pomodoro
+./compilar.sh
 ```
 
-O `.bin` precisa ficar **abaixo de ~530 KB** para ainda ser possível voltar ao firmware de fábrica pelo painel.
+O script compila em `4M2M`, gera o `.bin.gz` e confere automaticamente os limites de flash e RAM. Para voltar ao firmware de fábrica quando quiser, usa-se o modo de recuperação ou o SmallTV Loader (ver [MIGRACAO-4M2M.md](MIGRACAO-4M2M.md#voltar-de-4m2m)).
 
 ## O que o `UiState` traz
 

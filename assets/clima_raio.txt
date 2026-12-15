@@ -1,0 +1,14 @@
+# Raio da tempestade na lista do mostrador Previsão (7 x 9, 1x): aparece de vez em quando.
+cor Y #ffe066   # raio
+cor y #f0a020   # borda
+fundo #000000
+
+...yYy.
+..yYy..
+..Yy...
+.yYYYy.
+...yYy.
+...Yy..
+..yY...
+..Y....
+.y.....

@@ -60,10 +60,9 @@ function pack(d) {
 const newId = (safeId, n) => 'ed-' + (safeId(clean(n)).slice(0, 14).replace(/-+$/, '') || 'tela') + '-' + Math.random().toString(36).slice(2, 6);
 const fresh = () => ({m: 2, n: '', b: [{c: 'hora'}, {c: 'data'}, {c: 'temp'}]});
 
-// a prévia fica parada no alto e só o formulário rola (a folha do painel não tem rolagem própria)
+// uma única área de rolagem na folha (.sbox), sem rolagem dupla
 const CSS = '.edpv{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:10px 0 6px}' +
   '.edcv{width:min(220px,56vw,30dvh);aspect-ratio:1;border-radius:12px;background:#000}' +
-  '.edw{max-height:calc(100dvh - min(220px,56vw,30dvh) - 210px);overflow:auto;margin:0 -18px;padding:0 18px}' +
   '.edh{display:block;margin:14px 0 4px}';
 
 function open(P) {

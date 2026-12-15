@@ -57,43 +57,17 @@ static void drop(int x, int y, uint16_t c) {
   G->fillTriangle(x - 3, y + 3, x + 3, y + 3, x, y - 2, c);
 }
 
-// Tempo em pixel art (pixels de 2x2), centrado em (cx, cy), numa área de ~40 x 36
-static void pixelWeather(int cx, int cy, int c) {
-  const bool rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), snow = (c >= 71 && c <= 77) || c == 85 || c == 86;
-  const bool storm = c >= 95, fog = c == 45 || c == 48;
-  auto px = [](int x, int y, uint16_t col) { G->fillRect(x, y, 2, 2, col); };
-  if (c == 0) {
-    uiSprite(&SPR_SOL, cx - 16, cy - 16, 2);
-    return;
-  }
-  if (c <= 2) {  // poucas nuvens: sol atrás, nuvem na frente
-    uiSprite(&SPR_SOL, cx - 20, cy - 20, 2);
-    uiSprite(&SPR_NUVEM, cx - 10, cy - 2, 2);
-    return;
-  }
-  const UiSprite *cloud = rain || storm ? &SPR_NUVEM_CHUVA : &SPR_NUVEM;
-  const int top = rain || snow || storm || fog ? cy - 16 : cy - 9;
-  uiSprite(cloud, cx - 16, top, 2);
-  const int y0 = top + 20;
-  if (rain || storm)  // gotas em diagonal, como na cena Tomate
-    for (int i = 0; i < 4; i++) {
-      if (storm && i == 2) continue;  // lugar do raio
-      int x = cx - 12 + i * 8;
-      px(x, y0, RAIN);
-      px(x - 2, y0 + 4, RAIN);
-      px(x - 4, y0 + 8, RAIN);
-    }
-  if (snow)
-    for (int i = 0; i < 3; i++) {
-      px(cx - 10 + i * 10, y0 + 1, TEXT);
-      px(cx - 5 + i * 10, y0 + 8, TEXT);
-    }
-  if (fog)
-    for (int i = 0; i < 2; i++) G->fillRect(cx - 14 + i * 6, y0 + 2 + i * 6, 24, 2, DCLOUD);
-  if (storm) {  // raio em degraus de pixel
-    static const int8_t B[][2] = {{2, 0}, {1, 1}, {0, 2}, {1, 2}, {2, 2}, {1, 3}, {0, 4}};
-    for (auto &b : B) G->fillRect(cx + 2 + b[0] * 3, y0 - 2 + b[1] * 3, 3, 3, SUN);
-  }
+// Ícone do dia em pixel art 2x (wxPixIcon): grade de 24 x 24 (48 x 48 px) centrada no cartão, logo abaixo do nome.
+// Só essa caixa é redesenhada, fora da tela, a cada passo de 150 ms; cada cartão defasado, para não andarem juntos.
+static const int IC_DY = 30, IC_W = 52, IC_H = 48;
+static int iconGx(int i) { return 6 + i * (CARD_W + CARD_GAP) + CARD_W / 2 - 23; }
+static uint16_t iconStep(const UiState &s, int i) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150 + i * 7); }
+
+struct CardIcon { const UiState *s; int i; };
+static void paintCardIcon(void *c) {
+  const CardIcon &k = *(const CardIcon *)c;
+  G->fillRect(iconGx(k.i) - 2, CARD_Y + IC_DY, IC_W, IC_H, CARD_BG);
+  wxPixIcon(iconGx(k.i), CARD_Y + IC_DY, 2, k.s->wx.d[k.i].code, true, iconStep(*k.s, k.i));
 }
 
 static void paintCards(void *c) {
@@ -105,7 +79,7 @@ static void paintCards(void *c) {
     G->fillRoundRect(x, y, CARD_W, CARD_H, 10, CARD_BG);
     G->drawRoundRect(x, y, CARD_W, CARD_H, 10, CARD_LINE);
     otxC(cx, y + 8, 15, i ? MUTED : RAIN, i ? WD[(s.now.tm_wday + i) % 7] : tr("HOJE", "TODAY", "HOY"), CARD_BG);
-    pixelWeather(cx, y + 54, d.code);
+    wxPixIcon(iconGx(i), y + IC_DY, 2, d.code, true, iconStep(s, i));
     cardTemp(cx, y + 96, 24, d.tmax, TEXT);
     cardTemp(cx, y + 132, 15, d.tmin, MUTED);
     if (d.rain != 255 && d.rain >= 10) {
@@ -142,7 +116,14 @@ void themeForecastCards(const UiState &s, bool full) {
   // cartões: só quando o clima muda, o dia vira ou o clima liga/desliga
   char key[24];
   snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) return;
+  if (!changed(cA, key) && !full) {
+    if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 150))
+      for (int i = 0; i < 4 && i < s.wx.nd; i++) {
+        CardIcon k = {&s, i};
+        if (!uiOffscreen(iconGx(i) - 2, CARD_Y + IC_DY, IC_W, IC_H, paintCardIcon, &k)) break;  // sem memória: pula o passo
+      }
+    return;
+  }
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, CARD_Y, 240, CARD_H, BG);
     otxC(120, 104, 20, MUTED, !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="logo.svg" alt="SmallTV Pomodoro" width="96" />
+  <img src="logo.svg" alt="Smalltv Pomo Desk" width="96" />
 </p>
 
-<h1 align="center">SmallTV Pomodoro</h1>
+<h1 align="center">Smalltv Pomo Desk</h1>
 
 <p align="center">
   <a href="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml"><img src="https://github.com/davicorrea0/smalltv-pomodoro/actions/workflows/firmware.yml/badge.svg?branch=main&amp;event=push" alt="Build"></a>
@@ -35,6 +35,7 @@
 
 ## Por quê
 
+- **Fácil de usar, direto no navegador.** Não precisa ser técnico nem saber programar. Abra o painel no celular ou no computador para experimentar um mostrador no relógio antes de trocar, iniciar uma sessão de foco ou adicionar um miniapp. As mudanças são salvas na hora, e Wi-Fi e diagnóstico ficam em Ajustes. [Veja o painel no computador e no celular](PAINEL.md).
 - **Um timer de foco que não é o celular.** Um anel de progresso, o horário de término e um tomate que reage: focado no trabalho, com um café na pausa, dormindo quando pausado e pulando quando a fase acaba. O relógio guarda um ano de focos por dia, e uma planta cresce com a sua sequência até o tomate dourado.
 - **Instala sem cabo.** Você envia o arquivo pela própria página de fábrica do relógio, como uma atualização comum. Algumas unidades precisam antes de um carregador pequeno ([detalhes](#instalar)).
 - **Atualizações confiáveis.** As atualizações pela rede são assinadas (RSA-2048) e o relógio confere o arquivo inteiro antes de trocar. Se algo ainda der errado, o **modo de recuperação sem botão** (ligar e desligar 3 vezes) deixa regravar.
@@ -71,6 +72,8 @@ O [guia passo a passo](https://davicorrea0.github.io/smalltv-pomodoro/docs.html#
 
 Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 vezes seguidas, deixando ligado menos de 30 segundos em cada vez**. Ele abre o **modo de recuperação**: conecte-se à rede `SmallTV-Recuperacao` (a senha aparece na tela) e abra `http://192.168.4.1` para enviar um firmware, voltar aos ajustes de fábrica ou baixar o histórico de focos. Ele também aceita o [firmware original da GeekMagic](https://github.com/GeekMagicClock/smalltv-ultra), mas essa volta não foi testada num relógio de verdade desde o layout de memória da 1.24: faça um backup no painel antes e esteja pronto para regravar pela serial se a tela ficar preta. Se nem o modo de recuperação abrir, veja [RECUPERACAO.md](RECUPERACAO.md) para regravar pela serial.
 
+Se o painel mostrar *"Não deu para baixar o painel do site"* com *"Painel invalido"* embaixo (comum depois de testar outros firmwares), veja [PAINEL-NAO-ABRE.md](PAINEL-NAO-ABRE.md).
+
 ## Recursos
 
 - **Pomodoro** com foco, pausa curta e longa, meta do dia, a atividade que você está fazendo (ler, estudar, programar, tarefas, desenhar) e o horário de término na tela.
@@ -82,9 +85,27 @@ Se o relógio travar ou ficar reiniciando, **tire da tomada e ligue de novo 3 ve
 - **Alexa**, sem conta nem skill: começa, pausa e encerra o timer pela voz, na rede local.
 - **Painel** com senha opcional, backup e restauração, diagnóstico e versões de teste para quem quiser antes.
 
+<p align="center"><img src="img/painel/miniapps-desktop.png" width="640" alt="Painel no computador, aba Miniapps"> <img src="img/painel/foco-celular.png" width="180" alt="Painel no celular, aba Foco"></p>
+
+Cada aba e cada cartão do painel, com imagens: [PAINEL.md](PAINEL.md).
+
 Veja todos os mostradores na [galeria](https://davicorrea0.github.io/smalltv-pomodoro/galeria.html), o que mudou em cada [versão](https://davicorrea0.github.io/smalltv-pomodoro/versoes.html) e como usar tudo na [documentação](https://davicorrea0.github.io/smalltv-pomodoro/docs.html). A lista completa e os detalhes técnicos estão em [TECHNICAL.md](TECHNICAL.md) (em inglês).
 
 Veja o que está planejado no [roteiro](ROADMAP.md) (em inglês).
+
+## Novidades da 1.27.0
+
+- **Loja de miniapps.** Casa, Música (a faixa que toca no PC com Windows, com capa) e Uso de IA, um app cada, instalados pelo painel.
+- **Seu PC e sua casa no relógio.** Aviso quando o Claude Code está esperando por você e mensagens curtas do Home Assistant ou de um script (`POST /api/notify`).
+- **Ícones do clima animados** em Clima, Matriz, Previsão, Previsão em cartões, Previsão LCD e Flip, com chaves em Aparência para deixar tudo parado e esconder a contagem de focos.
+- **Pomodoro que sobrevive ao reinício.** O foco ou a pausa continua de onde parou depois de uma atualização ou de um reinício.
+- **Redes salvas.** O relógio lembra até três outras redes de Wi-Fi e entra na conhecida mais forte se a atual sumir.
+
+## O que melhorou da 1.26.6 à 1.26.10
+
+- **Wi-Fi.** A conexão do Wi-Fi ao ligar foi refeita. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
+- **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
+- **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
 
 ## O que melhorou da 1.26.2 à 1.26.5
 
@@ -92,14 +113,6 @@ Veja o que está planejado no [roteiro](ROADMAP.md) (em inglês).
 - **Clima.** Se o serviço parar de responder, o relógio continua mostrando a última leitura por até uma hora.
 - **Fotos e GIFs.** Usam menos memória, as cores da tela estão mais fiéis e os GIFs tocam na velocidade definida no arquivo.
 - **Sessões de foco e miniapps.** Crie e salve suas próprias sessões de foco no painel. Os miniapps podem mostrar dados do Home Assistant no relógio.
-
-## Em teste: da 1.26.6 à 1.26.10
-
-Ligue *Receber versões de teste* no painel para recebê-las antes da estável.
-
-- **Wi-Fi.** A conexão do Wi-Fi ao ligar foi refeita. Se a rede salva sumir, a página de configuração fica aberta em vez de reiniciar a cada 5 minutos, e o relógio volta sozinho quando a rede voltar.
-- **Trocar de Wi-Fi pelo painel.** Procure e troque de rede em Ajustes; a nova só é gravada se conectar.
-- **Painel mais simples.** Ajustes agrupados e recolhidos, com o cartão Estado do relógio (com *Copiar diagnóstico*), o mapa da memória e o sinal do Wi-Fi, além da aba Miniapps nova.
 
 ## Perguntas frequentes
 
@@ -141,6 +154,10 @@ Em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues), em portugu�
 </details>
 
 ## Como contribuir
+
+**Vai usar uma IA?** Peça para ela ler o [`AGENTS.md`](../AGENTS.md) primeiro. Ele aponta as regras de mostradores, pixel art, animação, miniapps e código, com os testes de cada contribuição.
+
+**Quer pedir a uma IA pra montar uma tela sem editar o firmware?** O [MCP do Pomo Desk](../tools/pomo-desk-mcp/README.md) transforma a descrição em um mostrador ou miniapp instalável, com prévia pra conferir antes de importar.
 
 Relatos de problemas, ideias e "funcionou na minha unidade" são bem-vindos em [Issues](https://github.com/davicorrea0/smalltv-pomodoro/issues).
 

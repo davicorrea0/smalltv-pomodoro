@@ -1,0 +1,24 @@
+{
+  "name": "pomo-desk-mcp-cloudflare",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cloudflare Workers Streamable HTTP MCP server for SmallTV PomoDesk with Zig WASM renderer",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test worker.test.mjs",
+    "dev": "npm run build && wrangler dev --local --port 8787",
+    "deploy": "npm run build && npm test && wrangler deploy"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "wrangler": "^4.0.0"
+  }
+}

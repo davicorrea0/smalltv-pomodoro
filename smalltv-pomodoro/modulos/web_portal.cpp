@@ -1,4 +1,6 @@
 // Servidor web: Wi-Fi, portal de configuração, proteções, envios e rotas /api.
+#include "../wifi_fallback.h"
+#include "../redes_salvas.h"
 #include "../app.h"
 #include <bearssl/bearssl_hash.h>
 #include <lwip/tcp.h>  // tcp_abort (tcpTwPurge)
@@ -32,6 +34,11 @@ void jsonEnd(String &chunk) {
 }
 
 static uint16_t wifiDowngrades = 0;  // rebaixamentos do Wi-Fi bloqueados desde que ligou (ver wifiGuardLoop)
+// Diagnóstico da conexão (issue #250): motivo da última desconexão do SDK (WiFiDisconnectReason; 0 = nenhuma) e quantas
+// houve desde que ligou (satura em 255). A saída da nossa própria desconexão (8, ASSOC_LEAVE) não conta.
+static uint8_t wifiLastReason = 0, wifiDiscN = 0;
+static uint8_t wifiNormalReason = 0;  // motivo com que o connectStored do boot desistiu (0 = conectou); as tentativas do portal mudam só o wifiLastReason
+static uint32_t wifiScanAt = 0;  // varredura pedida pelo painel e ainda não servida (0 = nenhuma)
 
 // Formulários HTML puros (configuração e recuperação) levam um código aleatório da sessão: outra página
 // pode enviar o formulário, mas não consegue ler o código.
@@ -164,6 +171,7 @@ static void sessoesGravaLinha(const SessaoLinha *s, void *contexto) {
 // Motivo do último reinício (e, se foi travamento, a causa e o endereço), sinal do Wi-Fi, menor memória livre
 // desde que ligou e tempo ligado: se o relógio reiniciar sozinho, dá para ver o porquê em vez de adivinhar.
 static uint32_t diagMinHeap = 0xFFFFFFFF, diagLastMs = 0;
+static uint32_t diagMinBlk = 0xFFFFFFFF;  // ver diagBlkSample
 
 static uint16_t diagWraps = 0;  // millis() volta a zero a cada ~49,7 dias
 
@@ -191,7 +199,7 @@ void diagLoop() {
     diagStall = now - diagLastMs;
     diagStallAt = diagWhere;
   }
-  if (sec) crashUpTick((uint32_t)((((uint64_t)diagWraps << 32) | now) / 1000));  // depois da volta do millis(): mesmo relógio do diag.up
+  if (sec) crashUpTick((uint32_t)((((uint64_t)diagWraps << 32) | now) / 1000), diagMinHeap, diagMinBlk);  // depois da volta do millis(): mesmo relógio do diag.up
   diagWhere = 0;
   diagLastMs = now;
   if (h < diagMinHeap) diagMinHeap = h;
@@ -200,7 +208,6 @@ void diagLoop() {
 // Menor "maior bloco livre" visto desde que ligou. ESP.getHeapStats()/getMaxFreeBlockSize() percorrem o heap com as
 // interrupções desligadas (atrapalham o Wi-Fi), então só rodam no /api/state (uma passada por pedido) e em amostras
 // pontuais antes de gastar blocos grandes (foto, GIF, pacote, OTA). NUNCA no diagLoop nem a cada volta do laço.
-static uint32_t diagMinBlk = 0xFFFFFFFF;
 
 void diagBlkSample() {
   uint32_t m = ESP.getMaxFreeBlockSize();
@@ -234,6 +241,8 @@ static void diagFlashBoot() {
   diagFlashSize = ESP.getFlashChipSize();
 }
 
+static uint8_t prevWifiCount();
+static bool prevWifiKnows(const char *name);
 static void diagJson(String &j, uint8_t frag) {
   const rst_info *r = ESP.getResetInfoPtr();
   char epc[12];
@@ -288,6 +297,16 @@ static void diagJson(String &j, uint8_t frag) {
   j += diagFlashSize;
   j += F(",\"lps\":");  // voltas do laço por segundo (só no texto copiado do painel)
   j += diagLps;
+  j += F(",\"phy\":");  // modo do rádio lido do SDK: 1 = 11b, 2 = 11g, 3 = 11n (só no texto copiado)
+  j += (int)WiFi.getPhyMode();
+  j += F(",\"wfr\":");  // motivo da última desconexão do Wi-Fi (código do SDK, 0 = nenhuma) e quantas houve (só no texto copiado)
+  j += wifiLastReason;
+  j += F(",\"wfn\":");
+  j += wifiDiscN;
+  j += F(",\"pw\":");  // quantas redes conhecidas há (0 a 3); só a contagem, nunca o nome nem a senha
+  j += prevWifiCount();
+  j += F(",\"wfr0\":");  // motivo com que a rede atual desistiu no boot (0 = conectou; com a anterior conectando, fica o da atual)
+  j += wifiNormalReason;
   j += F(",\"pack\":");  // ms da última carga de pacote de mostrador (0 = nenhuma)
   j += packLoadMs;
   j += F(",\"tw\":");  // conexões soltas da lista TIME_WAIT desde que ligou (tcpTwPurge)
@@ -315,13 +334,20 @@ static void diagJson(String &j, uint8_t frag) {
   j += F("}}");
 }
 
-// "crash" só existe depois de uma queda: n = quantas, r = motivo (como diag.rst), x/epc/va = causa e endereços
+// "crash" só existe depois de uma queda: n = quantas, r = motivo (como diag.rst; 253 pilha estourada, 254 abort ou falta
+// de memória), x/epc/va = causa e endereços (com r >= 253: chamador e tamanho da última alocação recusada).
+// mh/mb: menor heap e menor bloco antes da queda, só no início logo depois dela (ficam na RTC, não na EEPROM).
 static void crashJson(String &j) {
   if (!crashRec.magic) return;
-  char b[112];
-  snprintf_P(b, sizeof b, PSTR(",\"crash\":{\"n\":%u,\"r\":%u,\"x\":%u,\"epc\":\"%08x\",\"va\":\"%08x\",\"up\":%u,\"ver\":\"%.7s\"}"),
-           crashRec.n, crashRec.reason, crashRec.exc, (unsigned)crashRec.epc, (unsigned)crashRec.vaddr, (unsigned)crashRec.up, crashRec.ver);
+  char b[144];
+  int n = snprintf_P(b, sizeof b, PSTR(",\"crash\":{\"n\":%u,\"r\":%u,\"x\":%u,\"epc\":\"%08x\",\"va\":\"%08x\",\"up\":%u,\"ver\":\"%.7s\""),
+                     crashRec.n, crashRec.reason, crashRec.exc, (unsigned)crashRec.epc, (unsigned)crashRec.vaddr,
+                     (unsigned)crashRec.up, crashRec.ver);
+  uint32_t mh = crashMins >> 16, mb = crashMins & 0xFFFF;
+  if (crashMins && n > 0 && n < (int)sizeof b)
+    snprintf_P(b + n, sizeof b - n, PSTR(",\"mh\":%u,\"mb\":%u"), (unsigned)(mh == 0xFFFF ? 0 : mh), (unsigned)(mb == 0xFFFF ? 0 : mb));
   j += b;
+  j += '}';
 }
 
 static void fnvMix(uint32_t &h, const void *data, size_t len) {
@@ -353,6 +379,17 @@ static uint32_t cfgVersion() {
   return h;
 }
 
+// Cache compartilhado de espaco livre: evita varrer o LittleFS (~100 ms) em cada pedido de /api/state ou capa ao vivo.
+static FSInfo fsInfoCache = {};
+static const FSInfo &fsInfoCached(bool forceLow = false) {
+  if (fsOk && (!fsInfoAt || millis() - fsInfoAt > 60000 ||
+               (forceLow && fsInfoCache.totalBytes - fsInfoCache.usedBytes < 81920))) {
+    LittleFS.info(fsInfoCache);
+    fsInfoAt = millis() | 1;
+  }
+  return fsInfoCache;
+}
+
 static void sendState() {
   if (!readOk()) return;
   const bool withCfg = server.method() != HTTP_GET || server.arg("cfg") != "0";
@@ -360,16 +397,9 @@ static void sendState() {
   String clock = localNow(t) ? hhmm(t) : "--:--";
   char color[8];
   snprintf_P(color, sizeof(color), PSTR("#%02x%02x%02x"), cfg.colR, cfg.colG, cfg.colB);
-  // LittleFS.info() percorre o sistema de arquivos inteiro (~100 ms com 1,5 MB de fotos) e o painel
-  // pede o estado a cada segundo: isso travava os GIFs. Guarda o resultado; recalcula quando os
-  // arquivos mudam (fsInfoAt = 0) ou depois de 1 minuto.
-  static FSInfo fi = {};
-  if (fsOk && (!fsInfoAt || millis() - fsInfoAt > 60000)) {
-    LittleFS.info(fi);
-    fsInfoAt = millis() | 1;
-  }
+  const FSInfo &fi = fsInfoCached();
   String j;
-  j.reserve(736);
+  j.reserve(744);
   server.sendHeader("Cache-Control", F("no-store"));  // cidade, rede e ajustes: o navegador não guarda
   jsonBegin();
   j += F("{\"phase\":\"");
@@ -464,6 +494,8 @@ static void sendState() {
     j += cfg.mode;
     j += F(",\"delay\":");
     j += cfg.albumDelay;
+    j += F(",\"shuffle\":");
+    j += cfg.albumShuffle ? 1 : 0;  // loadSettings e /api/settings só deixam 0 ou ALBUM_SHUFFLE_ON
     j += F(",\"color\":\"");
     j += color;
     j += F("\",\"non\":");
@@ -516,10 +548,18 @@ static void sendState() {
     j += cfg.warm;
     j += F(",\"lcdg\":");
     j += cfg.lcdGreen;
+    j += F(",\"animoff\":");
+    j += cfg.animOff;
+    j += F(",\"focushide\":");
+    j += cfg.focusHide;
     j += F(",\"alexa\":");
     j += cfg.alexa;
     j += F(",\"rotmin\":");
     j += cfg.rotMin;
+    j += F(",\"aclk\":");
+    j += cfg.albumClock;
+    j += F(",\"ainfo\":");
+    j += cfg.albumInfo;
     j += F(",\"rot\":\"");
     jsonFlush(j);
     if (rotList.length()) {
@@ -615,6 +655,9 @@ static bool mediaPath(const String &p) {
   return (p.startsWith(F("/image/")) || p.startsWith("/gif/")) && p.indexOf("..") < 0;
 }
 
+// Arquivo de envio único (foto, pacote e painel) e SHA-256 único (firmware e painel, uploadSha em ota_update.cpp).
+// Invariante: um envio por vez. O ESP8266WebServer lê o multipart inteiro dentro de um handleClient e cada handler
+// reinicia o seu estado no UPLOAD_FILE_START. Se o servidor um dia virar assíncrono, isto precisa voltar a ser separado.
 File uploadFile;
 
 static String uploadPath, uploadError;
@@ -862,6 +905,93 @@ static bool appsWriteAuth() {
   return true;
 }
 
+static uint16_t appsUploadAuth() {
+  if (!panelOk()) { deny(); return 403; }
+  uint32_t ip = requestIp(), wait = 0;
+  if (appsThrottle.blocked(ip, millis(), &wait)) return 429;
+  char key[33];
+  if (!appsKeyLoad(key)) return 403;
+  const String &h = server.header(F("Authorization"));
+  bool ok = appsBearerOk(h.c_str(), h.length(), key);
+  memset(key, 0, sizeof key);
+  if (!ok) {
+    appsThrottle.fail(ip, millis());
+    return 401;
+  }
+  appsThrottle.success(ip);
+  return 0;
+}
+
+static UploadGate liveGate;
+static String liveUploadErr;
+static uint16_t liveUploadErrCode = 0;
+static bool liveUploadSeen = false, liveUploadAuthed = false;
+
+static void handleLiveImageUpload() {
+  HTTPUpload &up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    if (uploadFile) uploadFile.close();
+    liveGate.begin(false, 0);
+    liveUploadErr = "";
+    liveUploadErrCode = 0;
+    liveUploadSeen = true;
+    liveUploadAuthed = false;
+    uint16_t ac = appsUploadAuth();
+    if (ac) {
+      liveUploadErrCode = ac;
+      liveUploadErr = ac == 429 ? F("Tente novamente em alguns segundos")
+                    : ac == 403 ? F("desligado: crie a chave no painel")
+                                : F("chave invalida");
+      server.client().stop();
+      return;
+    }
+    liveUploadAuthed = true;
+    if (!fsOk) {
+      liveUploadErrCode = 500;
+      liveUploadErr = F("Sistema de arquivos indisponivel");
+      return;
+    }
+    const FSInfo &fi = fsInfoCached(true);
+    if (fi.totalBytes - fi.usedBytes < 16384) {
+      liveUploadErrCode = 507;
+      liveUploadErr = F("Memoria cheia");
+      return;
+    }
+    uploadFile = LittleFS.open(F("/live.tmp"), "w");
+    if (!uploadFile) {
+      liveUploadErrCode = 500;
+      liveUploadErr = F("Falha ao criar arquivo");
+    } else {
+      liveGate.begin(true, 65536);
+    }
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!liveGate.active) return;
+    if (!liveGate.take(up.currentSize)) {
+      liveUploadErrCode = 413;
+      liveUploadErr = F("Arquivo grande demais");
+    } else if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
+      liveUploadErrCode = 507;
+      liveUploadErr = F("Memoria cheia");
+    }
+    if (liveUploadErr.length()) {
+      liveGate.stop();
+      uploadFile.close();
+      LittleFS.remove(F("/live.tmp"));
+    }
+  } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
+    bool ok = liveGate.active && up.status == UPLOAD_FILE_END && liveGate.bytes > 0;
+    liveGate.stop();
+    if (uploadFile) uploadFile.close();
+    if (!ok) {
+      LittleFS.remove(F("/live.tmp"));
+      if (!liveUploadErr.length()) {
+        liveUploadErrCode = 400;
+        liveUploadErr = F("Envio incompleto");
+      }
+    }
+  }
+}
+
 static uint32_t showFim;
 static bool showVisto;
 
@@ -871,18 +1001,14 @@ static bool showVisto;
 // PANEL_HASH desta versão (web.h); sem ele, manda o carregador, que baixa o painel do site (com SRI) e
 // envia para /api/panel. Um arquivo qualquer enviado ali só ganha outro nome e nunca é servido; aceitar
 // outros hashes deixa o painel instalar o da próxima versão antes de gravar o firmware novo.
-File panelUpload;
-
 static UploadGate panelGate;
-
-static br_sha256_context panelSha;
 
 static String panelResult;
 
 static void handlePanelUpload() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     panelGate.begin(false, 0);
     panelResult = "";
     if (!panelOk() || !uploadAuthed()) {
@@ -891,29 +1017,29 @@ static void handlePanelUpload() {
     }
     if (!fsOk) return;
     if (!LittleFS.exists("/www")) LittleFS.mkdir("/www");
-    panelUpload = LittleFS.open(F("/www/_novo"), "w");
-    if (!panelUpload) return;
-    br_sha256_init(&panelSha);
+    uploadFile = LittleFS.open(F("/www/_novo"), "w");
+    if (!uploadFile) return;
+    br_sha256_init(&uploadSha);
     panelGate.begin(true, 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!panelGate.active) return;
-    if (!panelGate.take(up.currentSize) || panelUpload.write(up.buf, up.currentSize) != up.currentSize) {
+    if (!panelGate.take(up.currentSize) || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
       panelGate.stop();
-      panelUpload.close();
+      uploadFile.close();
       LittleFS.remove(F("/www/_novo"));
       return;
     }
-    br_sha256_update(&panelSha, up.buf, up.currentSize);
+    br_sha256_update(&uploadSha, up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
     bool ok = panelGate.active && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
     panelGate.stop();
-    if (panelUpload) panelUpload.close();
+    if (uploadFile) uploadFile.close();
     if (!ok) {
       LittleFS.remove(F("/www/_novo"));
       return;
     }
     uint8_t d[32];
-    br_sha256_out(&panelSha, d);
+    br_sha256_out(&uploadSha, d);
     char hex[25];
     for (int i = 0; i < 12; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
     String name = String("/www/") + hex + ".gz";
@@ -994,6 +1120,7 @@ void setupWeb() {
   server.on(F("/api/crash"), HTTP_POST, [] {  // "Limpar" do painel
     if (!guard()) return;
     crashRec.magic = 0;
+    crashMins = 0;
     EEPROM.put(CRASH_OFF, crashRec);
     EEPROM.commit();
     sendOk();
@@ -1208,7 +1335,8 @@ void setupWeb() {
     if (server.arg("c") == "preview") {
       int t = server.arg("t").toInt();
       bool ok = t >= 0 && t < THEME_COUNT;
-      if (server.hasArg("pkg")) {  // prévia de pacote: carrega no motor até a prévia acabar
+      if (server.hasArg("pkg")) {  // prévia de pacote: libera álbum antes para caber no heap até a prévia acabar
+        if (inAlbum) stopAlbum();
         ok = loadPack(server.arg("pkg"));
         t = THEME_PACK;
       }
@@ -1266,6 +1394,78 @@ void setupWeb() {
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
     server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
+  // Mensagem curta na tela, só na RAM e sem acordar o aparelho.
+  server.on(F("/api/notify"), HTTP_POST, [] {
+    if (!appsWriteAuth()) return;
+    const String &b = server.arg("plain");
+    if (b.length() > NOTIFY_BODY_MAX) { server.send_P(413, PSTR("text/plain"), PSTR("corpo grande demais")); return; }
+    char text[49];
+    uint8_t secs, pause;
+    const char *err = notifyParse(b.c_str(), b.length(), text, sizeof text, &secs, &pause);
+    if (err) { server.send_P(400, PSTR("text/plain"), err); return; }
+    uint32_t now = millis();
+    if (!telaLivre(true, pause != 0)) {
+      server.send_P(409, PSTR("text/plain"), PSTR("ocupado"));
+      return;
+    }
+    if (notifyRateLimited(now)) {
+      server.sendHeader(F("Retry-After"), F("3"));
+      server.send_P(429, PSTR("text/plain"), PSTR("devagar"));
+      return;
+    }
+    if (inAlbum) stopAlbum();
+    notifyStart(text, secs, pause != 0, now);  // substitui a anterior
+    memset(text, 0, sizeof text);
+    char reply[24];
+    snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
+    server.send_P(200, PSTR("application/json"), reply, strlen(reply));
+  });
+  // Foto ao vivo para camadas "$live" dos miniapps (ex.: capa do álbum no player): só com a chave de escrita.
+  server.on(F("/api/apps/image"), HTTP_POST, [] {
+    const bool seen = liveUploadSeen, authed = liveUploadAuthed;
+    const uint16_t errCode = liveUploadErrCode;
+    const String err = liveUploadErr;
+    liveUploadSeen = liveUploadAuthed = false;
+    liveUploadErrCode = 0;
+    liveUploadErr = "";
+    if (!seen) {
+      if (!appsWriteAuth()) return;
+      if (server.arg("clear") == "1") {
+        liveImageClear();
+        server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true,\"cleared\":true}"));
+      } else {
+        server.send_P(400, PSTR("text/plain"), PSTR("Envie um arquivo JPEG ou clear=1"));
+      }
+      return;
+    }
+    if (!authed) {
+      if (!panelOk()) { deny(); return; }
+      server.send(errCode ? errCode : 401, "text/plain", err);
+      return;
+    }
+    if (err.length()) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send(errCode ? errCode : 400, "text/plain", err);
+      return;
+    }
+    JpgResult r = validJpg(F("/live.tmp"));
+    if (r != JPG_OK) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send_P(r == JPG_NOMEM ? 503 : 400, PSTR("text/plain"),
+                    r == JPG_NOMEM ? PSTR("Sem memoria") : PSTR("JPG invalido"));
+      return;
+    }
+    LittleFS.remove(F("/live.jpg"));
+    if (!LittleFS.rename(F("/live.tmp"), F("/live.jpg"))) {
+      LittleFS.remove(F("/live.tmp"));
+      server.send_P(500, PSTR("text/plain"), PSTR("Falha ao salvar"));
+      return;
+    }
+    liveImageSet();
+    alignas(4) char reply[32];
+    snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"ver\":%lu}"), (unsigned long)liveImageVersion());
+    server.send_P(200, PSTR("application/json"), reply, strlen(reply));
+  }, handleLiveImageUpload);
   // valores guardados agora (painel e depuração): {"on":1,"f":[["temp","22",840],...]}, o último número em segundos
   server.on(F("/api/apps/data"), HTTP_GET, [] {
     if (!readOk()) return;
@@ -1307,6 +1507,7 @@ void setupWeb() {
       LittleFS.remove(F("/apps.key"));
       appsKeyInvalidate();
       appDataClear();
+      liveImageClear();
     }
     char key[33];
     String j = F("{\"key\":\"");
@@ -1331,9 +1532,12 @@ void setupWeb() {
       cfg.theme = argRange("theme", cfg.theme, 0, THEME_COUNT - 1);
       facePackUnload();
     }
-    if (server.hasArg("pkg") && loadPack(server.arg("pkg"))) {
-      cfg.theme = THEME_PACK;
-      strlcpy(cfg.facePkg, server.arg("pkg").c_str(), sizeof cfg.facePkg);
+    if (server.hasArg("pkg")) {
+      if (inAlbum) stopAlbum();  // GIFs do álbum ocupam ~24 KB de heap: libera antes de carregar o pacote
+      if (loadPack(server.arg("pkg"))) {
+        cfg.theme = THEME_PACK;
+        strlcpy(cfg.facePkg, server.arg("pkg").c_str(), sizeof cfg.facePkg);
+      }
     }
     uint8_t goal = argRange("goal", cfg.dailyGoal, 1, 30);
     if (goal != cfg.dailyGoal) {  // a sequência é contada com a meta atual
@@ -1351,6 +1555,10 @@ void setupWeb() {
     cfg.flip = flip;
     cfg.mode = argRange("mode", cfg.mode, 0, 2);
     cfg.albumDelay = argRange("delay", cfg.albumDelay, 3, 255);
+    uint8_t prevAclk = cfg.albumClock, prevAinfo = cfg.albumInfo;
+    cfg.albumClock = argRange("aclk", cfg.albumClock, 0, 7);
+    cfg.albumInfo = argRange("ainfo", cfg.albumInfo, 0, 1);
+    cfg.albumShuffle = argRange("shuffle", cfg.albumShuffle == ALBUM_SHUFFLE_ON, 0, 1) ? ALBUM_SHUFFLE_ON : 0;
     cfg.nightOn = argRange("non", cfg.nightOn, 0, 1);
     cfg.nightStart = argRange("nstart", cfg.nightStart, 0, 23);
     cfg.nightEnd = argRange("nend", cfg.nightEnd, 0, 23);
@@ -1358,6 +1566,12 @@ void setupWeb() {
     cfg.nightSun = argRange("nsun", cfg.nightSun, 0, 1);
     cfg.warm = argRange("warm", cfg.warm, 0, 100);
     cfg.lcdGreen = argRange("lcdg", cfg.lcdGreen, 0, 1);
+    uint8_t animOff = argRange("animoff", cfg.animOff, 0, 1);
+    if (animOff != cfg.animOff) uiInvalidate();  // o mostrador troca na hora entre animado e o quadro fixo
+    cfg.animOff = animOff;
+    uint8_t focusHide = argRange("focushide", cfg.focusHide, 0, 1);
+    if (focusHide != cfg.focusHide) uiInvalidate();  // a contagem de focos e a umidade trocam na hora
+    cfg.focusHide = focusHide;
     cfg.rotMin = argRange("rotmin", cfg.rotMin, 0, 240);
     cfg.alexa = argRange("alexa", cfg.alexa, 0, 1);
     alexaBegin();  // ligada agora: começa a responder à descoberta sem reiniciar
@@ -1404,13 +1618,18 @@ void setupWeb() {
     saveSettings();
     updateBrightness(true);
     if (panelChanged) applyPanel();
+    if ((cfg.albumClock != prevAclk || cfg.albumInfo != prevAinfo) && inAlbum) albumClockRefresh(true);
     // Brilho, horário noturno e opções que não aparecem na tela: sem apagar e redesenhar tudo, que piscaria
     // a cada movimento do controle (junto com a rampa do brilho)
-    static const char *const QUIET[] = {"bri", "non", "nstart", "nend", "nbri", "nsun", "warm", "lcdg", "beta", "alexa", "rotmin", "cycles"};
+    static const char Q0[] PROGMEM = "bri", Q1[] PROGMEM = "non", Q2[] PROGMEM = "nstart", Q3[] PROGMEM = "nend";
+    static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
+    static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
+    static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15};
     bool quiet = true;
     for (int i = 0; quiet && i < server.args(); i++) {
       bool q = false;
-      for (const char *k : QUIET) q |= server.argName(i) == k;
+      for (size_t k = 0; k < sizeof QUIET / sizeof QUIET[0]; k++) q |= server.argName(i) == FPSTR(pgm_read_ptr(&QUIET[k]));
       quiet = q || server.argName(i) == "plain";
     }
     if (!quiet) {
@@ -1528,6 +1747,7 @@ void setupWeb() {
     bool dir = h && h.isDirectory();
     if (h) h.close();
     bool ok = dir ? fsRemoveAll(f, 0) : LittleFS.remove(f);
+    if (ok && f == "/live.jpg") liveImageClear();
     fsInfoAt = 0;  // o uso da memória mudou
     rebuildAlbum();
     server.send_P(ok ? 200 : 500, PSTR("text/plain"), ok ? PSTR("ok") : PSTR("Nao foi possivel apagar"));
@@ -1558,6 +1778,7 @@ void setupWeb() {
   server.on(F("/api/format"), HTTP_POST, [] {
     if (!guard()) return;
     stopAlbum();
+    liveImageClear();
     LittleFS.end();
     fsOk = LittleFS.format() && LittleFS.begin();
     if (fsOk) LittleFS.mkdir("/image");
@@ -1576,7 +1797,7 @@ void setupWeb() {
       server.send_P(404, PSTR("text/plain"), PSTR("nao encontrado"));
       return;
     }
-    server.sendHeader("Cache-Control", F("max-age=86400"));
+    server.sendHeader("Cache-Control", F("max-age=2592000"));  // 30 dias: o painel põe &v=<tamanho> na URL
     secHeaders();
     server.streamFile(file, isGif(f) ? F("image/gif") : F("image/jpeg"));
     file.close();
@@ -1600,12 +1821,62 @@ void setupWeb() {
     saveSettings();
     server.send_P(200, PSTR("text/plain"), p.length() ? PSTR("Senha definida (usuario: admin)") : PSTR("Senha removida"));
   });
+  server.on(F("/api/wifiscan"), HTTP_GET, [] {  // lista de redes para o bloco Wi-Fi do painel (?go=1 começa a varredura)
+    if (!readOk()) return;
+    if (server.hasArg("go") && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+      WiFi.scanNetworks(true);
+      wifiScanAt = millis() | 1;
+    }
+    int n = WiFi.scanComplete();
+    String j = F("{\"cur\":\"");
+    jsonEscapeAppend(j, WiFi.SSID().c_str());
+    j += F("\",\"scanning\":");
+    j += n == WIFI_SCAN_RUNNING ? F("true") : F("false");
+    j += F(",\"saved\":");  // quantas redes conhecidas há (só a contagem)
+    j += prevWifiCount();
+    j += F(",\"nets\":[");
+    if (n >= 0) {
+      uint8_t pick[12];
+      int k = scanPick(n, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
+                       [](int i) { return (int)WiFi.RSSI(i); }, pick, 12);
+      for (int i = 0; i < k; i++) {
+        j += i ? F(",[\"") : F("[\"");  // [nome, sinal em dBm]
+        jsonEscapeAppend(j, WiFi.SSID(pick[i]).c_str());
+        j += F("\",");
+        j += WiFi.RSSI(pick[i]);
+        if (prevWifiKnows(WiFi.SSID(pick[i]).c_str())) j += F(",1");  // [nome, dBm, 1]: já é uma rede conhecida
+        j += ']';
+      }
+      WiFi.scanDelete();  // os resultados não ficam no heap
+      wifiScanAt = 0;
+    }
+    j += F("]}");
+    server.sendHeader(F("Cache-Control"), F("no-store"));
+    server.send(200, "application/json", j);
+  });
+  server.on(F("/api/wificonnect"), HTTP_POST, [] {
+    if (!guard()) return;
+    String ssid = server.arg("s"), psk = server.arg("p");
+    if (!wifiCredOk(ssid.c_str(), ssid.length(), psk.c_str(), psk.length())) {
+      server.send_P(400, PSTR("text/plain"), PSTR("Dados da rede invalidos"));
+      return;
+    }
+    sendOk();
+    delay(300);
+    wifiTryNew(ssid, psk);
+  });
+  server.on(F("/api/wififorget"), HTTP_POST, [] {  // esquece só as redes conhecidas; a atual continua
+    if (!guard()) return;
+    prevWifiClear();
+    sendOk();
+  });
   server.on(F("/api/wifireset"), HTTP_POST, [] {
     if (!guard()) return;
     sendOk();
     delay(300);
     WiFi.persistent(true);
     WiFi.disconnect(true);  // com persistent, apaga a rede salva
+    prevWifiClear();
     safeRestart();
   });
   setupUpdate();
@@ -1616,7 +1887,7 @@ void setupWeb() {
 
 // ---------- Wi-Fi: rede salva ou portal de configuração ----------
 // Portal próprio no lugar do WiFiManager (~45 KB): o binário precisa caber ao lado do firmware atual.
-DNSServer dns;
+DNSServer *dns = nullptr;
 
 bool portalMode = false;
 
@@ -1626,7 +1897,8 @@ bool portalMode = false;
 // Espressif não corrigiu isso no NONOS SDK do núcleo Arduino; o contorno conhecido é observar a troca
 // do modo de autenticação e reconectar quando ele enfraquece. reconnect() mantém a rede salva
 // (disconnect() apagaria a senha) e a nova conexão só aceita WPA ou melhor.
-static WiFiEventHandler wifiAuthHandler;
+static WiFiEventHandler wifiAuthHandler, wifiDiscHandler;
+
 
 static volatile bool wifiDowngrade = false;
 
@@ -1652,37 +1924,22 @@ void wifiGuardBegin() {
   wifiAuthHandler = WiFi.onStationModeAuthModeChanged([](const WiFiEventStationModeAuthModeChanged &e) {
     if (authRank(e.newMode) < authRank(e.oldMode)) wifiDowngrade = true;  // trata no loop, fora do SDK
   });
-}
-
-// Conexão com canal e BSSID fixos (ver connectStored): se cair e não voltar logo (o roteador mudou de canal ou, numa
-// rede mesh, o ponto de acesso é outro), volta à rede salva sem fixar nada.
-static bool wifiPinned = false;
-
-static uint32_t wifiLostAt = 0;
-
-static void wifiUnpin() {
-  String ssid = WiFi.SSID(), psk = WiFi.psk();
-  WiFi.persistent(false);
-  WiFi.begin(ssid.c_str(), psk.c_str());
-  wifiPinned = false;
+  wifiDiscHandler = WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected &e) {
+    if (e.reason == 8) return;
+    wifiLastReason = (uint8_t)e.reason;
+    if (wifiDiscN < 255) wifiDiscN++;
+  });
 }
 
 void wifiGuardLoop() {
-  if (wifiPinned) {
-    if (WiFi.status() == WL_CONNECTED) wifiLostAt = 0;
-    else if (!wifiLostAt) wifiLostAt = millis() | 1;
-    else if (millis() - wifiLostAt > 15000) wifiUnpin();
+  if (wifiScanAt && millis() - wifiScanAt > 30000 && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {  // ninguém buscou a lista
+    WiFi.scanDelete();
+    wifiScanAt = 0;
   }
   if (!wifiDowngrade) return;
   wifiDowngrade = false;
   wifiDowngrades++;
   WiFi.reconnect();
-}
-
-static uint32_t ssidHash(const String &s) {  // FNV-1a
-  uint32_t h = 2166136261u;
-  for (char c : s) h = (h ^ (uint8_t)c) * 16777619u;
-  return h;
 }
 
 // Estação no ar (só para o waitWifi do boot): o estado do SDK diz "conectado" OU a estação já tem endereço IP (o DHCP terminou). O estado do SDK
@@ -1714,57 +1971,212 @@ static bool waitWifi(uint32_t ms) {
   return true;
 }
 
-// Rede salva no SDK. Com o canal e o BSSID do último roteador (EEPROM, ver wifiHintSave) o SDK não varre os 13
-// canais: conecta direto. Só na RAM (persistent desligado): o BSSID fixo não vai para a flash, que segue com a rede
-// de sempre. Se não conectar em poucos segundos, volta à varredura completa.
+// 11n (o modo de fábrica do SDK) e 20,5 dBm, como o smalltv-mod antes de conectar. O SDK grava o modo do rádio na flash
+// quando ele muda (wifi_set_phy_mode chama system_param_save_with_protect): de um boot para o outro nada é gravado, e o modo
+// nunca alterna entre tentativas (o contorno em 11g da 1.26.6 a 1.26.9 gravava duas vezes a cada volta sem rede).
+static void wifiRadioDefaults() {
+  if (WiFi.getPhyMode() != WIFI_PHY_MODE_11N) WiFi.setPhyMode(WIFI_PHY_MODE_11N);
+  WiFi.setOutputPower(20.5f);
+}
+
+// Limpa memória com senhas de forma que o compilador não possa eliminar antes de sair do escopo.
+static void wipeMem(void *p, size_t n) {
+  volatile uint8_t *b = (volatile uint8_t *)p;
+  while (n--) *b++ = 0;
+}
+
+// Redes conhecidas (vagas PrevWifi na EEPROM, ver app.h). Uma vaga vale só com a marca e os dois textos terminados dentro do
+// registro; vaga com lixo, ou com 0xFF, é vaga vazia.
+static bool prevWifiLoad(int i, PrevWifi &p) {
+  EEPROM.get(prevWifiOff(i), p);
+  return p.magic == PREVW_MAGIC && p.ssid[0] && !p.ssid[sizeof p.ssid - 1] && !p.psk[sizeof p.psk - 1];
+}
+
+static uint8_t prevWifiCount() {
+  PrevWifi p;
+  uint8_t n = 0;
+  for (int i = 0; i < PREVW_N; i++) n += prevWifiLoad(i, p);
+  wipeMem(&p, sizeof p);
+  return n;
+}
+
+static bool prevWifiKnows(const char *name) {
+  PrevWifi p;
+  bool sim = false;
+  for (int i = 0; i < PREVW_N; i++)
+    if (prevWifiLoad(i, p) && !strcmp(p.ssid, name)) sim = true;
+  wipeMem(&p, sizeof p);
+  return sim;
+}
+
+// A rede que deixou de ser a atual entra na frente da lista; a que passou a ser a atual (nowCur) sai dela, nome repetido
+// também, e a mais antiga cai se a lista estiver cheia. Uma gravação só, e nenhuma se a lista não mudou.
+static void prevWifiRemember(const char *old, const char *oldPsk, const char *nowCur) {
+  PrevWifi cur[PREVW_N], nova[PREVW_N];
+  bool v[PREVW_N];
+  memset(nova, 0, sizeof nova);
+  int k = 0;
+  if (old[0] && strcmp(old, nowCur)) {
+    nova[k].magic = PREVW_MAGIC;
+    strlcpy(nova[k].ssid, old, sizeof nova[k].ssid);
+    strlcpy(nova[k].psk, oldPsk, sizeof nova[k].psk);
+    k++;
+  }
+  for (int i = 0; i < PREVW_N; i++) {
+    v[i] = prevWifiLoad(i, cur[i]);
+    if (!v[i] || k >= PREVW_N || !strcmp(cur[i].ssid, nowCur)) continue;
+    bool repetida = false;
+    for (int j = 0; j < k; j++)
+      if (!strcmp(nova[j].ssid, cur[i].ssid)) repetida = true;
+    if (!repetida) nova[k++] = cur[i];
+  }
+  bool igual = true;
+  for (int i = 0; i < PREVW_N; i++) {
+    PrevWifi g;
+    EEPROM.get(prevWifiOff(i), g);
+    if (memcmp(&g, &nova[i], sizeof g)) igual = false;
+    wipeMem(&g, sizeof g);
+  }
+  if (!igual) {
+    for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), nova[i]);
+    EEPROM.commit();
+  }
+  wipeMem(cur, sizeof cur);
+  wipeMem(nova, sizeof nova);
+}
+
+// "Esquecer a rede" esquece também as conhecidas: nenhuma senha fica na EEPROM. Sem vaga com a marca não grava a flash.
+void prevWifiClear() {
+  PrevWifi p;
+  bool algum = false;
+  for (int i = 0; i < PREVW_N; i++) {
+    EEPROM.get(prevWifiOff(i), p);
+    if (p.magic == PREVW_MAGIC) algum = true;
+  }
+  wipeMem(&p, sizeof p);
+  if (!algum) return;
+  for (int i = 0; i < PREVW_N; i++) EEPROM.put(prevWifiOff(i), p);
+  EEPROM.commit();
+}
+
+// Boot, depois de a rede atual não conectar no prazo: uma varredura (repetida uma vez se vier sem rede nenhuma, o rádio pode
+// estar instável) e, das redes conhecidas, só as que apareceram, da de sinal mais forte para a mais fraca, no máximo duas, 20 s
+// cada e só na RAM. Rede oculta nunca aparece na varredura e por isso não é tentada. Conectando, a que funcionou é gravada no
+// SDK sem reassociar (como no wifiTryNew) e só então a atual entra na lista (faltando energia entre as duas gravações, a rede
+// que funcionou fica no SDK). Sem rede conhecida, ou só com o nome da atual, não varre nem faz nada. Falhando, a atual volta
+// para a RAM sem conectar (o portalRetryLoop tenta o WiFi.SSID(), que é a da RAM) e o motivo volta a ser o dela (a frase do
+// portal e o wfr falam da rede salva).
+static bool connectSaved(const String &cur, const String &curPsk) {
+  PrevWifi s[PREVW_N];
+  char nomes[PREVW_N][33];
+  int tem = 0;
+  for (int i = 0; i < PREVW_N; i++) {
+    nomes[i][0] = 0;
+    if (prevWifiLoad(i, s[i]) && cur != s[i].ssid) {
+      strlcpy(nomes[i], s[i].ssid, sizeof nomes[i]);
+      tem++;
+    }
+  }
+  bool ok = false;
+  if (tem) {
+    WiFi.disconnect(false, false);
+    int n = WiFi.scanNetworks();
+    if (n <= 0) n = WiFi.scanNetworks();
+    uint8_t pick[2];
+    int k = salvasPick(nomes, PREVW_N, n > 0 ? n : 0, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
+                       [](int i) { return (int)WiFi.RSSI(i); }, pick, 2);
+    WiFi.scanDelete();
+    for (int t = 0; t < k && !ok; t++) {
+      const PrevWifi &c = s[pick[t]];
+      WiFi.disconnect(false, false);
+      WiFi.begin(c.ssid, c.psk);
+      if (!waitWifi(20000)) continue;
+      WiFi.persistent(true);
+      WiFi.begin(c.ssid, c.psk, 0, nullptr, false);  // grava sem reassociar
+      WiFi.persistent(false);
+      prevWifiRemember(cur.c_str(), curPsk.c_str(), c.ssid);
+      ok = true;
+    }
+    if (!ok) {
+      WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
+      wifiLastReason = wifiNormalReason;
+    }
+  }
+  wipeMem(s, sizeof s);
+  return ok;
+}
+
+// Rede salva no SDK, do jeito do smalltv-mod (giovi321/smalltv-mod, src/Net.cpp), que conecta no UniFi U7 da issue #250
+// em que o caminho antigo (canal e BSSID guardados na EEPROM, depois o contorno em 11g) não conectava:
+//  1. rádio em estado conhecido (wifiRadioDefaults) antes de qualquer begin(), para uma gravação do modo na flash nunca
+//     levar junto a configuração de uma tentativa que era só da RAM;
+//  2. varredura com o resultado descartado (~2 s), que no smalltv-mod fez parte do conserto de uma recusa 203;
+//  3. begin(ssid, senha) do zero, só na RAM, sem os outros campos que o firmware anterior gravou na flash do SDK;
+//  4. um prazo só (main: 30 s), com ou sem a rede na varredura: rede oculta nunca aparece nela;
+//  5. sem conectar, as redes conhecidas (connectSaved) que a varredura achar, da de sinal mais forte, 20 s cada, no máximo
+//     duas; só depois o portal.
+// A exigência de WPA (wifiHarden) continua valendo antes de tudo.
 // O persistent fica desligado (padrão do núcleo 3.1.2) desde o boot e só é ligado logo antes de uma gravação de
-// propósito (/save, /api/wifireset, /rec/wifi, /rec/wipe). Ligado, WiFi.mode() e softAP() gravam o modo e o AP na flash
-// do SDK: no ciclo "rede sumiu → portal → reinicia em 5 min" o modo padrão era regravado a cada volta (~288/dia).
+// propósito (/save, a troca pelo painel, a volta para a rede anterior, /api/wifireset, /rec/wifi, /rec/wipe). Ligado,
+// WiFi.mode() e softAP() gravam o modo e o AP na flash do SDK.
 bool connectStored(uint32_t timeoutMs) {
-  uint32_t t0 = millis();
   WiFi.mode(WIFI_STA);
   WiFi.hostname(netName);
+  wifiRadioDefaults();
   bool hardened = wifiHarden();
   if (!hardened && WiFi.status() == WL_CONNECTED) {  // o SDK conectou sozinho enquanto a tela iniciava
     bootWifiPath = 2;
     return true;
   }
-  WifiHint h;
-  EEPROM.get(WIFIH_OFF, h);
   String ssid = WiFi.SSID(), psk = WiFi.psk();
-  bool ok;
-  if (!ssid.length() || h.magic != WIFI_MAGIC || h.ssid != ssidHash(ssid) || h.chan < 1 || h.chan > 13) {
-    WiFi.begin();
-    ok = waitWifi(timeoutMs);
-  } else {
+  if (ssid.length()) {
+    WiFi.scanNetworks();
+    WiFi.scanDelete();
     WiFi.persistent(false);
-    WiFi.begin(ssid.c_str(), psk.c_str(), h.chan, h.bssid);
-    ok = waitWifi(min<uint32_t>(4000, timeoutMs));
-    if (ok) {
-      bootWifiPath = 1;
-      wifiPinned = true;
-    } else {
-      bootWifiPath = 3;
-      WiFi.begin(ssid.c_str(), psk.c_str());
-      uint32_t used = millis() - t0;
-      ok = waitWifi(used < timeoutMs ? timeoutMs - used : 0);
+    WiFi.begin(ssid.c_str(), psk.c_str());
+    bootWifiPath = 1;
+  } else {
+    WiFi.begin();
+  }
+  bool ok = waitWifi(timeoutMs);
+  if (!ok) {
+    wifiNormalReason = wifiLastReason;  // o motivo é o da rede atual, mesmo que a anterior conecte
+    if (ssid.length() && connectSaved(ssid, psk)) {
+      ok = true;
+      bootWifiPath |= 32;  // conectou por uma rede conhecida (e ela virou a atual)
     }
   }
   if (bootWifiIpOnly) bootWifiPath |= 8;  // conectou pelo IP, com o SDK dizendo que não (ver waitWifi)
   return ok;
 }
 
-// Guarda canal e BSSID do roteador atual; só grava a flash se mudou (outra rede, outro canal, outro roteador)
-void wifiHintSave() {
-  String ssid = WiFi.SSID();
-  int32_t ch = WiFi.channel();
-  if (!ssid.length() || ch < 1 || ch > 13) return;
-  WifiHint h = {WIFI_MAGIC, ssidHash(ssid), {}, (uint8_t)ch, 0}, old;
-  memcpy(h.bssid, WiFi.BSSID(), 6);
-  EEPROM.get(WIFIH_OFF, old);
-  if (!memcmp(&old, &h, sizeof h)) return;
-  EEPROM.put(WIFIH_OFF, h);
-  EEPROM.commit();
+// Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
+// Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
+// A rede que estava gravada entra na lista de conhecidas (PrevWifi) quando a nova conecta e tem outro nome: é lida da configuração
+// gravada do SDK (a da flash, que o boot usa), não do WiFi.SSID(), que é a da RAM.
+void wifiTryNew(const String &ssid, const String &psk) {
+  message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
+  struct station_config old;
+  memset(&old, 0, sizeof old);
+  char oldSsid[sizeof old.ssid + 1] = "", oldPsk[sizeof old.password + 1] = "";
+  if (wifi_station_get_config_default(&old)) {  // ssid (32) e senha (64) podem vir sem o zero no fim
+    memcpy(oldSsid, old.ssid, sizeof old.ssid);
+    memcpy(oldPsk, old.password, sizeof old.password);
+  }
+  memset(&old, 0, sizeof old);
+  WiFi.persistent(false);
+  WiFi.disconnect(false, false);
+  WiFi.begin(ssid.c_str(), psk.c_str());
+  bool ok = false;
+  for (uint32_t t0 = millis(); !ok && millis() - t0 < 20000; delay(30)) ok = WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid;
+  if (ok) {
+    WiFi.persistent(true);
+    WiFi.begin(ssid.c_str(), psk.c_str(), 0, nullptr, false);  // grava sem reassociar
+    prevWifiRemember(oldSsid, oldPsk, ssid.c_str());  // a antiga entra na lista, a nova sai dela se estava lá
+    delay(500);
+  }
+  memset(oldPsk, 0, sizeof oldPsk);
+  safeRestart();
 }
 
 static void htmlEscapeAppend(String &o, const String &s) {
@@ -1804,6 +2216,21 @@ static const char PORTAL_HEAD[] PROGMEM =
     ".n{display:flex;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #333;border-radius:10px;background:#1c1c1c;word-break:break-all}"
     ".n input{width:auto;margin:0 10px 0 0}</style><h2>SmallTV Wi-Fi</h2>";
 
+// Modo configuração como no smalltv-mod (issue #250). Antes o portal reiniciava aos 5 min de ligado, mesmo com o celular
+// conectado e a pessoa digitando, e o boot seguinte deixava o AP fora do ar enquanto tentava a rede salva. Agora o AP fica
+// no ar e, a cada 90 s, só com o AP vazio, a rede salva é tentada em segundo plano: o begin() não espera, e o laço segue
+// atendendo DNS e páginas. Um celular que entra cancela a tentativa (conectar leva o rádio para o canal do roteador e
+// derrubaria quem está no AP). Conectou: reinicia, e o boot normal sobe tudo em modo estação. O prazo é o mesmo do boot
+// (30 s): mais longo, conectaria aqui, reiniciaria e falharia de novo no boot, para sempre. Não mexe no modo nem na
+// potência do rádio (o connectStored já os pôs no lugar; trocar o modo grava a flash do SDK) e não liga o persistent.
+static uint32_t portalRetryAt = 0, portalTryAt = 0;  // fim da última tentativa / começo da atual (0 = nenhuma)
+static uint32_t portalIdleAt = 0;  // desde quando o AP está vazio (começo do portal ou saída do último celular)
+// Saída de emergência: 60 min seguidos com o AP vazio e sem tentativa em andamento reiniciam o relógio, e o boot tenta a
+// rede salva pelo caminho completo (com varredura, em modo estação), caso o begin() dentro do portal (AP_STA) não sirva para
+// algum roteador. Não menos que 60 min: cada boot grava o contador de inícios na EEPROM duas vezes (48 por dia assim).
+static const uint32_t PORTAL_RETRY_MS = 90000, PORTAL_TRY_MS = 30000, PORTAL_RESTART_MS = 3600000;  // portalRetryLoop, logo depois do startPortal
+
+
 // Redes da lista: sem repetidas, as mais fortes primeiro
 static const int PORTAL_LIST_MAX = 12;
 
@@ -1819,8 +2246,10 @@ void startPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
+  portalRetryAt = portalIdleAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
-  dns.start(53, "*", WiFi.softAPIP());
+  if (!dns) dns = new (std::nothrow) DNSServer();
+  if (dns) dns->start(53, "*", WiFi.softAPIP());
   setupQrShown = -1;
   setupQrScreen(false);
   server.collectHeaders("Accept-Language");
@@ -1844,7 +2273,9 @@ void startPortal() {
     else ADD_TR(c, "Nenhuma rede encontrada. O rel&oacute;gio s&oacute; enxerga redes de 2,4 GHz: aproxime-o do roteador e toque em Atualizar lista.",
                 "No networks found. The clock only sees 2.4 GHz networks: move it closer to the router and tap Refresh list.",
                 "No se encontr&oacute; ninguna red. El reloj solo ve redes de 2,4 GHz: ac&eacute;rcalo al router y toca Actualizar lista.");
-    c += F("</p><form method=post action=/save>");
+    c += F("</p>");
+    portalWhyNote(c);
+    c += F("<form method=post action=/save>");
     for (int j = 0; j < k; j++) {
       String ssid = WiFi.SSID(pick[j]);
       c += F("<label class=n><input type=radio name=s value=\"");
@@ -1910,4 +2341,52 @@ void startPortal() {
     sendCode(302);
   });
   server.begin();
+}
+
+// Ver o comentário do portalRetryAt (antes do startPortal)
+void portalRetryLoop() {
+  bool busy = WiFi.softAPgetStationNum() > 0;
+  if (busy) portalIdleAt = millis() | 1;
+  if (portalTryAt) {
+    if (wifiUp()) safeRestart();
+    if (busy || millis() - portalTryAt > PORTAL_TRY_MS) {
+      WiFi.disconnect(false, false);  // false, false: a rede continua gravada
+      portalTryAt = 0;
+      portalRetryAt = millis() | 1;
+    }
+    return;
+  }
+  if (busy) return;
+  if (millis() - portalIdleAt > PORTAL_RESTART_MS) {
+    if (WiFi.SSID().length()) safeRestart();  // sem rede salva, reiniciar não adianta: o portal só espera alguém configurar
+    portalIdleAt = millis() | 1;
+  }
+  if (millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
+  portalRetryAt = millis() | 1;
+  String ssid = WiFi.SSID(), psk = WiFi.psk();
+  if (!ssid.length()) return;  // nada salvo: o portal só espera alguém configurar
+  WiFi.persistent(false);
+  WiFi.begin(ssid.c_str(), psk.c_str());
+  portalTryAt = millis() | 1;
+}
+
+// Frase do portal sobre por que a última tentativa falhou (só com motivo guardado), nos três idiomas
+void portalWhyNote(String &c) {
+  uint8_t k = wifiReasonClass(wifiLastReason);
+  if (!k) return;
+  c += F("<p>");
+  if (k == 1) ADD_TR(c, "O rel&oacute;gio n&atilde;o encontrou a rede salva (s&oacute; 2,4 GHz; aproxime-o do roteador).",
+                     "The clock could not find the saved network (2.4 GHz only; move it closer to the router).",
+                     "El reloj no encontr&oacute; la red guardada (solo 2,4 GHz; ac&eacute;rcalo al router).");
+  else if (k == 2) ADD_TR(c, "A rede salva recusou a conex&atilde;o: senha errada ou seguran&ccedil;a que o rel&oacute;gio n&atilde;o aceita (WPA3 ou PMF obrigat&oacute;rio).",
+                          "The saved network refused the connection: wrong password, or security the clock does not support (WPA3 or required PMF).",
+                          "La red guardada rechaz&oacute; la conexi&oacute;n: contrase&ntilde;a incorrecta o seguridad que el reloj no admite (WPA3 o PMF obligatorio).");
+  else if (k == 3) ADD_TR(c, "O roteador recusou o rel&oacute;gio ao se associar (limite de aparelhos, filtro de MAC ou modo do Wi-Fi).",
+                          "The router refused the clock when it tried to join (device limit, MAC filter or Wi-Fi mode).",
+                          "El router rechaz&oacute; al reloj al asociarse (l&iacute;mite de dispositivos, filtro MAC o modo del Wi-Fi).");
+  else ADD_TR(c, "A conex&atilde;o com a rede salva caiu ou n&atilde;o completou.", "The connection to the saved network dropped or did not complete.",
+              "La conexi&oacute;n con la red guardada se cay&oacute; o no se complet&oacute;.");
+  c += F(" <small>(Wi-Fi ");
+  c += wifiLastReason;
+  c += F(")</small></p>");
 }

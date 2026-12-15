@@ -24,6 +24,7 @@
  "Clima indisponivel": "Météo indisponible",
  "Conectado": "Connecté",
  "Conectando Wi-Fi": "Connexion Wi-Fi",
+ "Testando rede": "Test du réseau",
  "DESENHANDO": "DESSIN",
  "ESTUDANDO": "ÉTUDE",
  "ETAPA": "ÉTAPE",
@@ -105,5 +106,6 @@
  "para abrir": "pour ouvrir",
  "sem clima": "pas de météo",
  "tentando de novo": "nouvel essai en cours",
- "termina %02d:%02d": "fin %02d:%02d"
+ "termina %02d:%02d": "fin %02d:%02d",
+ "umidade %s": "humidité %s"
 }
