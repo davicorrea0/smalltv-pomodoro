@@ -4,6 +4,12 @@ English version: [PACOTES.en.md](PACOTES.en.md).
 
 Um **pacote** é um arquivo `.json` pequeno (poucos KB) que descreve um mostrador em camadas. Ele é instalado pelo painel do relógio (*Relógio → Mais mostradores*) e fica guardado na memória de arquivos, junto com as fotos. Não é preciso regravar o firmware.
 
+### Caminhos rápidos para criar
+
+1. **Visual, no painel do relógio:** *Relógio → Mais mostradores → Criar mostrador* monta um mostrador a partir de modelos prontos, sem escrever JSON.
+2. **Com IA (MCP):** o [MCP do Pomo Desk](../tools/pomo-desk-mcp/README.md) gera o `.json`, valida os limites do firmware e devolve a prévia da tela.
+3. **Editando o `.json` na mão:** comece pelo exemplo abaixo ou por um arquivo de [`faces/`](../faces) e teste direto no painel (*Instalar de um arquivo*) ou no simulador.
+
 Exemplos prontos: [`faces/`](../faces) (`bebas-gigante.json`, `cafe-pixel.json`, `radar-analogico.json`).
 
 ```json
@@ -194,11 +200,11 @@ diferentes por pacote em `when`/`value`/`max` (a mesma usada em várias camadas,
 
 | `font` | `size` | Observações |
 |---|---|---|
-| `pixel` | escala da fonte 6×8 (1, 2, 3…) | qualquer texto (`ä ö ü ß Ä Ö Ü` e letras russas `А-Я, а-я, Ё ё` aparecem; os demais acentos latinos viram a letra sem acento e outras letras cirílicas, como as do ucraniano, são ignoradas) |
-| `dm` | lado de cada "pixel" do dígito (5×7) | dígitos, `:`, `-`, `.`; `off` pinta os pixels apagados |
-| `geo` | altura em px | dígitos e `:`; `w` muda a espessura do traço |
-| `dseg` | altura em px | 7 segmentos de LCD; `off` mostra os segmentos apagados |
-| `bebas` | altura em px | dígitos e `:` suavizados; `bg` é a cor de fundo da suavização (padrão: `bg` do pacote) |
+| `pixel` | escala da fonte 6×8 (1, 2, 3…) | qualquer texto, já desenha com fundo transparente (sem precisar de `overlay`). Exibe acentos latinos (português, espanhol, francês e alemão: `á à â ã é è ê í ó ô õ ú ç ñ ä ö ü ß Ä Ö Ü`, entre outros) e letras russas (`А-Я, а-я, Ё ё`); outras letras cirílicas, como as do ucraniano, são ignoradas |
+| `dm` | lado de cada "pixel" do dígito (5×7) | dígitos, `:`, `-`, `.`; fundo transparente por padrão (`off` pinta os pixels apagados) |
+| `geo` | altura em px | dígitos, `:` e `-` (a partir da 1.27.0); fundo transparente por padrão; `w` muda a espessura do traço |
+| `dseg` | altura em px | 7 segmentos de LCD (dígitos, `:` e `-` a partir da 1.27.0); fundo transparente por padrão (`off` mostra os segmentos apagados) |
+| `bebas` | altura em px | dígitos, `:` e `-` (a partir da 1.27.0) suavizados; `bg` é a cor de fundo da suavização (padrão: `bg` do pacote) ou use `"overlay": true` |
 | `outfit` | altura em px | geométrica limpa, estilo widget (Outfit SemiBold); igual a `bebas` no resto (requer firmware 1.6.5+) |
 | `righteous` | altura em px | geométrica arredondada, estilo Bauhaus/art déco (Righteous); igual a `bebas` (requer firmware 1.6.5+) |
 
@@ -290,7 +296,9 @@ Exemplos: [`cena-espacial`](../faces/cena-espacial.json), [`odisseia-estelar`](.
 
 ### Hora por cima do fundo (`overlay`)
 
-Em texto com fonte `bebas`, `outfit` ou `righteous`, `"overlay": true` desenha os dígitos sem fundo, com a borda misturada às cores que estão atrás (fundo, formas e sprites). Sem isso, cada dígito leva um retângulo da cor `bg` (ou `color2`). Nas outras fontes `overlay` é recusado.
+Em texto com fonte `bebas`, `outfit` ou `righteous`, `"overlay": true` desenha os dígitos sem fundo, com a borda misturada às cores que estão atrás (fundo, formas e sprites). Sem isso, cada dígito leva um retângulo da cor `bg` (ou `color2`).
+
+As fontes `pixel`, `geo`, `dm` e `dseg` **já desenham com fundo transparente por padrão** (sem retângulo atrás do texto), então não precisam de `overlay` e o campo é recusado nelas.
 
 ### Memória e desempenho
 
