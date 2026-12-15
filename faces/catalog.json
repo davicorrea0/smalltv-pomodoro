@@ -73,7 +73,7 @@
       "desc": "A hora enorme em Bebas Neue, com clima e barra de focos",
       "file": "bebas-gigante.json",
       "preview": "bebas-gigante.png",
-      "size": 1869
+      "size": 2111
     },
     {
       "id": "bento",
@@ -278,7 +278,7 @@
       "desc": "Grade de complicações: hora, clima grande e três dados embaixo",
       "file": "modular.json",
       "preview": "modular.png",
-      "size": 3753
+      "size": 3777
     },
     {
       "id": "mono",

@@ -29,52 +29,32 @@
     {
       "type": "rect",
       "x": 20,
-      "y": 154,
+      "y": 147,
       "w": 200,
       "h": 2,
       "color": "card2"
     },
     {
       "type": "weather",
-      "x": 52,
-      "y": 192,
-      "size": 8,
+      "x": 38,
+      "y": 174,
+      "size": 7,
       "when": "weather"
     },
     {
       "type": "text",
-      "x": 84,
-      "y": 172,
+      "x": 68,
+      "y": 158,
       "font": "bebas",
-      "size": 40,
+      "size": 34,
       "color": "text",
       "text": "{TEMP}°",
       "when": "weather"
     },
     {
       "type": "text",
-      "x": 146,
-      "y": 178,
-      "font": "pixel",
-      "size": 1,
-      "color": "muted",
-      "text": "{WX}",
-      "when": "weather"
-    },
-    {
-      "type": "text",
-      "x": 146,
-      "y": 194,
-      "font": "pixel",
-      "size": 1,
-      "color": "muted",
-      "text": "{TMIN}° / {TMAX}°",
-      "when": "weather"
-    },
-    {
-      "type": "text",
       "x": 120,
-      "y": 186,
+      "y": 181,
       "font": "pixel",
       "size": 1,
       "align": "center",
@@ -85,6 +65,39 @@
         "es": "elige la ciudad en el panel"
       },
       "when": "noweather"
+    },
+    {
+      "type": "text",
+      "font": "pixel",
+      "when": "weather",
+      "x": 220,
+      "y": 161,
+      "size": 2,
+      "align": "right",
+      "color": "text",
+      "text": "{TMAX}°"
+    },
+    {
+      "type": "text",
+      "font": "pixel",
+      "when": "weather",
+      "x": 220,
+      "y": 180,
+      "size": 2,
+      "align": "right",
+      "color": "muted",
+      "text": "{TMIN}°"
+    },
+    {
+      "type": "text",
+      "font": "pixel",
+      "when": "weather",
+      "x": 120,
+      "y": 198,
+      "size": 2,
+      "align": "center",
+      "color": "muted",
+      "text": "{WX}"
     },
     {
       "type": "bar",
