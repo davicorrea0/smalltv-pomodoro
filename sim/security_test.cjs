@@ -51,6 +51,13 @@ for(const name of ['handleUpload','handlePackUpload','handlePanelUpload'])
  if(!(np>=0&&np<nb&&nb<nr&&nr<ns))throw Error('/api/notify: parser, busy, rate limit and start in order');
  if(!notify.includes('telaLivre(true, pause != 0)')||!notify.includes('send_P(429')||!notify.includes('PSTR("devagar")'))throw Error('/api/notify: screen guard and 3 s rate limit expected');
  if(!notify.includes('PSTR("{\\"ok\\":true,\\"s\\":%u}")')||notify.includes('wakeScreen(')||notify.includes('command('))throw Error('/api/notify: response or no-wake contract broken');
+ const ndi=source.indexOf('server.on(F("/api/notify"), HTTP_DELETE');
+ if(ndi<0)throw Error('/api/notify DELETE expected');
+ const notifyDel=source.slice(ndi,source.indexOf('\n  });',ndi));
+ const dau=notifyDel.indexOf('appsWriteAuth()'),dclr=notifyDel.indexOf('notifyClear()');
+ if(!(dau>=0&&dau<dclr)||notifyDel.includes('guard()')||notifyDel.includes('authed()')||notifyDel.includes('passOk')||notifyDel.includes('wakeScreen('))
+  throw Error('/api/notify DELETE must require appsWriteAuth before notifyClear and not accept panel password');
+ if(!notifyDel.includes('send_P(200')||!notifyDel.includes('PSTR("{\\"ok\\":true}")'))throw Error('/api/notify DELETE: PROGMEM JSON response expected');
  const mi=source.indexOf('static UiState makeState()'),me=source.indexOf('\n}\n',mi),di=source.indexOf('static void diagJson('),de=source.indexOf('static void sendState()',di);
  if(mi<0||me<0||di<0||de<0)throw Error('/api/notify: state/diagnostic functions expected');
  if(/notifyText|notifyMessage/.test(source.slice(mi,me+3)+source.slice(di,de)))throw Error('/api/notify: text must stay out of makeState and diagnostics');

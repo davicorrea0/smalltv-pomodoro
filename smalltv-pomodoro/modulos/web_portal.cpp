@@ -1437,6 +1437,11 @@ void setupWeb() {
     snprintf_P(reply, sizeof reply, PSTR("{\"ok\":true,\"s\":%u}"), (unsigned)secs);
     server.send_P(200, PSTR("application/json"), reply, strlen(reply));
   });
+  server.on(F("/api/notify"), HTTP_DELETE, [] {
+    if (!appsWriteAuth()) return;
+    notifyClear();
+    server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
+  });
   // Foto ao vivo para camadas "$live" dos miniapps (ex.: capa do álbum no player): só com a chave de escrita.
   server.on(F("/api/apps/image"), HTTP_POST, [] {
     const bool seen = liveUploadSeen, authed = liveUploadAuthed;
