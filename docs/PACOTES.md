@@ -216,6 +216,24 @@ Russo na fonte `pixel` (simulador, tamanhos 2 e 1):
 
 ![Alfabeto russo na fonte pixel, tamanhos 2 e 1](img/idiomas/russo-alfabeto.png)
 
+### Letras que a fonte não tem (chinês, japonês, coreano)
+
+Nenhuma fonte do relógio desenha ideogramas: num `text`, eles são pulados. Para um rótulo fixo nessas escritas, desenhe o
+texto como [sprite](#sprites) de uma cor, com fundo transparente. Não precisa de firmware novo.
+
+- [`sim/texto_sprite.py`](../sim/texto_sprite.py) faz isso a partir de uma fonte pixel em BDF de licença livre (por
+  exemplo a [Fusion Pixel 12px](https://github.com/TakWolf/fusion-pixel-font), OFL 1.1) e já devolve as camadas
+  posicionadas como num `text` (`x`, `y`, `size`, `align`). Dê o crédito da fonte junto do pacote.
+- Cada sprite tem até 32 px de largura, então a ferramenta divide o rótulo a cada 2 ideogramas de 12 px e reaproveita
+  pedaços repetidos. Um rótulo de 4 ideogramas em `size` 2 ocupa 2 sprites e cerca de 320 B de RAM. As 12 vagas de sprite
+  limitam quantos rótulos cabem.
+- Valores do relógio continuam em `text`. A data em chinês sai com `{MO}` + sprite 月 + `{DD}` + sprite 日: `{MO}` e
+  `{DD}` sempre têm 2 dígitos (janeiro sai como `01月`, como num relógio digital), então as posições ficam fixas.
+- O sprite é o mesmo em qualquer idioma escolhido no painel e não muda com o dia, então `{WD}` e `{MON}` não têm
+  equivalente.
+
+Exemplo completo, com a prévia e o crédito da fonte: [docs/idiomas](idiomas/README.md).
+
 ## Sprites
 
 ```json
