@@ -3,7 +3,6 @@
     "titulo": "O que vem por aí",
     "lead": "Pronto ou quase pronto, entra na próxima versão de teste. Quer outra coisa primeiro? Diga na conversa aberta no GitHub.",
     "itens": [
-      { "t": "Fotos sem espera", "d": "Uma prévia de cada foto e GIF aparece na hora, desde a primeira visita ao painel, e some o ícone de imagem quebrada enquanto carrega.", "i": "foto" },
       { "t": "Ferramenta em Python", "d": "Num repositório à parte, para enviar dados do PC aos miniapps com mais facilidade.", "i": "notebook" },
       { "t": "Seu mostrador na galeria", "d": "Dá para criar um mostrador sem recompilar o firmware e mandar na issue #84, com uma imagem de como ele fica na tela.", "i": "grade" }
     ],
@@ -16,7 +15,6 @@
     "titulo": "What's coming",
     "lead": "Built or nearly built, coming in the next test version. Want something else first? Tell us in the open discussion on GitHub.",
     "itens": [
-      { "t": "Photos without the wait", "d": "A preview of every photo and GIF shows up right away, from the first visit to the panel, and the broken image icon is gone while they load.", "i": "foto" },
       { "t": "Python tool", "d": "In its own repository, to send data from your PC to the miniapps more easily.", "i": "notebook" },
       { "t": "Your face in the gallery", "d": "You can make a face without recompiling the firmware and share it in issue #84, with a picture of how it looks on screen.", "i": "grade" }
     ],
