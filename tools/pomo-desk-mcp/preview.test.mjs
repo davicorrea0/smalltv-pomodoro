@@ -91,7 +91,7 @@ test('frame cost matches the published koi figures', options, async () => {
 test('sprites are shown enlarged, first frames or all frames of one', options, async () => {
   const json = await doc('faces/fogueira.json');
   const all = await previewPackage(json, {}, { view: 'sprites' });
-  assert.deepEqual(all.report.frames.map(f => f.split(' ')[0]), ['chama', 'lenha', 'fagulhas']);
+  assert.deepEqual(all.report.frames.map(f => f.split(' ')[0]), ['cena0', 'cena1', 'luz', 'vagalume', 'chama', 'lenha', 'fagulhas']);
   const one = await previewPackage(json, {}, { view: 'sprites', sprite: 'chama' });
   assert.equal(one.report.frames.length, 6);
   assert.deepEqual(size(one.png), [4 * 128 + 8, 2 * 128 + 8]);
