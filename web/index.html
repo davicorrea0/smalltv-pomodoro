@@ -35,6 +35,10 @@ small a{color:#8fb4ff}.hero p,#sheet p{text-wrap:pretty}#havals{margin-bottom:6p
 .face.cur .scr{border-color:var(--ac)}.face.rot span::before{content:'↻ ';color:var(--mut)}.face.cur span::after{content:var(--inuse,' · em uso');color:var(--ac);font-weight:400;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.chip{padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-size:13px}.chip.on{background:var(--ac);border-color:transparent;color:#fff;font-weight:600}
 .noimg{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel{background:linear-gradient(90deg,var(--card2) 25%,#2b2b31 50%,var(--card2) 75%) 0 0/200% 100%;animation:sk 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+img.sk{opacity:0;transition:opacity .22s ease}img.sk.ok{opacity:1}
 #pvbar{display:none;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#1d2a44;color:#bcd3ff}
 /* formulário */
 label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
@@ -110,7 +114,7 @@ body.noscr{overflow:hidden}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 #sheet .sbox.hasfoot{padding-bottom:0}#sheet .sfoot{position:sticky;z-index:1;bottom:0;margin:12px -18px 0!important;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .stg{text-align:left;margin-top:8px}.stg h4{margin:14px 0 2px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.stg h4 b,.stg .it b{color:var(--mut);font-weight:500;white-space:nowrap}
-.stg .it{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.stg .it>span,.stg .meta{flex:1;min-width:0;word-break:break-all}.stg .meta small{display:block;font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}.stg .it .exp{cursor:pointer}.stg .it select{width:auto;min-width:84px;padding:6px 8px;font-size:13px;flex:none}.stg .it button{flex:none;padding:6px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}.stg .it button.danger{color:#ff8b82;border-color:#5a2824;background:#261414}.it img,.it .noimg{width:40px;flex:none;image-rendering:pixelated;font-size:0}.stg small{display:block;color:var(--mut);margin:4px 0}.sbar{margin:0 0 10px}
+.stg .it{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.stg .it>span,.stg .meta{flex:1;min-width:0;word-break:break-all}.stg .meta small{display:block;font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}.stg .it .exp{cursor:pointer}.stg .it select{width:auto;min-width:84px;padding:6px 8px;font-size:13px;flex:none}.stg .it button{flex:none;padding:6px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}.stg .it button.danger{color:#ff8b82;border-color:#5a2824;background:#261414}.it img,.it .noimg{width:40px;flex:none;image-rendering:pixelated;font-size:0}.it img{height:40px;object-fit:cover;border-radius:8px}.stg small{display:block;color:var(--mut);margin:4px 0}.sbar{margin:0 0 10px}
 #sheet .scr{width:min(240px,64vw);margin:4px auto 14px}#sheet h3{margin:0;padding:0 36px;text-align:center;font-size:20px}#sheet p{text-align:center;color:var(--mut);margin:6px 0 16px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:normal;max-width:calc(100vw - 32px);text-align:center}
 #toast.v{opacity:1}
@@ -572,12 +576,15 @@ const faceSrc=f=>f.src||(f.pkg?'/face?pkg='+encodeURIComponent(f.pkg):SITE+'img/
 // das requisições quando o navegador pede várias de uma vez. Carrega uma por vez e tenta de novo.
 const imgQ=[];let imgBusy=false;
 function qload(i,src,fail,pri){const t={i,src,fail,tries:0,pri},k=pri?imgQ.findIndex(x=>!x.pri):-1;if(k<0)imgQ.push(t);else imgQ.splice(k,0,t);pump()}  // pri: passa na frente do que já está na fila (aba aberta agora)
-function pump(){if(imgBusy||!imgQ.length)return;imgBusy=true;const t=imgQ.shift();
- t.i.onload=()=>{imgBusy=false;pump()};
- t.i.onerror=()=>{imgBusy=false;if(++t.tries<3)setTimeout(()=>{imgQ.push(t);pump()},300);else t.fail();pump()};
- t.i.src=t.src}
-function img(f){const i=new Image();i.alt=f.n;const u=faceImgs(f);
- const tile=()=>{const d=document.createElement('div');d.className='noimg';d.textContent=f.n;i.replaceWith(d)},next=()=>{const s=u.shift();if(!s)return tile();i.onerror=next;i.src=s};
+function pump(){if(imgBusy||!imgQ.length)return;imgBusy=true;const t=imgQ.shift();let end=0;
+ const fin=ok=>{if(end)return;end=1;t.i.classList.remove('skel');if(t.i.parentElement)t.i.parentElement.classList.remove('skel');if(ok)t.i.classList.add('ok');imgBusy=false;pump()};
+ t.i.onload=()=>fin(1);
+ t.i.onerror=()=>{if(end)return;end=1;imgBusy=false;if(++t.tries<3)setTimeout(()=>{imgQ.push(t);pump()},300);else{t.i.classList.remove('skel');if(t.i.parentElement)t.i.parentElement.classList.remove('skel');t.fail()}pump()};
+ t.i.src=t.src;if(t.i.complete&&t.i.naturalWidth)fin(1)}
+function img(f){const i=new Image();i.alt=f.n;i.className='sk';const u=faceImgs(f);
+ const rm=()=>{i.classList.remove('skel');if(i.parentElement)i.parentElement.classList.remove('skel')};
+ const ok=()=>{rm();i.classList.add('ok')};
+ const tile=()=>{rm();const d=document.createElement('div');d.className='noimg';d.textContent=f.n;i.replaceWith(d)},next=()=>{const s=u.shift();if(!s)return tile();if(i.parentElement)i.parentElement.classList.add('skel');i.onload=ok;i.onerror=next;i.src=s;if(i.complete&&i.naturalWidth)ok()};
  if(f.src||!f.pkg)next();else qload(i,u.shift(),next);return i}
 // mesmo id que o relógio calcula (facepack.cpp: safeId)
 const safeId=s=>{let o='';for(let c of String(s||'').toLowerCase()){if(/[a-z0-9_-]/.test(c))o+=c;else if(c==' '&&o&&!o.endsWith('-'))o+='-';if(o.length>=23)break}return o}
@@ -685,7 +692,7 @@ async function apagar(lista){for(const f of lista){const r=await post('/api/face
 function botao(c,txt,cls,fn){const b=el('button',cls,t(txt));b.style.marginTop='8px';b.onclick=()=>busy(b,fn);c.appendChild(b);return b}
 function buildFaces(){FACES.forEach(f=>{const b=f.pkg==null&&LG&&(LG>=3?(BUILTINX[LG][f.t]||BUILTIN[f.t]&&BUILTIN[f.t][0]):BUILTIN[f.t]&&BUILTIN[f.t][LG-1]);f.n=b?b[0]:grupo(f.pkg)?nomeVar(f.pkg):f.n0;f.d=b?b[1]:f.d0});const g=$('faces'),d=$('dl'),a=$('apps');g.innerHTML='';d.innerHTML='';a.innerHTML='';const feitos=new Set();FACES.forEach(f=>{const gr=isApp(f)?grupo(f.pkg):'';if(gr){if(feitos.has(gr))return;feitos.add(gr)}
  const L=gr?instalados(gr):[f];if(gr)f=escolhe(L);
- const b=el('button','face'),s=el('div','scr');b.dataset.k=fkey(f);if(gr)b.dataset.ks=L.map(fkey).join(' ');b.dataset.f=ftok(f);s.appendChild(img(f));
+ const b=el('button','face'),s=el('div','scr skel');b.dataset.k=fkey(f);if(gr)b.dataset.ks=L.map(fkey).join(' ');b.dataset.f=ftok(f);s.appendChild(img(f));
  b.append(s,el('span',null,L.length>1?nomeApp(gr)+' ('+L.map(f=>nomeEstilo(f.pkg)).join(', ')+')':f.n));if(isApp(f)){const e=el('small','ast');e.dataset.x=L.map(f=>f.x).join(',');b.append(e)}b.onclick=()=>faceSheet(gr?escolhe(instalados(gr)):f);
  (isApp(f)?a:f.pkg?d:g).appendChild(b)});
  $('appsnone').hidden=a.children.length>0;appsState();fchips();if(st)appHero(st);exaDraw()}
@@ -709,10 +716,10 @@ function exaLoad(){if(EXJ)return;EXJ=[];fetch(APPSCAT+'index.json',{cache:'no-st
  .then(c=>{EXJ=(c.apps||[]).filter(e=>e&&e.id&&e.file&&e.preview);exaDraw();if(!EXJ.length)EXJ=null})}
 const exaCred=e=>LG==1||LG>=3?e.credit_en||e.credit:LG==2?e.credit_es||e.credit:e.credit;
 function exaDraw(){const g=$('exa');if(!EXJ)return;g.innerHTML='';$('exanone').hidden=EXJ.length>0;const feitos=new Set();EXJ.forEach(e=>{const gr=grupo(e.id);if(gr){if(feitos.has(gr))return;feitos.add(gr)}
- const todos=gr?EXJ.filter(x=>grupo(x.id)==gr):[e],tem=gr?instalados(gr):FACES.filter(f=>f.pkg==e.id),m=todos.find(x=>tem.some(f=>f.pkg==x.id))||e,n=gr?nomeApp(gr):tName(e),b=el('button','face'),s=el('div','scr');s.appendChild(img({n,src:APPSCAT+m.preview}));
+ const todos=gr?EXJ.filter(x=>grupo(x.id)==gr):[e],tem=gr?instalados(gr):FACES.filter(f=>f.pkg==e.id),m=todos.find(x=>tem.some(f=>f.pkg==x.id))||e,n=gr?nomeApp(gr):tName(e),b=el('button','face'),s=el('div','scr skel');s.appendChild(img({n,src:APPSCAT+m.preview}));
  b.append(s,el('span',null,n+(tem.length?' · '+t('instalado'):old(m)?' · '+t('requer')+' v'+m.fw:todos.length>1?' · '+t('{0} estilos',todos.length):'')));b.onclick=()=>exaSheet(m);g.appendChild(b)})}
 async function exaBaixa(e){const r=await fetch(APPSCAT+e.file);if(!r.ok)throw r.status;const j=await r.blob();let p=null;try{const r=await fetch(APPSCAT+e.preview);if(r.ok)p=await r.blob()}catch(x){}return[j,p]}
-function exaSheet(e){const c=$('sheetc'),gr=grupo(e.id),n=gr?nomeApp(gr):tName(e),inst=FACES.some(f=>f.pkg==e.id),outros=gr?instalados(gr).filter(f=>f.pkg!=e.id):[];c.innerHTML='';const s=el('div','scr');s.appendChild(img({n,src:APPSCAT+e.preview}));c.append(s,el('h3',null,n));estilos(c,e.id);
+function exaSheet(e){const c=$('sheetc'),gr=grupo(e.id),n=gr?nomeApp(gr):tName(e),inst=FACES.some(f=>f.pkg==e.id),outros=gr?instalados(gr).filter(f=>f.pkg!=e.id):[];c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n,src:APPSCAT+e.preview}));c.append(s,el('h3',null,n));estilos(c,e.id);
  c.appendChild(el('p',null,tDesc(e)));if(gr=='ia')c.appendChild(el('p',null,t('Acompanha: {0}',acompanha((e.fields||[]).join(',')))));c.append(el('p',null,appReads((e.fields||[]).join(','))),appStrip(e.id));
  if(e.credit)c.appendChild(el('p',null,exaCred(e)));
  if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
@@ -749,7 +756,7 @@ function rotEdit(){const c=$('sheetc'),known=FACES.map(fkey),old=st&&st.cfg.rott
  b.onclick=()=>{const l=rotMerge(rotKeys(),known,sel),ls=l.join(','),tt=rotTimeStr(tm,l);if(ls==rotKeys().join(',')&&tt==old)closeSheet();else if(!rotOver(l)&&!rotTimeOver(tt))busy(b,()=>rotPost(ls,tt,'Rodízio salvo'))};
  r.append(a,b);c.append(g,r);openSheet()}
 function rotToggle(f){const k=fkey(f),l=rotKeys(),on=l.includes(k),n=on?l.filter(x=>x!=k):l.concat(k);if(!on&&rotOver(n))return;save(on?{rot:n.join(','),rott:rotTimeStr(rotTimes(),n)}:{rot:n.join(',')}).then(()=>{closeSheet();toast(t(on?'Fora do rodízio':'Incluído no rodízio'))})}
-function faceSheet(f){const c=$('sheetc'),gr=isApp(f)?grupo(f.pkg):'',outros=gr?instalados(gr).filter(x=>x.pkg!=f.pkg):[];c.innerHTML='';const s=el('div','scr');s.appendChild(img(f));c.appendChild(s);
+function faceSheet(f){const c=$('sheetc'),gr=isApp(f)?grupo(f.pkg):'',outros=gr?instalados(gr).filter(x=>x.pkg!=f.pkg):[];c.innerHTML='';const s=el('div','scr skel');s.appendChild(img(f));c.appendChild(s);
  c.appendChild(el('h3',null,gr?nomeApp(gr):f.n));if(gr)estilos(c,f.pkg);
  c.append(el('p',null,f.d+(f.a?' · '+t('por')+' '+f.a:'')+(f.pkg?' · '+t('instalado'):'')));if(isApp(f))c.append(el('p',null,appReads(f.x)),appStrip(f.pkg));if(gr=='ia')c.appendChild(el('p',null,t('Acompanha: {0}',acompanha(f.x))));
  if(st&&st.phase!='idle')c.appendChild(el('p',null,t('Durante o Pomodoro o relógio mostra o timer; a prévia aparece quando ele parar.')));
@@ -776,10 +783,10 @@ $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.va
 // o pacote pede uma versão mínima do firmware (campo fw do catálogo)?
 const vnum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0),old=e=>e.fw&&st&&vnum(st.ver)<vnum(e.fw);
 function catalog(){const bt=$('catb');bt.disabled=true;bt.textContent=t('Carregando a galeria...');toast(t('Carregando a galeria...'));fetch(CATALOG+'index.json',{cache:'no-store'}).then(r=>r.json()).then(c=>{const g=$('cat');g.innerHTML='';
- (c.faces||[]).forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));
+ (c.faces||[]).forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));
   b.append(s,el('span',null,tName(e)+(inst?' · '+t('instalado'):old(e)?' · '+t('requer')+' v'+e.fw:'')));b.dataset.f='cat '+mtok([(e.tags||[]).join(' '),e.anim]);b.onclick=()=>catSheet(e,inst);g.appendChild(b)});
  if(!g.children.length)g.textContent=t('A galeria ainda está vazia.');$('catq').hidden=!g.children.length;setMeta(c)}).catch(()=>toast(t('Sem internet no navegador'))).finally(()=>{bt.disabled=false;bt.textContent=t('Ver a galeria online')})}
-function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
+function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('por')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('Este mostrador precisa do firmware {0} ou mais novo (o relógio está na {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Atualizar firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
  const b=el('button','btn p',inst?t('Reinstalar e usar'):t('Instalar e usar no relógio'));
@@ -1153,7 +1160,7 @@ function storage(){const sb=$('sheet').querySelector('.sbox'),sy=sb?sb.scrollTop
  const row=(name,size,path,isDir,keep)=>{const r=el('div','it');r.append(el('span',null,name),el('b',null,kb(size)));
   if(!keep)r.appendChild(delBtn(isDir?t('Apagar a pasta {0} e tudo dentro?',path):t('Apagar {0}?',path),()=>post('/api/fsdelete',new URLSearchParams({f:path})).then(r=>r.text()).then(done)));
   box.appendChild(r)};
- const mini=url=>{const i=el('img');i.alt='';qload(i,url,()=>{});return i};
+ const mini=url=>{const i=el('img','sk skel');i.alt='';qload(i,url,()=>{});return i};
  // Fotos e GIFs: miniatura, tipo e nome visível
  const fotos=fl.filter(x=>STG[0][1](x.p));fotos.forEach(x=>known.add(x));if(fotos.length){hdr(STG[0][0],fotos.reduce((a,x)=>a+x.s,0));fotos.sort((a,b)=>b.s-a.s).slice(0,60).forEach(x=>{const r=el('div','it'),nm=x.p.split('/').pop(),m=el('div','meta');m.append(el('span',null,/\.gif$/i.test(nm)?'GIF':t('Foto')),el('small',null,nm));
   r.append(mini('/fs?f='+encodeURIComponent(x.p)+'&v='+x.s),m,el('b',null,kb(x.s)));
@@ -1180,12 +1187,12 @@ function storage(){const sb=$('sheet').querySelector('.sbox'),sy=sb?sb.scrollTop
  c.appendChild(box);const b=el('button','btn',t('Fechar'));b.style.marginTop='12px';b.onclick=closeSheet;c.appendChild(b);openSheet();if(sb&&sy)sb.scrollTop=sy}).catch(()=>toast(t('Falha: ')+'/api/storage'))}
 // /fs?f=<nome>&v=<tamanho>: o relógio manda guardar por 30 dias; o tamanho na URL faz a foto trocada com o mesmo nome vir de novo
 const fsUrl=x=>'/fs?f='+encodeURIComponent(x.n)+'&v='+x.s;
-function files(){fetch('/api/files').then(r=>r.json()).then(j=>{const g=$('grid');g.innerHTML='';const fila=[];
- j.files.forEach(x=>{const d=document.createElement('div');d.dataset.n=x.n;d.innerHTML='<img loading="lazy">'+(x.n.toLowerCase().endsWith('.gif')?'<span>GIF</span>':'');
+function files(){const g=$('grid');if(!g.children.length)g.innerHTML='<div class="skel"></div>'.repeat(6);fetch('/api/files').then(r=>r.json()).then(j=>{const g=$('grid');g.innerHTML='';const fila=[];
+ j.files.forEach(x=>{const d=document.createElement('div');d.className='skel';d.dataset.n=x.n;d.innerHTML='<img class="sk" alt="">'+(x.n.toLowerCase().endsWith('.gif')?'<span>GIF</span>':'');
   fila.push([x.s,d.firstChild,fsUrl(x)]);d.onclick=()=>photoSheet(x);g.appendChild(d)});
  fila.sort((a,b)=>a[0]-b[0]).forEach(([,i,u])=>qload(i,u,()=>{},1));  // fotos antes das prévias dos mostradores, das menores para as maiores
  if(!j.files.length)g.innerHTML='<small style="grid-column:1/-1">'+t('Nenhuma foto ainda.')+'</small>'})}
-function photoSheet(x){const c=$('sheetc'),nm=x.n.split('/').pop(),s=el('div','scr'),i=new Image();i.src=fsUrl(x);s.appendChild(i);c.innerHTML='';
+function photoSheet(x){const c=$('sheetc'),nm=x.n.split('/').pop(),s=el('div','scr skel'),i=new Image();i.className='sk';i.alt=nm;i.onload=()=>{i.classList.add('ok');s.classList.remove('skel')};i.onerror=()=>s.classList.remove('skel');i.src=fsUrl(x);if(i.complete&&i.naturalWidth)i.onload();s.appendChild(i);c.innerHTML='';
  const r=el('div','row'),a=el('button','btn p',t('Mostrar agora')),d=el('button','btn danger',t('Apagar'));
  a.onclick=()=>busy(a,()=>post('/api/show',new URLSearchParams({f:x.n})).then(r=>r.text()).then(y=>{toast(y=='ok'?t('Mostrando no relógio'):t(y));closeSheet()}).catch(()=>toast(t('O relógio não respondeu'))));
  d.onclick=()=>{if(confirm(t('Apagar')+' '+nm+'?'))busy(d,()=>post('/api/delete',new URLSearchParams({f:x.n})).then(r=>r.text()).then(y=>{toast(y=='ok'?t('Apagado'):t(y));closeSheet();files()}).catch(()=>toast(t('O relógio não respondeu'))))};

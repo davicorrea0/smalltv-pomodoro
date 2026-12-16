@@ -381,6 +381,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   qload({}, 'face3'); qload({}, 'outra', () => {}, 1);
   assert.deepStrictEqual(imgQ.map(x => x.src), ['small', 'mid', 'big', 'outra', 'face1', 'face2', 'face3'], 'prioridade nova entra depois das prioritárias, antes das prévias');
   assert(/fila\.sort\(\(a,b\)=>a\[0\]-b\[0\]\)\.forEach\(\(\[,i,u\]\)=>qload\(i,u,\(\)=>\{\},1\)\)/.test(html), 'files() enfileira as fotos com prioridade, por tamanho');
+  const fsrc = html.slice(html.indexOf('function files()'), html.indexOf('function photoSheet('));
+  assert(html.includes('.skel{') && html.includes('img.sk{') && fsrc.includes("class=\"sk\"") && fsrc.includes("d.className='skel'") && !fsrc.includes('loading="lazy"'), 'files() usa skeleton e img.sk sem loading=lazy na fila');
   assert(/function photoSheet[^\n]*i\.src=fsUrl\(x\)/.test(html), 'a foto aberta usa a mesma URL da grade');
   assert(/fetch\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
   const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');

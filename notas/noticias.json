@@ -1,9 +1,9 @@
 {
   "pt": [
     {
-      "data": "2026-12-15",
-      "titulo": "Versão 1.27.1: Tomatinho animado, progresso na atualização e abas com Voltar",
-      "texto": "O Tomatinho agora aparece em ação no mostrador Tomate e ganha o próprio mostrador animado na galeria, com dia, meta, chuva e noite. A atualização pelo painel e a tela do relógio mostram barra de progresso e fases claras enquanto envia e instala. Cada aba do painel ganhou endereço próprio (/clock, /focus, /photos, /settings, /miniapps) para o botão Voltar do celular e atalhos diretos, e a inicialização ficou mais segura com recuperação automática de LittleFS corrompido e economia de RAM fixa e heap.",
+      "data": "2026-12-16",
+      "titulo": "Versão 1.28.0: LittleFS 2.11.3, GIF LowMem, novo portal e skeleton no painel",
+      "texto": "A 1.28.0 junta ganhos grandes de fôlego interno e usabilidade: o sistema de arquivos passa para o LittleFS v2.11.3 com recuperação automática no boot, o decodificador AnimatedGIF-LowMem economiza 3,3 KB de RAM por quadro, o portal cativo (192.168.4.1) ganhou o mesmo visual escuro do painel e as fotos e mostradores carregam com skeleton sem ícone de imagem quebrada. Traz também até 3 redes Wi-Fi salvas no boot/painel/portal, o Tomatinho animado no mostrador Tomate e na galeria, barra de progresso ao vivo no OTA e abas por endereço com botão Voltar.",
       "link": {
         "href": "versoes.html",
         "texto": "Ver detalhes da versão"
@@ -107,9 +107,9 @@
   ],
   "en": [
     {
-      "data": "2026-12-15",
-      "titulo": "Version 1.27.1: animated little tomato, update progress bar and tabs with Back",
-      "texto": "The animated little tomato now reacts inside the Tomato face and joins the gallery as its own animated face with day, goal, rain and night scenes. Firmware updates now show a 20-block progress bar on the clock screen and per-stage progress in the panel. Each panel tab has its own URL (/clock, /focus, /photos, /settings, /miniapps) for the phone Back button and direct bookmarks, alongside automatic LittleFS recovery on boot and lower static RAM and heap usage.",
+      "data": "2026-12-16",
+      "titulo": "Version 1.28.0: LittleFS 2.11.3, LowMem GIF, new Wi-Fi portal and skeleton loading",
+      "texto": "Version 1.28.0 brings major memory, storage and UI upgrades: LittleFS v2.11.3 with automatic corruption recovery on boot, our AnimatedGIF-LowMem decoder (-3.3 KB per frame), a dark captive Wi-Fi portal matching the web panel, and skeleton shimmer placeholders with clean image fade-in. Also includes up to 3 saved Wi-Fi networks across boot/panel/portal, the animated little tomato on both the built-in Tomato face and the gallery, live OTA progress bars, and per-tab URLs with mobile Back support.",
       "link": {
         "href": "releases.html",
         "texto": "See release details"
