@@ -22,6 +22,7 @@ if (!out) throw Error('output.cpp required');
 const header = path.relative(path.dirname(path.resolve(out)), path.resolve(__dirname, '../smalltv-pomodoro/security.h')).replaceAll('\\', '/');
 fs.writeFileSync(out, `#include "${header}"
 #include <string>
+#include <cstring>
 #include <vector>
 #include <map>
 #include <cassert>
@@ -65,6 +66,23 @@ struct {
 } WiFi;
 bool formOk() { return true; }
 bool deny() { calls.push_back("deny"); return false; }
+static std::string g_oldSsid, g_oldPsk;
+static std::map<std::string, std::string> g_savedMap;
+static std::vector<std::string> g_rem;
+static void wipeMem(void *p, size_t n) { volatile uint8_t *b = (volatile uint8_t *)p; while (n--) *b++ = 0; }
+static void readDefaultWifi(char *sOut, size_t sCap, char *pOut, size_t pCap) {
+ strlcpy(sOut, g_oldSsid.c_str(), sCap);
+ strlcpy(pOut, g_oldPsk.c_str(), pCap);
+}
+static bool prevWifiGet(const char *name, char *pOut, size_t pCap) {
+ auto it = g_savedMap.find(name ? name : "");
+ if (it == g_savedMap.end()) return false;
+ strlcpy(pOut, it->second.c_str(), pCap);
+ return true;
+}
+static void prevWifiRemember(const char *old, const char *oldPsk, const char *nowCur) {
+ g_rem.push_back(std::string(old ? old : "") + "/" + (oldPsk ? oldPsk : "") + "->" + (nowCur ? nowCur : ""));
+}
 void delay(int) {}
 void safeRestart() { calls.push_back("restart"); }
 ${pageLangStruct}
@@ -121,14 +139,18 @@ int main() {
  for (size_t i = 0; i + 1 < chunks.size(); i++) assert(chunks[i].size() < 1100);  // em partes, nunca a página inteira numa String
  assert(chunks.size() > 3 && chunks.back().empty());
  // POST /save: o nome digitado vale mais que a rede marcada; sem nome não grava nem reinicia
- auto post = [](const char *h, const char *s, const char *pass) { calls.clear(); args = {{"h", h}, {"s", s}, {"p", pass}}; save(); };
+ auto post = [](const char *h, const char *s, const char *pass) { calls.clear(); g_rem.clear(); args = {{"h", h}, {"s", s}, {"p", pass}}; save(); };
+ g_oldSsid = "Antiga"; g_oldPsk = "pass1234"; g_savedMap.clear();
  post("Oculta", "Casa", "segredo12"); assert(status == 200);
- assert(calls.size() >= 5 && calls[1] == "ar1" && calls[2] == "p1" && calls[3] == "begin:Oculta/segredo12" && calls[4] == "restart");  // política volta ao padrão antes de gravar
- post("", "Casa", ""); assert(calls[3] == "begin:Casa/" && calls[4] == "restart");
+ assert(calls.size() >= 6 && calls[1] == "ar1" && calls[2] == "p1" && calls[3] == "begin:Oculta/segredo12" && calls[4] == "p0" && calls[5] == "restart");  // política volta ao padrão antes de gravar, persistent volta a desligar
+ assert(g_rem.size() == 1 && g_rem[0] == "Antiga/pass1234->Oculta");
+ g_savedMap["Casa"] = "salva123";
+ post("", "Casa", ""); assert(status == 200 && calls[3] == "begin:Casa/salva123" && calls[4] == "p0" && calls[5] == "restart");
+ post("", "Aberta", ""); assert(status == 200 && calls[3] == "begin:Aberta/" && calls[4] == "p0" && calls[5] == "restart");
  post("", "", "x"); assert(status == 400 && calls.size() == 1 && has(calls[0], "send:") && !has(calls[0], "begin"));
  post("", std::string(33, 'a').c_str(), "x"); assert(status == 400 && calls.size() == 1);
  post(std::string(32, 'a').c_str(), "", "x"); assert(status == 200 && calls[3].rfind("begin:", 0) == 0);
  for (uint8_t l = 0; l < 5; l++) { browserLang = l; uiLang = 0; post("", "", ""); assert(uiLang == 0 && has(calls[0], l == 0 ? "Escolha uma rede" : l == 2 ? "Elige una red" : "Pick a network")); }
- puts("portal: lista visível, varredura assíncrona, escapes, idiomas e gravação da rede ok");
+ puts("portal: lista visível, varredura assíncrona, escapes, idiomas, preservação da rede anterior e gravação ok");
 }
 `);
