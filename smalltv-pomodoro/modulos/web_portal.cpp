@@ -1632,12 +1632,8 @@ void setupWeb() {
       wxBack.fails = 0;
       wxBack.now();  // busca o clima já
     }
-    saveSettings();
-    updateBrightness(true);
-    if (panelChanged) applyPanel();
-    if ((cfg.albumClock != prevAclk || cfg.albumInfo != prevAinfo) && inAlbum) albumClockRefresh(true);
     // Brilho, horário noturno e opções que não aparecem na tela: sem apagar e redesenhar tudo, que piscaria
-    // a cada movimento do controle (junto com a rampa do brilho)
+    // a cada movimento do controle (junto com a rampa do brilho) e sem regravar a EEPROM a cada passo do slider.
     static const char Q0[] PROGMEM = "bri", Q1[] PROGMEM = "non", Q2[] PROGMEM = "nstart", Q3[] PROGMEM = "nend";
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
@@ -1649,6 +1645,11 @@ void setupWeb() {
       for (size_t k = 0; k < sizeof QUIET / sizeof QUIET[0]; k++) q |= server.argName(i) == FPSTR(pgm_read_ptr(&QUIET[k]));
       quiet = q || server.argName(i) == "plain";
     }
+    if (quiet && !panelChanged && !newPlace) saveSettingsDeferred();
+    else saveSettings();
+    updateBrightness(true);
+    if (panelChanged) applyPanel();
+    if ((cfg.albumClock != prevAclk || cfg.albumInfo != prevAinfo) && inAlbum) albumClockRefresh(true);
     if (!quiet) {
       uiInvalidate();  // redesenha com a cor/tema novos
       viewUntil = 0;   // reavalia relógio/álbum com o novo modo

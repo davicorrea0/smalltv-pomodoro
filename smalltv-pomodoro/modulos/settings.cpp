@@ -81,6 +81,7 @@ void setBootCount(uint8_t n) {
 }
 
 void safeRestart() {
+  settingsFlush(true);
   if (bootCount) setBootCount(0);
   rtcTimeSave();  // a hora atravessa o reinício (memória RTC): o mostrador já volta com ela
   sessionRtcSave(true);  // e a sessão do Pomodoro, com o tempo que falta deste instante
@@ -157,7 +158,23 @@ void loadSettings() {
   if (cfg.albumDelay < 3) cfg.albumDelay = 3;
 }
 
+static bool settingsDirty = false;
+static uint32_t settingsDirtyAt = 0;
+static constexpr uint32_t SETTINGS_DEBOUNCE_MS = 1500;
+
 void saveSettings() {
+  settingsDirty = false;
   EEPROM.put(0, cfg);
   EEPROM.commit();
+}
+
+void saveSettingsDeferred() {
+  settingsDirty = true;
+  settingsDirtyAt = millis();
+}
+
+void settingsFlush(bool force) {
+  if (!settingsDirty) return;
+  if (!force && (uint32_t)(millis() - settingsDirtyAt) < SETTINGS_DEBOUNCE_MS) return;
+  saveSettings();
 }
