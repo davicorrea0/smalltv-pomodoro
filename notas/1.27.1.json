@@ -2,6 +2,7 @@
   "pt": [
     "Tomatinho animado em dose dupla: o personagem agora acompanha os estados no mostrador Tomate (incluindo guarda-chuva na chuva) e ganha um mostrador próprio na galeria com cenas de dia, meta, chuva e noite.",
     "Progresso ao vivo nas atualizações pelo painel e pela tela do relógio: o relógio exibe barra de 20 blocos durante o download/instalação e o painel mostra o andamento por etapa.",
+    "Correção nas redes Wi-Fi salvas (até 3 redes): trocar de rede pelo portal cativo preserva a rede anterior na lista, trocar para uma rede marcada como salva no painel usa a senha guardada sem exigir digitação, e o boot e o portal tentam todas as 3 redes conhecidas.",
     "Cada aba do painel ganhou seu próprio endereço (/clock, /focus, /photos, /settings e /miniapps): o botão Voltar do celular retorna à aba anterior e é possível salvar atalhos diretos.",
     "Recuperação automática de falhas no sistema de arquivos (LittleFS) na inicialização, correção na limpeza em /rec/wipe e faxina segura de arquivos antigos em /www.",
     "Mais fôlego de memória e resposta: buffer compartilhado de 8 KB (uiOffscreen), preenchimento 32-bit em BufGfx, remoção de modos não usados do JPEGDEC, debounce de 1,5 s ao salvar ajustes e novo DELETE /api/notify.",
@@ -10,6 +11,7 @@
   "en": [
     "Animated little tomato in two places: the character now animates inside the built-in Tomato face (including holding an umbrella in the rain) and joins the gallery as its own animated face with day, goal, rain and night scenes.",
     "Live progress during firmware updates: the clock screen displays a 20-block progress bar while fetching and flashing, and the web panel shows per-stage progress.",
+    "Fix for saved Wi-Fi networks (up to 3 networks): configuring a new network through the captive portal keeps the previous network saved, switching to a saved network in the panel reuses its stored password cleanly, and boot/portal retry cycles through all 3 saved networks.",
     "Each panel tab now has its own URL (/clock, /focus, /photos, /settings and /miniapps): the phone Back button returns to the previous tab and direct bookmarks work out of the box.",
     "Automatic LittleFS filesystem corruption recovery on boot, safer cleanup in /rec/wipe, and automatic removal of stale files in /www.",
     "Lower memory footprint and snappier panel saves: shared 8 KB uiOffscreen buffer, 32-bit fill in BufGfx, unused JPEGDEC decoder mode pruning, 1.5 s settings save debounce, and DELETE /api/notify.",
@@ -18,6 +20,7 @@
   "es": [
     "Tomatito animado por partida doble: el personaje ahora se mueve en la esfera Tomate (con paraguas bajo la lluvia) y suma una esfera animada propia en la galería con escenas de día, meta, lluvia y noche.",
     "Progreso en vivo al actualizar el firmware: la pantalla del reloj muestra una barra de 20 bloques y el panel web detalla el avance por etapa.",
+    "Corrección en las redes Wi-Fi guardadas (hasta 3 redes): configurar una nueva red desde el portal conserva la red anterior en la lista, cambiar a una red guardada desde el panel reutiliza su contraseña sin volver a escribirla, y el arranque y el portal prueban las 3 redes guardadas.",
     "Cada pestaña del panel tiene su propia dirección (/clock, /focus, /photos, /settings y /miniapps): el botón Atrás del teléfono vuelve a la pestaña anterior y se pueden guardar accesos directos.",
     "Recuperación automática ante fallos del sistema de archivos LittleFS al arrancar, limpieza corregida en /rec/wipe y eliminación segura de archivos antiguos en /www.",
     "Menor consumo de memoria y guardado más fluido: búfer compartido de 8 KB (uiOffscreen), relleno de 32 bits en BufGfx, recorte de modos sin uso en JPEGDEC, espera de 1,5 s al guardar ajustes y soporte para DELETE /api/notify.",
