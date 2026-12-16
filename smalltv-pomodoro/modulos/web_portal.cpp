@@ -1093,6 +1093,23 @@ static void sendPanel() {
   server.send_P(200, "text/html", (PGM_P)LOADER_HTML_GZ, sizeof(LOADER_HTML_GZ));
 }
 
+// Endereço de cada aba do painel (/focus etc.): o painel é o mesmo do "/", e ele abre na aba do caminho. Mesmos nomes e
+// mesma ordem do ABAS em web/index.html (sim/painel_etag_test.cjs confere). Fixos: favoritos e documentação dependem
+// deles. Caminho exato, só minúsculas e sem barra no fim. Fica no onNotFound, e não em cinco server.on, porque cada
+// server.on deixa um handler no heap para sempre.
+static bool panelPath(const char *u) {
+  static const char P[] PROGMEM = "/clock\0/focus\0/photos\0/settings\0/miniapps\0";
+  for (const char *p = P; pgm_read_byte(p); p += strlen_P(p) + 1)
+    if (!strcmp_P(u, p)) return true;
+  return false;
+}
+
+// Endereço desconhecido no modo normal: aba do painel (GET), senão a Alexa (/api/<usuário>/lights...) ou 404.
+static void webNotFound() {
+  if (server.method() == HTTP_GET && panelPath(server.uri().c_str())) sendPanel();
+  else alexaApi();
+}
+
 // Miniapp instalado com um firmware anterior: o <id>.txt tem só 3 linhas, sem os campos de fora. Acha os campos lendo
 // o .json em pedaços de 64 B, sem carregar o pacote no motor (o que trocaria o mostrador ativo). Só lê: quem chama
 // grava a 4ª linha depois de percorrer o diretório (facesFieldsSave), uma vez só por pacote.
@@ -1904,7 +1921,7 @@ void setupWeb() {
   });
   setupUpdate();
   server.on(F("/description.xml"), HTTP_GET, sendHueDescription);  // Alexa (ponte Hue)
-  server.onNotFound(alexaApi);                                   // /api/<usuário>/lights...
+  server.onNotFound(webNotFound);                                // abas do painel (/focus...) e Alexa (/api/<usuário>/lights...)
   server.begin();
 }
 
