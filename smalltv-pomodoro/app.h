@@ -407,6 +407,7 @@ void notifyTick(uint32_t now);
 const char *notifyMessage();
 void notifyClear();
 void setupUpdate();
+bool otaHold();  // true enquanto a tela "Não atualizou" fica na frente (o loop não desenha por cima)
 void setupQrScreen(bool recovery);
 void startRecovery();
 void jsonBegin();
