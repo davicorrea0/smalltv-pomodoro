@@ -2329,13 +2329,23 @@ static const char PORTAL_CSS3[] PROGMEM =
     ".s1 i:nth-child(1),.s2 i:nth-child(-n+2),.s3 i:nth-child(-n+3),.s4 i{background:#f4f4f5}";
 
 static const char PORTAL_CSS4[] PROGMEM =
-    ".fld{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-top:1px solid #2a2a2f}.fld:first-of-type{border-top:0;padding-top:0}"
+    ".fld{display:flex;flex-direction:column;gap:6px;padding:11px 0}.nets+.fld{margin-top:12px;padding-top:14px;border-top:1px solid #2a2a2f}"
     "input.in{width:100%;background:#0e0e10;color:#f4f4f5;border:1px solid #2a2a2f;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;outline:none}input.in:focus{border-color:#ff5a47}"
     ".pwf{position:relative;display:flex}.pwf input{padding-right:40px}"
-    ".olho{position:absolute;right:2px;top:0;bottom:0;width:36px;padding:0;background:none;border:0;color:#8b8b93;cursor:pointer;display:flex;align-items:center;justify-content:center}"
+    ".olho{position:absolute;right:2px;top:0;bottom:0;width:36px;padding:0;background:none;border:0;color:#8b8b93;cursor:pointer;display:flex;align-items:center;justify-content:center}";
+
+static const char PORTAL_CSS5[] PROGMEM =
     ".olho.on{color:#f4f4f5}.olho .risco{display:none}.olho.on .risco{display:inline}"
+    ".pwbox{background:#121215;border:1px solid #2a2a2f;border-radius:12px;padding:12px;margin:2px 0 4px}.nets .pwbox{margin:-2px 0 4px;border-color:#ff5a4766}"
     ".btn{width:100%;padding:13px;border-radius:12px;background:#202024;border:1px solid #2a2a2f;color:#f4f4f5;font:inherit;cursor:pointer;text-align:center;text-decoration:none;display:block;margin-top:12px}"
     ".btn.p{background:#ff5a47;border-color:transparent;color:#fff;font-weight:600}.sub{margin:0;color:#8b8b93;font-size:14px}";
+
+static const char PORTAL_JS[] PROGMEM =
+    "<script>(function(){var f=document.forms[0],w=document.getElementById('wfpw'),h=f.h,p=f.p,r=f.querySelectorAll('input[name=s]');"
+    "function sh(a,c){a.after(w);w.hidden=0;if(c)p.focus()}"
+    "r.forEach(function(x){x.onchange=function(){h.value='';sh(x.parentNode,1)}});"
+    "h.oninput=function(){if(!h.value)return;r.forEach(function(x){x.checked=0});sh(h.parentNode,0)};"
+    "var c=f.querySelector('input[name=s]:checked');if(r.length&&!h.value){if(c)sh(c.parentNode,0);else w.hidden=1}})();</script>";
 
 static const char PORTAL_HDR[] PROGMEM =
     "</style></head><body><header><b>SMALLTV</b><span><i class=\"net ";
@@ -2417,6 +2427,8 @@ void startPortal() {
     server.sendContent(c);
     c = FPSTR(PORTAL_CSS4);
     server.sendContent(c);
+    c = FPSTR(PORTAL_CSS5);
+    server.sendContent(c);
     c = FPSTR(PORTAL_HDR);
     c += F("off");
     c += FPSTR(PORTAL_HERO);
@@ -2464,11 +2476,7 @@ void startPortal() {
       }
       c += F("</div>");
     }
-    c += F("<a class=btn href=/scan>");
-    ADD_TR(c, "Atualizar lista", "Refresh list", "Actualizar lista");
-    c += F("</a></div><h2>");
-    ADD_TR(c, "Conex&atilde;o", "Connection", "Conexi&oacute;n");
-    c += F("</h2><div class=card><label class=fld for=h><span>");
+    c += F("<label class=fld for=h><span>");
     ADD_TR(c, "Nome da rede (se n&atilde;o estiver na lista)", "Network name (if not listed)", "Nombre de la red (si no aparece)");
     c += F("</span><input class=in id=h name=h autocapitalize=none autocorrect=off spellcheck=false></label>");
     c += formTokenField();
@@ -2476,7 +2484,7 @@ void startPortal() {
       server.sendContent(c);
       c = "";
     }
-    c += F("<label class=fld for=p><span>");
+    c += F("<div id=wfpw class=pwbox><label class=fld for=p style=padding-top:0><span>");
     ADD_TR(c, "Senha", "Password", "Contrase&ntilde;a");
     c += F("</span><div class=pwf><input class=in id=p name=p type=password autocomplete=current-password>");
     if (c.length() > 480) {
@@ -2484,9 +2492,16 @@ void startPortal() {
       c = "";
     }
     c += FPSTR(PORTAL_EYE);
-    c += F("</div></label><button class=\"btn p\">");
+    c += F("</div></label><button class=\"btn p\" style=margin-top:6px>");
     ADD_TR(c, "Conectar", "Connect", "Conectar");
-    c += F("</button></div></form></main>");
+    c += F("</button></div><a class=btn href=/scan>");
+    ADD_TR(c, "Atualizar lista", "Refresh list", "Actualizar lista");
+    c += F("</a></form></div></main>");
+    if (c.length() > 480) {
+      server.sendContent(c);
+      c = "";
+    }
+    c += FPSTR(PORTAL_JS);
     // varredura em andamento: tenta de novo em 3 s, sem apagar o que a pessoa já digitou
     if (n == WIFI_SCAN_RUNNING) {
       if (c.length() > 480) {
@@ -2519,6 +2534,7 @@ void startPortal() {
     p += FPSTR(PORTAL_CSS2);
     p += FPSTR(PORTAL_CSS3);
     p += FPSTR(PORTAL_CSS4);
+    p += FPSTR(PORTAL_CSS5);
     p += FPSTR(PORTAL_HDR);
     bool bad = !ssid.length() || ssid.length() > 32;
     p += bad ? F("off") : F("on");

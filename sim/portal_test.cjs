@@ -132,7 +132,7 @@ int main() {
  size_t a = p.find("value=\\"bar&lt;&amp;&quot;x&quot;&gt;\\"><span class=nm>bar&lt;&amp;&quot;x&quot;&gt;</span>"), b = p.find("value=\\"casa\\"><span class=nm>casa</span>"), c = p.find("value=\\"longe\\"><span class=nm>longe</span>");
  assert(a != std::string::npos && b != std::string::npos && c != std::string::npos && a < b && b < c);  // mais forte primeiro, sem escapar errado
  assert(has(p, "class=\\"sig s4\\"") && has(p, "class=\\"sig s1\\""));  // barras de sinal por RSSI (-50/-60 -> 4, -90 -> 1)
- assert(has(p, "type=button class=olho"));  // mostrar/ocultar senha sem enviar formulario
+ assert(has(p, "type=button class=olho") && has(p, "id=wfpw") && has(p, "after(w)"));  // mostrar/ocultar senha e abrir senha embaixo da rede clicada
  assert(p.find("value=\\"casa\\"", b + 1) == std::string::npos && !has(p, "value=\\"\\""));  // sem repetida nem oculta
  assert(has(p, "<input type=radio name=s value=\\"casa\\">") && has(p, "name=s value"));
  WiFi.state = 40; WiFi.nets.clear(); for (int i = 0; i < 40; i++) WiFi.nets.push_back({"rede" + std::to_string(i), -30 - i}); get(); p = page();
