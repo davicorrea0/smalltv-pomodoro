@@ -114,7 +114,69 @@ static std::vector<uint8_t> load(const std::string &p) {
   return v;
 }
 
+
+// ---- checagens do antigo safe_parse.h, uma por uma, direto no decodificador (sem o gifCheck na frente) ----
+// GIF mínimo: tela w x h, paleta global de 2 cores, um quadro (x, y, fw, fh), código mínimo mcs, dados LZW em sub-blocos.
+static std::vector<uint8_t> gifMin(int w, int h, int x, int y, int fw, int fh, std::vector<uint8_t> lzw,
+                                   int mcs = 2, bool pal = true, bool end = true, std::vector<uint8_t> ext = {}) {
+  std::vector<uint8_t> v = {'G', 'I', 'F', '8', '9', 'a', (uint8_t)w, (uint8_t)(w >> 8), (uint8_t)h, (uint8_t)(h >> 8),
+                            (uint8_t)(pal ? 0x80 : 0), 0, 0};
+  if (pal) v.insert(v.end(), {0, 0, 0, 255, 255, 255});
+  v.insert(v.end(), ext.begin(), ext.end());
+  v.insert(v.end(), {0x2C, (uint8_t)x, (uint8_t)(x >> 8), (uint8_t)y, (uint8_t)(y >> 8), (uint8_t)fw, (uint8_t)(fw >> 8),
+                     (uint8_t)fh, (uint8_t)(fh >> 8), 0, (uint8_t)mcs, (uint8_t)lzw.size()});
+  v.insert(v.end(), lzw.begin(), lzw.end());
+  if (end) v.insert(v.end(), {0, 0x3B});
+  return v;
+}
+// 0 = recusado na abertura, 1 = recusado ao decodificar, 2 = aceito e desenhado
+static int tryGif(const std::vector<uint8_t> &v, int palType = GIF_PALETTE_RGB565_LE) {
+  static AnimatedGIF gif;
+  gif.begin(palType);
+  input = {v.data(), (int)v.size(), 0};
+  if (!gif.open("t.gif", openInput, closeInput, readInput, seekInput, gifDraw)) { gif.close(); return 0; }
+  int delay = 0, before = drawnLines, r = gif.playFrame(false, &delay), e = gif.getLastError();
+  gif.close();
+  return r < 0 || (e != GIF_SUCCESS && e != GIF_EMPTY_FRAME) ? 1 : drawnLines > before ? 2 : 1;
+}
+static int safeChecks() {
+  // LZW de 1 pixel: clear(4) 0 eoi(5) em códigos de 3 bits
+  const std::vector<uint8_t> ok1 = {0x44, 0x01};
+  struct Caso { const char *nome; std::vector<uint8_t> gif; int pal, espera; };
+  std::vector<uint8_t> ok = gifMin(1, 1, 0, 0, 1, 1, ok1);
+  std::vector<Caso> casos = {
+    {"GIF válido de 1 pixel", ok, GIF_PALETTE_RGB565_LE, 2},
+    {"cortado no cabeçalho", std::vector<uint8_t>(ok.begin(), ok.begin() + 10), GIF_PALETTE_RGB565_LE, 0},
+    {"cortado na paleta", std::vector<uint8_t>(ok.begin(), ok.begin() + 15), GIF_PALETTE_RGB565_LE, 0},
+    {"cortado no quadro", std::vector<uint8_t>(ok.begin(), ok.begin() + 24), GIF_PALETTE_RGB565_LE, 0},
+    {"cortado no LZW", gifMin(2, 2, 0, 0, 2, 2, {0x04}, 2, true, false), GIF_PALETTE_RGB565_LE, 1},
+    {"assinatura errada", [&] { auto v = ok; v[3] = '7'; v[4] = '7'; return v; }(), GIF_PALETTE_RGB565_LE, 0},
+    {"tela 0 x 1", gifMin(0, 1, 0, 0, 1, 1, ok1), GIF_PALETTE_RGB565_LE, 0},
+    {"tela 481 de largura", gifMin(481, 1, 0, 0, 1, 1, ok1), GIF_PALETTE_RGB565_LE, 0},
+    {"tela 481 de altura", gifMin(1, 481, 0, 0, 1, 1, ok1), GIF_PALETTE_RGB565_LE, 0},
+    {"quadro de largura 0", gifMin(1, 1, 0, 0, 0, 1, ok1), GIF_PALETTE_RGB565_LE, 0},
+    {"quadro passa da tela", gifMin(2, 2, 1, 1, 2, 2, ok1), GIF_PALETTE_RGB565_LE, 0},
+    {"sem paleta", gifMin(1, 1, 0, 0, 1, 1, ok1, 2, false), GIF_PALETTE_RGB565_LE, 0},
+    {"código mínimo 1", gifMin(1, 1, 0, 0, 1, 1, ok1, 1), GIF_PALETTE_RGB565_LE, 0},
+    {"código mínimo 9", gifMin(1, 1, 0, 0, 1, 1, ok1, 9), GIF_PALETTE_RGB565_LE, 0},
+    {"extensão desconhecida", gifMin(1, 1, 0, 0, 1, 1, ok1, 2, true, true, {0x21, 0x42, 0}), GIF_PALETTE_RGB565_LE, 0},
+    {"controle com tamanho 5", gifMin(1, 1, 0, 0, 1, 1, ok1, 2, true, true, {0x21, 0xF9, 5, 0, 10, 0, 0, 0, 0}), GIF_PALETTE_RGB565_LE, 0},
+    {"primeiro código >= clear", gifMin(2, 2, 0, 0, 2, 2, {0x74, 0x01}), GIF_PALETTE_RGB565_LE, 1},
+    {"código acima do próximo", gifMin(2, 2, 0, 0, 2, 2, {0xC4, 0x01}), GIF_PALETTE_RGB565_LE, 1},
+    {"paleta RGB888", ok, GIF_PALETTE_RGB888, 0},
+  };
+  int falhas = 0;
+  for (auto &c : casos) {
+    int r = tryGif(c.gif, c.pal);
+    if (r != c.espera) { printf("FALHA safe_parse: %s (esperado %d, veio %d)\n", c.nome, c.espera, r); falhas++; }
+  }
+  printf("safe_parse: %zu casos, %d falhas (cortes, assinatura, tela e quadro fora do limite, paleta, código mínimo, "
+         "extensões, LZW inválido)\n", casos.size(), falhas);
+  return falhas ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc >= 2 && !strcmp(argv[1], "safe")) return safeChecks();
   if (argc >= 3 && !strcmp(argv[1], "check")) {
     auto v = load(argv[2]);
     MemoryFile in{v.data(), (int)v.size(), 0};

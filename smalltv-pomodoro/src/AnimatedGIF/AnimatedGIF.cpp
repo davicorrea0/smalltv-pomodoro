@@ -17,40 +17,33 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+//
+// Modified 2026 in AnimatedGIF-LowMem (https://github.com/davicorrea0/AnimatedGIF-LowMem):
+//   - Input validation, safe allocation arithmetic, checked getComment()
+//   - Compile-time Turbo-disable stubs, transient work RAII, and idempotent close()
+//   - Supports both gif.inl (library) and gif_inl.h (sketch src/ vendoring)
 //===========================================================================
 #include "AnimatedGIF.h"
 
 // Here is all of the actual code...
+#if defined(__has_include) && !__has_include("gif.inl") && __has_include("gif_inl.h")
 #include "gif_inl.h"
+#else
+#include "gif.inl"
+#endif
 
 //
 // Memory initialization
 //
 int AnimatedGIF::open(uint8_t *pData, int iDataSize, GIF_DRAW_CALLBACK *pfnDraw)
 {
-    _gif.iError = GIF_SUCCESS;
-    _gif.pfnRead = readMem;
-    _gif.pfnSeek = seekMem;
-    _gif.pfnDraw = pfnDraw;
-    _gif.pfnOpen = NULL;
-    _gif.pfnClose = NULL;
-    _gif.GIFFile.iSize = iDataSize;
-    _gif.GIFFile.pData = pData;
-    return GIFInit(&_gif);
+    return GIF_openRAM(&_gif, pData, iDataSize, pfnDraw);
 } /* open() */
 
 #ifdef ARDUINO
 int AnimatedGIF::openFLASH(uint8_t *pData, int iDataSize, GIF_DRAW_CALLBACK *pfnDraw)
 {
-    _gif.iError = GIF_SUCCESS;
-    _gif.pfnRead = readFLASH;
-    _gif.pfnSeek = seekMem;
-    _gif.pfnDraw = pfnDraw;
-    _gif.pfnOpen = NULL;
-    _gif.pfnClose = NULL;
-    _gif.GIFFile.iSize = iDataSize;
-    _gif.GIFFile.pData = pData;
-    return GIFInit(&_gif);
+    return GIFOpenMem(&_gif, pData, iDataSize, readFLASH, pfnDraw);
 } /* openFLASH() */
 #endif
 void AnimatedGIF::mergeTransparent(uint8_t *pSrc, uint8_t *pDst, uint8_t ucTrans, int iLen) 
@@ -67,26 +60,22 @@ void AnimatedGIF::cookPixels(uint8_t *pSrc, uint8_t *pDst, int iTrans, int iLen,
 //
 int AnimatedGIF::getComment(char *pDest)
 {
-int32_t iOldPos;
-
-    iOldPos = _gif.GIFFile.iPos; // keep old position
-    (*_gif.pfnSeek)(&_gif.GIFFile, _gif.iCommentPos);
-    (*_gif.pfnRead)(&_gif.GIFFile, (uint8_t *)pDest, _gif.sCommentLen);
-    (*_gif.pfnSeek)(&_gif.GIFFile, iOldPos);
-    pDest[_gif.sCommentLen] = 0; // zero terminate the string
-    return (int)_gif.sCommentLen;
+    return GIFGetCommentImpl(&_gif, pDest);
 } /* getComment() */
 
-//  
+//
 // Allocate a block of memory to hold the entire canvas (as 8-bpp)
 //
 int AnimatedGIF::allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc)
 {
     if (_gif.iCanvasWidth > 0 && _gif.iCanvasHeight > 0 && _gif.pFrameBuffer == NULL)
     {
-        // Allocate a little extra space for the current line
-        // as RGB565 or RGB888
-        int iCanvasSize = _gif.iCanvasWidth * (_gif.iCanvasHeight+3);
+        // Overflow-safe canvas size calculation: width * (height + 3)
+        uint32_t w = (uint32_t)_gif.iCanvasWidth;
+        uint32_t h = (uint32_t)_gif.iCanvasHeight + 3U;
+        if (w > (uint32_t)INT32_MAX / h)
+            return GIF_INVALID_PARAMETER;
+        uint32_t iCanvasSize = w * h;
         if (pfnAlloc == nullptr) {
             _gif.pFrameBuffer = (unsigned char *)malloc(iCanvasSize);
         } else {
@@ -104,11 +93,18 @@ int AnimatedGIF::allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc)
 //
 int AnimatedGIF::allocTurboBuf(GIF_ALLOC_CALLBACK *pfnAlloc)
 {
+#if GIF_DISABLE_TURBO
+    (void)pfnAlloc;
+    _gif.iError = GIF_UNSUPPORTED_FEATURE;
+    return GIF_UNSUPPORTED_FEATURE;
+#else
     if (_gif.iCanvasWidth > 0 && _gif.iCanvasHeight > 0 && _gif.pTurboBuffer == NULL)
     {
-        // Allocate a little extra space for the current line
-        // as RGB565 or RGB888
-        int iTurboSize = TURBO_BUFFER_SIZE + (_gif.iCanvasWidth * _gif.iCanvasHeight);
+        uint32_t w = (uint32_t)_gif.iCanvasWidth;
+        uint32_t h = (uint32_t)_gif.iCanvasHeight;
+        if (w > ((uint32_t)INT32_MAX - (uint32_t)TURBO_BUFFER_SIZE) / h)
+            return GIF_INVALID_PARAMETER;
+        uint32_t iTurboSize = (uint32_t)TURBO_BUFFER_SIZE + (w * h);
         if (pfnAlloc == nullptr) {
             _gif.pTurboBuffer = (unsigned char *)malloc(iTurboSize);
         } else {
@@ -119,6 +115,7 @@ int AnimatedGIF::allocTurboBuf(GIF_ALLOC_CALLBACK *pfnAlloc)
         return GIF_SUCCESS;
     }
     return GIF_INVALID_PARAMETER;
+#endif
 } /* allocTurboBuf() */
 //
 // Set the frame buffer pointer
@@ -132,7 +129,12 @@ void AnimatedGIF::setFrameBuf(void *pFrameBuf)
 //
 void AnimatedGIF::setTurboBuf(void *pBuf)
 {
+#if GIF_DISABLE_TURBO
+    (void)pBuf;
+    _gif.iError = GIF_UNSUPPORTED_FEATURE;
+#else
     _gif.pTurboBuffer = (uint8_t *)pBuf;
+#endif
 } /* setTurboBuf() */
 //
 // Set the DRAW callback behavior to RAW (default)
@@ -150,6 +152,10 @@ int AnimatedGIF::setDrawType(int iType)
 //
 int AnimatedGIF::freeTurboBuf(GIF_FREE_CALLBACK *pfnFree)
 {
+#if GIF_DISABLE_TURBO
+    (void)pfnFree;
+    return GIF_UNSUPPORTED_FEATURE;
+#else
     if (_gif.pTurboBuffer)
     {
         (*pfnFree)(_gif.pTurboBuffer);
@@ -157,6 +163,7 @@ int AnimatedGIF::freeTurboBuf(GIF_FREE_CALLBACK *pfnFree)
         return GIF_SUCCESS;
     }
     return GIF_INVALID_PARAMETER;
+#endif
 } /* freeTurboBuf() */
 //
 // Release the memory used by the frame buffer
@@ -171,65 +178,10 @@ int AnimatedGIF::freeFrameBuf(GIF_FREE_CALLBACK *pfnFree)
     }
     return GIF_INVALID_PARAMETER;
 } /* freeFrameBuf() */
-//
-// Return a pointer to the frame buffer (if it was allocated)
-//
-uint8_t * AnimatedGIF::getFrameBuf()
-{
-    return _gif.pFrameBuffer;
-} /* getFrameBuf() */
-
-//
-// Return a pointer to the Turbo buffer (if it was allocated)
-//
-uint8_t * AnimatedGIF::getTurboBuf()
-{
-    return _gif.pTurboBuffer;
-} /* getTurboBuf() */
-
-int AnimatedGIF::getCanvasWidth()
-{
-    return _gif.iCanvasWidth;
-} /* getCanvasWidth() */
-
-int AnimatedGIF::getFrameWidth()
-{
-    return _gif.iWidth;
-}
-int AnimatedGIF::getFrameHeight()
-{
-    return _gif.iHeight;
-}
-
-int AnimatedGIF::getFrameXOff()
-{
-    return _gif.iX;
-} /* AnimatedGIF() */
-
-int AnimatedGIF::getFrameYOff()
-{
-    return _gif.iY;
-}
-
-int AnimatedGIF::getCanvasHeight()
-{
-    return _gif.iCanvasHeight;
-} /* getCanvasHeight() */
-
-int AnimatedGIF::getLoopCount()
-{
-    return _gif.iRepeatCount;
-} /* getLoopCount() */
-
 int AnimatedGIF::getInfo(GIFINFO *pInfo)
 {
    return GIF_getInfo(&_gif, pInfo);
 } /* getInfo() */
-
-int AnimatedGIF::getLastError()
-{
-    return _gif.iError;
-} /* getLastError() */
 #ifdef __LINUX__
 int AnimatedGIF::open(const char *szFilename, GIF_DRAW_CALLBACK *pfnDraw)
 {
@@ -246,41 +198,31 @@ int AnimatedGIF::open(const char *szFilename, GIF_OPEN_CALLBACK *pfnOpen, GIF_CL
     _gif.pfnSeek = pfnSeek;
     _gif.pfnDraw = pfnDraw;
     _gif.pfnOpen = pfnOpen;
-    _gif.pfnClose = pfnClose;
+    _gif.pfnClose = NULL;
     _gif.GIFFile.fHandle = (*pfnOpen)(szFilename, &_gif.GIFFile.iSize);
     if (_gif.GIFFile.fHandle == NULL) {
        _gif.iError = GIF_FILE_NOT_OPEN;
        return 0;
     }
+    _gif.pfnClose = pfnClose;
     return GIFInit(&_gif);
 
 } /* open() */
 
 void AnimatedGIF::close()
 {
-    if (_gif.pfnClose) {
-        GIF_CLOSE_CALLBACK *fn = _gif.pfnClose;
-        _gif.pfnClose = NULL;
-        (*fn)(_gif.GIFFile.fHandle);
-    }
-    gifWorkEnd(&_gif);
+    GIF_close(&_gif);
 } /* close() */
 
 void AnimatedGIF::reset()
 {
-    _gif.iError = GIF_SUCCESS;
-    (*_gif.pfnSeek)(&_gif.GIFFile, 0);
+    GIF_reset(&_gif);
 } /* reset() */
 
 void AnimatedGIF::begin(unsigned char ucPaletteType)
 {
-    gifWorkEnd(&_gif);
-    memset(&_gif, 0, sizeof(_gif));
-    if (ucPaletteType != GIF_PALETTE_RGB565_LE && ucPaletteType != GIF_PALETTE_RGB565_BE)
-        _gif.iError = GIF_INVALID_PARAMETER;
-    _gif.ucPaletteType = ucPaletteType;
-    _gif.ucDrawType = GIF_DRAW_RAW; // assume RAW pixel handling
-    _gif.pFrameBuffer = NULL;
+    GIFWorkEnd(&_gif);
+    GIF_begin(&_gif, ucPaletteType);
 } /* begin() */
 //
 // Play a single frame
@@ -290,63 +232,43 @@ void AnimatedGIF::begin(unsigned char ucPaletteType)
 // -1 = error
 int AnimatedGIF::playFrame(bool bSync, int *delayMilliseconds, void *pUser)
 {
-int rc;
-#if !defined( __MACH__ ) && !defined( __LINUX__ )
-long lTime = millis();
+    int rc;
+#if !defined(__MACH__) && !defined(__LINUX__)
+    long lTime = millis();
 #endif
-    struct GifWorkGuard {
-        GIFIMAGE *g;
-        ~GifWorkGuard() { gifWorkEnd(g); }
-    };
-    if (!gifWorkBegin(&_gif)) {
-        if (delayMilliseconds)
-            *delayMilliseconds = 0;
-        return -1;
-    }
-    GifWorkGuard workGuard{&_gif};
 
-    if (_gif.GIFFile.iPos >= _gif.GIFFile.iSize-1) // no more data exists
-    {
-        (*_gif.pfnSeek)(&_gif.GIFFile, 0); // seek to start
-    }
-    if (GIFParseInfo(&_gif, 0))
-    {
-        _gif.pUser = pUser;
-        if (_gif.iError == GIF_EMPTY_FRAME) // don't try to decode it
-            return 0;
-        if (_gif.pTurboBuffer) {
-            rc = DecodeLZWTurbo(&_gif, 0);
-        } else {
-            rc = DecodeLZW(&_gif, 0);
-        }
-        if (rc != 0) // problem
-            return -1;
-    }
-    else
-    {
-        // The file is "malformed" in that there is a bunch of non-image data after
-        // the last frame. Return as if all is well, though if needed getLastError()
-        // can be used to see if a frame was actually processed:
-        // GIF_SUCCESS -> frame processed, GIF_EMPTY_FRAME -> no frame processed
-        if (_gif.iError == GIF_EMPTY_FRAME)
-        {
-	    if (delayMilliseconds)
-                *delayMilliseconds = 0;
-            return 0;
-        }
-        return -1; // error parsing the frame info, we may be at the end of the file
-    }
-    // Return 1 for more frames or 0 if this was the last frame
-    if (bSync)
-    {
-#if !defined( __MACH__ ) && !defined( __LINUX__ ) 
+    rc = GIF_playFrame(&_gif, delayMilliseconds, pUser);
+#if !defined(__MACH__) && !defined(__LINUX__)
+    if (bSync && rc >= 0) {
         lTime = millis() - lTime;
-        if (lTime < _gif.iFrameDelay) // need to pause a bit
-           delay(_gif.iFrameDelay - lTime);
-#endif // __LINUX__
+        if (lTime < _gif.iFrameDelay)
+            delay(_gif.iFrameDelay - lTime);
     }
-    if (delayMilliseconds) // if not NULL, return the frame delay time
-        *delayMilliseconds = _gif.iFrameDelay;
-    return (_gif.GIFFile.iPos < _gif.GIFFile.iSize-10);
+#else
+    (void)bSync;
+#endif
+    return rc;
 } /* playFrame() */
+
+#if GIF_ENABLE_COOPERATIVE
+int AnimatedGIF::beginFrame(void *pUser)
+{
+    return GIF_beginFrame(&_gif, pUser);
+} /* beginFrame() */
+
+int AnimatedGIF::decodeStep(uint32_t u32BudgetUs, int *delayMilliseconds)
+{
+    return GIF_decodeStep(&_gif, u32BudgetUs, delayMilliseconds);
+} /* decodeStep() */
+
+int AnimatedGIF::decodeLines(int iMaxLines, int *delayMilliseconds)
+{
+    return GIF_decodeLines(&_gif, iMaxLines, delayMilliseconds);
+} /* decodeLines() */
+
+bool AnimatedGIF::frameComplete() const
+{
+    return GIF_frameComplete(&_gif) != 0;
+} /* frameComplete() */
+#endif // GIF_ENABLE_COOPERATIVE
 

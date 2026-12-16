@@ -24,7 +24,24 @@ upgrading the dependency alone was insufficient.
   incorrect results for pointer expressions. `gif.inl` is renamed `gif_inl.h` for Arduino's source copier.
 
 No new persistent buffers or framebuffer were added. Third-party files remain Apache-2.0;
-local parser changes are marked in `src/AnimatedGIF/safe_parse.h`.
+the local changes are listed at the top of `src/AnimatedGIF/gif_inl.h`.
+
+The decoder now comes from our fork [davicorrea0/AnimatedGIF-LowMem](https://github.com/davicorrea0/AnimatedGIF-LowMem)
+(`GIF_PROFILE_TRANSIENT`, set in `src/AnimatedGIF/AnimatedGIF_config.h`). The checked sequential parser that used to
+live in `safe_parse.h` (`GIFReadExact`, `GIFSkipExact`, `GIFReadPalette`, `GIFParseInfo`, `GIFGetMoreData`) and the
+LZW bounds are part of `gif_inl.h` in the fork; the fuzz and GIF tests in `sim/testes.sh` run against it.
+
+Copied from the fork at [e7a1703](https://github.com/davicorrea0/AnimatedGIF-LowMem/commit/e7a1703b3548abe4140b3902c6069b992da2cd6c)
+plus one local addition that is not in the fork yet: `GIFDRAW::ucIsInterlaced` (`AnimatedGIF.h`, set in `gif_inl.h`),
+which `album_gif_renderer.h` uses to skip the block window on interlaced frames. `AnimatedGIF.cpp` is identical to the fork.
+The transient profile also lowers the file buffer from 4,096 to 768 bytes, so each frame does more, smaller LittleFS reads.
+
+`AnimatedGIF_config.h` keeps the two `safe_parse.h` limits the fork does not set by default: canvas height up to 480
+(`GIF_MAX_HEIGHT`, the fork allows 32,767) and RGB565 palettes only (`GIF_RGB565_ONLY`). `sim/gif_fuzz.cpp safe`, run by
+`sim/test-gif.sh`, feeds 19 hand-built GIFs straight to the decoder (truncated header, palette, frame and LZW; bad
+signature; zero or oversized canvas and frame; frame outside the canvas; no palette; code size 1 and 9; unknown
+extension; bad graphic control block; first code at or above clear; code above the next free one; RGB888 palette)
+and expects each to be rejected, plus one valid 1-pixel GIF that must draw.
 
 ## Verification on 2026-10-22
 

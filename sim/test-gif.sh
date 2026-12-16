@@ -12,6 +12,7 @@ g++ "${flags[@]}" gif_fuzz.cpp -o "$test_out/fuzz"
 export ASAN_OPTIONS=detect_leaks=0
 export UBSAN_OPTIONS=halt_on_error=1
 "$test_out/validator"
+"$test_out/fuzz" safe   # as checagens do antigo safe_parse.h, direto no decodificador
 for sample in "$corpus"/*.gif; do "$test_out/fuzz" run "$sample"; done
 "$test_out/fuzz" fuzz-fast "$corpus" "$cases" "$test_out"
 GIF_CALLBACKS=1 "$test_out/fuzz" fuzz-fast "$corpus" "$cases" "$test_out"
