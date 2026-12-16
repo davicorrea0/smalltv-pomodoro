@@ -1004,6 +1004,7 @@ static bool showVisto;
 static UploadGate panelGate;
 
 static String panelResult;
+static uint8_t panelErr;  // 1 = sem memória de arquivos, 2 = memória cheia / falha de escrita, 3 = envio inválido
 
 static void handlePanelUpload() {
   HTTPUpload &up = server.upload();
@@ -1011,19 +1012,28 @@ static void handlePanelUpload() {
     if (uploadFile) uploadFile.close();
     panelGate.begin(false, 0);
     panelResult = "";
+    panelErr = 0;
     if (!panelOk() || !uploadAuthed()) {
       server.client().stop();  // sem login: não lê o painel recusado
       return;
     }
-    if (!fsOk) return;
-    if (!LittleFS.exists("/www")) LittleFS.mkdir("/www");
+    if (!fsOk) { panelErr = 1; return; }
+    if (LittleFS.exists("/www")) {
+      Dir dir = LittleFS.openDir("/www");
+      std::vector<String> old;
+      while (dir.next())
+        if (!dir.fileName().equals(F(PANEL_HASH ".gz"))) old.push_back(dir.fileName());
+      for (const String &n : old) LittleFS.remove("/www/" + n);
+    } else LittleFS.mkdir("/www");
     uploadFile = LittleFS.open(F("/www/_novo"), "w");
-    if (!uploadFile) return;
+    if (!uploadFile) { panelErr = 2; return; }
     br_sha256_init(&uploadSha);
     panelGate.begin(true, 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!panelGate.active) return;
-    if (!panelGate.take(up.currentSize) || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
+    bool lim = !panelGate.take(up.currentSize);
+    if (lim || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
+      panelErr = lim ? 3 : 2;
       panelGate.stop();
       uploadFile.close();
       LittleFS.remove(F("/www/_novo"));
@@ -1036,6 +1046,7 @@ static void handlePanelUpload() {
     if (uploadFile) uploadFile.close();
     if (!ok) {
       LittleFS.remove(F("/www/_novo"));
+      if (!panelErr) panelErr = 3;
       return;
     }
     uint8_t d[32];
@@ -1044,7 +1055,11 @@ static void handlePanelUpload() {
     for (int i = 0; i < 12; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
     String name = String("/www/") + hex + ".gz";
     LittleFS.remove(name);
-    LittleFS.rename(F("/www/_novo"), name);
+    if (!LittleFS.rename(F("/www/_novo"), name)) {
+      LittleFS.remove(F("/www/_novo"));
+      panelErr = 2;
+      return;
+    }
     // guarda só o desta versão e o recém-chegado (o da próxima, durante uma atualização)
     Dir dir = LittleFS.openDir("/www");
     std::vector<String> old;
@@ -1112,8 +1127,10 @@ void setupWeb() {
   server.on("/", HTTP_GET, sendPanel);
   server.on(F("/api/panel"), HTTP_POST, [] {
     if (!guard()) return;
-    if (!panelResult.length()) server.send_P(400, PSTR("text/plain"), PSTR("Painel invalido"));
-    else server.send(200, "text/plain", panelResult.equals(F(PANEL_HASH)) ? "ok" : String(F("guardado ")) + panelResult);
+    if (panelResult.length()) server.send(200, "text/plain", panelResult.equals(F(PANEL_HASH)) ? "ok" : String(F("guardado ")) + panelResult);
+    else if (panelErr == 1) server.send_P(500, PSTR("text/plain"), PSTR("Memoria indisponivel"));
+    else if (panelErr == 2) server.send_P(507, PSTR("text/plain"), PSTR("Memoria cheia"));
+    else server.send_P(400, PSTR("text/plain"), PSTR("Painel invalido"));
   }, handlePanelUpload);
   server.on(F("/api/state"), HTTP_GET, sendState);
   server.on(F("/api/stats"), HTTP_GET, sendStats);

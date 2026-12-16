@@ -1,5 +1,6 @@
 // Sistema de arquivos (montagem e migração 4M3M→4M2M), histórico de focos e uso de espaço.
 #include "../app.h"
+#include "../sessoes.h"
 
 static uint8_t statsPending = 0;  // focos terminados antes da hora ser confirmada (gravados no histórico depois)
 
@@ -9,56 +10,83 @@ bool fsOk = false;
 // O símbolo _FS_start vem do script do linker do layout escolhido (eagle.flash.4m2m.ld: 0x40400000).
 bool fsLayout2() { return (uint32_t)&_FS_start == 0x40400000; }
 
-// Monta o LittleFS SEM formatar à toa: se falhar, os arquivos ficam intactos. A exceção é a migração do
-// layout 4M3M (LittleFS em 0x100000) para o 4M2M (0x200000): no primeiro início aqui, sem a marca na
-// EEPROM, o que há em 0x200000 é um pedaço do sistema de arquivos antigo (ou da memória do firmware
-// original), então formata uma vez, recria as pastas e marca `pend` para o painel oferecer a restauração
-// do backup. Se a marca existe e a montagem falha, NÃO formata (pode ser outra coisa): o painel mostra o botão Formatar.
+static bool keepValid(const char *path, const uint8_t *data, size_t len) {
+  if (!strcmp(path, "/stats.bin")) {
+    if (len != sizeof(StatsHead) + STATS_DAYS) return false;
+    StatsHead h;
+    memcpy(&h, data, sizeof h);
+    return h.magic == STATS_MAGIC;
+  }
+  if (!strcmp(path, "/sessoes.txt")) return sessoesValidar((const char *)data, len) == SESSOES_OK;
+  if (!strcmp(path, "/apps.key")) return appsKeyOk((const char *)data, len);
+  return len > 0 && !memchr(data, 0, len);
+}
+
+// Monta o LittleFS SEM formatar à toa: se falhar, os arquivos ficam intactos. Exceções:
+//  - migração 4M3M (0x100000) -> 4M2M (0x200000): sem a marca na EEPROM, salva dados críticos do FS antigo, formata e marca `pend`;
+//  - memória 4M2M já marcada, mas ilegível ou corrompida (begin() falha ou usedBytes > totalBytes, ex.: volta de outro firmware):
+//    salva o que estiver íntegro e válido, formata, recria as pastas e marca `pend` para o painel oferecer restauração do backup.
 void fsMount() {
   LittleFSConfig fcfg;
   fcfg.setAutoFormat(false);
   LittleFS.setConfig(fcfg);
   fsOk = LittleFS.begin();
+  bool fsBad = !fsOk;
+  if (fsOk) {
+    FSInfo fi;
+    if (!LittleFS.info(fi) || fi.usedBytes > fi.totalBytes) fsBad = true;
+  }
   // A capa ao vivo só vale com o relógio ligado (a versão dela mora na RAM): o /live.tmp de um envio cortado por queda
   // de energia e o /live.jpg que ninguém mais mostra ocupam até 64 KB cada um até a próxima capa.
-  if (fsOk) {
+  if (!fsBad) {
     LittleFS.remove(F("/live.tmp"));
     LittleFS.remove(F("/live.jpg"));
   }
   if (!fsLayout2()) return;
   EEPROM.get(FS_OFF, fsMark);
-  if (fsMark.magic == FS_MAGIC) return;
+  bool migrating = fsMark.magic != FS_MAGIC;
+  if (!migrating && !fsBad) return;
   message("SmallTV Pomodoro", tr("Reorganizando a memoria", "Reorganizing storage", "Reorganizando la memoria"), "...");
-  if (fsOk) LittleFS.end();
-  // Antes de formatar, guarda o histórico, o rodízio e os avisos, que valem mais que o espaço que ocupam: no primeiro
-  // início o LittleFS antigo (4M3M, 0x100000-0x3FA000) ainda está intacto, porque a atualização só gravou abaixo de
-  // 0x100000. Assim quem atualiza sem o backup do painel (ex.: direto da 1.23.1) não perde a sequência de dias.
+  // Antes de formatar, guarda o que couber em pequenos arquivos de configuração/histórico (validados antes de restaurar).
   struct Keep { const char *path; std::unique_ptr<uint8_t[]> data; size_t len; } keep[] = {
-      {"/stats.bin", nullptr, 0}, {"/rotation.txt", nullptr, 0}, {"/hooks.txt", nullptr, 0}};
-  {
+      {"/stats.bin", nullptr, 0}, {"/rotation.txt", nullptr, 0}, {"/rotime.txt", nullptr, 0},
+      {"/hooks.txt", nullptr, 0}, {"/sessoes.txt", nullptr, 0}, {"/apps.key", nullptr, 0}};
+  auto readKeep = [&](FS &src) {
+    for (Keep &k : keep) {
+      File f = src.open(k.path, "r");
+      size_t sz = f ? f.size() : 0;
+      if (!f || !sz || sz > 2048) { if (f) f.close(); continue; }
+      k.data.reset(new (std::nothrow) uint8_t[sz]);
+      size_t got = k.data ? f.read(k.data.get(), sz) : 0;
+      f.close();
+      if (got == sz && keepValid(k.path, k.data.get(), got)) k.len = got;
+      else { k.data.reset(); k.len = 0; }
+    }
+  };
+  if (!migrating && fsOk) readKeep(LittleFS);
+  if (fsOk) LittleFS.end();
+  if (migrating) {
     FS old(FSImplPtr(new littlefs_impl::LittleFSImpl(0x100000, 0x3FA000 - 0x100000, 256, 8192, 2)));
     LittleFSConfig ocfg;
     ocfg.setAutoFormat(false);
     old.setConfig(ocfg);
     if (old.begin()) {
-      for (Keep &k : keep) {
-        File f = old.open(k.path, "r");
-        if (!f || !f.size() || f.size() > 2048) continue;
-        k.data.reset(new (std::nothrow) uint8_t[f.size()]);
-        if (k.data) k.len = f.read(k.data.get(), f.size());
-      }
+      readKeep(old);
       old.end();
     }
   }
   fsOk = LittleFS.format() && LittleFS.begin();
-  if (!fsOk) return;  // sem marca: tenta de novo no próximo início
+  if (!fsOk) return;  // sem marca (ou falha ao recuperar): tenta de novo no próximo início
   LittleFS.mkdir("/image");
   LittleFS.mkdir("/gif");
   LittleFS.mkdir("/faces");
   for (Keep &k : keep) {
     if (!k.len) continue;
     File f = LittleFS.open(k.path, "w");
-    if (f) f.write(k.data.get(), k.len);
+    if (f) {
+      f.write(k.data.get(), k.len);
+      f.close();
+    }
   }
   fsMark = {FS_MAGIC, 1};
   EEPROM.put(FS_OFF, fsMark);

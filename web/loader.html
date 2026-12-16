@@ -7,14 +7,14 @@
 a{color:#ff7a59}small{color:#999;display:block;margin-top:16px}</style></head>
 <body><h2>SmallTV Pomodoro</h2><p id="m"></p><small id="d"></small>
 <script>
-const TT={pt:['Instalando o painel no relógio...','Não deu para baixar o painel do site. Ele é baixado uma vez (cerca de 20 KB) e fica guardado no relógio: conecte este aparelho à internet e recarregue a página.','Atualizar firmware'],
-en:['Installing the panel on the clock...','Could not download the panel from the website. It is downloaded once (about 20 KB) and stored on the clock: connect this device to the internet and reload the page.','Update firmware'],
-es:['Instalando el panel en el reloj...','No se pudo descargar el panel del sitio. Se descarga una vez (unos 20 KB) y queda guardado en el reloj: conecta este dispositivo a internet y recarga la página.','Actualizar firmware']};
+const TT={pt:['Instalando o painel no relógio...','Não deu para baixar o painel do site. Ele é baixado uma vez (cerca de 20 KB) e fica guardado no relógio: conecte este aparelho à internet e recarregue a página.','Atualizar firmware','O painel foi baixado, mas o relógio não conseguiu gravá-lo na memória. Libere espaço ou reinicie o relógio.'],
+en:['Installing the panel on the clock...','Could not download the panel from the website. It is downloaded once (about 20 KB) and stored on the clock: connect this device to the internet and reload the page.','Update firmware','The panel downloaded, but the clock could not save it to storage. Free some space or restart the clock.'],
+es:['Instalando el panel en el reloj...','No se pudo descargar el panel del sitio. Se descarga una vez (unos 20 KB) y queda guardado en el reloj: conecta este dispositivo a internet y recarga la página.','Actualizar firmware','El panel se descargó, pero el reloj no pudo guardarlo en la memoria. Libera espacio o reinicia el reloj.']};
 const T=TT[(navigator.language||'pt').slice(0,2)]||TT.pt,tx=i=>T[i];
-let SITE='https://davicorrea0.github.io/smalltv-pomodoro/';try{if(localStorage.site)SITE=localStorage.site}catch(e){}
+let SITE='https://davicorrea0.github.io/smalltv-pomodoro/',srv=0;try{if(localStorage.site)SITE=localStorage.site}catch(e){}
 document.getElementById('m').textContent=tx(0);
 fetch(SITE+'panel/__PANEL_FILE__',{integrity:'__PANEL_SRI__',cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.blob()})
 .then(b=>{const f=new FormData();f.append('p',b,'panel.gz');return fetch('/api/panel',{method:'POST',body:f,headers:{'X-SmallTV':'1'}})})
-.then(r=>r.text().then(t=>{if(!r.ok)throw t;location.reload()}))
-.catch(e=>{document.getElementById('m').textContent=tx(1);const d=document.getElementById('d');d.textContent=String(e)+' · ';const a=document.createElement('a');a.href='/update';a.textContent=tx(2);d.append(a)});
+.then(r=>r.text().then(t=>{if(!r.ok){srv=1;throw t}location.reload()}))
+.catch(e=>{document.getElementById('m').textContent=tx(srv?3:1);const d=document.getElementById('d');d.textContent=String(e)+' · ';const a=document.createElement('a');a.href='/update';a.textContent=tx(2);d.append(a)});
 </script></body></html>
