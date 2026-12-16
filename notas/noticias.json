@@ -1,6 +1,15 @@
 {
   "pt": [
     {
+      "data": "2026-12-15",
+      "titulo": "Versão 1.27.1: Tomatinho animado, progresso na atualização e abas com Voltar",
+      "texto": "O Tomatinho agora aparece em ação no mostrador Tomate e ganha o próprio mostrador animado na galeria, com dia, meta, chuva e noite. A atualização pelo painel e a tela do relógio mostram barra de progresso e fases claras enquanto envia e instala. Cada aba do painel ganhou endereço próprio (/clock, /focus, /photos, /settings, /miniapps) para o botão Voltar do celular e atalhos diretos, e a inicialização ficou mais segura com recuperação automática de LittleFS corrompido e economia de RAM fixa e heap.",
+      "link": {
+        "href": "versoes.html",
+        "texto": "Ver detalhes da versão"
+      }
+    },
+    {
       "data": "2026-12-14",
       "titulo": "Site reformulado: SmallTV PomoDesk, nova Loja e SmallTV Loader",
       "texto": "O site do projeto ganhou casa nova como SmallTV PomoDesk: página inicial escura mostrando o relógio ao longo do dia, nova Loja com busca, filtros e prévia ao vivo em WebAssembly dos 57 mostradores e 5 miniapps, e a integração do SmallTV Loader sem tomate (download direto em 1 clique, tela acesa com 192.168.4.1 e barra de progresso).",
@@ -14,8 +23,8 @@
       "titulo": "MCP do SmallTV PomoDesk: crie mostradores e miniapps com IA",
       "texto": "O servidor MCP local (tools/pomo-desk-mcp) agora permite criar, validar e pré-visualizar mostradores e miniapps diretamente pelo Claude, Codex ou Antigravity. Ele inclui guias de pixel art e do motor de animação, exemplos prontos de cena e miniapp e renderização de prévias em PNG usando o próprio motor do firmware.",
       "link": {
-        "href": "https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp",
-        "texto": "Ver o MCP no GitHub"
+        "href": "mcp.html",
+        "texto": "Abrir a página do MCP"
       }
     },
     {
@@ -98,6 +107,15 @@
   ],
   "en": [
     {
+      "data": "2026-12-15",
+      "titulo": "Version 1.27.1: animated little tomato, update progress bar and tabs with Back",
+      "texto": "The animated little tomato now reacts inside the Tomato face and joins the gallery as its own animated face with day, goal, rain and night scenes. Firmware updates now show a 20-block progress bar on the clock screen and per-stage progress in the panel. Each panel tab has its own URL (/clock, /focus, /photos, /settings, /miniapps) for the phone Back button and direct bookmarks, alongside automatic LittleFS recovery on boot and lower static RAM and heap usage.",
+      "link": {
+        "href": "releases.html",
+        "texto": "See release details"
+      }
+    },
+    {
       "data": "2026-12-14",
       "titulo": "Redesigned site: SmallTV PomoDesk, new Store and SmallTV Loader",
       "texto": "The project site has a new look as SmallTV PomoDesk: a dark home page walking through a day with the clock, a new Store with search, filters and live WebAssembly previews of all 57 faces and 5 miniapps, and the tomato-free SmallTV Loader integrated with direct download, live screen instructions and progress bar.",
@@ -111,8 +129,8 @@
       "titulo": "SmallTV PomoDesk MCP: build faces and miniapps with AI",
       "texto": "The local MCP server (tools/pomo-desk-mcp) lets you create, validate and preview clock faces and live miniapps right from Claude, Codex or Antigravity. It bundles pixel-art and animation-engine guidelines, worked scene and miniapp examples, and real PNG previews rendered by the firmware's own engine.",
       "link": {
-        "href": "https://github.com/davicorrea0/smalltv-pomodoro/tree/main/tools/pomo-desk-mcp",
-        "texto": "View the MCP on GitHub"
+        "href": "mcp.html",
+        "texto": "Open the MCP page"
       }
     },
     {
