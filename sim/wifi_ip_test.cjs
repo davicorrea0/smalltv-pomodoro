@@ -280,12 +280,23 @@ int main() {
   reset("hotspot", "senha-de-teste-2", "cafe:senha-de-teste-7", 3000, 2900);
   CHECK(connectStored(30000) && g_cur == "cafe" && g_begins == 2, "só uma no ar: vai direto nela (%d begin())", g_begins);
   CHECK(slotIs(0, "hotspot", "senha-de-teste-2") && slotIs(1, "casa", "senha-de-teste-1") && slotIs(2, "trabalho", "senha-de-teste-4"), "só uma no ar: a lista andou");
-  // no máximo duas tentativas: três no ar, as duas mais fortes com a senha errada, a terceira nem é tentada
+  // até três tentativas: três no ar, as duas mais fortes com a senha errada, a terceira conecta
   memset(g_ee, 0, sizeof g_ee);
   setSlot(0, "casa", "s1"); setSlot(1, "trabalho", "s4"); setSlot(2, "cafe", "s7");
   reset("hotspot", "senha-de-teste-2", "casa:errada,trabalho:errada,cafe:s7", 3000, 2900);
   g_sig["casa"] = -40; g_sig["trabalho"] = -50; g_sig["cafe"] = -60;
-  CHECK(!connectStored(30000) && g_begins == 3 && g_sdkWrites == 0 && g_commits == 0 && g_ramSsid == "hotspot", "duas tentativas e portal (%d begin())", g_begins);
+  CHECK(connectStored(30000) && g_cur == "cafe" && g_begins == 4 && g_flashSsid == "cafe" && g_sdkWrites == 1 && g_commits == 1, "três tentativas: terceira no ar conecta (%d begin(), %s)", g_begins, g_cur.c_str());
+  // três no ar e todas com senha errada -> portal depois de 4 begins (atual + 3 conhecidas)
+  memset(g_ee, 0, sizeof g_ee);
+  setSlot(0, "casa", "s1"); setSlot(1, "trabalho", "s4"); setSlot(2, "cafe", "s7");
+  reset("hotspot", "senha-de-teste-2", "casa:errada,trabalho:errada,cafe:errada", 3000, 2900);
+  g_sig["casa"] = -40; g_sig["trabalho"] = -50; g_sig["cafe"] = -60;
+  CHECK(!connectStored(30000) && g_begins == 4 && g_sdkWrites == 0 && g_commits == 0 && g_ramSsid == "hotspot", "três tentativas falhas e portal (%d begin())", g_begins);
+  // SDK vazio, mas conhecida no ar: tenta e conecta pela conhecida
+  memset(g_ee, 0, sizeof g_ee);
+  setSlot(0, "cafe", "s7");
+  reset("", "", "cafe:s7", 3000, 2900);
+  CHECK(connectStored(30000) && g_cur == "cafe" && g_flashSsid == "cafe" && (bootWifiPath & 32), "SDK vazio: conecta pela conhecida (%s)", g_cur.c_str());
   // rede oculta na lista: no ar, mas não aparece na varredura, então não é tentada (aceito)
   memset(g_ee, 0, sizeof g_ee);
   setPrev("casa", "senha-de-teste-1");
@@ -322,18 +333,26 @@ int main() {
   reset("hotspot", "senha-de-teste-2", "casa:senha-de-teste-1", 3000, 2900);
   CHECK(connectStored(30000) && g_cur == "casa", "vaga 0 do #257: sem migração");
 
-  // ---- contagem e esquecer ----
+  // ---- contagem, busca de senha, wifiTryNew por IP (25 s) e esquecer ----
   memset(g_ee, 0, sizeof g_ee);
   setSlot(0, "casa", "senha-de-teste-1"); setSlot(2, "cafe", "senha-de-teste-7");
   g_commits = 0;
   CHECK(prevWifiCount() == 2 && prevWifiKnows("cafe") && !prevWifiKnows("outra"), "diag pw = 2 e a marca da varredura");
+  {
+    char outPsk[65] = "";
+    CHECK(prevWifiGet("cafe", outPsk, sizeof outPsk) && !strcmp(outPsk, "senha-de-teste-7"), "prevWifiGet encontra senha da rede salva");
+    CHECK(!prevWifiGet("outra", outPsk, sizeof outPsk), "prevWifiGet retorna false para rede ausente");
+  }
+  reset("casa", "senha-de-teste-1", "casa:senha-de-teste-1,cafe:senha-de-teste-7", 0, 25000);
+  wifiTryNew(String("cafe"), String("senha-de-teste-7"));
+  CHECK(g_flashSsid == "cafe" && g_flashPsk == "senha-de-teste-7" && !g_persist && slotIs(0, "casa", "senha-de-teste-1"), "wifiTryNew 25s por IP grava e guarda anterior");
   prevWifiClear();
-  CHECK(prevZero() && g_commits == 1 && prevWifiCount() == 0, "esquecer: as vagas zeradas com uma gravação, diag pw = 0");
+  CHECK(prevZero() && g_commits == 2 && prevWifiCount() == 0, "esquecer: as vagas zeradas com uma gravação, diag pw = 0");
   prevWifiClear();
-  CHECK(g_commits == 1, "esquecer sem vaga: nenhuma gravação");
+  CHECK(g_commits == 2, "esquecer sem vaga: nenhuma gravação");
 
   if (falhas) return 1;
-  printf("wifi_ip: caminho do smalltv-mod, IP sem GOT_IP marca wf + 8, modo do rádio só se mudou; 3 redes conhecidas: guardadas na troca, tentadas no boot por sinal (wf + 32, no máximo duas, só as que aparecem) e trocadas de lugar, esquecer apaga as vagas\\n");
+  printf("wifi_ip: caminho do smalltv-mod, IP sem GOT_IP marca wf + 8, modo do rádio só se mudou; 3 redes conhecidas: guardadas na troca, tentadas no boot por sinal (wf + 32, até 3, só as que aparecem) e trocadas de lugar, esquecer apaga as vagas\\n");
   return 0;
 }
 `);

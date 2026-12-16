@@ -89,13 +89,14 @@ const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
 // (como na página recém-aberta e depois de "Procurar redes"); na 1.26.10 ele ficava escondido.
 {
   const i = html.indexOf("$('wfh').oninput="), src = html.slice(i, html.indexOf('\n', i));
-  const w = { hidden: true }, lb = { nextElementSibling: w, after(x) { this.nextElementSibling = x; } }, wfh = { value: '', closest: () => lb };
-  const els = { wfh, wfpw: w, wfl: { querySelectorAll: () => [] } }, $ = id => els[id];
-  new Function('$', 'let wfSel="x";' + src)($);
+  const w = { hidden: true }, lb = { nextElementSibling: w, after(x) { this.nextElementSibling = x; } }, wfh = { value: '', closest: () => lb }, wfp = { placeholder: 'x' };
+  const els = { wfh, wfp, wfpw: w, wfl: { querySelectorAll: () => [] } }, $ = id => els[id];
+  new Function('$', 'let wfSel="x",wfSelSaved=true;' + src)($);
   wfh.oninput();
   assert(w.hidden, 'campo vazio não abre a senha');
   wfh.value = 'rede-oculta'; wfh.oninput();
-  assert(!w.hidden && lb.nextElementSibling === w, 'nome digitado precisa mostrar a senha e o Conectar logo abaixo');
+  assert(!w.hidden && lb.nextElementSibling === w && wfp.placeholder === '', 'nome digitado precisa mostrar a senha e o Conectar logo abaixo');
+  assert(html.includes('wfSaved(j.saved)') && html.includes("saved:'1'"), 'varredura atualiza contagem e envia saved=1 sem digitar senha');
   console.log('painel: rede oculta digitada mostra a senha e o Conectar');
 }
 const i = html.indexOf('async function runSteps('), runSteps = new Function('return ' + html.slice(i, html.indexOf('\n', i)))();

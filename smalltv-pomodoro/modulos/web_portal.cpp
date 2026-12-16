@@ -243,6 +243,8 @@ static void diagFlashBoot() {
 
 static uint8_t prevWifiCount();
 static bool prevWifiKnows(const char *name);
+static bool prevWifiGet(const char *name, char *pskOut, size_t cap);
+static void wipeMem(void *p, size_t n);
 static void diagJson(String &j, uint8_t frag) {
   const rst_info *r = ESP.getResetInfoPtr();
   char epc[12];
@@ -1897,6 +1899,17 @@ void setupWeb() {
   server.on(F("/api/wificonnect"), HTTP_POST, [] {
     if (!guard()) return;
     String ssid = server.arg("s"), psk = server.arg("p");
+    bool useSaved = server.arg("saved") == "1";
+    if (!psk.length() && ssid.length()) {
+      char savedPsk[65] = "";
+      if (prevWifiGet(ssid.c_str(), savedPsk, sizeof savedPsk)) {
+        psk = savedPsk;
+        wipeMem(savedPsk, sizeof savedPsk);
+      } else if (useSaved) {
+        server.send_P(400, PSTR("text/plain"), PSTR("Rede salva nao encontrada"));
+        return;
+      }
+    }
     if (!wifiCredOk(ssid.c_str(), ssid.length(), psk.c_str(), psk.length())) {
       server.send_P(400, PSTR("text/plain"), PSTR("Dados da rede invalidos"));
       return;
@@ -2049,6 +2062,42 @@ static bool prevWifiKnows(const char *name) {
   return sim;
 }
 
+static bool prevWifiGet(const char *name, char *pskOut, size_t cap) {
+  if (!name || !name[0] || !cap) return false;
+  PrevWifi p;
+  bool achou = false;
+  for (int i = 0; i < PREVW_N; i++) {
+    if (prevWifiLoad(i, p) && !strcmp(p.ssid, name)) {
+      strlcpy(pskOut, p.psk, cap);
+      achou = true;
+      break;
+    }
+  }
+  wipeMem(&p, sizeof p);
+  return achou;
+}
+
+static void copySdkStr(char *dst, size_t cap, const uint8_t *src, size_t srcLen) {
+  if (!cap) return;
+  const void *z = memchr(src, 0, srcLen);
+  size_t n = z ? (size_t)(static_cast<const uint8_t *>(z) - src) : srcLen;
+  if (n >= cap) n = cap - 1;
+  memcpy(dst, src, n);
+  dst[n] = 0;
+}
+
+static void readDefaultWifi(char *ssidOut, size_t ssidCap, char *pskOut, size_t pskCap) {
+  ssidOut[0] = 0;
+  pskOut[0] = 0;
+  struct station_config old;
+  memset(&old, 0, sizeof old);
+  if (wifi_station_get_config_default(&old)) {
+    copySdkStr(ssidOut, ssidCap, old.ssid, sizeof old.ssid);
+    copySdkStr(pskOut, pskCap, old.password, sizeof old.password);
+  }
+  wipeMem(&old, sizeof old);
+}
+
 // A rede que deixou de ser a atual entra na frente da lista; a que passou a ser a atual (nowCur) sai dela, nome repetido
 // também, e a mais antiga cai se a lista estiver cheia. Uma gravação só, e nenhuma se a lista não mudou.
 static void prevWifiRemember(const char *old, const char *oldPsk, const char *nowCur) {
@@ -2100,7 +2149,7 @@ void prevWifiClear() {
 }
 
 // Boot, depois de a rede atual não conectar no prazo: uma varredura (repetida uma vez se vier sem rede nenhuma, o rádio pode
-// estar instável) e, das redes conhecidas, só as que apareceram, da de sinal mais forte para a mais fraca, no máximo duas, 20 s
+// estar instável) e, das redes conhecidas, só as que apareceram, da de sinal mais forte para a mais fraca, até PREVW_N (3), 20 s
 // cada e só na RAM. Rede oculta nunca aparece na varredura e por isso não é tentada. Conectando, a que funcionou é gravada no
 // SDK sem reassociar (como no wifiTryNew) e só então a atual entra na lista (faltando energia entre as duas gravações, a rede
 // que funcionou fica no SDK). Sem rede conhecida, ou só com o nome da atual, não varre nem faz nada. Falhando, a atual volta
@@ -2122,9 +2171,9 @@ static bool connectSaved(const String &cur, const String &curPsk) {
     WiFi.disconnect(false, false);
     int n = WiFi.scanNetworks();
     if (n <= 0) n = WiFi.scanNetworks();
-    uint8_t pick[2];
+    uint8_t pick[PREVW_N];
     int k = salvasPick(nomes, PREVW_N, n > 0 ? n : 0, [](int i, char *d) { strlcpy(d, WiFi.SSID(i).c_str(), 33); },
-                       [](int i) { return (int)WiFi.RSSI(i); }, pick, 2);
+                       [](int i) { return (int)WiFi.RSSI(i); }, pick, PREVW_N);
     WiFi.scanDelete();
     for (int t = 0; t < k && !ok; t++) {
       const PrevWifi &c = s[pick[t]];
@@ -2138,7 +2187,7 @@ static bool connectSaved(const String &cur, const String &curPsk) {
       ok = true;
     }
     if (!ok) {
-      WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
+      if (cur.length()) WiFi.begin(cur.c_str(), curPsk.c_str(), 0, nullptr, false);  // só a RAM: o persistent está desligado
       wifiLastReason = wifiNormalReason;
     }
   }
@@ -2181,7 +2230,7 @@ bool connectStored(uint32_t timeoutMs) {
   bool ok = waitWifi(timeoutMs);
   if (!ok) {
     wifiNormalReason = wifiLastReason;  // o motivo é o da rede atual, mesmo que a anterior conecte
-    if (ssid.length() && connectSaved(ssid, psk)) {
+    if (connectSaved(ssid, psk)) {
       ok = true;
       bootWifiPath |= 32;  // conectou por uma rede conhecida (e ela virou a atual)
     }
@@ -2193,29 +2242,29 @@ bool connectStored(uint32_t timeoutMs) {
 // Troca de rede pedida pelo painel. A rede nova é testada só na RAM (persistent desligado): a flash continua com a atual.
 // Só depois de conectar é que ela é gravada; falhando, o reinício volta à rede antiga. Nunca usar disconnect(true) aqui.
 // A rede que estava gravada entra na lista de conhecidas (PrevWifi) quando a nova conecta e tem outro nome: é lida da configuração
-// gravada do SDK (a da flash, que o boot usa), não do WiFi.SSID(), que é a da RAM.
+// gravada do SDK (a da flash, que o boot usa), com recuo para a RAM se estiver vazia.
 void wifiTryNew(const String &ssid, const String &psk) {
   message("Wi-Fi", tr("Testando rede", "Testing network", "Probando red"), ssid.c_str());
-  struct station_config old;
-  memset(&old, 0, sizeof old);
-  char oldSsid[sizeof old.ssid + 1] = "", oldPsk[sizeof old.password + 1] = "";
-  if (wifi_station_get_config_default(&old)) {  // ssid (32) e senha (64) podem vir sem o zero no fim
-    memcpy(oldSsid, old.ssid, sizeof old.ssid);
-    memcpy(oldPsk, old.password, sizeof old.password);
+  char oldSsid[33] = "", oldPsk[65] = "";
+  readDefaultWifi(oldSsid, sizeof oldSsid, oldPsk, sizeof oldPsk);
+  if (!oldSsid[0]) {
+    strlcpy(oldSsid, WiFi.SSID().c_str(), sizeof oldSsid);
+    strlcpy(oldPsk, WiFi.psk().c_str(), sizeof oldPsk);
   }
-  memset(&old, 0, sizeof old);
   WiFi.persistent(false);
   WiFi.disconnect(false, false);
+  for (uint32_t td = millis(); wifiUp() && millis() - td < 1000; delay(20));
   WiFi.begin(ssid.c_str(), psk.c_str());
   bool ok = false;
-  for (uint32_t t0 = millis(); !ok && millis() - t0 < 20000; delay(30)) ok = WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid;
+  for (uint32_t t0 = millis(); !ok && millis() - t0 < 30000; delay(30)) ok = wifiUp() && WiFi.SSID() == ssid;
   if (ok) {
     WiFi.persistent(true);
     WiFi.begin(ssid.c_str(), psk.c_str(), 0, nullptr, false);  // grava sem reassociar
+    WiFi.persistent(false);
     prevWifiRemember(oldSsid, oldPsk, ssid.c_str());  // a antiga entra na lista, a nova sai dela se estava lá
     delay(500);
   }
-  memset(oldPsk, 0, sizeof oldPsk);
+  wipeMem(oldPsk, sizeof oldPsk);
   safeRestart();
 }
 
@@ -2265,6 +2314,7 @@ static const char PORTAL_HEAD[] PROGMEM =
 // potência do rádio (o connectStored já os pôs no lugar; trocar o modo grava a flash do SDK) e não liga o persistent.
 static uint32_t portalRetryAt = 0, portalTryAt = 0;  // fim da última tentativa / começo da atual (0 = nenhuma)
 static uint32_t portalIdleAt = 0;  // desde quando o AP está vazio (começo do portal ou saída do último celular)
+static int8_t portalTrySlot = -1, portalNextSlot = -1;  // -1 = rede do SDK, 0..PREVW_N-1 = vaga PrevWifi em teste / próxima
 // Saída de emergência: 60 min seguidos com o AP vazio e sem tentativa em andamento reiniciam o relógio, e o boot tenta a
 // rede salva pelo caminho completo (com varredura, em modo estação), caso o begin() dentro do portal (AP_STA) não sirva para
 // algum roteador. Não menos que 60 min: cada boot grava o contador de inícios na EEPROM duas vezes (48 por dia assim).
@@ -2286,6 +2336,7 @@ void startPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect(false, false);
   WiFi.softAP(AP_NAME, cfg.apPass);
+  portalTrySlot = portalNextSlot = -1;
   portalRetryAt = portalIdleAt = millis() | 1;  // primeira nova tentativa da rede salva daqui a 90 s (portalRetryLoop)
   WiFi.scanNetworks(true);  // assíncrona: o servidor não espera os ~3 s da varredura; o GET / lê o resultado
   if (!dns) dns = new (std::nothrow) DNSServer();
@@ -2364,6 +2415,16 @@ void startPortal() {
       server.send(400, "text/html", p);
       return;
     }
+    String psk = server.arg("p");
+    if (!psk.length()) {
+      char savedPsk[65] = "";
+      if (prevWifiGet(ssid.c_str(), savedPsk, sizeof savedPsk)) {
+        psk = savedPsk;
+        wipeMem(savedPsk, sizeof savedPsk);
+      }
+    }
+    char oldSsid[33] = "", oldPsk[65] = "";
+    readDefaultWifi(oldSsid, sizeof oldSsid, oldPsk, sizeof oldPsk);
     ADD_TR(p, "Conectando... O rel&oacute;gio vai reiniciar e mostrar o endere&ccedil;o do painel na tela.",
            "Connecting... The clock will restart and show the panel address on screen.",
            "Conectando... El reloj se reiniciar&aacute; y mostrar&aacute; la direcci&oacute;n del panel en la pantalla.");
@@ -2371,7 +2432,10 @@ void startPortal() {
     delay(500);
     WiFi.setAutoReconnect(true);  // desfaz a parada do startPortal antes de gravar a rede (se o SDK guardar a política junto, guarda a ligada)
     WiFi.persistent(true);
-    WiFi.begin(ssid.c_str(), server.arg("p").c_str());
+    WiFi.begin(ssid.c_str(), psk.c_str());
+    WiFi.persistent(false);
+    prevWifiRemember(oldSsid, oldPsk, ssid.c_str());
+    wipeMem(oldPsk, sizeof oldPsk);
     delay(1000);
     safeRestart();
   });
@@ -2388,25 +2452,83 @@ void portalRetryLoop() {
   bool busy = WiFi.softAPgetStationNum() > 0;
   if (busy) portalIdleAt = millis() | 1;
   if (portalTryAt) {
-    if (wifiUp()) safeRestart();
+    if (wifiUp()) {
+      if (portalTrySlot >= 0) {
+        PrevWifi c;
+        if (prevWifiLoad(portalTrySlot, c)) {
+          char oldSsid[33] = "", oldPsk[65] = "";
+          readDefaultWifi(oldSsid, sizeof oldSsid, oldPsk, sizeof oldPsk);
+          WiFi.persistent(true);
+          WiFi.begin(c.ssid, c.psk, 0, nullptr, false);
+          WiFi.persistent(false);
+          prevWifiRemember(oldSsid, oldPsk, c.ssid);
+          wipeMem(oldPsk, sizeof oldPsk);
+        }
+        wipeMem(&c, sizeof c);
+      }
+      safeRestart();
+    }
     if (busy || millis() - portalTryAt > PORTAL_TRY_MS) {
       WiFi.disconnect(false, false);  // false, false: a rede continua gravada
+      if (portalTrySlot >= 0) {
+        char oldSsid[33] = "", oldPsk[65] = "";
+        readDefaultWifi(oldSsid, sizeof oldSsid, oldPsk, sizeof oldPsk);
+        if (oldSsid[0]) {
+          WiFi.persistent(false);
+          WiFi.begin(oldSsid, oldPsk, 0, nullptr, false);
+        }
+        wipeMem(oldPsk, sizeof oldPsk);
+      }
       portalTryAt = 0;
+      portalTrySlot = -1;
       portalRetryAt = millis() | 1;
     }
     return;
   }
   if (busy) return;
   if (millis() - portalIdleAt > PORTAL_RESTART_MS) {
-    if (WiFi.SSID().length()) safeRestart();  // sem rede salva, reiniciar não adianta: o portal só espera alguém configurar
+    if (WiFi.SSID().length() || prevWifiCount()) safeRestart();  // sem nenhuma rede salva, reiniciar não adianta
     portalIdleAt = millis() | 1;
   }
   if (millis() - portalRetryAt < PORTAL_RETRY_MS || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
   portalRetryAt = millis() | 1;
-  String ssid = WiFi.SSID(), psk = WiFi.psk();
-  if (!ssid.length()) return;  // nada salvo: o portal só espera alguém configurar
+  char flashSsid[33] = "", flashPsk[65] = "";
+  readDefaultWifi(flashSsid, sizeof flashSsid, flashPsk, sizeof flashPsk);
+  char candSsid[33] = "", candPsk[65] = "";
+  int8_t chosen = -1;
+  bool found = false;
+  int8_t slot = portalNextSlot;
+  for (int step = 0; step <= PREVW_N; step++) {
+    if (slot < 0) {
+      if (flashSsid[0]) {
+        strlcpy(candSsid, flashSsid, sizeof candSsid);
+        strlcpy(candPsk, flashPsk, sizeof candPsk);
+        chosen = -1;
+        found = true;
+      }
+    } else {
+      PrevWifi p;
+      if (prevWifiLoad(slot, p) && (!flashSsid[0] || strcmp(p.ssid, flashSsid))) {
+        strlcpy(candSsid, p.ssid, sizeof candSsid);
+        strlcpy(candPsk, p.psk, sizeof candPsk);
+        chosen = slot;
+        found = true;
+      }
+      wipeMem(&p, sizeof p);
+    }
+    slot = (slot >= PREVW_N - 1) ? -1 : (int8_t)(slot + 1);
+    if (found) break;
+  }
+  portalNextSlot = slot;
+  wipeMem(flashPsk, sizeof flashPsk);
+  if (!found) {
+    wipeMem(candPsk, sizeof candPsk);
+    return;
+  }
+  portalTrySlot = chosen;
   WiFi.persistent(false);
-  WiFi.begin(ssid.c_str(), psk.c_str());
+  WiFi.begin(candSsid, candPsk);
+  wipeMem(candPsk, sizeof candPsk);
   portalTryAt = millis() | 1;
 }
 
