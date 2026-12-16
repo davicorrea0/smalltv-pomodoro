@@ -129,8 +129,10 @@ int main() {
  WiFi.state = 5; WiFi.nets = {{"casa", -70}, {"", -30}, {"bar<&\\"x\\">", -50}, {"casa", -60}, {"longe", -90}}; get();
  std::string p = page();
  assert(!has(p, "setTimeout") && has(p, "Escolha a sua rede") && !has(p, "datalist") && !has(p, "Nenhuma rede"));
- size_t a = p.find("value=\\"bar&lt;&amp;&quot;x&quot;&gt;\\">bar&lt;&amp;&quot;x&quot;&gt;</label>"), b = p.find("value=\\"casa\\">casa</label>"), c = p.find("value=\\"longe\\">longe</label>");
+ size_t a = p.find("value=\\"bar&lt;&amp;&quot;x&quot;&gt;\\"><span class=nm>bar&lt;&amp;&quot;x&quot;&gt;</span>"), b = p.find("value=\\"casa\\"><span class=nm>casa</span>"), c = p.find("value=\\"longe\\"><span class=nm>longe</span>");
  assert(a != std::string::npos && b != std::string::npos && c != std::string::npos && a < b && b < c);  // mais forte primeiro, sem escapar errado
+ assert(has(p, "class=\\"sig s4\\"") && has(p, "class=\\"sig s1\\""));  // barras de sinal por RSSI (-50/-60 -> 4, -90 -> 1)
+ assert(has(p, "type=button class=olho") && has(p, "id=wfpw") && has(p, "after(w)"));  // mostrar/ocultar senha e abrir senha embaixo da rede clicada
  assert(p.find("value=\\"casa\\"", b + 1) == std::string::npos && !has(p, "value=\\"\\""));  // sem repetida nem oculta
  assert(has(p, "<input type=radio name=s value=\\"casa\\">") && has(p, "name=s value"));
  WiFi.state = 40; WiFi.nets.clear(); for (int i = 0; i < 40; i++) WiFi.nets.push_back({"rede" + std::to_string(i), -30 - i}); get(); p = page();
@@ -143,7 +145,9 @@ int main() {
  g_oldSsid = "Antiga"; g_oldPsk = "pass1234"; g_savedMap.clear();
  post("Oculta", "Casa", "segredo12"); assert(status == 200);
  assert(calls.size() >= 6 && calls[1] == "ar1" && calls[2] == "p1" && calls[3] == "begin:Oculta/segredo12" && calls[4] == "p0" && calls[5] == "restart");  // política volta ao padrão antes de gravar, persistent volta a desligar
+ assert(has(calls[0], ">Oculta</p>"));
  assert(g_rem.size() == 1 && g_rem[0] == "Antiga/pass1234->Oculta");
+ post("<img&>", "", "x"); assert(status == 200 && has(calls[0], ">&lt;img&amp;&gt;</p>"));
  g_savedMap["Casa"] = "salva123";
  post("", "Casa", ""); assert(status == 200 && calls[3] == "begin:Casa/salva123" && calls[4] == "p0" && calls[5] == "restart");
  post("", "Aberta", ""); assert(status == 200 && calls[3] == "begin:Aberta/" && calls[4] == "p0" && calls[5] == "restart");
