@@ -431,6 +431,7 @@ void stopAlbum() {
 // por quadro em 4 blocos) e o JPEG (~7,7 KB + 2x4 KB em blocos separados). Esta triagem evita despejos óbvios;
 // se a fragmentação ainda causar OOM, o pacote sai e o decodificador repete uma vez antes de contar a tentativa.
 static void albumMakeRoom(uint32_t totalNeed, uint32_t maxBlockNeed) {
+  uiOffscreenRelease();  // devolve a faixa de 8 KB antes de conferir o heap ou despejar o pacote
   if (facePackLoaded() && (ESP.getFreeHeap() < totalNeed || ESP.getMaxFreeBlockSize() < maxBlockNeed))
     facePackUnload();
 }

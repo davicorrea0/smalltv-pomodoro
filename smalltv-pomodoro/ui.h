@@ -116,6 +116,7 @@ void uiClipEnd();
 // piscava nos ponteiros). draw(ctx) desenha a cena inteira em G, que recorta para a faixa da vez; pode
 // ser chamada várias vezes. Devolve false sem memória para a faixa (aí quem chamou desenha direto).
 bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx);
+void uiOffscreenRelease();                   // libera a faixa reaproveitável antes de foto, GIF ou OTA
 void uiInvalidate();                         // redesenha tudo na próxima chamada
 // Igual a uiInvalidate(), mas, se um mostrador do firmware está na tela e o próximo também é um, a
 // troca é uma rolagem vertical por hardware (o antigo sobe e sai, o novo entra por baixo) em vez de
