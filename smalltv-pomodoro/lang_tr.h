@@ -2,7 +2,7 @@
 #pragma once
 #include <pgmspace.h>
 
-static const uint32_t LANG_DE_H[120] PROGMEM = {
+static const uint32_t LANG_DE_H[122] PROGMEM = {
   0x0054aabau,
   0x02cbb15bu,
   0x04add740u,
@@ -99,6 +99,7 @@ static const uint32_t LANG_DE_H[120] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd288d783u,
   0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
@@ -108,6 +109,7 @@ static const uint32_t LANG_DE_H[120] PROGMEM = {
   0xe2c48377u,
   0xe57bc6f8u,
   0xe5f12032u,
+  0xe6cb9453u,
   0xe85557f4u,
   0xea1b0e04u,
   0xead91657u,
@@ -124,7 +126,7 @@ static const uint32_t LANG_DE_H[120] PROGMEM = {
   0xff934ba3u,
   0xffb2ce61u
 };
-static const uint16_t LANG_DE_O[120] PROGMEM = {
+static const uint16_t LANG_DE_O[122] PROGMEM = {
   0,
   11,
   27,
@@ -222,29 +224,31 @@ static const uint16_t LANG_DE_O[120] PROGMEM = {
   1324,
   1333,
   1378,
-  1391,
-  1401,
-  1413,
-  1424,
-  1438,
-  1447,
-  1471,
-  1505,
-  1518,
-  1524,
-  1530,
-  1537,
-  1549,
-  1566,
-  1573,
-  1585,
-  1600,
-  1614,
-  1633,
-  1644,
-  1660,
-  1675,
-  1688
+  1394,
+  1407,
+  1417,
+  1429,
+  1440,
+  1454,
+  1463,
+  1487,
+  1521,
+  1534,
+  1550,
+  1556,
+  1562,
+  1569,
+  1581,
+  1598,
+  1605,
+  1617,
+  1632,
+  1646,
+  1665,
+  1676,
+  1692,
+  1707,
+  1720
 };
 static const char LANG_DE_S[] PROGMEM =
   "Feuchte %s\000"
@@ -343,6 +347,7 @@ static const char LANG_DE_S[] PROGMEM =
   "FOKUS HEUTE\000"
   "ZEICHNEN\000"
   "Foto gespeichert; zum Pr\303\274fen fehlt Speicher\000"
+  "Aktualisiere...\000"
   "Netzwerktest\000"
   "verwenden\000"
   "Nieselregen\000"
@@ -352,6 +357,7 @@ static const char LANG_DE_S[] PROGMEM =
   "Wiederherstellungsmodus\000"
   "Alle pers\303\266nlichen Daten l\303\266schen\000"
   "Regen %u Min\000"
+  "Wird geladen...\000"
   "Panel\000"
   "Nebel\000"
   "WETTER\000"
@@ -368,9 +374,9 @@ static const char LANG_DE_S[] PROGMEM =
   "Wenig Wolken\000"
   "gleich startet die neue Version\000"
 ;
-#define LANG_DE_N 120
+#define LANG_DE_N 122
 
-static const uint32_t LANG_RU_H[120] PROGMEM = {
+static const uint32_t LANG_RU_H[122] PROGMEM = {
   0x0054aabau,
   0x02cbb15bu,
   0x04add740u,
@@ -467,6 +473,7 @@ static const uint32_t LANG_RU_H[120] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd288d783u,
   0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
@@ -476,6 +483,7 @@ static const uint32_t LANG_RU_H[120] PROGMEM = {
   0xe2c48377u,
   0xe57bc6f8u,
   0xe5f12032u,
+  0xe6cb9453u,
   0xe85557f4u,
   0xea1b0e04u,
   0xead91657u,
@@ -492,7 +500,7 @@ static const uint32_t LANG_RU_H[120] PROGMEM = {
   0xff934ba3u,
   0xffb2ce61u
 };
-static const uint16_t LANG_RU_O[120] PROGMEM = {
+static const uint16_t LANG_RU_O[122] PROGMEM = {
   0,
   22,
   56,
@@ -590,29 +598,31 @@ static const uint16_t LANG_RU_O[120] PROGMEM = {
   2209,
   2228,
   2271,
-  2297,
-  2310,
-  2323,
-  2338,
-  2359,
-  2379,
-  2419,
-  2467,
-  2485,
-  2498,
+  2295,
+  2321,
+  2334,
+  2347,
+  2362,
+  2383,
+  2403,
+  2443,
+  2491,
   2509,
-  2522,
+  2529,
   2542,
-  2564,
-  2573,
-  2587,
-  2621,
-  2644,
-  2680,
-  2703,
-  2725,
-  2754,
-  2777
+  2553,
+  2566,
+  2586,
+  2608,
+  2617,
+  2631,
+  2665,
+  2688,
+  2724,
+  2747,
+  2769,
+  2798,
+  2821
 };
 static const char LANG_RU_S[] PROGMEM =
   "\320\262\320\273\320\260\320\266\320\275\320\276\321\201\321\202\321\214 %s\000"
@@ -711,6 +721,7 @@ static const char LANG_RU_S[] PROGMEM =
   "\320\244\320\236\320\232\320\243\320\241\320\253 \320\224\320\235\320\257\000"
   "\320\240\320\230\320\241\320\236\320\222\320\220\320\235\320\230\320\225\000"
   "\320\241\320\276\321\205\321\200\320\260\320\275\320\265\320\275\320\276 \320\261\320\265\320\267 \320\277\321\200\320\276\320\262\320\265\321\200\320\272\320\270\000"
+  "\320\236\320\261\320\275\320\276\320\262\320\273\320\265\320\275\320\270\320\265...\000"
   "\320\237\321\200\320\276\320\262\320\265\321\200\320\272\320\260 \321\201\320\265\321\202\320\270\000"
   "\321\201\320\277\321\200\320\260\320\262\320\260\000"
   "\320\234\320\276\321\200\320\276\321\201\321\214\000"
@@ -720,6 +731,7 @@ static const char LANG_RU_S[] PROGMEM =
   "\320\240\320\265\320\266\320\270\320\274 \320\262\320\276\321\201\321\201\321\202\320\260\320\275\320\276\320\262\320\273\320\265\320\275\320\270\321\217\000"
   "\320\241\321\202\320\265\321\200\320\265\321\202\321\214 \320\262\321\201\320\265 \320\273\320\270\321\207\320\275\321\213\320\265 \320\264\320\260\320\275\320\275\321\213\320\265\000"
   "\320\264\320\276\320\266\320\264\321\214 %u min\000"
+  "\320\227\320\260\320\263\321\200\321\203\320\267\320\272\320\260...\000"
   "\320\277\320\260\320\275\320\265\320\273\321\214\000"
   "\320\242\321\203\320\274\320\260\320\275\000"
   "\320\237\320\236\320\223\320\236\320\224\320\220\000"
@@ -736,9 +748,9 @@ static const char LANG_RU_S[] PROGMEM =
   "\320\234\320\260\320\273\320\276\320\276\320\261\320\273\320\260\321\207\320\275\320\276\000"
   "\320\275\320\276\320\262\320\260\321\217 \320\262\320\265\321\200\321\201\320\270\321\217 \321\201\320\272\320\276\321\200\320\276\000"
 ;
-#define LANG_RU_N 120
+#define LANG_RU_N 122
 
-static const uint32_t LANG_FR_H[120] PROGMEM = {
+static const uint32_t LANG_FR_H[122] PROGMEM = {
   0x0054aabau,
   0x02cbb15bu,
   0x04add740u,
@@ -835,6 +847,7 @@ static const uint32_t LANG_FR_H[120] PROGMEM = {
   0xcc19b4cbu,
   0xcfd72cceu,
   0xd07d96b8u,
+  0xd288d783u,
   0xd33d480fu,
   0xd8ca5645u,
   0xd95a3f3du,
@@ -844,6 +857,7 @@ static const uint32_t LANG_FR_H[120] PROGMEM = {
   0xe2c48377u,
   0xe57bc6f8u,
   0xe5f12032u,
+  0xe6cb9453u,
   0xe85557f4u,
   0xea1b0e04u,
   0xead91657u,
@@ -860,7 +874,7 @@ static const uint32_t LANG_FR_H[120] PROGMEM = {
   0xff934ba3u,
   0xffb2ce61u
 };
-static const uint16_t LANG_FR_O[120] PROGMEM = {
+static const uint16_t LANG_FR_O[122] PROGMEM = {
   0,
   13,
   35,
@@ -959,28 +973,30 @@ static const uint16_t LANG_FR_O[120] PROGMEM = {
   1478,
   1525,
   1541,
-  1551,
-  1558,
-  1570,
-  1583,
-  1597,
-  1620,
-  1654,
-  1667,
-  1675,
-  1686,
-  1694,
-  1709,
-  1723,
-  1729,
-  1743,
-  1760,
-  1775,
-  1791,
-  1812,
-  1829,
-  1848,
-  1862
+  1557,
+  1567,
+  1574,
+  1586,
+  1599,
+  1613,
+  1636,
+  1670,
+  1683,
+  1697,
+  1705,
+  1716,
+  1724,
+  1739,
+  1753,
+  1759,
+  1773,
+  1790,
+  1805,
+  1821,
+  1842,
+  1859,
+  1878,
+  1892
 };
 static const char LANG_FR_S[] PROGMEM =
   "humidit\303\251 %s\000"
@@ -1079,6 +1095,7 @@ static const char LANG_FR_S[] PROGMEM =
   "FOCUS DU JOUR\000"
   "DESSIN\000"
   "Photo ok, m\303\251moire insuffisante pour v\303\251rifier\000"
+  "Mise \303\240 jour...\000"
   "Test du r\303\251seau\000"
   "ci-contre\000"
   "Bruine\000"
@@ -1088,6 +1105,7 @@ static const char LANG_FR_S[] PROGMEM =
   "Mode de r\303\251cup\303\251ration\000"
   "Effacer toutes les donn\303\251es perso\000"
   "pluie %u min\000"
+  "Chargement...\000"
   "panneau\000"
   "Brouillard\000"
   "M\303\211T\303\211O\000"
@@ -1104,4 +1122,4 @@ static const char LANG_FR_S[] PROGMEM =
   "Peu de nuages\000"
   "la nouvelle version d\303\251marre\000"
 ;
-#define LANG_FR_N 120
+#define LANG_FR_N 122
