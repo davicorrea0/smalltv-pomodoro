@@ -2308,16 +2308,14 @@ static const char PORTAL_CSS1[] PROGMEM =
     "body{margin:0;font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#0e0e10;color:#f4f4f5}"
     "header{display:flex;justify-content:space-between;align-items:center;max-width:480px;margin:auto;padding:14px 16px}"
     "header b,h2{font-family:Silk,system-ui,sans-serif;font-weight:400;font-size:16px}"
-    "header b{letter-spacing:1px}header span{color:#8b8b93;font-variant-numeric:tabular-nums}"
+    "header b{display:inline-flex;align-items:center;gap:9px;letter-spacing:1px}header span{color:#8b8b93;font-variant-numeric:tabular-nums}"
     ".net{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5a47;margin-right:8px;vertical-align:middle}.net.on{background:#3ecf7a}";
 
 static const char PORTAL_CSS2[] PROGMEM =
     "main{max-width:480px;margin:auto;padding:4px 16px 32px}"
-    "h2{color:#8b8b93;text-transform:uppercase;margin:22px 4px 10px}"
+    "h2{color:#8b8b93;text-transform:uppercase;margin:22px 4px 10px}main>h2:first-child{margin-top:8px}"
     ".card{background:#18181b;border:1px solid #2a2a2f;border-radius:20px;padding:18px;margin-bottom:12px}"
-    ".hero{display:flex;gap:16px;align-items:center}.hero svg{flex:none}"
-    ".hero b{font-size:20px;display:block}.hero p{margin:3px 0 0;color:#8b8b93}.hero small,label small{color:#8b8b93}"
-    ".alx,.err{padding:11px 12px;border-radius:10px;background:#0e0e10;font-size:14px;margin-bottom:10px}"
+    "label small{color:#8b8b93}.alx,.err{padding:11px 12px;border-radius:10px;background:#0e0e10;font-size:14px;margin-bottom:10px}"
     ".alx{display:flex;align-items:center;gap:8px}.alx i{width:8px;height:8px;border-radius:50%;background:#e0a030;flex:none;animation:p 1.2s infinite}"
     "@keyframes p{50%{opacity:.3}}.err{background:#261414;border:1px solid #5a2824;color:#ff8b82}.err small{display:block;margin-top:4px;color:#d69e7a}";
 
@@ -2348,19 +2346,17 @@ static const char PORTAL_JS[] PROGMEM =
     "var c=f.querySelector('input[name=s]:checked');if(r.length&&!h.value){if(c)sh(c.parentNode,0);else w.hidden=1}})();</script>";
 
 static const char PORTAL_HDR[] PROGMEM =
-    "</style></head><body><header><b>SMALLTV</b><span><i class=\"net ";
-
-static const char PORTAL_HERO[] PROGMEM =
-    "\"></i>192.168.4.1</span></header><main>"
-    "<div class=\"card hero\">"
-    "<svg viewBox='0 0 16 16' width=52 height=52 shape-rendering=crispEdges>"
+    "</style></head><body><header><b>"
+    "<svg viewBox='0 0 16 16' width=24 height=24 shape-rendering=crispEdges>"
     "<path fill=#a8261e d='M3 2h10v1H3zM2 3h12v1H2zM1 4h14v2H1zM0 6h16v5H0zM1 11h14v2H1zM2 13h12v1H2zM4 14h8v1H4z'/>"
     "<path fill=#e8402f d='M4 2h8v1H4zM3 3h10v1H3zM2 4h12v2H2zM1 6h14v5H1zM2 11h12v2H2zM4 13h8v1H4z'/>"
     "<path fill=#ff9178 d='M3 4h2v1H3zM3 5h1v1H3z'/><path fill=#ffa0a0 d='M3 10h1v1H3zM12 10h1v1H12z'/>"
     "<path fill=#280e0c d='M5 8h1v2H5zM10 8h1v2H10zM6 11h1v1H6zM9 11h1v1H9zM7 12h2v1H7z'/>"
     "<path fill=#2e8034 d='M6 0h4v1H6zM4 1h8v1H4zM6 2h4v1H6zM7 3h2v1H7z'/>"
     "<path fill=#60c454 d='M7 0h2v1H7zM5 1h6v1H5zM7 2h2v1H7z'/></svg>"
-    "<div><small>SmallTV Pomodoro</small><b>Wi-Fi</b>";
+    "SMALLTV</b><span><i class=\"net ";
+
+static const char PORTAL_HDR2[] PROGMEM = "\"></i>192.168.4.1</span></header><main>";
 
 static const char PORTAL_EYE[] PROGMEM =
     "<button type=button class=olho aria-label=Pass onclick=\"var i=this.previousSibling,v=i.type=='password';i.type=v?'text':'password';this.classList.toggle('on',v)\">"
@@ -2431,13 +2427,9 @@ void startPortal() {
     server.sendContent(c);
     c = FPSTR(PORTAL_HDR);
     c += F("off");
-    c += FPSTR(PORTAL_HERO);
+    c += FPSTR(PORTAL_HDR2);
     server.sendContent(c);
-    c = F("<p>");
-    ADD_TR(c, "Conecte o rel&oacute;gio &agrave; sua rede de 2,4 GHz.",
-           "Connect the clock to your 2.4 GHz network.",
-           "Conecta el reloj a tu red de 2,4 GHz.");
-    c += F("</p></div></div><h2>");
+    c = F("<h2>");
     if (k) ADD_TR(c, "Escolha a sua rede", "Choose your network", "Elige tu red");
     else ADD_TR(c, "Redes Wi-Fi", "Wi-Fi networks", "Redes Wi-Fi");
     c += F("</h2><div class=card>");
@@ -2538,11 +2530,10 @@ void startPortal() {
     p += FPSTR(PORTAL_HDR);
     bool bad = !ssid.length() || ssid.length() > 32;
     p += bad ? F("off") : F("on");
-    p += FPSTR(PORTAL_HERO);
+    p += FPSTR(PORTAL_HDR2);
+    p += F("<h2>Wi-Fi</h2><div class=card>");
     if (bad) {
-      p += F("<p>");
-      ADD_TR(p, "Escolha uma rede", "Pick a network", "Elige una red");
-      p += F("</p></div></div><div class=card><div class=err>");
+      p += F("<div class=err>");
       ADD_TR(p, "Escolha uma rede da lista ou digite o nome dela.", "Pick a network from the list or type its name.",
              "Elige una red de la lista o escribe su nombre.");
       p += F("</div><a class=btn href=/>");
@@ -2561,9 +2552,9 @@ void startPortal() {
     }
     char oldSsid[33] = "", oldPsk[65] = "";
     readDefaultWifi(oldSsid, sizeof oldSsid, oldPsk, sizeof oldPsk);
-    p += F("<p>");
+    p += F("<p style=\"margin:0 0 8px;font-weight:600\">");
     htmlEscapeAppend(p, ssid);
-    p += F("</p></div></div><div class=card><p class=sub>");
+    p += F("</p><p class=sub>");
     ADD_TR(p, "Conectando... O rel&oacute;gio vai reiniciar e mostrar o endere&ccedil;o do painel na tela.",
            "Connecting... The clock will restart and show the panel address on screen.",
            "Conectando... El reloj se reiniciar&aacute; y mostrar&aacute; la direcci&oacute;n del panel en la pantalla.");

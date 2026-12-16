@@ -145,9 +145,9 @@ int main() {
  g_oldSsid = "Antiga"; g_oldPsk = "pass1234"; g_savedMap.clear();
  post("Oculta", "Casa", "segredo12"); assert(status == 200);
  assert(calls.size() >= 6 && calls[1] == "ar1" && calls[2] == "p1" && calls[3] == "begin:Oculta/segredo12" && calls[4] == "p0" && calls[5] == "restart");  // política volta ao padrão antes de gravar, persistent volta a desligar
- assert(has(calls[0], "<p>Oculta</p>"));
+ assert(has(calls[0], ">Oculta</p>"));
  assert(g_rem.size() == 1 && g_rem[0] == "Antiga/pass1234->Oculta");
- post("<img&>", "", "x"); assert(status == 200 && has(calls[0], "<p>&lt;img&amp;&gt;</p>"));
+ post("<img&>", "", "x"); assert(status == 200 && has(calls[0], ">&lt;img&amp;&gt;</p>"));
  g_savedMap["Casa"] = "salva123";
  post("", "Casa", ""); assert(status == 200 && calls[3] == "begin:Casa/salva123" && calls[4] == "p0" && calls[5] == "restart");
  post("", "Aberta", ""); assert(status == 200 && calls[3] == "begin:Aberta/" && calls[4] == "p0" && calls[5] == "restart");
