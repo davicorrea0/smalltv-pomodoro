@@ -70,7 +70,11 @@
       }
       sim.clearAppData();
       if (sp.kind === 'app') {
-        var env = { ttl: 3600, values: sp.data };
+        // os dados são reenviados a cada quadro, o que zera o relógio do 'live': o valor corrente é calculado aqui
+        var vals = {}, k;
+        for (k in sp.data) vals[k] = sp.data[k];
+        for (k in sp.live || {}) vals[k] = (sp.data[k] + Math.floor(now / 1000) * sp.live[k][0]) % sp.live[k][2];
+        var env = { ttl: 3600, values: vals };
         if (sp.live) env.live = sp.live;
         sim.putAppData(env);
       }
