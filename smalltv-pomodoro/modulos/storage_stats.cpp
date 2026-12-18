@@ -64,6 +64,7 @@ void fsMount() {
     }
   };
   if (!migrating && fsOk) readKeep(LittleFS);
+  langPackClose();
   if (fsOk) LittleFS.end();
   if (migrating) {
     FS old(FSImplPtr(new littlefs_impl::LittleFSImpl(0x100000, 0x3FA000 - 0x100000, 256, 8192, 2)));
@@ -308,6 +309,7 @@ uint32_t fsInfoAt = 0;  // quando o espaço livre foi medido para o painel (0 = 
 bool fsKeep(const String &p) {
   if (p == "/stats.bin" || p == "/hooks.txt" || p == "/rotation.txt" || p == "/rotime.txt" || p == "/apps.key" ||
       p == "/sessoes.txt" || p == "/sessoes.tmp" || p == "/live.tmp" || p == "/www" || p.startsWith("/www/")) return true;
+  if ((p == "/lang.pack" || p == "/lang.tmp") && cfg.lang == LANG_PACK) return true;  // pacote de idioma em uso
   if (p == "/image" || p == "/gif" || p == "/faces") return true;  // as pastas ficam; o que está dentro pode sair
   return cfg.theme == THEME_PACK && p.startsWith(String("/faces/") + cfg.facePkg + ".");  // mostrador em uso
 }

@@ -29,7 +29,7 @@ static const uint16_t DCLOUD = uiRgb(120, 126, 138);
 static const uint16_t RAIN   = uiRgb(90, 170, 255);
 
 // ---------- idioma (uiSetLang) ----------
-extern char WD[7][5];   // dia da semana abreviado no idioma atual (russo ocupa até 4 bytes UTF-8)
+extern char WD[7][7];   // dia da semana abreviado no idioma atual (russo até 4 bytes UTF-8; o pacote, até 6)
 extern char MO[12][7];  // mês abreviado (russo ocupa até 6 bytes UTF-8)
 
 // ---------- texto (fonte 6x8 embutida, escala inteira; ASCII, CP437 e cirílico) ----------

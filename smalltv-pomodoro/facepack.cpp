@@ -6,6 +6,7 @@
 // cuja assinatura mudou marcam áreas sujas; essas áreas são repintadas com recorte (uiClip), redesenhando
 // por cima todas as camadas que as tocam, na ordem — sem piscar a tela toda.
 
+#include "lang_pack.h"
 #include "facepack.h"
 #include "appdata.h"
 #include "ui_kit.h"
@@ -879,6 +880,7 @@ static const char *layerText(const Layer &L) {
 }
 
 // ---------- variáveis e condições ----------
+static bool varLatin = false;  // camada em fonte só ASCII: com o pacote de idioma, dia e mês em inglês
 static void variable(const char *k, const UiState &s, char *v, size_t n) {
   v[0] = 0;
   bool t = s.timeOk, wx = s.weatherOn && s.wx.ok;
@@ -900,9 +902,15 @@ static void variable(const char *k, const UiState &s, char *v, size_t n) {
   else if (!strcmp_P(k, PSTR("H"))) t ? snprintf_P(v, n, PSTR("%d"), displayHour(s)) : snprintf_P(v, n, PSTR("-"));
   else if (!strcmp_P(k, PSTR("MM"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_min) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("SS"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_sec) : snprintf_P(v, n, PSTR("--"));
-  else if (!strcmp_P(k, PSTR("WD"))) snprintf_P(v, n, PSTR("%s"), t ? WD[m.tm_wday] : "");
+  else if (!strcmp_P(k, PSTR("WD"))) {
+    if (t && varLatin && uiLang == LANG_PACK) uiWdLatin(m.tm_wday, v, n);
+    else snprintf_P(v, n, PSTR("%s"), t ? WD[m.tm_wday] : "");
+  }
   else if (!strcmp_P(k, PSTR("DD"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_mday) : snprintf_P(v, n, PSTR("--"));
-  else if (!strcmp_P(k, PSTR("MON"))) snprintf_P(v, n, PSTR("%s"), t ? MO[m.tm_mon] : "");
+  else if (!strcmp_P(k, PSTR("MON"))) {
+    if (t && varLatin && uiLang == LANG_PACK) uiMoLatin(m.tm_mon, v, n);
+    else snprintf_P(v, n, PSTR("%s"), t ? MO[m.tm_mon] : "");
+  }
   else if (!strcmp_P(k, PSTR("MO"))) t ? snprintf_P(v, n, PSTR("%02d"), m.tm_mon + 1) : snprintf_P(v, n, PSTR("--"));
   else if (!strcmp_P(k, PSTR("YYYY"))) t ? snprintf_P(v, n, PSTR("%d"), m.tm_year + 1900) : snprintf_P(v, n, PSTR("----"));
   else if (!strcmp_P(k, PSTR("AMPM"))) snprintf_P(v, n, PSTR("%s"), t && m.tm_hour >= 12 ? "PM" : "AM");
@@ -921,7 +929,9 @@ static void variable(const char *k, const UiState &s, char *v, size_t n) {
   else if (!strcmp_P(k, PSTR("IP"))) snprintf_P(v, n, PSTR("%s"), s.ip ? s.ip : "");
 }
 
-static void resolve(const char *tpl, const UiState &s, char *out, size_t n) {
+static void resolve(const Layer &L, const UiState &s, char *out, size_t n) {
+  const char *tpl = layerText(L);
+  varLatin = L.font != F_PIXEL;
   size_t o = 0;
   for (const char *p = tpl; *p && o + 1 < n;) {
     const char *e = *p == '{' ? strchr(p, '}') : nullptr;
@@ -1034,16 +1044,24 @@ static uint16_t col(int32_t c, const UiState &s) { return c == C_ACCENT ? s.acce
 // Percorre o texto; desenha se draw = true. Devolve a largura.
 static int runText(const Layer &L, const char *str, int x, int y, bool draw, uint16_t fg, int32_t c2, int grow = 0) {
   const int sz = L.size, x0 = x;
+  // pacote de idioma: a linha tem a altura do ideograma (fontHeight); o latim de 8*sz fica no meio dela
+  const int packH = uiLang == LANG_PACK ? 12 * uiPackScale(sz) : 0, packDy = packH > 8 * sz ? (packH - 8 * sz) / 2 : 0;
   if (draw && L.font == F_PIXEL) G->cp437(true);  // o glifo 0xE1 do ß só é correto no modo CP437 real
   for (const unsigned char *p = (const unsigned char *)str; *p;) {
     uint16_t ch = *p;
     if (ch == 0xC2 && p[1] == 0xB0) {  // "°"
       p += 2;
-      if (draw) degree(x, y, L.font == F_PIXEL ? sz : (sz > 20 ? sz / 10 : 1), fg);
+      if (draw) degree(x, y + (L.font == F_PIXEL ? packDy : 0), L.font == F_PIXEL ? sz : (sz > 20 ? sz / 10 : 1), fg);
       x += L.font == F_PIXEL ? 4 * sz : sz / 3 + 4;
       continue;
     }
     if (L.font == F_PIXEL) {
+      if (const uint16_t cp = uiPackNext(p)) {  // ideograma do pacote de idioma: na faixa de fontHeight
+        const uint8_t k = uiPackScale(sz);
+        const int y0 = y + (8 * sz > 12 * k ? (8 * sz - 12 * k) / 2 : 0);
+        x += draw ? uiPackGlyph(x, y0, k, fg, cp) : 12 * k;
+        continue;
+      }
       ch = utf8ToCp437(p);
       if (!ch) continue;
     } else if (ch == 0xC3 && p[1]) {  // nas outras fontes, acentos continuam como a letra base
@@ -1056,8 +1074,8 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
     switch (L.font) {
       case F_PIXEL:
         if (draw) {
-          if (ch >= 0x100) uiDrawCyr(x, y, ch - 0x100, fg, sz);
-          else G->drawChar(x, y, ch, fg, fg, sz);
+          if (ch >= 0x100) uiDrawCyr(x, y + packDy, ch - 0x100, fg, sz);
+          else G->drawChar(x, y + packDy, ch, fg, fg, sz);
         }
         x += 6 * sz;
         break;
@@ -1131,7 +1149,10 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
 
 static int fontHeight(const Layer &L) {
   switch (L.font) {
-    case F_PIXEL: return 8 * L.size;
+    case F_PIXEL: {  // com o pacote de idioma, a linha cabe o ideograma de 12 px (24 px a partir do tamanho 3)
+      const int h = 8 * L.size, k = uiLang == LANG_PACK ? 12 * uiPackScale(L.size) : 0;
+      return h > k ? h : k;
+    }
     case F_DM: return 7 * L.size;
     default: return L.size;
   }
@@ -1231,7 +1252,7 @@ static uint32_t signature(const Layer &L, const UiState &s, char *txt, size_t n)
   txt[0] = 0;
   switch (L.type) {
     case L_TEXT: {
-      resolve(layerText(L), s, txt, n);
+      resolve(L, s, txt, n);
       h = fnv(h, txt, strlen(txt));
       if (L.gl) { uint8_t g = glowLevel(L, s); h = fnv(h, &g, 1); }  // o pulso redesenha só a área do texto
       break;
@@ -1457,7 +1478,7 @@ void facePackRender(const UiState &s, bool full) {
     G->fillScreen(bgColor);
     for (int i = 0; i < nLay; i++)
       if (lay[i].sig) {
-        if (lay[i].type == L_TEXT) resolve(layerText(lay[i]), s, txt, sizeof txt);
+        if (lay[i].type == L_TEXT) resolve(lay[i], s, txt, sizeof txt);
         drawLayer(lay[i], s, txt);
       }
     return;
@@ -1490,7 +1511,7 @@ void facePackRender(const UiState &s, bool full) {
       // a camada precisa tocar a área (que acabou de ser limpa) e a faixa que está sendo desenhada (uiClip): uma camada
       // fora da faixa não pinta nada nela e só gastava CPU
       if (!L.sig || !overlap(lb, a.d) || !overlap(lb, cb)) continue;
-      if (L.type == L_TEXT) resolve(layerText(L), *a.s, a.txt, 48);
+      if (L.type == L_TEXT) resolve(L, *a.s, a.txt, 48);
       drawLayer(L, *a.s, a.txt);
     }
   };

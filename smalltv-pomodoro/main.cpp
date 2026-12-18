@@ -417,6 +417,9 @@ void setup() {
     startRecovery();
     return;
   }
+  // pacote de idioma (idioma 6): só depois do fsMount, nunca na recuperação nem no início que veio de uma queda
+  // (se o pacote derruba o relógio, o próximo início fica em inglês e o painel continua acessível)
+  if (cfg.lang == LANG_PACK && fsOk && !crashBoot && langPackOpen()) uiSetLang(cfg.lang);
   diagFlashBoot();  // boot normal: uma leitura só, fora da recuperação, do loop e do caminho de atualização
   uiDrawImage = drawJpgAt;
   uiLiveImageVer = liveImageVersion;

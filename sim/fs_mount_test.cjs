@@ -59,6 +59,7 @@ fs.writeFileSync(out, `#include <cstdint>
 struct String : std::string { using std::string::string; String(const std::string &s) : std::string(s) {} };
 static const char *tr(const char *pt, const char *, const char *) { return pt; }
 static void message(const char *, const char *, const char *) {}
+static void langPackClose() {}  // lang_pack.h: o pacote de idioma fecha antes do format
 
 ${sessoes}
 ${appsKey}

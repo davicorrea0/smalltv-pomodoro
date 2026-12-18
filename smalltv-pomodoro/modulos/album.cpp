@@ -79,7 +79,7 @@ static bool albumClockSync() {
   d.mode = albumOverlayResolveMode(cfg.albumClock, albumStyleSeq);
   d.infoMode = cfg.albumInfo;
   d.slot = albumPillSlot;
-  d.lang = cfg.lang;
+  d.lang = cfg.lang == LANG_PACK ? 1 : cfg.lang;  // pacote de idioma: o relógio sobre as fotos fica em inglês
   d.timeOk = timeOk;
   d.hour12 = cfg.hour12;
   d.hour = timeOk ? (int8_t)t.tm_hour : 0;

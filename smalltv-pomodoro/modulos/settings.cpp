@@ -17,6 +17,7 @@ FsMark fsMark;
 CrashRec crashRec;  // magic != CRASH_MAGIC: nenhuma queda guardada
 
 uint32_t crashMins;
+bool crashBoot = false;
 
 extern "C" {
 extern void *umm_last_fail_alloc_addr;  // core 3.1.2 (heap.cpp): chamador e tamanho da última alocação recusada
@@ -43,6 +44,7 @@ void crashLoad() {
   ESP.rtcUserMemoryRead(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
   uint8_t why = r ? crashReason(r->reason, x) : 0;
   if (why) {
+    crashBoot = true;
     ESP.rtcUserMemoryRead(RTC_CRASH_BLOCK, v, sizeof v);
     bool tagged = v[0] == CRASH_RTC_TAG;
     crashMins = tagged ? v[2] : 0;
@@ -117,7 +119,7 @@ void loadSettings() {
   if (cfg.theme >= THEME_COUNT && !(cfg.theme == THEME_PACK && cfg.facePkg[0])) cfg.theme = THEME_MATRIX;
   if (!cfg.dailyGoal) cfg.dailyGoal = 8;
   if (cfg.activity >= ACT_COUNT) cfg.activity = ACT_READ;
-  if (cfg.lang > 5) cfg.lang = 0;
+  if (cfg.lang > LANG_PACK) cfg.lang = 0;
   if (cfg.nightSun > 1) cfg.nightSun = 0;
   if (cfg.nightBri > 100) cfg.nightBri = 15;
   if (cfg.rotMin > 240) cfg.rotMin = 0;

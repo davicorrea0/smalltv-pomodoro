@@ -34,6 +34,7 @@ static int g_samples = 0, g_nomem[2] = {0, 0};
 void diagBlkSample() { g_samples++; }
 void diagNoMem(uint8_t what) { g_nomem[what]++; }
 enum { THEME_MATRIX = 0, THEME_PACK = 200 };
+static const uint8_t LANG_PACK = 6;  // lang_pack.h
 struct { int theme = THEME_MATRIX; char facePkg[24] = "koi"; uint8_t albumClock = 0, albumInfo = 0, lang = 0, hour12 = 0, weatherOn = 0, fahr = 0; char city[32] = ""; } cfg;
 static struct { bool ok = false; float t = 0; uint8_t code = 0; bool day = true; } wx;
 bool facePackLoaded() { return g_packLoaded; }
