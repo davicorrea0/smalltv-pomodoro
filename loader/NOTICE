@@ -8,6 +8,8 @@ Courtesy note: the minimal upload server base comes from smalltv-mod by
 giovi321 and contributors (https://github.com/giovi321/smalltv-mod), under
 WTFPL v2 (LICENSE.smalltv-mod). The same author also wrote this screen and
 upload code for smalltv-mod (giovi321/smalltv-mod#109).
+Pinned source: davicorrea0/smalltv-mod at 2d3b3f10c489f93857386cdde01968d2d5287410
+(2026-12-03), published under WTFPL v2 at that commit.
 
 loader_font.h includes Adafruit GFX classic font glyphs (Adafruit Industries),
 the same font the Smalltv Pomo Desk screen uses. Their BSD notice is retained at
