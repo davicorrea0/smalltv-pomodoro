@@ -49,7 +49,7 @@
 .vt-tela { position: relative; }
 .vt-tela canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; opacity: 0; transition: opacity .3s; image-rendering: pixelated; }
 .vt-tela canvas.on { opacity: 1; }
-.vt-cartao > span { font: 400 11px/1.3 var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--text); text-align: center; }
+.vt-cartao > span { text-wrap: balance;  font: 400 11px/1.3 var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--text); text-align: center; }
 @media (min-width: 760px) {
   .vt-grade { grid-template-columns: repeat(4, 1fr); gap: 16px; }
   .vt-cartao { padding: 28px 28px 20px; gap: 20px; }
@@ -126,8 +126,8 @@ section { padding: 56px 0; }
   <div class="wrap">
     <h2 class="vt-h2">A screen for every moment</h2>
     <div class="vt-grade">
-      <a class="vt-cartao" href="docs.html#pomodoro"><div class="vt-tela" data-tela="foco"><img class="px" src="../img/dia/en-foco.png" alt="Focus timer in the middle of a session" width="240" height="240" loading="lazy"></div><span>Focus</span></a>
-      <a class="vt-cartao" href="docs.html#pomodoro"><div class="vt-tela" data-tela="pausa"><img class="px" src="../img/vitrine/en-pausa.png" alt="Break with a green ring and the tomato having coffee" width="240" height="240" loading="lazy"></div><span>Break</span></a>
+      <a class="vt-cartao" href="docs.html#mostradores"><div class="vt-tela" data-tela="relogio"><img class="px" src="../img/vitrine/en-relogio.png" alt="Flip face with the time on big tiles, the weekday and the date" width="240" height="240" loading="lazy"></div><span>Clock</span></a>
+      <a class="vt-cartao" href="docs.html#pomodoro"><div class="vt-tela" data-tela="foco"><img class="px" src="../img/dia/en-foco.png" alt="Focus timer with a red ring and break with a green ring, alternating" width="240" height="240" loading="lazy"></div><span>Focus and break</span></a>
       <a class="vt-cartao" href="docs.html#clima"><div class="vt-tela" data-tela="clima"><img class="px" src="../img/dia/en-manha.png" alt="Five day weather forecast" width="240" height="240" loading="lazy"></div><span>Weather</span></a>
       <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="musica"><img class="px" src="../img/dia/en-musica.png" alt="Music playing, with the album cover" width="240" height="240" loading="lazy"></div><span>Music</span></a>
       <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="ia"><img class="px" src="../img/dia/en-ia.png" alt="Claude, Codex and Antigravity usage" width="240" height="240" loading="lazy"></div><span>AI usage</span></a>

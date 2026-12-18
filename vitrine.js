@@ -13,8 +13,8 @@
   var LV = { lv_est: 'LAVANDO', lv_txt: 'ENXAGUE', lv_pct: 70, lv_min: 18 };
   var LOJA = ['globo', 'gato-soneca', 'aquario', 'inverno'];
   var SPEC = {
-    foco:      { kind: 'pomo', phase: 1, rem: 18 * 60000, tot: 25 * 60000 },
-    pausa:     { kind: 'pomo', phase: 2, rem: 4 * 60000, tot: 5 * 60000 },
+    relogio:   { kind: 'builtin', face: 5, wx: 'sun' },
+    foco:      { alt: [{ kind: 'pomo', phase: 1, rem: 18 * 60000, tot: 25 * 60000 }, { kind: 'pomo', phase: 2, rem: 4 * 60000, tot: 5 * 60000 }] },
     clima:     { kind: 'builtin', face: 8, wx: 'rain' },
     tomatinho: { kind: 'builtin', face: 1, wx: 'sun' },
     musica:    { kind: 'app', id: 'musica-player', data: MU, live: { mu_pos: [1, 0, 413] } },
@@ -50,7 +50,9 @@
   }).filter(Boolean);
 
   function paint(it, now) {
-    var sp = it.spec, id = sp.id;
+    var sp = it.spec, id;
+    if (sp.alt) sp = sp.alt[still ? 0 : Math.floor(now / 4500) % sp.alt.length];
+    id = sp.id;
     if (sp.kind === 'pack') id = LOJA[Math.floor(now / 4500) % LOJA.length];
     if (id) { fetchPack(id); if (!texts[id]) return false; }
     sim.setLang(en ? 1 : 0);
