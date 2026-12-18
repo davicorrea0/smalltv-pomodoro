@@ -33,6 +33,42 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
 <link rel="stylesheet" href="../style.css?v=23">
+<style>
+/* Vitrine: grade de telas, h1 e títulos em fonte pixel, botões com canto de 8 px (pt e en) */
+.hero h1 { font-family: var(--pixel); font-weight: 400; letter-spacing: 0; line-height: 1.3; font-size: 24px; margin: 18px 0 22px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
+@media (min-width: 600px) { .hero h1 { font-size: 32px; } }
+@media (min-width: 900px) { .hero h1 { font-size: 40px; } }
+.btn, .pd-btn { border-radius: 8px; }
+.vt-h2 { font: 400 16px/1.3 var(--pixel); text-align: center; margin: 0 0 28px; text-wrap: balance; letter-spacing: 0; }
+@media (min-width: 760px) { .vt-h2 { font-size: 24px; margin-bottom: 36px; } }
+@media (min-width: 1100px) { .vt-h2 { font-size: 32px; } }
+.vt-pilula { font: 400 10px/1 var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--text); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 6px; padding: 6px 10px; }
+.vt-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.vt-cartao { position: relative; display: block; padding: 38px 8px 8px; background: #000; border: 1px solid #1c2027; border-radius: 18px; text-decoration: none; transition: border-color .2s, transform .2s; }
+.vt-cartao:hover { border-color: #444c59; transform: translateY(-2px); }
+.vt-cartao img { width: 100%; aspect-ratio: 1; border-radius: 11px; display: block; }
+.vt-cartao picture { display: block; }
+.vt-cartao .vt-pilula { position: absolute; top: 10px; left: 10px; }
+@media (min-width: 760px) {
+  .vt-grade { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .vt-cartao { padding: 44px 10px 10px; border-radius: 22px; }
+  .vt-cartao .vt-pilula { top: 12px; left: 12px; font-size: 11px; }
+  .vt-cartao.grande { grid-column: span 2; grid-row: span 2; }
+  .vt-cartao.larga { grid-column: span 2; }
+  .vt-cartao.larga img { aspect-ratio: 2; }
+}
+.vt-instalar { text-align: center; }
+.vt-passos { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 10px; counter-reset: p; text-align: left; }
+.vt-passos li { counter-increment: p; display: flex; gap: 14px; align-items: baseline; padding: 18px 20px; border: 1px solid #1c2027; border-radius: 12px; background: #000; }
+.vt-passos li::before { content: counter(p); font: 400 18px var(--pixel); color: var(--accent); }
+@media (min-width: 900px) { .vt-passos { grid-template-columns: repeat(3, 1fr); } }
+.vt-instalar .btns { justify-content: center; }
+.vt-versao { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.vt-avisos { list-style: none; margin: 28px auto 20px; padding: 4px 20px; max-width: 640px; text-align: left; border: 1px solid rgba(255,196,61,.32); background: rgba(255,196,61,.06); border-radius: 12px; font-size: 14.5px; }
+.vt-avisos li { padding: 12px 0; }
+.vt-avisos li + li { border-top: 1px solid rgba(255,196,61,.18); }
+.vt-guia { margin: 0; font-size: 15px; color: var(--muted); }
+</style>
 </head>
 <body>
 
@@ -77,6 +113,22 @@
     </div>
   </div>
 </div>
+
+<section id="telas">
+  <div class="wrap">
+    <h2 class="vt-h2">A screen for every moment</h2>
+    <div class="vt-grade">
+      <a class="vt-cartao grande" href="docs.html#pomodoro"><img class="px" src="../img/dia/en-foco.png" alt="Focus timer in the middle of a session" width="240" height="240" loading="lazy"><span class="vt-pilula">Focus</span></a>
+      <a class="vt-cartao" href="docs.html#clima"><img class="px" src="../img/vitrine/en-hero.png" alt="Temperature and weather now, in big numbers" width="240" height="240" loading="lazy"><span class="vt-pilula">Weather</span></a>
+      <a class="vt-cartao" href="gallery.html"><img class="px" src="../img/dia/en-musica.png" alt="Music playing, with the album cover" width="240" height="240" loading="lazy"><span class="vt-pilula">Music</span></a>
+      <a class="vt-cartao" href="gallery.html"><img class="px" src="../img/dia/en-ia.png" alt="Claude, Codex and Antigravity usage" width="240" height="240" loading="lazy"><span class="vt-pilula">AI usage</span></a>
+      <a class="vt-cartao" href="gallery.html"><img class="px" src="../img/dia/en-casa.png" alt="Washer finished notice" width="240" height="240" loading="lazy"><span class="vt-pilula">Home</span></a>
+      <a class="vt-cartao" href="docs.html#pomodoro"><img class="px" src="../img/vitrine/en-pausa.png" alt="Break with a green ring and the tomato having coffee" width="240" height="240" loading="lazy"><span class="vt-pilula">Break</span></a>
+      <a class="vt-cartao" href="game.html"><img class="px" src="../img/vitrine/en-tomatinho.png" alt="Clock face with the tomato and the focus plant" width="240" height="240" loading="lazy"><span class="vt-pilula">Tomato</span></a>
+      <a class="vt-cartao larga" href="gallery.html"><picture><source media="(min-width: 760px)" srcset="../img/vitrine/en-loja-larga.png"><img class="px" src="../img/vitrine/en-loja.png" alt="Store faces: Globe and Catnap" width="240" height="240" loading="lazy"></picture><span class="vt-pilula">Store</span></a>
+    </div>
+  </div>
+</section>
 
 <section id="what">
   <div class="wrap">
@@ -143,50 +195,25 @@
   </div>
 </section>
 
-<section id="install">
+<section class="vt-instalar" id="install">
   <div class="wrap">
-    <h2>How to install</h2>
-    <p class="section-lead">No cable and no software on your computer: everything happens in the browser, on a <strong>2.4 GHz</strong> Wi-Fi network.</p>
-
-    <div class="download" id="downloads">
-      <div>
-        <div class="ver" id="rel-ver">Latest stable version</div>
-        <h3 id="rel-name">SmallTV PomoDesk</h3>
-        <p id="rel-info"><code>.bin</code> file to upload on the clock's page.</p>
-      </div>
-      <div class="btns">
-        <a class="btn primary" id="rel-bin" href="https://github.com/davicorrea0/smalltv-pomodoro/releases/latest"><img class="px" src="../img/icons/download.svg" alt="">Download .bin</a>
-        <a class="btn" href="releases.html">All releases</a>
-      </div>
-    </div>
-
-    <ol class="steps">
-      <li>
-        <h3>Upload it on the factory page</h3>
-        <p>Open the IP the clock shows in your browser, go to <strong>Firmware Upgrade</strong>, pick the <code>.bin</code> and upload it. The clock restarts by itself.</p>
-      </li>
-      <li>
-        <h3>Connect it to Wi-Fi</h3>
-        <p>If the clock does not join your network by itself, scan the QR on its screen with your phone and pick yours.</p>
-        <p>If it does not connect, do not unplug the clock to try again: 3 restarts in a row open <a href="docs.html#recuperacao">recovery mode</a>.</p>
-      </li>
-      <li>
-        <h3>Open the panel</h3>
-        <p>Type the IP shown on the screen in your browser (or <code>http://smalltv.local/</code>), pick a face and your weather city, and start a focus session.</p>
-      </li>
+    <h2 class="vt-h2">Install in 3 steps</h2>
+    <ol class="vt-passos">
+      <li><span>Download the .bin and upload it under <strong>Firmware Upgrade</strong> on the factory page.</span></li>
+      <li><span>Scan the QR on the screen and pick your 2.4 GHz Wi-Fi.</span></li>
+      <li><span>Open the IP shown on the screen and pick a face.</span></li>
     </ol>
-
-    <div class="note warn" style="margin-top:14px">Installing formats the clock's file storage: <strong>photos from the factory firmware are not kept</strong>. The saved Wi-Fi stays; settings start from scratch.</div>
-
-    <div class="note" style="margin-top:12px">
-      <p style="margin:0"><strong>Got <code>ERROR[4]: Not Enough Space</code> or want to switch firmware?</strong> Use the <strong>SmallTV Loader</strong> (284 KB): it keeps the screen on with the <code>SmallTV-Loader</code> network, <code>192.168.4.1</code>, and a progress bar.</p>
-      <div class="btns" style="margin-top:10px">
-        <a class="btn small" href="../firmware/smalltv-loader.bin" download><img class="px" src="../img/icons/download.svg" alt="">Download SmallTV Loader <span class="sz">284 KB</span></a>
-        <a class="btn small" href="docs.html#trocar-firmware">How to use the loader</a>
-      </div>
+    <div class="btns" id="downloads">
+      <a class="btn primary" id="rel-bin" href="https://github.com/davicorrea0/smalltv-pomodoro/releases/latest"><img class="px" src="../img/icons/download.svg" alt="">Download .bin</a>
+      <a class="btn" href="releases.html">All releases</a>
     </div>
-
-    <p class="more">Got <em>ERROR[4]: Not Enough Space</em> or Wi-Fi will not connect? The <a href="docs.html#primeiros-passos">full guide</a> covers each case, the <a href="docs.html#trocar-firmware">SmallTV Loader section</a>, <a href="docs.html#recuperacao">recovery mode</a> and the status of <a href="docs.html#voltar-original">going back to the original</a> (on hold for now).</p>
+    <p class="vt-versao"><span id="rel-ver">Latest stable version</span><span id="rel-name" hidden></span><span id="rel-info" hidden></span></p>
+    <ul class="vt-avisos">
+      <li><strong>SmallTV Ultra</strong> (ESP8266) only. <strong>Do not flash</strong> the SmallTV Pro or other ESP32 / ESP32-C2 clocks.</li>
+      <li>Installing formats the file storage: <strong>photos from the factory firmware are not kept</strong>.</li>
+      <li>If Wi-Fi does not connect, do not unplug the clock to try again: 3 restarts in a row open <a href="docs.html#recuperacao">recovery mode</a>.</li>
+    </ul>
+    <p class="vt-guia">Got <code>ERROR[4]</code> or not sure? Read the <a href="docs.html#primeiros-passos">full guide</a>.</p>
   </div>
 </section>
 
