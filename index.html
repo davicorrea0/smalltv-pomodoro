@@ -46,6 +46,48 @@
 @media (min-width: 1100px) { .pd-pilares { grid-template-columns: repeat(4, 1fr); } }
 </style>
 <link rel="stylesheet" href="proto/home2.css?v=30">
+<style>
+/* Vitrine: grade de telas, h1 e títulos em fonte pixel, botões com canto de 8 px (pt e en) */
+.pd-hero h1 { font-family: var(--pixel); font-weight: 400; letter-spacing: 0; line-height: 1.3; font-size: 24px; margin: 18px 0 22px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
+@media (min-width: 600px) { .pd-hero h1 { font-size: 32px; } }
+@media (min-width: 900px) { .pd-hero h1 { font-size: 40px; } }
+.btn, .pd-btn { border-radius: 8px; }
+.vt-h2 { font: 400 16px/1.3 var(--pixel); text-align: center; margin: 0 0 28px; text-wrap: balance; letter-spacing: 0; }
+@media (min-width: 760px) { .vt-h2 { font-size: 24px; margin-bottom: 36px; } }
+@media (min-width: 1100px) { .vt-h2 { font-size: 32px; } }
+.vt-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.vt-cartao { display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 14px; background: #000; border: 1px solid #1c2027; border-radius: 20px; text-decoration: none; transition: border-color .2s, transform .2s; }
+.vt-cartao:hover { border-color: #444c59; transform: translateY(-2px); }
+.vt-cartao img { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.vt-tela { position: relative; }
+.vt-tela canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; opacity: 0; transition: opacity .3s; image-rendering: pixelated; }
+.vt-tela canvas.on { opacity: 1; }
+.vt-cartao > span { text-wrap: balance;  font: 400 11px/1.3 var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--text); text-align: center; }
+@media (min-width: 760px) {
+  .vt-grade { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .vt-cartao { padding: 28px 28px 20px; gap: 20px; }
+}
+.vt-instalar { text-align: center; }
+.vt-passos { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 10px; counter-reset: p; text-align: left; }
+.vt-passos li { counter-increment: p; display: flex; gap: 14px; align-items: baseline; padding: 18px 20px; border: 1px solid #1c2027; border-radius: 12px; background: #000; }
+.vt-passos li::before { content: counter(p); font: 400 18px var(--pixel); color: var(--accent); }
+@media (min-width: 900px) { .vt-passos { grid-template-columns: repeat(3, 1fr); } }
+.vt-instalar .btns { justify-content: center; }
+.vt-versao { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.vt-avisos { list-style: none; margin: 28px auto 20px; padding: 4px 20px; max-width: 640px; text-align: left; border: 1px solid rgba(255,196,61,.32); background: rgba(255,196,61,.06); border-radius: 12px; font-size: 14.5px; }
+.vt-avisos li { padding: 12px 0; }
+.vt-avisos li + li { border-top: 1px solid rgba(255,196,61,.18); }
+.vt-guia { margin: 0; font-size: 15px; color: var(--muted); }
+
+/* títulos das outras seções: Silkscreen, como o h1 e a grade */
+body.pd2 .pd-h { font: 400 16px/1.35 var(--pixel); letter-spacing: 0; margin-bottom: 16px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
+@media (min-width: 760px) { body.pd2 .pd-h { font-size: 24px; } }
+@media (min-width: 1100px) { body.pd2 .pd-h { font-size: 32px; } }
+body.pd2 .pd-sub { font-size: 17px; margin-bottom: 32px; }
+body.pd2 .pd-sec { padding: 56px 0; }
+@media (min-width: 940px) { body.pd2 .pd-sec { padding: 80px 0; } }
+body.pd2 .pd-quatro b, body.pd2 .pd-novos b, body.pd2 .pd-usa h3 { font-family: var(--sans); font-weight: 600; }
+</style>
 </head>
 <body class="pd2">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-apps" viewBox="0 0 16 16"><path class="f" d="M2 1h4v1h-4zM10 1h4v1h-4zM1 2h2v1h-2zM4 2h3v1h-3zM9 2h6v4h-6zM1 3h1v2h-1zM3 3h4v2h-4zM1 5h6v1h-6zM2 6h4v1h-4zM10 6h4v1h-4zM2 9h4v1h-4zM10 9h4v1h-4zM1 10h6v4h-6zM9 10h6v1h-6zM9 11h2v2h-2zM13 11h2v2h-2zM9 13h6v1h-6zM2 14h4v1h-4zM10 14h4v1h-4z"/><path class="w" d="M3 2h1v1h-1zM2 3h1v2h-1z"/><path class="c" d="M11 11h2v2h-2z"/><path d="M2 0h4v1h-4zM10 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM14 1h1v1h-1zM0 2h1v4h-1zM7 2h2v4h-2zM15 2h1v4h-1zM1 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM14 6h1v1h-1zM2 7h4v2h-4zM10 7h4v2h-4zM1 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM0 10h1v4h-1zM7 10h2v4h-2zM15 10h1v4h-1zM1 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM14 14h1v1h-1zM2 15h4v1h-4zM10 15h4v1h-4z"/></symbol><symbol id="i-relogio" viewBox="0 0 16 16"><path class="f" d="M5 1h6v1h-6zM3 2h4v1h-4zM9 2h4v1h-4zM2 3h2v1h-2zM6 3h8v1h-8zM2 4h1v1h-1zM4 4h3v3h-3zM8 4h6v1h-6zM1 5h2v2h-2zM8 5h7v2h-7zM1 7h1v2h-1zM3 7h4v2h-4zM8 7h5v1h-5zM14 7h1v2h-1zM12 8h1v1h-1zM1 9h14v2h-14zM2 11h12v2h-12zM3 13h4v1h-4zM9 13h4v1h-4zM5 14h6v1h-6z"/><path class="w" d="M4 3h2v1h-2zM3 4h1v3h-1z"/><path class="c" d="M7 2h2v1h-2zM2 7h1v2h-1zM13 7h1v2h-1zM7 13h2v1h-2z"/><path class="k" d="M7 4h1v4h-1zM7 8h5v1h-5z"/><path d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v2h-1zM14 3h1v2h-1zM0 5h1v6h-1zM15 5h1v6h-1zM1 11h1v2h-1zM14 11h1v2h-1zM2 13h1v1h-1zM13 13h1v1h-1zM3 14h2v1h-2zM11 14h2v1h-2zM5 15h6v1h-6z"/></symbol><symbol id="i-ajustes" viewBox="0 0 16 16"><path class="f" d="M9 3h2v2h-2zM3 7h2v2h-2zM7 11h2v2h-2z"/><path class="k" d="M1 3h7v2h-7zM12 3h3v2h-3zM1 7h1v2h-1zM6 7h9v2h-9zM1 11h5v2h-5zM10 11h5v2h-5z"/><path d="M9 2h2v1h-2zM8 3h1v2h-1zM11 3h1v2h-1zM9 5h2v1h-2zM3 6h2v1h-2zM2 7h1v2h-1zM5 7h1v2h-1zM3 9h2v1h-2zM7 10h2v1h-2zM6 11h1v2h-1zM9 11h1v2h-1zM7 13h2v1h-2z"/></symbol></svg>
@@ -98,109 +140,19 @@
   </div>
 </div>
 
-<section class="pd-num" aria-label="Em números">
+<section class="pd-sec" id="telas">
   <div class="wrap">
-    <div><b>57</b><span>mostradores</span></div>
-    <div><b>5</b><span>miniapps</span></div>
-    <div><b>6</b><span>idiomas</span></div>
-    <div><b>84</b><span>versões publicadas desde outubro</span></div>
-  </div>
-</section>
-
-<section class="pd-sec" id="dia">
-  <div class="wrap">
-    <div class="pd-dia-topo">
-      <div class="pd-kicker">Ao longo do dia</div>
-      <h2 class="pd-h">Um relógio que muda junto com a sua rotina</h2>
-      <p class="pd-sub">Da previsão antes de sair de casa ao brilho baixo na hora de dormir, a tela mostra o que importa em cada momento, sem notificações nem distrações.</p>
+    <h2 class="vt-h2">Uma tela para cada momento</h2>
+    <div class="vt-grade">
+      <a class="vt-cartao" href="docs.html#mostradores"><div class="vt-tela" data-tela="relogio"><img class="px" src="img/vitrine/pt-relogio.png" alt="Mostrador Flip com a hora em placas grandes, o dia da semana e a data" width="240" height="240" loading="lazy"></div><span>Relógio</span></a>
+      <a class="vt-cartao" href="docs.html#pomodoro"><div class="vt-tela" data-tela="foco"><img class="px" src="img/dia/pt-foco.png" alt="Timer de foco com anel vermelho e pausa com anel verde, alternando" width="240" height="240" loading="lazy"></div><span>Foco e pausa</span></a>
+      <a class="vt-cartao" href="docs.html#clima"><div class="vt-tela" data-tela="clima"><img class="px" src="img/dia/pt-manha.png" alt="Previsão do tempo para cinco dias" width="240" height="240" loading="lazy"></div><span>Clima</span></a>
+      <a class="vt-cartao" href="galeria.html"><div class="vt-tela" data-tela="musica"><img class="px" src="img/dia/pt-musica.png" alt="Música tocando, com a capa do álbum" width="240" height="240" loading="lazy"></div><span>Música</span></a>
+      <a class="vt-cartao" href="galeria.html"><div class="vt-tela" data-tela="ia"><img class="px" src="img/dia/pt-ia.png" alt="Uso do Claude, do Codex e do Antigravity" width="240" height="240" loading="lazy"></div><span>Uso de IA</span></a>
+      <a class="vt-cartao" href="galeria.html"><div class="vt-tela" data-tela="casa"><img class="px" src="img/dia/pt-casa.png" alt="Aviso de que a lavadora terminou" width="240" height="240" loading="lazy"></div><span>Casa</span></a>
+      <a class="vt-cartao" href="jogo.html"><div class="vt-tela" data-tela="tomatinho"><img class="px" src="img/vitrine/pt-tomatinho.png" alt="Mostrador com o Tomatinho e a planta do foco" width="240" height="240" loading="lazy"></div><span>Tomatinho</span></a>
+      <a class="vt-cartao" href="galeria.html"><div class="vt-tela" data-tela="loja"><img class="px" src="img/vitrine/pt-loja.png" alt="Quatro mostradores da Loja" width="240" height="240" loading="lazy"></div><span>Loja</span></a>
     </div>
-    <div class="pd-zigs">
-      <article class="pd-zig">
-        <div class="pd-zig-vis" data-fase="manha">
-          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-manha.png" alt="Previsão de cinco dias com chuva na quarta" width="240" height="240"></div></div>
-        </div>
-        <div class="pd-zig-txt">
-          <div class="pd-zig-k">07:12 · Manhã</div>
-          <h3>Saiba como vai ser o dia antes mesmo de sair</h3>
-          <p>Logo cedo, o SmallTV PomoDesk já traz a previsão para os próximos cinco dias com alerta de chuva. Basta bater o olho na mesa para decidir o casaco ou o guarda-chuva, sem precisar destravar o celular.</p>
-          <div class="pd-zig-tags"><span>Open-Meteo</span><span>Previsão de 5 dias</span></div>
-        </div>
-      </article>
-
-      <article class="pd-zig rev">
-        <div class="pd-zig-vis pd-zig-duo" data-fase="foco">
-          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-foco.png" alt="Timer Pomodoro no meio de um foco" width="240" height="240" loading="lazy"></div></div>
-          <figure class="pd-zig-pip">
-            <img class="px" src="img/dia/pt-musica.png" alt="Miniapp de música com a capa do álbum" width="240" height="240" loading="lazy">
-            <figcaption>11:05 · Música</figcaption>
-          </figure>
-        </div>
-        <div class="pd-zig-txt">
-          <div class="pd-zig-k">09:40 · 11:05 · Foco e música</div>
-          <h3>Quando o trabalho começa, a tela entra no seu ritmo</h3>
-          <p>Ao iniciar um Pomodoro, o timer toma o mostrador inteiro com o anel de progresso e o horário exato em que a fase termina. Nos intervalos ou no trabalho leve, entra a faixa que está tocando no Spotify ou no Windows, com a capa do disco.</p>
-          <div class="pd-zig-tags"><span>Pomodoro</span><span>Spotify e Windows</span></div>
-        </div>
-      </article>
-
-      <article class="pd-zig">
-        <div class="pd-zig-vis pd-zig-duo" data-fase="ia">
-          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-ia.png" alt="Uso do Claude, do Codex e do Antigravity" width="240" height="240" loading="lazy"></div></div>
-          <figure class="pd-zig-pip">
-            <img class="px" src="img/dia/pt-casa.png" alt="Lavadora avisando que terminou" width="240" height="240" loading="lazy">
-            <figcaption>18:40 · Casa</figcaption>
-          </figure>
-        </div>
-        <div class="pd-zig-txt">
-          <div class="pd-zig-k">15:20 · 18:40 · Computador e casa</div>
-          <h3>O que importa no computador e na casa, num relance</h3>
-          <p>À tarde, acompanhe o uso e a renovação dos seus limites no Claude, Codex e Antigravity sem trocar de aba. Mais tarde, o Home Assistant avisa direto na tela quando a lavadora termina ou algo muda na casa.</p>
-          <div class="pd-zig-tags"><span>Claude, Codex e Antigravity</span><span>Home Assistant</span></div>
-        </div>
-      </article>
-
-      <article class="pd-zig rev">
-        <div class="pd-zig-vis" data-fase="noite">
-          <div class="device"><div class="screen"><img class="px on" src="img/dia/pt-noite.png" alt="Mostrador Soneca à noite, com o gato dormindo" width="240" height="240" loading="lazy"></div></div>
-        </div>
-        <div class="pd-zig-txt">
-          <div class="pd-zig-k">22:31 · Noite</div>
-          <h3>No fim do dia, o brilho cai sozinho</h3>
-          <p>No horário que você definir, a tela reduz a luminosidade para não incomodar no quarto ou no escritório escuro. O mostrador noturno fica calmo na mesa, guardando a contagem de focos que você completou ao longo do dia.</p>
-          <div class="pd-zig-tags"><span>Brilho automático</span><span>Sequência de focos</span></div>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="pd-sec" id="mesa">
-  <div class="wrap">
-    <div class="pd-dia-topo">
-      <div class="pd-kicker">Feito para a mesa</div>
-      <h2 class="pd-h">Uma tela fixa para o que você consulta o dia todo</h2>
-    </div>
-    <div class="pd-tres">
-      <article>
-        <svg class="pd-ico" aria-hidden="true"><use href="#i-apps"/></svg>
-        <h3>Conecta com o que você usa</h3>
-        <p>Música, uso das IAs e a casa entram na tela como miniapps. Quem programa pode criar o seu com um arquivo JSON.</p>
-        <p class="pd-onde">5 miniapps na Loja</p>
-      </article>
-      <article>
-        <svg class="pd-ico" aria-hidden="true"><use href="#i-relogio"/></svg>
-        <h3>Troca de tela sozinha</h3>
-        <p>O rodízio passa pelos mostradores que você escolher, no intervalo que você definir. Se preferir, ele fica num só.</p>
-        <p class="pd-onde">57 mostradores para escolher</p>
-      </article>
-      <article>
-        <svg class="pd-ico" aria-hidden="true"><use href="#i-ajustes"/></svg>
-        <h3>Atualiza pelo Wi-Fi</h3>
-        <p>Depois de instalado, as versões novas chegam pelo painel, sem cabo. Quem quiser recebe as versões de teste antes.</p>
-        <p class="pd-onde">84 versões publicadas desde outubro</p>
-      </article>
-    </div>
-
   </div>
 </section>
 
@@ -284,50 +236,25 @@
 </section>
 
 
-<section id="instalar">
+<section class="vt-instalar" id="instalar">
   <div class="wrap">
-    <h2>Como instalar</h2>
-    <p class="section-lead">Sem cabo e sem programa: são três passos pelo navegador, numa rede Wi-Fi de <strong>2,4 GHz</strong>.</p>
-
-    <div class="download" id="downloads">
-      <div>
-        <div class="ver" id="rel-ver">Versão estável mais recente</div>
-        <h3 id="rel-name">SmallTV PomoDesk</h3>
-        <p id="rel-info">Arquivo <code>.bin</code> para enviar pela página do relógio.</p>
-      </div>
-      <div class="btns">
-        <a class="btn primary" id="rel-bin" href="https://github.com/davicorrea0/smalltv-pomodoro/releases/latest"><img class="px" src="img/icons/download.svg" alt="">Baixar .bin</a>
-        <a class="btn" href="versoes.html">Todas as versões</a>
-      </div>
-    </div>
-
-    <ol class="steps">
-      <li>
-        <h3>Envie pela página de fábrica</h3>
-        <p>Abra no navegador o IP que o relógio mostra, entre em <strong>Firmware Upgrade</strong>, escolha o <code>.bin</code> e envie. O relógio reinicia sozinho.</p>
-      </li>
-      <li>
-        <h3>Conecte ao Wi-Fi</h3>
-        <p>Se o relógio não entrar sozinho na sua rede, leia o QR da tela com o celular e escolha a sua.</p>
-        <p>Se não conectar, não tire da tomada para tentar de novo: 3 reinícios seguidos abrem o <a href="docs.html#recuperacao">modo de recuperação</a>.</p>
-      </li>
-      <li>
-        <h3>Abra o painel</h3>
-        <p>Digite no navegador o IP que aparece na tela (ou <code>http://smalltv.local/</code>), escolha o mostrador e a cidade do clima e comece um foco.</p>
-      </li>
+    <h2 class="vt-h2">Instalar em 3 passos</h2>
+    <ol class="vt-passos">
+      <li><span>Baixe o .bin, abra no navegador o IP que o relógio mostra e envie em <strong>Firmware Upgrade</strong>.</span></li>
+      <li><span>Se aparecer um QR na tela, leia com o celular e escolha o seu Wi-Fi de 2,4 GHz.</span></li>
+      <li><span>Abra o IP que aparece na tela e escolha o mostrador.</span></li>
     </ol>
-
-    <div class="note warn" style="margin-top:14px">Instalar formata a memória de arquivos do relógio: <strong>as fotos do firmware de fábrica não ficam</strong>. O Wi-Fi salvo continua; os ajustes começam do zero.</div>
-
-    <div class="note" style="margin-top:12px">
-      <p style="margin:0"><strong>Deu <code>ERROR[4]: Not Enough Space</code> ou quer trocar de firmware?</strong> Use o <strong>SmallTV Loader</strong> (284 KB): mantém a tela acesa com a rede <code>SmallTV-Loader</code>, o endereço <code>192.168.4.1</code> e barra de progresso.</p>
-      <div class="btns" style="margin-top:10px">
-        <a class="btn small" href="firmware/smalltv-loader.bin" download><img class="px" src="img/icons/download.svg" alt="">Baixar SmallTV Loader <span class="sz">284 KB</span></a>
-        <a class="btn small" href="docs.html#trocar-firmware">Como usar o loader</a>
-      </div>
+    <div class="btns" id="downloads">
+      <a class="btn primary" id="rel-bin" href="https://github.com/davicorrea0/smalltv-pomodoro/releases/latest"><img class="px" src="img/icons/download.svg" alt="">Baixar .bin</a>
+      <a class="btn" href="versoes.html">Todas as versões</a>
     </div>
-
-    <p class="more">Deu <em>ERROR[4]: Not Enough Space</em> ou o Wi-Fi não conectou? O <a href="docs.html#primeiros-passos">guia completo</a> tem cada caso, a seção do <a href="docs.html#trocar-firmware">SmallTV Loader</a>, o <a href="docs.html#recuperacao">modo de recuperação</a> e a situação do <a href="docs.html#voltar-original">voltar ao original</a> (suspenso por enquanto).</p>
+    <p class="vt-versao"><span id="rel-ver">Versão estável mais recente</span><span id="rel-name" hidden></span><span id="rel-info" hidden></span></p>
+    <ul class="vt-avisos">
+      <li>Só no <strong>SmallTV Ultra</strong> (ESP8266). <strong>Não grave</strong> no SmallTV Pro nem em outros modelos com ESP32.</li>
+      <li>Instalar formata a memória de arquivos: <strong>as fotos do firmware de fábrica não ficam</strong>.</li>
+      <li>Se o Wi-Fi não conectar, não tire da tomada para tentar de novo: 3 reinícios seguidos abrem o <a href="docs.html#recuperacao">modo de recuperação</a>.</li>
+    </ul>
+    <p class="vt-guia">Deu <code>ERROR[4]</code> ou ficou em dúvida? Veja o <a href="docs.html#primeiros-passos">guia completo</a>.</p>
   </div>
 </section>
 
@@ -395,5 +322,6 @@
 <script src="sim/sim-ui.js?v=60ec2c8c"></script>
 <script src="proto/celular.js?v=5"></script>
 <script src="site.js?v=9"></script>
+<script src="vitrine.js?v=2"></script>
 </body>
 </html>
