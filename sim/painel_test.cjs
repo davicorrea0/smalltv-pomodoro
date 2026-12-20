@@ -484,3 +484,41 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(!/hashchange|location\.hash/.test(html), 'sem endereço por #');
   console.log('painel: endereço por aba (/clock, /focus, /photos, /settings, /miniapps) vale mais que a aba guardada, e o voltar volta de aba');
 }
+
+// Botão "Atualizar": o doUpdate manda o firmware por XMLHttpRequest (para mostrar o progresso), que não passa pelo
+// fetch que põe o X-SmallTV; o /update (authOk -> panelOk) recusa sem ele. Roda o doUpdate real e confere os cabeçalhos.
+{
+  const ota = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/ota_update.cpp'), 'utf8');
+  assert(/auto authOk = \[\] \{\s*if \(!panelOk\(\)\) return false;/.test(ota), 'o POST /update exige panelOk (X-SmallTV)');
+  const ini = html.indexOf('async function doUpdate(){'), fim = html.indexOf('\n// ---------- backup', ini);
+  assert(ini > 0 && fim > ini, 'doUpdate no painel');
+  const rodar = async (upd) => {
+    const enviados = [], el = () => ({ style: {}, classList: { add() {}, remove() {} }, querySelector: () => ({ style: {} }), textContent: '', innerHTML: '' });
+    class XHR {
+      constructor() { this.h = {}; this.upload = {} }
+      open(m, u) { this.m = m; this.u = u }
+      setRequestHeader(k, v) { this.h[k] = v }
+      send(b) { enviados.push({ m: this.m, u: this.u, h: this.h, b }); this.status = 200; this.responseText = 'Update Success! Rebooting...'; this.onload() }
+    }
+    const blob = { size: 4 }, fetch = async () => ({ blob: async () => blob });
+    let erro = null;
+    const f = new Function('UPD', 'st', 'confirm', 't', '$', 'fetch', 'SITE', 'FormData', 'XMLHttpRequest', 'toast', 'showUpdate', 'location', 'setTimeout', 'backup',
+      'let updating=false;' + html.slice(ini, fim) + ';return doUpdate');
+    const doUpdate = f(upd, { fs: { l2: 1 } }, () => true, (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]), el, fetch, 'https://x/',
+      class { append() {} }, XHR, m => { erro = m }, () => {}, { reload() {} }, () => {}, async () => true);
+    await doUpdate();
+    return { enviados, erro };
+  };
+  (async () => {
+    for (const gz of [0, 1]) {
+      const r = await rodar(gz ? { version: '9.9.9', gz: 'f.bin.gz', gzsig: 'AAA', gzsize: 4 } : { version: '9.9.9', file: 'f.bin', sig: 'BBB', size: 4 });
+      assert.strictEqual(r.erro, null, 'atualização sem erro: ' + r.erro);
+      assert.strictEqual(r.enviados.length, 1, 'um POST');
+      const e = r.enviados[0];
+      assert.deepStrictEqual([e.m, e.u], ['POST', '/update']);
+      assert.strictEqual(e.h['X-SmallTV'], '1', 'o XHR do botão Atualizar leva X-SmallTV (' + (gz ? '.gz' : '.bin') + ')');
+      assert.strictEqual(e.h['X-Firmware-Sig'], gz ? 'AAA' : 'BBB', 'e a assinatura do arquivo certo');
+    }
+    console.log('painel: o botão Atualizar manda X-SmallTV e a assinatura no POST /update (.bin e .bin.gz)');
+  })().catch(e => { console.error(e); process.exit(1) });
+}

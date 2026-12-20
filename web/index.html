@@ -865,7 +865,7 @@ function skipUpdate(){try{localStorage.updSkip=UPD.version}catch(e){}$('upd').cl
 async function doUpdate(){const u=UPD;if(!u||updating)return;const mig=u.layout=='4m2m'&&!(st&&st.fs&&st.fs.l2);
  if(!confirm(mig?t('A versão {0} reorganiza a memória de arquivos do relógio: as fotos, os GIFs e os mostradores baixados serão apagados (os ajustes, o Wi-Fi, o histórico, o rodízio e os avisos ficam). Antes de atualizar, o painel salva um backup completo no seu aparelho; depois, use Restaurar backup. Continuar?',u.version):t('Atualizar o relógio para a versão {0}? Ele reinicia sozinho no fim.',u.version)))return;
  if(mig){$('updgo').disabled=true;const ok=await backup();$('updgo').disabled=false;if(!ok||!confirm(t('O backup foi salvo? Confira o arquivo smalltv-backup-*.json nos downloads. Atualizar agora?')))return}
- const gz=!!u.gz,sig=gz?u.gzsig:u.sig,h={};  // com senha, o navegador já manda o login do painel
+ const gz=!!u.gz,sig=gz?u.gzsig:u.sig,h={'X-SmallTV':'1'};  // XHR não passa pelo fetch acima: o X-SmallTV vai à mão (sem ele o /update recusa); com senha, o navegador já manda o login
  if(sig)h['X-Firmware-Sig']=sig;  // 1.20.1+: sem a assinatura do arquivo o relógio recusa a troca
  updating=true;$('updgo').disabled=true;$('upd').querySelector('.row').style.display='none';  // as notas ficam; os botões voltam se falhar
  const pb=$('updp'),pf=$('updf');pb.hidden=false;pb.classList.add('ind');pf.style.width='';pf.style.background='';
