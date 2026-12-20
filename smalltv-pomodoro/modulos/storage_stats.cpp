@@ -26,6 +26,14 @@ static bool keepValid(const char *path, const uint8_t *data, size_t len) {
 //  - migração 4M3M (0x100000) -> 4M2M (0x200000): sem a marca na EEPROM, salva dados críticos do FS antigo, formata e marca `pend`;
 //  - memória 4M2M já marcada, mas ilegível ou corrompida (begin() falha ou usedBytes > totalBytes, ex.: volta de outro firmware):
 //    salva o que estiver íntegro e válido, formata, recria as pastas e marca `pend` para o painel oferecer restauração do backup.
+// A marca FS2A também fica como o arquivo vazio /.l2 dentro do LittleFS: o setBootCount grava a EEPROM em todo início, e um
+// corte de energia no meio desse commit apaga a marca. Sem FS2A, mas com a memória sã e o /.l2, só regrava a marca.
+static void fsMarkFile() {
+  if (LittleFS.exists(F("/.l2"))) return;
+  File f = LittleFS.open(F("/.l2"), "w");
+  if (f) f.close();
+}
+
 void fsMount() {
   LittleFSConfig fcfg;
   fcfg.setAutoFormat(false);
@@ -45,14 +53,26 @@ void fsMount() {
   if (!fsLayout2()) return;
   EEPROM.get(FS_OFF, fsMark);
   bool migrating = fsMark.magic != FS_MAGIC;
-  if (!migrating && !fsBad) return;
+  if (!fsBad && !migrating) {
+    fsMarkFile();  // relógio vindo da 1.27 ou de antes: ganha o /.l2 no primeiro início
+    return;
+  }
+  if (!fsBad && LittleFS.exists(F("/.l2"))) {  // marca perdida na EEPROM, memória desta versão: nada a migrar
+    fsMark = {FS_MAGIC, 0};
+    EEPROM.put(FS_OFF, fsMark);
+    EEPROM.commit();
+    return;
+  }
   message("SmallTV Pomodoro", tr("Reorganizando a memoria", "Reorganizing storage", "Reorganizando la memoria"), "...");
   // Antes de formatar, guarda o que couber em pequenos arquivos de configuração/histórico (validados antes de restaurar).
   struct Keep { const char *path; std::unique_ptr<uint8_t[]> data; size_t len; } keep[] = {
       {"/stats.bin", nullptr, 0}, {"/rotation.txt", nullptr, 0}, {"/rotime.txt", nullptr, 0},
       {"/hooks.txt", nullptr, 0}, {"/sessoes.txt", nullptr, 0}, {"/apps.key", nullptr, 0}};
+  // Lê só o que ainda falta. O FS atual vem primeiro, também na migração: se ele monta e tem uma cópia válida, ela é a
+  // mais nova (o FS antigo em 0x100000 é de antes da migração); o antigo fica de reserva para o que não estiver nele.
   auto readKeep = [&](FS &src) {
     for (Keep &k : keep) {
+      if (k.len) continue;
       File f = src.open(k.path, "r");
       size_t sz = f ? f.size() : 0;
       if (!f || !sz || sz > 2048) { if (f) f.close(); continue; }
@@ -63,7 +83,7 @@ void fsMount() {
       else { k.data.reset(); k.len = 0; }
     }
   };
-  if (!migrating && fsOk) readKeep(LittleFS);
+  if (fsOk) readKeep(LittleFS);
   if (fsOk) LittleFS.end();
   if (migrating) {
     FS old(FSImplPtr(new littlefs_impl::LittleFSImpl(0x100000, 0x3FA000 - 0x100000, 256, 8192, 2)));
@@ -91,6 +111,7 @@ void fsMount() {
   fsMark = {FS_MAGIC, 1};
   EEPROM.put(FS_OFF, fsMark);
   EEPROM.commit();
+  fsMarkFile();  // depois da marca: um corte entre os dois só adia o /.l2 para o próximo início, sem perder o pend
 }
 
 StatsHead stats = {0, 0, 0, 0};
@@ -306,7 +327,7 @@ uint32_t fsInfoAt = 0;  // quando o espaço livre foi medido para o painel (0 = 
 // (sem montar a lista inteira na RAM); /api/fsdelete apaga um arquivo ou uma pasta inteira, menos o que
 // o relógio precisa para funcionar (fsKeep).
 bool fsKeep(const String &p) {
-  if (p == "/stats.bin" || p == "/hooks.txt" || p == "/rotation.txt" || p == "/rotime.txt" || p == "/apps.key" ||
+  if (p == "/stats.bin" || p == "/.l2" || p == "/hooks.txt" || p == "/rotation.txt" || p == "/rotime.txt" || p == "/apps.key" ||
       p == "/sessoes.txt" || p == "/sessoes.tmp" || p == "/live.tmp" || p == "/www" || p.startsWith("/www/")) return true;
   if (p == "/image" || p == "/gif" || p == "/faces") return true;  // as pastas ficam; o que está dentro pode sair
   return cfg.theme == THEME_PACK && p.startsWith(String("/faces/") + cfg.facePkg + ".");  // mostrador em uso
