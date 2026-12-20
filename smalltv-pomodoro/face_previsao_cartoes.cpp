@@ -12,7 +12,7 @@ static const uint16_t CARD_BG = uiRgb(24, 24, 28), CARD_LINE = uiRgb(48, 48, 54)
 static bool otxNeedsPixel(const char *s) {
   for (const unsigned char *p = (const unsigned char *)s; *p;) {
     if (*p < 0x80) { p++; continue; }
-    if (*p == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) { p += 2; continue; }  // Latin-1: o Outfit mostra a letra base
+    if (*p == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) { p += 2; continue; }  // Latin-1: o Outfit desenha a letra base com o sinal
     uint16_t ch = utf8ToCp437(p);
     if (ch >= UTF8_LAT + 22 && ch <= UTF8_LAT + 24) continue;  // A, O, U com trema combinante: o Outfit tem a letra
     if (!ch || ch >= 0x100) return true;
@@ -92,10 +92,11 @@ static void paintCards(void *c) {
   }
 }
 
-// cidade: a maior altura (até 24 px) em que o nome cabe ao lado da hora
+// cidade: a maior altura (até 24 px) em que o nome cabe ao lado da hora. A faixa começa no topo da tela porque o
+// sinal de uma maiúscula (Évora, Île) sobe até 5 px acima do texto.
 static void paintCity(void *c) {
   const char *t = (const char *)c;
-  G->fillRect(0, 2, 160, 30, BG);
+  G->fillRect(0, 0, 160, 32, BG);
   int h = 24;
   while (h > 12 && vecWidth(VF_OUTFIT_TXT, t, h) > 150) h--;
   vecText(VF_OUTFIT_TXT, 8, 6 + (24 - h) / 2, h, t, TEXT, BG);
@@ -109,7 +110,7 @@ static void paintTime(void *c) {
 void themeForecastCards(const UiState &s, bool full) {
   char t[24];
   snprintf(t, sizeof t, "%.23s", s.city && s.city[0] ? s.city : tr("Previsão", "Forecast", "Pronóstico"));
-  if (changed(cB, t)) uiPaint(full, 0, 2, 160, 30, paintCity, t);
+  if (changed(cB, t)) uiPaint(full, 0, 0, 160, 32, paintCity, t);
   char hm[8] = "--:--";
   if (s.timeOk) snprintf(hm, sizeof hm, "%d:%02d", displayHour(s), s.now.tm_min);
   if (changed(cC, hm)) uiPaint(full, 160, 2, 80, 30, paintTime, hm);

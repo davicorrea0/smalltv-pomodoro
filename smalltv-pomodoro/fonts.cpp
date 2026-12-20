@@ -474,26 +474,54 @@ static bool vecHasUtf8(const char *s) {
   return false;
 }
 
-// As fontes vetoriais não têm acentos: reduz o UTF-8 à letra-base que elas possuem.
+// Sinais que a fonte de texto (Outfit) desenha por cima da letra base: 1 agudo, 2 grave, 3 circunflexo, 4 til,
+// 5 trema e 6 cedilha. Contornos na célula de 720, x a partir do meio do avanço da letra, y na altura das minúsculas
+// (entre o topo e a altura-x, 176; a cedilha abaixo da linha de base, 556). Gerados à mão no estilo da Outfit.
+static const int16_t MK_PT[62][2] PROGMEM = {
+  {-80, 140}, {20, 140}, {100, 20}, {-10, 20},                                                       // agudo
+  {80, 140}, {-20, 140}, {-100, 20}, {10, 20},                                                       // grave
+  {-130, 140}, {-35, 20}, {35, 20}, {130, 140}, {45, 140}, {0, 80}, {-45, 140},                     // circunflexo
+  {-120, 45}, {-90, 27}, {-60, 20}, {-30, 27}, {0, 45}, {30, 63}, {60, 70}, {90, 63}, {120, 45},      // til
+  {120, 115}, {90, 133}, {60, 140}, {30, 133}, {0, 115}, {-30, 97}, {-60, 90}, {-90, 97}, {-120, 115},
+  {-106, 30}, {-64, 30}, {-35, 59}, {-35, 101}, {-64, 130}, {-106, 130}, {-135, 101}, {-135, 59},  // trema
+  {64, 30}, {106, 30}, {135, 59}, {135, 101}, {106, 130}, {64, 130}, {35, 101}, {35, 59},
+  {-25, 548}, {30, 548}, {28, 598}, {70, 612}, {92, 650}, {78, 690}, {32, 711}, {-62, 711},          // cedilha
+  {-62, 668}, {12, 668}, {28, 652}, {10, 640}, {-25, 630},
+};
+static const uint16_t MK_CEND[7] PROGMEM = {4, 8, 15, 33, 41, 49, 62};
+static const uint8_t MK_FIRST[7] PROGMEM = {0, 1, 2, 3, 4, 6, 7};  // primeiro contorno de cada sinal (+ fim)
+// Sinal de U+00C0..U+00DF e U+00E0..U+00FF pelo grupo de 32 (d & 0x1F); só o ÿ (0xBF) difere do ß (0x9F).
+static const char MK_LAT[] PROGMEM = "21345006213521350421345002135100";
+// Maiúscula com sinal em cima: a letra fica inteira (topo em 15) e o sinal sobe MK_ALTA unidades (y -125..-5), acima da
+// caixa do texto; vecText desenha essas linhas de cima só quando o texto tem uma maiúscula assim (o mesmo critério da
+// fonte pixel).
+static const int MK_ALTA = 145, MK_TOPO = 125;
+
+// Reduz o UTF-8 à letra base que a fonte vetorial tem e, se mk não for nulo, devolve nele o sinal (0 = nenhum).
 // Cirílico, bytes inválidos e qualquer CP437 restante somem sem deixar avanço em branco.
-static char vecUtf8Char(const unsigned char *&p) {
-  if (p[0] == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {  // Latin-1: a letra base, mesmo as que a fonte pixel desenha com acento
+static char vecUtf8Char(const unsigned char *&p, uint8_t *mk = nullptr) {
+  if (mk) *mk = 0;
+  if (p[0] == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {  // Latin-1: letra base + sinal
     const char b = (char)latin1Base(p[1]);
+    if (mk) *mk = p[1] == 0xBF ? 5 : pgm_read_byte(&MK_LAT[p[1] & 0x1F]) - '0';
     p += 2;
     return b;
   }
   uint16_t ch = utf8ToCp437(p);
   if (ch <= 0x7F) return (char)ch;
-  switch (ch) {
-    case 0x84: return 'a';
-    case 0x94: return 'o';
-    case 0x81: return 'u';
-    case UTF8_LAT + 22: return 'A';  // A, O e U com trema combinante (U+0308)
-    case UTF8_LAT + 23: return 'O';
-    case UTF8_LAT + 24: return 'U';
+  char b;
+  switch (ch) {  // trema combinante (U+0308) depois de a, o, u
+    case 0x84: b = 'a'; break;
+    case 0x94: b = 'o'; break;
+    case 0x81: b = 'u'; break;
+    case UTF8_LAT + 22: b = 'A'; break;
+    case UTF8_LAT + 23: b = 'O'; break;
+    case UTF8_LAT + 24: b = 'U'; break;
     case 0xE1: return 's';
     default: return 0;
   }
+  if (mk) *mk = 5;
+  return b;
 }
 
 int vecWidth(const VecFont &f, const char *s, int h) {
@@ -507,6 +535,17 @@ int vecWidth(const VecFont &f, const char *s, int h) {
     if (ch) w += vfAdv(f, ch, h);
   }
   return w;
+}
+
+// linhas acima de y que o sinal de uma maiúscula ocupa na altura h (0 se o texto não tem maiúscula com sinal em cima)
+static int vecAcima(const VecFont &f, const char *s, int h) {
+  if (!f.chars) return 0;
+  for (const unsigned char *p = (const unsigned char *)s; *p;) {
+    uint8_t mk = 0;
+    const char ch = vecUtf8Char(p, &mk);
+    if (mk && mk != 6 && ch >= 'A' && ch <= 'Z') return (MK_TOPO * h + 719) / 720;
+  }
+  return 0;
 }
 
 static void vfSpan(uint8_t *cov, int n, int a, int b) {
@@ -523,6 +562,39 @@ static void vfSpan(uint8_t *cov, int n, int a, int b) {
   if (ib < n) cov[ib] += b & 15;
 }
 
+// Uma linha de amostra (sy, na célula de 720) dos contornos c0..c1: cruzamentos, regra não-zero e cobertura em cov.
+// dx desloca em x (unidades da célula); contorno cujo primeiro ponto fica acima de topo é pulado (o pingo do i sob um sinal).
+static void vfRow(const int16_t (*pt)[2], const uint16_t *cend, int c0, int c1, int sy, int dx, int topo,
+                  uint8_t *cov, int W, int ox, int h) {
+  int xs[32], n = 0;  // x em 1/16 de unidade, *2 + sentido (1 = descendo)
+  for (int c = c0; c < c1; c++) {
+    int s0 = c ? pgm_read_word(&cend[c - 1]) : 0, e = pgm_read_word(&cend[c]);
+    if (e <= s0 || (int16_t)pgm_read_word(&pt[s0][1]) < topo) continue;
+    int prevI = e - 1;
+    int prevY = (int16_t)pgm_read_word(&pt[prevI][1]);
+    for (int i = s0; i < e; i++) {
+      int curY = (int16_t)pgm_read_word(&pt[i][1]);
+      if ((prevY <= sy && sy < curY) || (curY <= sy && sy < prevY)) {
+        int ax = (int16_t)pgm_read_word(&pt[prevI][0]) + dx, bx = (int16_t)pgm_read_word(&pt[i][0]) + dx;
+        if (n < 32) xs[n++] = (ax * 16 + (sy - prevY) * (bx - ax) * 16 / (curY - prevY)) * 2 + (prevY < curY);
+      }
+      prevI = i;
+      prevY = curY;
+    }
+  }
+  for (int i = 1; i < n; i++)
+    for (int k = i; k > 0 && xs[k] < xs[k - 1]; k--) {
+      int t = xs[k];
+      xs[k] = xs[k - 1];
+      xs[k - 1] = t;
+    }
+  int wn = 0;
+  for (int k = 0; k + 1 < n; k++) {
+    wn += (xs[k] & 1) ? 1 : -1;
+    if (wn) vfSpan(cov, W, ox * 16 + (xs[k] >> 1) * h / 720, ox * 16 + (xs[k + 1] >> 1) * h / 720);
+  }
+}
+
 static void vecTextImpl(const VecFont &f, int x, int y, int h, const char *s, uint16_t fg, uint16_t bg, bool overlay) {
   const bool utf8 = vecHasUtf8(s);
   int W = vecWidth(f, s, h);
@@ -532,49 +604,29 @@ static void vecTextImpl(const VecFont &f, int x, int y, int h, const char *s, ui
   uint16_t *row = uiRowBuf();  // 240 uint16_t alinhados em 4 B, sem malloc/free por desenho
   uint16_t pal[17];
   for (int i = 0; i <= 16; i++) pal[i] = mix16(bg, fg, i);
-  int r0 = 0, r1 = h;
+  int r0 = utf8 ? -vecAcima(f, s, h) : 0, r1 = h;
+  if (y + r0 < 0) r0 = -y;
   // só as linhas dentro do recorte: numa faixa do uiOffscreen as de fora seriam jogadas fora pelo blit (antes, a hora
   // grande de um pacote era rasterizada inteira em cada faixa que a tocava: o koi gastava 2,4 desenhos completos na
   // troca de minuto, no simulador)
-  if (uiClip.on) { if (y < uiClip.y0) r0 = uiClip.y0 - y; if (y + r1 > uiClip.y1) r1 = uiClip.y1 - y; }
+  if (uiClip.on) { if (y + r0 < uiClip.y0) r0 = uiClip.y0 - y; if (y + r1 > uiClip.y1) r1 = uiClip.y1 - y; }
   for (int r = r0; r < r1; r++) {
     memset(cov, 0, W);
     int ox = 0;
     for (const unsigned char *p = (const unsigned char *)s; *p;) {
-      char ch = utf8 ? vecUtf8Char(p) : (char)*p++;
+      uint8_t mk = 0;
+      char ch = utf8 ? vecUtf8Char(p, &mk) : (char)*p++;
       if (!ch) continue;
       int adv = vfAdv(f, ch, h), g = vfGlyph(f, ch);
       if (g < 0) { ox += adv; continue; }
+      if (!f.chars) mk = 0;  // fontes só de dígitos: sem sinais
+      const bool cima = mk && mk != 6, alta = ch >= 'A' && ch <= 'Z';
       int c0 = pgm_read_byte(&f.glyph[g]), c1 = pgm_read_byte(&f.glyph[g + 1]);
       for (int j = 0; j < 4; j++) {
         int sy = ((r * 8 + j * 2 + 1) * 720) / (h * 8);
-        int xs[32], n = 0;  // x em 1/16 de unidade, *2 + sentido (1 = descendo)
-        for (int c = c0; c < c1; c++) {
-          int s0 = c ? pgm_read_word(&f.cend[c - 1]) : 0, e = pgm_read_word(&f.cend[c]);
-          if (e <= s0) continue;
-          int prevI = e - 1;
-          int prevY = (int16_t)pgm_read_word(&f.pt[prevI][1]);
-          for (int i = s0; i < e; i++) {
-            int curY = (int16_t)pgm_read_word(&f.pt[i][1]);
-            if ((prevY <= sy && sy < curY) || (curY <= sy && sy < prevY)) {
-              int ax = (int16_t)pgm_read_word(&f.pt[prevI][0]), bx = (int16_t)pgm_read_word(&f.pt[i][0]);
-              if (n < 32) xs[n++] = (ax * 16 + (sy - prevY) * (bx - ax) * 16 / (curY - prevY)) * 2 + (prevY < curY);
-            }
-            prevI = i;
-            prevY = curY;
-          }
-        }
-        for (int i = 1; i < n; i++)
-          for (int k = i; k > 0 && xs[k] < xs[k - 1]; k--) {
-            int t = xs[k];
-            xs[k] = xs[k - 1];
-            xs[k - 1] = t;
-          }
-        int wn = 0;
-        for (int k = 0; k + 1 < n; k++) {
-          wn += (xs[k] & 1) ? 1 : -1;
-          if (wn) vfSpan(cov, W, ox * 16 + (xs[k] >> 1) * h / 720, ox * 16 + (xs[k + 1] >> 1) * h / 720);
-        }
+        if (sy >= 0) vfRow(f.pt, f.cend, c0, c1, sy, 0, cima && !alta ? 170 : -32768, cov, W, ox, h);
+        if (mk) vfRow(MK_PT, MK_CEND, pgm_read_byte(&MK_FIRST[mk - 1]), pgm_read_byte(&MK_FIRST[mk]),
+                      cima && alta ? sy + MK_ALTA : sy, pgm_read_word(&f.adv[g]) / 2, -32768, cov, W, ox, h);
       }
       ox += adv;
     }
