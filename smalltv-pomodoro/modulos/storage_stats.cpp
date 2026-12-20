@@ -68,11 +68,8 @@ void fsMount() {
   struct Keep { const char *path; std::unique_ptr<uint8_t[]> data; size_t len; } keep[] = {
       {"/stats.bin", nullptr, 0}, {"/rotation.txt", nullptr, 0}, {"/rotime.txt", nullptr, 0},
       {"/hooks.txt", nullptr, 0}, {"/sessoes.txt", nullptr, 0}, {"/apps.key", nullptr, 0}};
-  // Lê só o que ainda falta. O FS atual vem primeiro, também na migração: se ele monta e tem uma cópia válida, ela é a
-  // mais nova (o FS antigo em 0x100000 é de antes da migração); o antigo fica de reserva para o que não estiver nele.
   auto readKeep = [&](FS &src) {
     for (Keep &k : keep) {
-      if (k.len) continue;
       File f = src.open(k.path, "r");
       size_t sz = f ? f.size() : 0;
       if (!f || !sz || sz > 2048) { if (f) f.close(); continue; }
@@ -83,9 +80,12 @@ void fsMount() {
       else { k.data.reset(); k.len = 0; }
     }
   };
+  // Uma fonte só. Se o FS atual monta, é ele, também sem marca: o que tiver de válido é o mais novo. O antigo em 0x100000
+  // só na migração 4M3M de verdade (ali 0x200000 não monta): depois dela, os blocos dele podem sobreviver e trariam de
+  // volta /hooks.txt, /rotation.txt e /apps.key já apagados.
   if (fsOk) readKeep(LittleFS);
   if (fsOk) LittleFS.end();
-  if (migrating) {
+  if (migrating && !fsOk) {
     FS old(FSImplPtr(new littlefs_impl::LittleFSImpl(0x100000, 0x3FA000 - 0x100000, 256, 8192, 2)));
     LittleFSConfig ocfg;
     ocfg.setAutoFormat(false);
