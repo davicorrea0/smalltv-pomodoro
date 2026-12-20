@@ -40,9 +40,10 @@ static void buffer(const unsigned char *src, size_t n) {
 }
 
 int main() {
-  struct Mapa { uint8_t segundo, cp; char letra; } mapa[] = {
+  // Ä Ö Ü: a letra inteira com o trema acima da célula (UTF8_LAT + 22..24), não o 0x8E/0x99/0x9A achatado da CP437
+  struct Mapa { uint8_t segundo; uint16_t cp; char letra; } mapa[] = {
     {0xA4, 0x84, 'a'}, {0xB6, 0x94, 'o'}, {0xBC, 0x81, 'u'}, {0x9F, 0xE1, 0},
-    {0x84, 0x8E, 'A'}, {0x96, 0x99, 'O'}, {0x9C, 0x9A, 'U'},
+    {0x84, (uint16_t)(UTF8_LAT + 22), 'A'}, {0x96, (uint16_t)(UTF8_LAT + 23), 'O'}, {0x9C, (uint16_t)(UTF8_LAT + 24), 'U'},
   };
   for (const Mapa &m : mapa) {
     const unsigned char pre[] = {0xC3, m.segundo, 0};
@@ -65,8 +66,8 @@ int main() {
   struct Acento { uint8_t segundo; uint16_t cp; } acentos[] = {
     {0xA1, 0xA0}, {0xA9, 0x82}, {0xAD, 0xA1}, {0xB3, 0xA2}, {0xBA, 0xA3}, {0xA3, (uint16_t)(L + 18)}, {0xB5, (uint16_t)(L + 19)},
     {0xA7, (uint16_t)(L + 20)}, {0xB1, 0xA4},
-    {0x81, (uint16_t)(L + 1)}, {0x89, 0x90}, {0x8D, (uint16_t)(L + 8)}, {0x93, (uint16_t)(L + 12)}, {0x9A, (uint16_t)(L + 16)},
-    {0x83, (uint16_t)(L + 3)}, {0x95, (uint16_t)(L + 14)}, {0x87, 0x80}, {0x91, 0xA5},
+    {0x81, (uint16_t)(L + 1)}, {0x89, (uint16_t)(L + 21)}, {0x8D, (uint16_t)(L + 8)}, {0x93, (uint16_t)(L + 12)}, {0x9A, (uint16_t)(L + 16)},
+    {0x83, (uint16_t)(L + 3)}, {0x95, (uint16_t)(L + 14)}, {0x87, 0x80}, {0x91, (uint16_t)(L + 25)},
     {0xA0, 0x85}, {0xA2, 0x83}, {0xA8, 0x8A}, {0xAA, 0x88}, {0xAB, 0x89}, {0xAE, 0x8C}, {0xAF, 0x8B}, {0xB4, 0x93},
     {0xB9, 0x97}, {0xBB, 0x96}, {0x80, L}, {0x88, (uint16_t)(L + 4)}, {0x8A, (uint16_t)(L + 5)},
     {0x90, 'D'}, {0x98, 'O'}, {0x9D, 'Y'}, {0xB0, 'd'}, {0xB8, 'o'}, {0xBD, 'y'},

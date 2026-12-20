@@ -228,7 +228,7 @@ void themeWorldWatch(const UiState &s, bool full) {
   char wk[8];
   snprintf(wk, sizeof wk, "%d %d %d", s.timeOk ? s.now.tm_wday : -1, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0, uiLang);
   if (changed(cB, wk)) {
-    G->fillRect(184, 147, 42, 26, LCD_BG);
+    G->fillRect(184, 142, 42, 31, LCD_BG);  // desde y 142: o sinal de SÁB e MIÉ fica acima do texto
     textR(222, 148, 2, LCD_ON, s.timeOk ? WD[s.now.tm_wday] : "---");
     if (s.hour12 && s.timeOk) textR(222, 165, 1, LCD_ON, s.now.tm_hour < 12 ? "AM" : "PM");
   }

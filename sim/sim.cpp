@@ -955,9 +955,10 @@ static int testAlemao() {
     if (!facePackLoad((char *)t.c_str(), t.size(), err, sizeof err)) { printf("alemao tamanhos FALHOU: %s\n", err); fails++; }
     else { UiState st = base(14, 37, 0); st.theme = THEME_PACK; shot("idioma-de-tamanhos", st, false); facePackUnload(); }
   }
-  {  // o que o cp437(true) protege: cada letra tem de sair com o glifo CP437 certo da fonte 5x7 (ß = 0xE1, não 0xE2)
-    struct { const char *utf8; uint8_t cp; } casos[] = {{"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x84", 0x8E},
-                                                         {"\xC3\x96", 0x99}, {"\xC3\x9C", 0x9A}, {"\xC3\x9F", 0xE1}, {"u\xCC\x88", 0x81}};
+  {  // o que o cp437(true) protege: cada letra tem de sair com o glifo CP437 certo da fonte 5x7 (ß = 0xE1, não 0xE2);
+     // Ä Ö Ü são a letra inteira na célula (o trema fica acima dela)
+    struct { const char *utf8; uint8_t cp; } casos[] = {{"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x84", 'A'},
+                                                         {"\xC3\x96", 'O'}, {"\xC3\x9C", 'U'}, {"\xC3\x9F", 0xE1}, {"u\xCC\x88", 0x81}};
     std::string js = "{\"format\":2,\"bg\":\"#000000\",\"layers\":[";
     for (int i = 0; i < 8; i++)
       js += std::string(i ? "," : "") + "{\"type\":\"text\",\"x\":" + std::to_string(10 + 12 * i) + ",\"y\":10,\"font\":\"pixel\",\"size\":1,\"color\":\"#ffffff\",\"text\":\"" + casos[i].utf8 + "\"}";
@@ -1466,8 +1467,9 @@ static int testGlifosTextoUtf8() {
   int fails = 0;
   struct Caso { const char *utf8; uint16_t glifo; } casos[] = {
     {"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x9F", 0xE1},
-    {"\xC3\x84", 0x8E}, {"\xC3\x96", 0x99}, {"\xC3\x9C", 0x9A}, {"\xD0\x90", 0x100},
-    {"\xC3\xA9", 0x82}, {"\xC3\x87", 0x80}, {"\xC3\x80", UTF8_LAT}, {"\xC3\x83", UTF8_LAT + 3},
+    {"\xC3\x84", UTF8_LAT + 22}, {"\xC3\x96", UTF8_LAT + 23}, {"\xC3\x9C", UTF8_LAT + 24}, {"\xD0\x90", 0x100},
+    {"\xC3\xA9", 0x82}, {"\xC3\x87", 0x80}, {"\xC3\x80", UTF8_LAT}, {"\xC3\x83", UTF8_LAT + 3}, {"\xC3\x89", UTF8_LAT + 21},
+    {"\xC3\x91", UTF8_LAT + 25},
     {"\xC3\xA3", UTF8_LAT + 18}, {"\xC3\xA7", UTF8_LAT + 20}, {"\xC2\xBF", 0xA8}, {"\xC2\xA1", 0xAD},
     {"\xC2\xBA", 0xA7}, {"\xC2\xAA", 0xA6}
   };
@@ -1749,6 +1751,32 @@ static int testAcentosTela() {
       fails++;
     }
   }
+  // o sinal da maiúscula fica acima da célula: virar de SÁB 28 FÉV 23:59 para DOM 01 MAR 00:00 no mesmo quadro não
+  // pode deixar resto. O inglês (sem acento) vem primeiro e serve de controle: o que difere nele não é do acento.
+  static bool controle[240 * 240];
+  for (size_t t = 0; t < sizeof TEMAS_IDIOMA / sizeof TEMAS_IDIOMA[0]; t++)
+    for (uint8_t l : {1, 0, 2, 3, 5}) {
+      uiSetLang(l);
+      UiState antes = base(23, 59, 30), depois = base(0, 0, 0);
+      antes.theme = depois.theme = TEMAS_IDIOMA[t];
+      antes.now.tm_wday = 6; antes.now.tm_mon = 1; antes.now.tm_mday = 28;
+      depois.now.tm_wday = 0; depois.now.tm_mon = 2; depois.now.tm_mday = 1;
+      Frame *inc = new Frame(), *novo = new Frame();
+      uiBegin(inc); uiInvalidate(); uiRenderClock(antes); uiRenderClock(depois);
+      uiBegin(novo); uiInvalidate(); uiRenderClock(depois);
+      int dif = 0, x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+      for (int i = 0; i < 240 * 240; i++) {
+        if (l == 1) controle[i] = inc->px[i] != novo->px[i];
+        else if (inc->px[i] != novo->px[i] && !controle[i]) {
+          dif++;
+          int x = i % 240, y = i / 240;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+      if (dif) { printf("resto de acento %s idioma %d: %d pixels em x %d..%d y %d..%d FALHOU\n", NOMES_IDIOMA[t], l, dif, x0, x1, y0, y1); fails++; }
+      delete inc; delete novo;
+    }
+
   const uint8_t idiomas[] = {0, 2, 5, 3};
   const char *sigla[] = {"pt", "es", "fr", "de"};
   for (int i = 0; i < 4; i++) {
@@ -1765,6 +1793,16 @@ static int testAcentosTela() {
     st.now.tm_wday = 3; st.theme = THEME_ANALOG;  // quarta: MIÉ no espanhol
     snprintf(nome, sizeof nome, "acentos-%s-analogico", sigla[i]);
     shot(nome, st, false);
+    {  // sábado de fevereiro: SÁB, FÉV e o sinal acima da letra nos mostradores de data e dia da semana
+      const uint8_t temas[] = {THEME_FLIP, THEME_LCD, THEME_FORECAST_LCD, THEME_WORLD_WATCH};
+      const char *nomes[] = {"flip", "lcd-retro", "previsao-lcd", "mundo-relogio"};
+      for (int k = 0; k < 4; k++) {
+        UiState sab = base(14, 37, 25);
+        sab.now.tm_wday = 6; sab.now.tm_mon = 1; sab.now.tm_mday = 28; sab.theme = temas[k];
+        snprintf(nome, sizeof nome, "acentos-%s-%s", sigla[i], nomes[k]);
+        shot(nome, sab, false);
+      }
+    }
     st.theme = THEME_WEATHER; st.wx.ok = false; st.wx.fail = true;
     snprintf(nome, sizeof nome, "acentos-%s-clima-indisponivel", sigla[i]);
     shot(nome, st, false);

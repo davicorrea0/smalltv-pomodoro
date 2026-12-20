@@ -14,9 +14,9 @@ static bool otxNeedsPixel(const char *s) {
     if (*p < 0x80) { p++; continue; }
     if (*p == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) { p += 2; continue; }  // Latin-1: o Outfit mostra a letra base
     uint16_t ch = utf8ToCp437(p);
+    if (ch >= UTF8_LAT + 22 && ch <= UTF8_LAT + 24) continue;  // A, O, U com trema combinante: o Outfit tem a letra
     if (!ch || ch >= 0x100) return true;
-    if (ch > 0x7F && ch != 0x84 && ch != 0x94 && ch != 0x81 && ch != 0x8E &&
-        ch != 0x99 && ch != 0x9A && ch != 0xE1) return true;
+    if (ch > 0x7F && ch != 0x84 && ch != 0x94 && ch != 0x81 && ch != 0xE1) return true;
   }
   return false;
 }

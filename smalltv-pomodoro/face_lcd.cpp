@@ -83,7 +83,7 @@ void themeLcd(const UiState &s, bool full) {
   char ab[24];
   snprintf(ab, sizeof ab, "%s|%s|%d", a, b, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0);
   if (changed(cStatL, ab)) {
-    G->fillRect(18, 34, 204, 18, LCD_BG);
+    G->fillRect(18, 30, 204, 22, LCD_BG);  // desde y 30: o sinal de SÁB e MIÉ fica acima do texto
     text(22, 36, 2, LCD_ON, a);
     textR(218, 36, 2, LCD_ON, b);
     if (s.hour12 && s.timeOk) text(66, 40, 1, LCD_ON, s.now.tm_hour < 12 ? "AM" : "PM");

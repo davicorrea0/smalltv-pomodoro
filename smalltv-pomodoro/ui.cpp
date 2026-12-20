@@ -96,6 +96,12 @@ int textW(const char *s, uint8_t sz) {
       if (utf8ToCp437(p)) n++;
   return n ? n * 6 * sz - sz : 0;
 }
+bool textSinalAcima(const char *s) {
+  for (const unsigned char *p = (const unsigned char *)s; *p;)
+    if (*p < 0x80) p++;
+    else if (utf8MaiusculaComSinal(utf8ToCp437(p))) return true;
+  return false;
+}
 void text(int x, int y, uint8_t sz, uint16_t c, const char *s) {
   bool ascii = true;
   for (const unsigned char *p = (const unsigned char *)s; *p; p++)
@@ -192,36 +198,34 @@ static const uint8_t CYR[66][5] PROGMEM = {
 
 static_assert(sizeof(CYR) == 66 * 5, "a tabela cirílica tem 66 glifos de 5 colunas");
 
-// Acentos latinos que a CP437 não tem (índices 66..86, na ordem de utf8_pixel.h), no estilo dos que ela tem:
-// maiúscula com o acento na linha 0 e a letra compactada nas linhas 2..6 (como É e Ä), minúscula com o til nas
-// linhas 0..1. O ç substitui o 0x87 da glcdfont, grosso e mais alto que o c. Conferidos em sim/sim.cpp (testGlifosTextoUtf8).
-static const uint8_t LAT[UTF8_LAT_N][5] PROGMEM = {
-  {0x79,0x15,0x14,0x14,0x78}, // À
-  {0x78,0x14,0x14,0x15,0x79}, // Á
-  {0x78,0x15,0x15,0x15,0x78}, // Â
-  {0x79,0x15,0x14,0x15,0x79}, // Ã
-  {0x7D,0x55,0x54,0x54,0x44}, // È
-  {0x7C,0x55,0x55,0x55,0x44}, // Ê
-  {0x7D,0x54,0x54,0x54,0x45}, // Ë
-  {0x01,0x45,0x7C,0x44,0x00}, // Ì
-  {0x00,0x44,0x7C,0x45,0x01}, // Í
-  {0x00,0x45,0x7D,0x45,0x00}, // Î
-  {0x01,0x44,0x7C,0x44,0x01}, // Ï
-  {0x39,0x45,0x44,0x44,0x38}, // Ò
-  {0x38,0x44,0x44,0x45,0x39}, // Ó
-  {0x38,0x45,0x45,0x45,0x38}, // Ô
-  {0x39,0x45,0x44,0x45,0x39}, // Õ
-  {0x3D,0x41,0x40,0x40,0x3C}, // Ù
-  {0x3C,0x40,0x40,0x41,0x3D}, // Ú
-  {0x3C,0x41,0x41,0x41,0x3C}, // Û
+// Latinos que a CP437 não tem ou tem achatados (índices 66.., na ordem de utf8_pixel.h).
+// Minúsculas ã õ ç: desenhos 5x8 no estilo da CP437 (til nas linhas 0..1; o ç substitui o 0x87 da glcdfont, grosso
+// e mais alto que o c). Maiúsculas: a letra inteira da glcdfont e o sinal nas linhas -3..-2, acima da célula, com a
+// linha -1 de folga; na célula de 8 linhas a letra teria de encolher para 5 e "SÁB" parecia "SaB".
+// Conferidos em sim/sim.cpp (testGlifosTextoUtf8 e testAcentosTela).
+static const uint8_t LAT_MIN[3][5] PROGMEM = {
   {0x22,0x55,0x55,0x7A,0x41}, // ã
   {0x3A,0x45,0x45,0x46,0x39}, // õ
   {0x38,0x44,0xC4,0xC4,0x28}, // ç
 };
+// letra base e sinal de cada maiúscula (índice i de UTF8_LAT + i; 18..20 são as minúsculas acima)
+static const char LAT_BASE[UTF8_LAT_N + 1] PROGMEM = "AAAAEEEIIIIOOOOUUU   EAOUN";
+static const char LAT_SINAL[UTF8_LAT_N + 1] PROGMEM = "213423521352134213   15554";
+// sinais em 2 linhas de 5 colunas: bits 0..4 = linha -3, bits 5..9 = linha -2 (1 agudo, 2 grave, 3 circunflexo,
+// 4 til, 5 trema)
+static const uint16_t SINAL[5] PROGMEM = {0x088, 0x082, 0x144, 0x136, 0x140};
 
 void uiDrawCyr(int x, int y, int i, uint16_t fg, int sz) {
   if (i < 0 || i >= 66 + UTF8_LAT_N) return;
-  const uint8_t *g = i < 66 ? CYR[i] : LAT[i - 66];
+  const int l = i - 66;
+  if (l >= 0 && (l < 18 || l > 20)) {  // maiúscula com sinal
+    G->drawChar(x, y, pgm_read_byte(&LAT_BASE[l]), fg, fg, sz);
+    const uint16_t m = pgm_read_word(&SINAL[pgm_read_byte(&LAT_SINAL[l]) - '1']);
+    for (int b = 0; b < 10; b++)
+      if (m & (1u << b)) G->fillRect(x + (b % 5) * sz, y + (b < 5 ? -3 : -2) * sz, sz, sz, fg);
+    return;
+  }
+  const uint8_t *g = l < 0 ? CYR[i] : LAT_MIN[l - 18];
   G->startWrite();
   for (int c = 0; c < 5; c++) {
     uint8_t bits = pgm_read_byte(&g[c]);
@@ -386,7 +390,7 @@ void statusBar(const UiState &s, const char *right, uint16_t bg) {
   char l[24];
   dateLabel(s, l, sizeof l);
   if (changed(cStatL, l)) {
-    G->fillRect(0, 4, 120, 10, bg);
+    G->fillRect(0, 3, 120, 11, bg);  // desde y 3: o sinal de SÁB e FÉV fica 3 linhas acima do texto
     text(10, 6, 1, MUTED, l);
   }
   if (changed(cStatR, right)) {
@@ -1054,7 +1058,8 @@ static bool lcdFade(const UiState &s, uint8_t from, uint8_t t) {
       c.dxOld = -p;
       c.dxNew = 240 - p;
       drawnP = p;
-      if (!uiOffscreen(0, 8, 240, 10, lcdLabelStrip, &c) || !uiOffscreen(0, 214, 240, 16, lcdLabelStrip, &c)) return false;
+      // rótulo de cima desde y 6: o sinal de PREVISÃO e PRONÓSTICO fica 3 linhas acima do texto (y 9)
+      if (!uiOffscreen(0, 6, 240, 12, lcdLabelStrip, &c) || !uiOffscreen(0, 214, 240, 16, lcdLabelStrip, &c)) return false;
       step = true;
     }
     if (step) {

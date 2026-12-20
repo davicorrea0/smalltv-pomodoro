@@ -2,6 +2,7 @@
 // apagados à mostra), pictogramas monocromáticos de relógio de pulso e o dia de hoje invertido.
 // Registrado em faces_list.h; usa o kit de desenho de ui_kit.h.
 #include "ui_kit.h"
+#include "utf8_pixel.h"
 
 // mesmas cores do LCD retrô (face_lcd.cpp)
 static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);
@@ -83,7 +84,8 @@ static void paintRows(void *c) {
     const int y = ROW_Y + i * ROW_H, cy = y + ROW_H / 2 - 2;
     const char *name = WD[(s.now.tm_wday + i) % 7];
     if (!i) {  // hoje: o nome em negativo, como o dia marcado num relógio de pulso
-      G->fillRect(16, cy - 10, 40, 20, LCD_ON);
+      const int acima = textSinalAcima(name) ? UTF8_SINAL_ACIMA * 2 : 0;  // SÁB: a tarja sobe com o sinal
+      G->fillRect(16, cy - 10 - acima, 40, 20 + acima, LCD_ON);
       textC(36, cy - 7, 2, LCD_BG, name);
     } else textC(36, cy - 7, 2, LCD_ON, name);
     picto(PIC_X, cy - 10, picFor(d.code), picPhase(s));
