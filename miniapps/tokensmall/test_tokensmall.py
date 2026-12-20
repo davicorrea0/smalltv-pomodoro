@@ -1386,13 +1386,15 @@ class EstimativaClaude(unittest.TestCase):
             self.assertEqual(ts.estimar_claude(reinicio + 60, proj, desk), {"5": (0.0, ts.SEM_RESET)})
 
     def test_prioridades_em_ler_claude(self):
-        orig = (ts.ESTIMAR_CLAUDE, ts.estimar_claude, ts.ler_claude_desktop, ts.pasta_estado)
+        orig = (ts.ESTIMAR_CLAUDE, ts.estimar_claude, ts._desktop_com_horario, ts.ler_claude_desktop, ts.pasta_estado)
         anterior = os.environ.pop("TOKENSMALL_DIR", None)
         with tempfile.TemporaryDirectory() as d:
             try:
                 ts.pasta_estado = lambda: d
                 ts.estimar_claude = lambda agora: {"5": (30.0, AGORA + 600)}
-                ts.ler_claude_desktop = lambda agora=None: {"5": (45.0, ts.SEM_RESET), "7": (20.0, ts.SEM_RESET)}
+                ts._desktop_com_horario = lambda agora=None: {"5": (45.0, ts.SEM_RESET, AGORA - 600),
+                                                              "7": (20.0, ts.SEM_RESET, AGORA - 600)}
+                ts.ler_claude_desktop = lambda agora=None: {j: v[:2] for j, v in ts._desktop_com_horario().items()}
                 ts.ESTIMAR_CLAUDE = False
                 self.assertEqual(ts.ler_claude(None, AGORA)["5"], (45.0, ts.SEM_RESET))
                 ts.ESTIMAR_CLAUDE = True
@@ -1401,12 +1403,20 @@ class EstimativaClaude(unittest.TestCase):
                 self.assertEqual(ts.FONTE_CLAUDE["5"], "estimado")
                 ts.estimar_claude = lambda agora: {"5": (70.0, AGORA + 600)}
                 self.assertEqual(ts.ler_claude(None, AGORA)["5"], (70.0, AGORA + 600))
+                # 100 % gravado antes do início da janela estimada (a anterior, já zerada) não vira piso
+                ts._desktop_com_horario = lambda agora=None: {"5": (100.0, ts.SEM_RESET, AGORA - 1200)}
+                ts.estimar_claude = lambda agora: {"5": (3.0, AGORA - 900 + ts.JANELA_5H)}
+                self.assertEqual(ts.ler_claude(None, AGORA)["5"], (3.0, AGORA - 900 + ts.JANELA_5H))
+                # sem janela ativa na estimativa, a leitura real vale como antes
+                ts.estimar_claude = lambda agora: {"5": (0.0, ts.SEM_RESET)}
+                self.assertEqual(ts.ler_claude(None, AGORA)["5"], (100.0, ts.SEM_RESET))
                 # o statusLine real vence a estimativa
                 ts.gravar_claude(ts.limites_do_statusline(statusline_json()), AGORA, d)
                 self.assertEqual(ts.ler_claude(None, AGORA)["5"], (23.5, AGORA + 7380))
                 self.assertEqual(ts.FONTE_CLAUDE["5"], "statusline")
             finally:
-                ts.ESTIMAR_CLAUDE, ts.estimar_claude, ts.ler_claude_desktop, ts.pasta_estado = orig
+                (ts.ESTIMAR_CLAUDE, ts.estimar_claude, ts._desktop_com_horario, ts.ler_claude_desktop,
+                 ts.pasta_estado) = orig
                 if anterior is not None:
                     os.environ["TOKENSMALL_DIR"] = anterior
 

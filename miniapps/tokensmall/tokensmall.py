@@ -245,6 +245,11 @@ def _amostras_desktop(base=None):
 def ler_claude_desktop(base=None, agora=None):
     """Última leitura real (fh/sd) do Claude Desktop, só da conta em uso (a da amostra mais recente). O app grava as
     amostras de todas as contas no mesmo arquivo; misturá-las fazia o número pular de uma conta para a outra."""
+    return {j: (pct, reset) for j, (pct, reset, _) in _desktop_com_horario(base, agora).items()}
+
+
+def _desktop_com_horario(base=None, agora=None):
+    """Como ler_claude_desktop, com o horário de cada leitura: {janela: (pct, SEM_RESET, horário)}."""
     amostras = _amostras_desktop(base)
     if not amostras:
         return {}
@@ -254,7 +259,7 @@ def ler_claude_desktop(base=None, agora=None):
         for a in reversed(amostras):
             if a[1] == conta and a[campo] is not None:
                 if agora is None or _idade_aceita(janela, a[0], agora, IDADE_MAX_DESKTOP):
-                    saida[janela] = (a[campo], SEM_RESET)
+                    saida[janela] = (a[campo], SEM_RESET, a[0])
                 break
     return saida
 
@@ -410,8 +415,13 @@ def ler_claude(pasta=None, agora=None):
     if ESTIMAR_CLAUDE and padrao and agora is not None and FONTE_CLAUDE.get("5") != "statusline":
         est = estimar_claude(agora).get("5")
         if est:
-            # a leitura real do Desktop é um piso: dentro da janela o uso só cresce
-            real = achado.get("5", (None, None))[0]
+            # a leitura real do Desktop é um piso (dentro da janela o uso só cresce), mas só se for da janela atual:
+            # um 100 % gravado antes do reinício não pode prender o relógio em 100 %
+            real = achado.get("5", (None, None))[0] if FONTE_CLAUDE.get("5") == "desktop" else None
+            if real is not None and est[1] != SEM_RESET:
+                lido = _desktop_com_horario(agora=agora).get("5")
+                if lido is None or lido[2] < est[1] - JANELA_5H:
+                    real = None
             achado["5"] = (max(est[0], real) if real is not None else est[0], est[1])
             FONTE_CLAUDE["5"] = "estimado"
     return achado
