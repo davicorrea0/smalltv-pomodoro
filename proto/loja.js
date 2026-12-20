@@ -1,7 +1,8 @@
 // Loja (protótipo): mostradores do catálogo e embutidos, miniapps, e uma prévia ao vivo no detail que roda o
 // firmware em WebAssembly (sim/smalltv-wasm.js), com clima, hora, focos, Pomodoro e os estados de exemplo dos miniapps.
 (function () {
-  var root = window.SITE_ROOT || '';
+  var root = window.SITE_ROOT || '', en = window.SITE_LANG === 'en';
+  function T(pt, ing) { return en ? ing : pt; }
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FW_ATUAL = '1.27.0';
   // protótipo: simulador e prévias da 1.27.1 (ícone do clima animado nos pacotes de clima)
@@ -10,18 +11,19 @@
   var ARQ1271 = { bento: 1, 'bebas-gigante': 1 };  // pacotes que mudaram na 1.27.1 (Bebas: máxima/mínima numa linha)
   var NOVOS = ['aquario', 'fogueira', 'inverno', 'gato-soneca', 'astronauta', 'janela'];
   var DESTAQUE = NOVOS.concat(['globo', 'quartinho', 'koi', 'odisseia-estelar']);
-  var ESTILOS = [['all', 'Todos'], ['anim', 'Animados'], ['pixel', 'Pixel art'], ['digital', 'Digital'], ['analogico', 'Analógico'], ['retro', 'Retrô'], ['esportivo', 'Esportivo'], ['builtin', 'Já no relógio']];
-  var ESTILO_APP = { vidro: 'Vidro', player: 'Player', mini: 'Mini', trio: 'Trio', arcade: 'Arcade', 'clawd-rosto': 'Rosto do Clawd', clawd: 'Clawd', codex: 'Codex', 'clawd-mesa': 'Clawd na mesa', combinado: 'Claude e Codex' };
+  var ESTILOS = en ? [['all', 'All'], ['anim', 'Animated'], ['pixel', 'Pixel art'], ['digital', 'Digital'], ['analogico', 'Analog'], ['retro', 'Retro'], ['esportivo', 'Sporty'], ['builtin', 'On the clock']]
+    : [['all', 'Todos'], ['anim', 'Animados'], ['pixel', 'Pixel art'], ['digital', 'Digital'], ['analogico', 'Analógico'], ['retro', 'Retrô'], ['esportivo', 'Esportivo'], ['builtin', 'Já no relógio']];
+  var ESTILO_APP = { vidro: T('Vidro', 'Glass'), player: 'Player', mini: 'Mini', trio: 'Trio', arcade: 'Arcade', 'clawd-rosto': T('Rosto do Clawd', 'Clawd face'), clawd: 'Clawd', codex: 'Codex', 'clawd-mesa': T('Clawd na mesa', 'Clawd at the desk'), combinado: T('Claude e Codex', 'Claude and Codex') };
   var LCD = [6, 10];  // embutidos com o tom verde
   var WX = {
-    sol: { n: 'Sol', t: 23.4, tmin: 14, tmax: 27, hum: 44, code: 1, rainIn: 0 },
-    chuva: { n: 'Chuva', t: 19, tmin: 15, tmax: 21, hum: 86, code: 61, rainIn: 0 },
-    tempestade: { n: 'Tempestade', t: 18, tmin: 14, tmax: 20, hum: 94, code: 95, rainIn: 5 },
-    frio: { n: 'Frio', t: 8, tmin: 4, tmax: 12, hum: 65, code: 3, rainIn: 0 },
-    neve: { n: 'Neve', t: -2, tmin: -5, tmax: 1, hum: 80, code: 71, rainIn: 0 }
+    sol: { n: T('Sol', 'Sun'), t: 23.4, tmin: 14, tmax: 27, hum: 44, code: 1, rainIn: 0 },
+    chuva: { n: T('Chuva', 'Rain'), t: 19, tmin: 15, tmax: 21, hum: 86, code: 61, rainIn: 0 },
+    tempestade: { n: T('Tempestade', 'Storm'), t: 18, tmin: 14, tmax: 20, hum: 94, code: 95, rainIn: 5 },
+    frio: { n: T('Frio', 'Cold'), t: 8, tmin: 4, tmax: 12, hum: 65, code: 3, rainIn: 0 },
+    neve: { n: T('Neve', 'Snow'), t: -2, tmin: -5, tmax: 1, hum: 80, code: 71, rainIn: 0 }
   };
-  var HORAS = { manha: { n: 'Manhã', h: 8, m: 14, day: true }, tarde: { n: 'Tarde', h: 14, m: 37, day: true }, noite: { n: 'Noite', h: 21, m: 41, day: false } };
-  var FOCOS = { 0: 'Nenhum', 3: '3 de 8', 8: 'Meta batida' };
+  var HORAS = { manha: { n: T('Manhã', 'Morning'), h: 8, m: 14, day: true }, tarde: { n: T('Tarde', 'Afternoon'), h: 14, m: 37, day: true }, noite: { n: T('Noite', 'Night'), h: 21, m: 41, day: false } };
+  var FOCOS = { 0: T('Nenhum', 'None'), 3: T('3 de 8', '3 of 8'), 8: T('Meta batida', 'Goal reached') };
 
   var faces = [], packs = [], apps = [], estilo = 'all', ordem = 'novos', q = '';
   var $ = function (id) { return document.getElementById(id); };
@@ -37,7 +39,7 @@
   // ---------- prévia ao vivo ----------
   var simP = null, SIM = null;
   function getSim() {
-    if (!simP) simP = window.SmallTVSim.create(WASM).then(function (s) { SIM = s; s.setLang(0); s.setCity('Florianopolis'); return s; });
+    if (!simP) simP = window.SmallTVSim.create(WASM).then(function (s) { SIM = s; s.setLang(en ? 1 : 0); s.setCity('Florianopolis'); return s; });
     return simP;
   }
   var pv = null, raf = 0, t0 = 0, lastStep = -1, queue = [], lastQ = 0, ctx = null, token = 0;
@@ -129,22 +131,22 @@
     var c = $('lj-ctl'); c.textContent = ''; c.hidden = false;
     var it = pv.item;
     if (it.kind === 'app') {
-      if (pv.estados) c.appendChild(linha('Situação', pv.estados.map(function (e, i) { return [i, e.n]; }), 'estado'));
-      c.appendChild(linha('Hora', Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
+      if (pv.estados) c.appendChild(linha(T('Situação', 'State'), pv.estados.map(function (e, i) { return [i, (en && e.en) || e.n]; }), 'estado'));
+      c.appendChild(linha(T('Hora', 'Time'), Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
       return;
     }
-    c.appendChild(linha('Clima', Object.keys(WX).map(function (k) { return [k, WX[k].n]; }), 'wx'));
-    c.appendChild(linha('Hora', Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
-    c.appendChild(linha('Focos do dia', Object.keys(FOCOS).map(function (k) { return [+k, FOCOS[k]]; }), 'focos'));
-    c.appendChild(linha('Pomodoro', [[false, 'Parado'], [true, 'Em foco']], 'pomo'));
+    c.appendChild(linha(T('Clima', 'Weather'), Object.keys(WX).map(function (k) { return [k, WX[k].n]; }), 'wx'));
+    c.appendChild(linha(T('Hora', 'Time'), Object.keys(HORAS).map(function (k) { return [k, HORAS[k].n]; }), 'hora'));
+    c.appendChild(linha(T('Focos do dia', 'Focus today'), Object.keys(FOCOS).map(function (k) { return [+k, FOCOS[k]]; }), 'focos'));
+    c.appendChild(linha('Pomodoro', [[false, T('Parado', 'Stopped')], [true, T('Em foco', 'Focusing')]], 'pomo'));
     if (it.builtin) {
-      c.appendChild(linha('Formato', [[false, '24 h'], [true, '12 h']], 'h12'));
-      if (LCD.indexOf(it.idx) >= 0) c.appendChild(linha('Tom verde', [[false, 'Desligado'], [true, 'Ligado']], 'lcd'));
+      c.appendChild(linha(T('Formato', 'Format'), [[false, '24 h'], [true, '12 h']], 'h12'));
+      if (LCD.indexOf(it.idx) >= 0) c.appendChild(linha(T('Tom verde', 'Green tint'), [[false, T('Desligado', 'Off')], [true, T('Ligado', 'On')]], 'lcd'));
       else {
-        var d = el('div', 'lj-row'); d.appendChild(el('span', 'lb', 'Cor dos números'));
+        var d = el('div', 'lj-row'); d.appendChild(el('span', 'lb', T('Cor dos números', 'Digit color')));
         var g = el('div', 'seg cores');
         ['#f2f2f2', '#ff5a47', '#60c454', '#4aa3ff', '#ffc23d', '#c08bff'].forEach(function (h) {
-          var b = el('button', 'cor'); b.type = 'button'; b.style.background = h; b.setAttribute('aria-label', 'Cor ' + h);
+          var b = el('button', 'cor'); b.type = 'button'; b.style.background = h; b.setAttribute('aria-label', T('Cor ', 'Color ') + h);
           b.setAttribute('aria-pressed', (pv.cor || '#f2f2f2') === h); b.onclick = function () { muda('cor', h); };
           g.appendChild(b);
         });
@@ -158,26 +160,26 @@
   function abrir(it, grupo) {
     para();
     pv = { item: it, wx: 'sol', hora: 'tarde', focos: 3, pomo: false, lcd: false, cor: null, h12: false, estado: null, estados: null };
-    $('lj-s-img').src = it.anim && !still ? it.anim : it.preview; $('lj-s-img').alt = 'Prévia de ' + it.name;
+    $('lj-s-img').src = it.anim && !still ? it.anim : it.preview; $('lj-s-img').alt = T('Prévia de ', 'Preview of ') + it.name;
     $('lj-s-img').hidden = false; $('lj-live').hidden = true;
     $('lj-s-name').textContent = grupo && grupo.itens.length > 1 ? grupo.nome + ': ' + it.estilo : it.name;
     var por = $('lj-s-by'); por.textContent = '';
-    if (it.author) { por.appendChild(document.createTextNode('por ')); var a = el('button', 'autor', it.author); a.type = 'button'; a.onclick = function () { $('lj-sheet').close(); buscar(it.author); }; por.appendChild(a); }
-    else por.textContent = it.builtin ? 'Já vem no relógio' : '';
+    if (it.author) { por.appendChild(document.createTextNode(T('por ', 'by '))); var a = el('button', 'autor', it.author); a.type = 'button'; a.onclick = function () { $('lj-sheet').close(); buscar(it.author); }; por.appendChild(a); }
+    else por.textContent = it.builtin ? T('Já vem no relógio', 'Comes with the clock') : '';
     $('lj-s-desc').textContent = it.desc;
     $('lj-s-facts').textContent = '';
-    if (it.builtin) fact('Compatível', 'Vem em todas as versões', 'ok');
+    if (it.builtin) fact(T('Compatível', 'Compatible'), T('Vem em todas as versões', 'Included in every version'), 'ok');
     else {
-      fact('Compatível', verNum(it.fw) <= verNum(FW_ATUAL) ? 'Funciona na versão atual (' + curta(FW_ATUAL).replace(/\.0$/, '') + '), desde a ' + curta(it.fw) : 'Precisa da ' + curta(it.fw), 'ok');
-      fact('Ocupa no relógio', kb(it.size));
+      fact(T('Compatível', 'Compatible'), verNum(it.fw) <= verNum(FW_ATUAL) ? T('Funciona na versão atual (', 'Works on the current version (') + curta(FW_ATUAL).replace(/\.0$/, '') + T('), desde a ', '), since ') + curta(it.fw) : T('Precisa da ', 'Needs ') + curta(it.fw), 'ok');
+      fact(T('Ocupa no relógio', 'Space on the clock'), kb(it.size));
     }
-    if (grupo) fact('Precisa', grupo.precisa);
+    if (grupo) fact(T('Precisa', 'Needs'), grupo.precisa);
     var ac = $('lj-s-acts'); ac.textContent = '';
-    var ins = el('a', 'btn primary small', it.builtin ? 'Escolher no painel' : 'Instalar pelo painel'); ins.href = 'http://smalltv.local/'; ins.target = '_blank'; ins.rel = 'noopener';
+    var ins = el('a', 'btn primary small', it.builtin ? T('Escolher no painel', 'Pick it in the panel') : T('Instalar pelo painel', 'Install from the panel')); ins.href = 'http://smalltv.local/'; ins.target = '_blank'; ins.rel = 'noopener';
     ac.appendChild(ins);
-    if (it.doc) { var how = el('a', 'btn small', 'Como configurar'); how.href = it.doc; ac.appendChild(how); }
-    if (!it.builtin) { var d = el('a', 'btn small ghost', 'Baixar .json'); d.href = it.file; d.download = it.id + '.json'; ac.appendChild(d); }
-    $('lj-s-note').textContent = (it.builtin ? 'Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. Escolha na aba Relógio.' : 'Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. ' + (it.kind === 'app' ? 'Instale na aba Miniapps.' : 'Instale na aba Relógio, sem baixar nada.')) + (it.credit ? ' ' + it.credit : '');
+    if (it.doc) { var how = el('a', 'btn small', T('Como configurar', 'How to set it up')); how.href = it.doc; ac.appendChild(how); }
+    if (!it.builtin) { var d = el('a', 'btn small ghost', T('Baixar .json', 'Download .json')); d.href = it.file; d.download = it.id + '.json'; ac.appendChild(d); }
+    $('lj-s-note').textContent = (it.builtin ? T('Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. Escolha na aba Relógio.', 'Opens your clock\'s panel (smalltv.local), on the same Wi-Fi network. Pick it in the Clock tab.') : T('Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. ', 'Opens your clock\'s panel (smalltv.local), on the same Wi-Fi network. ') + (it.kind === 'app' ? T('Instale na aba Miniapps.', 'Install it in the Miniapps tab.') : T('Instale na aba Relógio, sem baixar nada.', 'Install it in the Clock tab, nothing to download.'))) + (it.credit ? ' ' + it.credit : '');
     parecidos(it);
     $('lj-ctl').hidden = true;
     var dlg = $('lj-sheet'); if (!dlg.open) dlg.showModal();
@@ -205,18 +207,18 @@
   // cartão no jeito das lojas de relógio de pixel: a tela num "aparelho", nome, categoria, autor e etiquetas
   function faceCard(f) {
     var c = el('button', 'lj-card'); c.type = 'button';
-    var pvw = el('div', 'pv'); var cb = el('div', 'cubo'); cb.appendChild(img(f.anim && !still ? f.anim : f.preview, 'Prévia de ' + f.name)); pvw.appendChild(cb);
-    if (f.novo) pvw.appendChild(el('span', 'lj-flag', 'NOVO'));
-    pvw.appendChild(el('span', 'play', 'Testar')); c.appendChild(pvw);
+    var pvw = el('div', 'pv'); var cb = el('div', 'cubo'); cb.appendChild(img(f.anim && !still ? f.anim : f.preview, T('Prévia de ', 'Preview of ') + f.name)); pvw.appendChild(cb);
+    if (f.novo) pvw.appendChild(el('span', 'lj-flag', T('NOVO', 'NEW')));
+    pvw.appendChild(el('span', 'play', T('Testar', 'Try it'))); c.appendChild(pvw);
     var bd = el('div', 'bd');
     bd.appendChild(el('h3', null, f.name));
     var mt = el('div', 'mt');
-    var cat = el('span', 'cat', ROTULO[(f.tags || [])[0]] || (f.builtin ? 'No firmware' : 'Mostrador')); mt.appendChild(cat);
+    var cat = el('span', 'cat', ROTULO[(f.tags || [])[0]] || (f.builtin ? T('No firmware', 'In the firmware') : T('Mostrador', 'Clock face'))); mt.appendChild(cat);
     mt.appendChild(el('span', 'au', f.builtin ? 'SmallTV PomoDesk' : (f.author || '')));
     bd.appendChild(mt);
     var bs = el('div', 'lj-badges');
-    if (f.builtin) bs.appendChild(el('span', 'lj-b fw', 'no relógio'));
-    if (f.anim) bs.appendChild(el('span', 'lj-b', 'animado'));
+    if (f.builtin) bs.appendChild(el('span', 'lj-b fw', T('no relógio', 'on the clock')));
+    if (f.anim) bs.appendChild(el('span', 'lj-b', T('animado', 'animated')));
     if (f.size) bs.appendChild(el('span', 'lj-b', kb(f.size)));
     bd.appendChild(bs);
     c.appendChild(bd);
@@ -226,7 +228,7 @@
   function appCard(grupo) {
     var cur = grupo.itens[0];
     var c = el('div', 'lj-card lj-app'); c.tabIndex = 0; c.setAttribute('role', 'button');
-    var pvw = el('div', 'pv'); var im = img(cur.preview, 'Prévia de ' + cur.name); var cb = el('div', 'cubo'); cb.appendChild(im); pvw.appendChild(cb); pvw.appendChild(el('span', 'play', 'Ao vivo')); c.appendChild(pvw);
+    var pvw = el('div', 'pv'); var im = img(cur.preview, T('Prévia de ', 'Preview of ') + cur.name); var cb = el('div', 'cubo'); cb.appendChild(im); pvw.appendChild(cb); pvw.appendChild(el('span', 'play', T('Ao vivo', 'Live'))); c.appendChild(pvw);
     var bd = el('div', 'bd'); bd.appendChild(el('h3', null, grupo.nome)); bd.appendChild(el('p', null, grupo.desc || cur.desc));
     if (grupo.itens.length > 1) {
       var st = el('div', 'styles');
@@ -237,7 +239,7 @@
       });
       bd.appendChild(st);
     }
-    bd.appendChild(el('div', 'lj-need', 'PRECISA: ' + grupo.precisa.toUpperCase()));
+    bd.appendChild(el('div', 'lj-need', T('PRECISA: ', 'NEEDS: ') + grupo.precisa.toUpperCase()));
     c.appendChild(bd);
     c.onclick = function () { abrir(cur, grupo); };
     c.onkeydown = function (e) { if (e.key === 'Enter') abrir(cur, grupo); };
@@ -253,16 +255,16 @@
   }
   var ORD = {
     novos: function (a, b) { return (b.novo - a.novo) || ((b.anim ? 1 : 0) - (a.anim ? 1 : 0)) || ((a.builtin ? 1 : 0) - (b.builtin ? 1 : 0)); },
-    nome: function (a, b) { return a.name.localeCompare(b.name, 'pt'); },
+    nome: function (a, b) { return a.name.localeCompare(b.name, en ? 'en' : 'pt'); },
     leves: function (a, b) { return (a.size || 0) - (b.size || 0); }
   };
   function desenha() {
     var g = $('lj-faces'); g.textContent = '';
     var l = faces.filter(filtra).sort(ORD[ordem]);
     l.forEach(function (f) { g.appendChild(faceCard(f)); });
-    if (!l.length) g.appendChild(el('p', 'lj-empty', 'Nada encontrado. Tente outra palavra ou outro estilo.'));
+    if (!l.length) g.appendChild(el('p', 'lj-empty', T('Nada encontrado. Tente outra palavra ou outro estilo.', 'Nothing found. Try another word or another style.')));
     $('lj-destaque').hidden = !!q || estilo !== 'all';
-    $('lj-faces-h').textContent = q || estilo !== 'all' ? l.length + (l.length === 1 ? ' mostrador' : ' mostradores') : 'Todos os mostradores';
+    $('lj-faces-h').textContent = q || estilo !== 'all' ? l.length + (l.length === 1 ? T(' mostrador', ' clock face') : T(' mostradores', ' clock faces')) : T('Todos os mostradores', 'All clock faces');
     ['lj-casa', 'lj-pc'].forEach(function (id) {
       $(id).querySelectorAll('.lj-card').forEach(function (c) { c.hidden = !!q && norm(c.textContent).indexOf(q) < 0; });
     });
@@ -292,7 +294,7 @@
     fetch(root + 'miniapps/index.json').then(function (r) { return r.json(); })
   ]).then(function (res) {
     packs = res[0].faces.map(function (f) {
-      return { kind: 'face', id: f.id, name: f.name, desc: f.desc, author: f.author, size: f.size, fw: f.fw, tags: f.tags || [],
+      return { kind: 'face', id: f.id, name: (en && f.name_en) || f.name, desc: (en && f.desc_en) || f.desc, author: f.author, size: f.size, fw: f.fw, tags: f.tags || [],
         file: ARQ1271[f.id] ? root + 'proto/cat1271/' + f.id + '.json' : base(f.file, 'catalog/'),
         preview: V1271[f.id] ? root + 'proto/cat1271/' + f.id + '.png' : base(f.preview, 'catalog/'),
         anim: V1271[f.id] ? root + 'proto/cat1271/' + f.id + '.gif' : (f.anim ? base(f.anim, 'catalog/') : null), novo: NOVOS.indexOf(f.id) >= 0 };
@@ -304,15 +306,15 @@
     dest.slice(0, 8).forEach(function (f) { $('lj-rail').appendChild(faceCard(f)); });
     apps = res[1].apps.map(function (a) {
       var est = a.id.replace(/^(musica|tokensmall|casa)-/, '');
-      return { kind: 'app', id: a.id, name: a.name, desc: a.desc, size: a.size, fw: a.fw, group: a.group, doc: a.doc, credit: a.credit, author: a.author,
+      return { kind: 'app', id: a.id, name: (en && a.name_en) || a.name, desc: (en && a.desc_en) || a.desc, size: a.size, fw: a.fw, group: a.group, doc: a.doc, credit: (en && a.credit_en) || a.credit, author: a.author,
         file: base(a.file, 'miniapps/'), preview: base(a.preview, 'miniapps/'), estilo: ESTILO_APP[est] || a.name };
     });
     var casa = apps.filter(function (a) { return a.group === 'casa'; });
     casa.forEach(function (a) { $('lj-casa').appendChild(appCard({ nome: a.name, itens: [a], precisa: 'Home Assistant' })); });
     var mus = apps.filter(function (a) { return a.group === 'musica'; });
     var ia = apps.filter(function (a) { return a.group === 'ia'; });
-    if (mus.length) $('lj-pc').appendChild(appCard({ nome: 'Música', desc: 'A música que toca no PC, com a capa do álbum e o progresso.', itens: mus, precisa: 'script no PC' }));
-    if (ia.length) $('lj-pc').appendChild(appCard({ nome: 'Uso de IA', desc: 'Quanto do limite do Claude, do Codex e do Antigravity você já usou, com mascotes.', itens: ia, precisa: 'TokenSmall no PC' }));
+    if (mus.length) $('lj-pc').appendChild(appCard({ nome: T('Música', 'Music'), desc: T('A música que toca no PC, com a capa do álbum e o progresso.', 'The music playing on your PC, with the album cover and progress.'), itens: mus, precisa: T('script no PC', 'PC script') }));
+    if (ia.length) $('lj-pc').appendChild(appCard({ nome: T('Uso de IA', 'AI usage'), desc: T('Quanto do limite do Claude, do Codex e do Antigravity você já usou, com mascotes.', 'How much of your Claude, Codex and Antigravity limits you have used, with mascots.'), itens: ia, precisa: T('TokenSmall no PC', 'TokenSmall on the PC') }));
     $('n-apps').textContent = casa.length + (mus.length ? 1 : 0) + (ia.length ? 1 : 0);
     desenha();
     var h = decodeURIComponent(location.hash.slice(1));

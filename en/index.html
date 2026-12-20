@@ -34,10 +34,23 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
 <link rel="stylesheet" href="../style.css?v=23">
 <style>
+.rec-card{display:flex;gap:16px;align-items:flex-start}
+.rec-card img{width:96px;height:96px;flex:none;border-radius:10px;image-rendering:pixelated;background:#000}
+.rec-card h3{margin:6px 0 6px}.rec-card p{margin:0;color:var(--muted)}
+@media(max-width:560px){.rec-card{flex-direction:column;align-items:stretch}.rec-card img{width:100%;height:auto;max-width:none}}
+.rec-tag{display:inline-block;font:600 11px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#ff5a47);border:1px solid currentColor;border-radius:99px;padding:4px 8px}
+
+/* Home: a day with SmallTV PomoDesk and why it is different */
+@media (min-width: 980px) { .pd-linha { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; } }
+@media (min-width: 760px) { .pd-pilares { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .pd-pilares { grid-template-columns: repeat(4, 1fr); } }
+</style>
+<link rel="stylesheet" href="../proto/home2.css?v=30">
+<style>
 /* Vitrine: grade de telas, h1 e títulos em fonte pixel, botões com canto de 8 px (pt e en) */
-.hero h1 { font-family: var(--pixel); font-weight: 400; letter-spacing: 0; line-height: 1.3; font-size: 24px; margin: 18px 0 22px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
-@media (min-width: 600px) { .hero h1 { font-size: 32px; } }
-@media (min-width: 900px) { .hero h1 { font-size: 40px; } }
+.pd-hero h1 { font-family: var(--pixel); font-weight: 400; letter-spacing: 0; line-height: 1.3; font-size: 24px; margin: 18px 0 22px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
+@media (min-width: 600px) { .pd-hero h1 { font-size: 32px; } }
+@media (min-width: 900px) { .pd-hero h1 { font-size: 40px; } }
 .btn, .pd-btn { border-radius: 8px; }
 .vt-h2 { font: 400 16px/1.3 var(--pixel); text-align: center; margin: 0 0 28px; text-wrap: balance; letter-spacing: 0; }
 @media (min-width: 760px) { .vt-h2 { font-size: 24px; margin-bottom: 36px; } }
@@ -67,18 +80,17 @@
 .vt-guia { margin: 0; font-size: 15px; color: var(--muted); }
 
 /* títulos das outras seções: Silkscreen, como o h1 e a grade */
-main h2 { font: 400 16px/1.35 var(--pixel); letter-spacing: 0; text-wrap: balance; overflow-wrap: normal; hyphens: none; margin-bottom: 20px; }
-@media (min-width: 760px) { main h2 { font-size: 24px; } }
-@media (min-width: 1100px) { main h2 { font-size: 32px; } }
-main h2.vt-h2 { margin-bottom: 28px; }
-@media (min-width: 760px) { main h2.vt-h2 { margin-bottom: 36px; } }
-main h3 { font-family: var(--sans); font-weight: 600; }
-.feature h3, .card h3 { letter-spacing: -0.01em; }
-section { padding: 56px 0; }
-@media (min-width: 900px) { section { padding: 72px 0; } }
+body.pd2 .pd-h { font: 400 16px/1.35 var(--pixel); letter-spacing: 0; margin-bottom: 16px; text-wrap: balance; overflow-wrap: normal; hyphens: none; }
+@media (min-width: 760px) { body.pd2 .pd-h { font-size: 24px; } }
+@media (min-width: 1100px) { body.pd2 .pd-h { font-size: 32px; } }
+body.pd2 .pd-sub { font-size: 17px; margin-bottom: 32px; }
+body.pd2 .pd-sec { padding: 56px 0; }
+@media (min-width: 940px) { body.pd2 .pd-sec { padding: 80px 0; } }
+body.pd2 .pd-quatro b, body.pd2 .pd-novos b, body.pd2 .pd-usa h3 { font-family: var(--sans); font-weight: 600; }
 </style>
 </head>
-<body>
+<body class="pd2">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-apps" viewBox="0 0 16 16"><path class="f" d="M2 1h4v1h-4zM10 1h4v1h-4zM1 2h2v1h-2zM4 2h3v1h-3zM9 2h6v4h-6zM1 3h1v2h-1zM3 3h4v2h-4zM1 5h6v1h-6zM2 6h4v1h-4zM10 6h4v1h-4zM2 9h4v1h-4zM10 9h4v1h-4zM1 10h6v4h-6zM9 10h6v1h-6zM9 11h2v2h-2zM13 11h2v2h-2zM9 13h6v1h-6zM2 14h4v1h-4zM10 14h4v1h-4z"/><path class="w" d="M3 2h1v1h-1zM2 3h1v2h-1z"/><path class="c" d="M11 11h2v2h-2z"/><path d="M2 0h4v1h-4zM10 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM14 1h1v1h-1zM0 2h1v4h-1zM7 2h2v4h-2zM15 2h1v4h-1zM1 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM14 6h1v1h-1zM2 7h4v2h-4zM10 7h4v2h-4zM1 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM0 10h1v4h-1zM7 10h2v4h-2zM15 10h1v4h-1zM1 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM14 14h1v1h-1zM2 15h4v1h-4zM10 15h4v1h-4z"/></symbol><symbol id="i-relogio" viewBox="0 0 16 16"><path class="f" d="M5 1h6v1h-6zM3 2h4v1h-4zM9 2h4v1h-4zM2 3h2v1h-2zM6 3h8v1h-8zM2 4h1v1h-1zM4 4h3v3h-3zM8 4h6v1h-6zM1 5h2v2h-2zM8 5h7v2h-7zM1 7h1v2h-1zM3 7h4v2h-4zM8 7h5v1h-5zM14 7h1v2h-1zM12 8h1v1h-1zM1 9h14v2h-14zM2 11h12v2h-12zM3 13h4v1h-4zM9 13h4v1h-4zM5 14h6v1h-6z"/><path class="w" d="M4 3h2v1h-2zM3 4h1v3h-1z"/><path class="c" d="M7 2h2v1h-2zM2 7h1v2h-1zM13 7h1v2h-1zM7 13h2v1h-2z"/><path class="k" d="M7 4h1v4h-1zM7 8h5v1h-5z"/><path d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v2h-1zM14 3h1v2h-1zM0 5h1v6h-1zM15 5h1v6h-1zM1 11h1v2h-1zM14 11h1v2h-1zM2 13h1v1h-1zM13 13h1v1h-1zM3 14h2v1h-2zM11 14h2v1h-2zM5 15h6v1h-6z"/></symbol><symbol id="i-ajustes" viewBox="0 0 16 16"><path class="f" d="M9 3h2v2h-2zM3 7h2v2h-2zM7 11h2v2h-2z"/><path class="k" d="M1 3h7v2h-7zM12 3h3v2h-3zM1 7h1v2h-1zM6 7h9v2h-9zM1 11h5v2h-5zM10 11h5v2h-5z"/><path d="M9 2h2v1h-2zM8 3h1v2h-1zM11 3h1v2h-1zM9 5h2v1h-2zM3 6h2v1h-2zM2 7h1v2h-1zM5 7h1v2h-1zM3 9h2v1h-2zM7 10h2v1h-2zM6 11h1v2h-1zM9 11h1v2h-1zM7 13h2v1h-2z"/></symbol></svg>
 
 <header class="top">
   <div class="wrap">
@@ -86,7 +98,7 @@ section { padding: 56px 0; }
     <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
     <nav class="nav">
       <a href="./" aria-current="page">Home</a>
-      <a href="gallery.html">Add-ons</a>
+      <a href="gallery.html">Store</a>
       <a href="mcp.html">MCP</a>
       <a href="docs.html">Docs</a>
       <a href="releases.html">Releases</a>
@@ -99,30 +111,36 @@ section { padding: 56px 0; }
 </header>
 
 <main>
-
-<div class="hero">
+<div class="hero pd-hero">
   <div class="wrap">
-    <div>
-      <div class="eyebrow">For the GeekMagic SmallTV Ultra</div>
-      <h1>Open firmware<br><em>that keeps growing.</em></h1>
-      <p class="lead">A focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps on your SmallTV Ultra, and every release adds more. No account, no cloud and no cable to install.</p>
-      <div class="btns">
-        <a class="btn primary" href="#install"><img class="px" src="../img/icons/download.svg" alt="">Install</a>
+    <div class="pd-hero-txt">
+      <div class="pd-kicker">Free firmware for the GeekMagic SmallTV Ultra</div>
+      <h1>Weather, focus, music and home <em>on your SmallTV Ultra</em></h1>
+      <p class="pd-lead">SmallTV PomoDesk replaces the factory software on GeekMagic's little cube. It shows the weather forecast, times your focus sessions, displays the music playing on your computer and gets the alerts from your home.</p>
+      <div class="pd-ctas">
+        <a class="pd-btn pd-btn-main" href="#install">Install for free</a>
+        <a class="pd-btn" href="gallery.html">Open the Store</a>
       </div>
-      <p class="meta">Free and open (GPL-3.0) · six languages · <a href="gallery.html">see the faces</a></p>
+      <ul class="pd-fatos">
+        <li>Installs from the browser, no cable</li>
+        <li>No account and no subscription</li>
+        <li>Open source (GPL-3.0)</li>
+      </ul>
     </div>
-    <div>
-      <div class="device" aria-label="Demo of the clock running">
-        <div class="screen">
-          <img class="px on" src="../img/hero-sim-en.gif" alt="Clock screens in sequence: Weather, Catnap, Flip turning the minute, AI usage, Forecast, Pomodoro, Christmas, Retro LCD lighting up green, Music, Aquarium, Matrix and Campfire" width="480" height="480">
+    <div class="pd-hero-dev">
+      <div class="pd-palco">
+        <div class="device" aria-label="Demo of the clock running">
+          <div class="screen">
+            <img class="px on" src="../img/hero-sim-en.gif" alt="Clock screens in sequence: Weather, Catnap, Flip turning the minute, AI usage, Forecast, Pomodoro, Christmas, Retro LCD lighting up green, Music, Aquarium, Matrix and Campfire" width="480" height="480">
+          </div>
         </div>
       </div>
-      <div class="device-caption">rendered by the firmware simulator</div>
+      <div class="device-caption">This is the firmware running in your browser</div>
     </div>
   </div>
 </div>
 
-<section id="telas">
+<section class="pd-sec" id="telas">
   <div class="wrap">
     <h2 class="vt-h2">A screen for every moment</h2>
     <div class="vt-grade">
@@ -133,75 +151,90 @@ section { padding: 56px 0; }
       <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="ia"><img class="px" src="../img/dia/en-ia.png" alt="Claude, Codex and Antigravity usage" width="240" height="240" loading="lazy"></div><span>AI usage</span></a>
       <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="casa"><img class="px" src="../img/dia/en-casa.png" alt="Washer finished notice" width="240" height="240" loading="lazy"></div><span>Home</span></a>
       <a class="vt-cartao" href="game.html"><div class="vt-tela" data-tela="tomatinho"><img class="px" src="../img/vitrine/en-tomatinho.png" alt="Clock face with the tomato and the focus plant" width="240" height="240" loading="lazy"></div><span>Tomato</span></a>
-      <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="loja"><img class="px" src="../img/vitrine/en-loja.png" alt="Four clock faces from the store" width="240" height="240" loading="lazy"></div><span>Store</span></a>
+      <a class="vt-cartao" href="gallery.html"><div class="vt-tela" data-tela="loja"><img class="px" src="../img/vitrine/en-loja.png" alt="Four clock faces from the Store" width="240" height="240" loading="lazy"></div><span>Store</span></a>
     </div>
   </div>
 </section>
 
-<section id="what">
+<section class="pd-sec pd-app" id="pd-app">
   <div class="wrap">
-    <h2>What it is</h2>
-    <div class="grid two">
-      <div class="card">
-        <h3>The clock: GeekMagic SmallTV Ultra</h3>
-        <p style="color:var(--muted);margin:0">A small desk cube with Wi-Fi and a 240×240 colour screen (ESP8266 chip and ST7789 display). From the factory it shows the time, weather and photos, with GeekMagic's closed firmware.</p>
+    <div class="pd-app-txt">
+      <div class="pd-kicker">Panel in the browser</div>
+      <h2 class="pd-h">Set everything up without an app</h2>
+      <p class="pd-sub">The SmallTV PomoDesk panel opens in the browser on your phone or computer, at <code>smalltv.local</code>. Nothing to install and no account to create.</p>
+      <ol class="pd-passos">
+        <li class="on"><b>Pick a clock face</b><span>Tap a face and it shows up on the clock right away.</span></li>
+        <li><b>See the miniapps</b><span>Music, AI usage and your home, each with its own screen.</span></li>
+        <li><b>Start a focus session</b><span>Play starts the Pomodoro and the clock turns into the timer.</span></li>
+      </ol>
+      <p class="pd-app-nota">These are screens from the real panel, version 1.27.</p>
+    </div>
+    <div class="pd-app-palco">
+      <div class="pd-cel">
+        <canvas width="780" height="1624" role="img" aria-label="Panel on a phone: a tap picks the Globe face, then the Miniapps tab and finally the Pomodoro play button"></canvas>
       </div>
-      <div class="card">
-        <h3>The firmware: SmallTV PomoDesk</h3>
-        <p style="color:var(--muted);margin:0">A new program for the same device, written from scratch and open on GitHub. You install it from the clock's own web page, like a regular update, and it gains clock faces, weather, a photo album, miniapps and a focus timer, with a tomato for a mascot.</p>
-      </div>
-    </div>
-    <h3 class="sub" id="device" style="margin-top:28px">Is this my device?</h3>
-    <p class="section-lead" style="margin-top:6px">Made and tested on the <strong>SmallTV Ultra</strong> (ESP8266); on the Ultra, the factory firmware is branded <em>Ultra</em> (its web page shows a version like <code>Ultra-V9.0.x</code>). The original SmallTV, which is not an Ultra, has not been tested yet. <strong>Do not flash</strong> the SmallTV Pro or other ESP32 / ESP32-C2 clocks.</p>
-    <p class="fine-print">For other models, the partner project <a href="https://github.com/giovi321/smalltv-mod">smalltv-mod</a> by giovi321 runs on five clocks from the same family.</p>
-  </div>
-</section>
-
-<section id="up-close">
-  <div class="wrap split-media">
-    <div class="anim" id="pomo-anim" role="img" aria-label="Animated Pomodoro screen" data-src="../img/pomodoro/en-" style="background-image:url(../img/pomodoro/en-foco.png);background-size:1200% 100%"></div>
-    <div class="pomo-text">
-      <h2>A timer you catch from the corner of your eye</h2>
-      <p class="section-lead">A ring fills up to the end of the focus phase, the end time stays on screen and the tomato follows along. Tap a state to see the clock screen, rendered by the project simulator with the same code as the firmware.</p>
-      <div class="tabs states" role="group">
-            <button type="button" data-state="foco" data-n="12" data-ms="350" data-cap="Focus: the red ring fills up until the end of the phase, with the countdown and the end time. The tomato concentrates next to the activity's object." data-sub="sped up" aria-pressed="true">Focus</button>
-            <button type="button" data-state="pausa" data-n="12" data-ms="350" data-cap="Short break: a green ring and the tomato relaxing with a coffee." data-sub="sped up" aria-pressed="false">Break</button>
-            <button type="button" data-state="longa" data-n="12" data-ms="350" data-cap="Long break: a blue ring, after finishing the cycle of focus sessions (the dots)." data-sub="sped up" aria-pressed="false">Long break</button>
-            <button type="button" data-state="pausado" data-n="2" data-ms="1000" data-cap="Paused: the numbers dim and the tomato naps until you resume." aria-pressed="false">Paused</button>
-            <button type="button" data-state="fim" data-n="6" data-ms="160" data-cap="Phase done: the tomato jumps for joy and the next phase shows up." aria-pressed="false">Phase done</button>
-          </div>
-      <p id="pomo-cap">Focus: the red ring fills up until the end of the phase, with the countdown and the end time. The tomato concentrates next to the activity's object. <span class="sub">(sped up)</span></p>
-      <p class="act-lead">In the panel you pick the focus activity, and its object shows up next to the tomato:</p>
-      <span class="acts"><span><img class="px" src="../img/icons/livro.svg" alt="">Read</span><span><img class="px" src="../img/icons/caderno.svg" alt="">Study</span><span><img class="px" src="../img/icons/notebook.svg" alt="">Code</span><span><img class="px" src="../img/icons/prancheta.svg" alt="">Tasks</span><span><img class="px" src="../img/icons/paleta.svg" alt="">Draw</span></span>
     </div>
   </div>
 </section>
 
-<section id="features">
+<section class="pd-sec pd-escuro" id="por-que">
   <div class="wrap">
-    <h2>What it does today</h2>
-    <div class="grid three">
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/grade.svg" alt=""></span>Home Assistant miniapps</h3><p>Show on the clock what your home reports: lights, plugs, the washer and whatever else you connect. The data stays on your network, with no cloud.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/sol.svg" alt=""></span>Weather</h3><p>From <a href="https://open-meteo.com/">Open-Meteo</a>, no sign-up or API key. A 5-day forecast, °C or °F, and a warning when rain starts within the hour.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/jogo/planta/dourada.svg" alt=""></span>Focus game</h3><p>Day streaks, a yearly garden, 10 achievements and a year of focus sessions kept on the clock. <a href="game.html">See the game</a>.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/foto.svg" alt=""></span>Photos and GIFs</h3><p>Upload them from the panel; the browser crops them to 240×240. The clock checks every GIF before showing it.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/lua.svg" alt=""></span>Night brightness</h3><p>The screen dims from sunset to sunrise, or on a schedule you pick.</p></div>
-      <div class="card feature" id="alexa"><h3><span class="ico"><img class="px" src="../img/icons/alexa.svg" alt=""></span>Alexa</h3><p>“Alexa, turn on Pomodoro”: start, pause and stop the timer by voice on your local network, with no account or skill. <a href="docs.html#alexa">How to set it up</a>.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/celular.svg" alt=""></span>Web panel</h3><p>On your phone or computer. Optional password, backup, diagnostics and one-tap updates, checked and signed before the firmware is replaced.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/globo.svg" alt=""></span>Six languages</h3><p>English, Portuguese and Spanish, with French, German and Russian in beta. Days, months and messages are translated, with accented letters on the screen.</p></div>
-      <div class="card feature"><h3><span class="ico"><img class="px" src="../img/icons/comemorando.svg" alt=""></span>Coming up</h3><p>Music, your AI usage and an on-screen companion are on the way. Follow along in <a href="news.html">News</a>.</p></div>
+    <h2 class="pd-h">Why not just use a tablet</h2>
+    <p class="pd-sub">An old tablet on the desk could show all of this, but it comes with notifications, a feed and a battery to charge. SmallTV PomoDesk just shows the information.</p>
+    <div class="pd-quatro">
+      <div><img class="pd-icor" src="../img/icons/celular.svg" alt="" width="16" height="16"><b>No notifications</b><p>It does not ring, buzz or open anything on its own. You look when you want to.</p></div>
+      <div><img class="pd-icor" src="../img/icons/globo.svg" alt="" width="16" height="16"><b>Stays on your network</b><p>Data goes from your computer or Home Assistant straight to the clock. There is no project server in between.</p></div>
+      <div><img class="pd-icor" src="../img/icons/livro.svg" alt="" width="16" height="16"><b>Open source</b><p>GPL-3.0 license. 84 releases published since October, and anyone can make clock faces in JSON.</p></div>
+      <div><img class="pd-icor" src="../img/icons/relogio.svg" alt="" width="16" height="16"><b>Try it first</b><p>The clock at the top of this page is the real firmware, compiled for the browser. In the Store, every clock face runs the same way.</p></div>
     </div>
   </div>
 </section>
 
-<section id="new-gallery">
+<section class="pd-sec" id="recentes">
   <div class="wrap">
-    <h2>Clock faces</h2>
-    <p class="section-lead">A set ships with the firmware, and the gallery has many more to install: Bento, Synthwave, Terminal, Aquarium, Station and others, with new ones every release. The panel installs each one without reflashing, and “Show on clock” tries it for 15 s without saving.</p>
-    <div class="shelf" id="shelf"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
-    <a class="btn primary" href="gallery.html">See the gallery</a>
+    <h2 class="pd-h">What's new in 1.27</h2>
+    <p class="pd-sub">1.27.0 is out now as a stable release. Update straight from the clock's panel, in Settings.</p>
+    <div class="pd-novos">
+      <article><img class="px" src="../proto/clima-en.png" alt="Weather face with the animated icon" width="240" height="240" loading="lazy"><div><b>Animated weather</b><p>Sun, clouds and rain in moving pixel art, with the moon and stars at night.</p></div></article>
+      <article><img class="px" src="../proto/wifi-en.png" alt="Wi-Fi setup screen" width="240" height="240" loading="lazy"><div><b>Up to three Wi-Fi networks</b><p>It joins the strongest one and, if it cannot connect, goes back to the previous one on its own.</p></div></article>
+      <article><img src="../proto/painel-en.png" alt="Panel on a phone with the tabs at the bottom" width="375" height="375" loading="lazy" style="image-rendering:auto"><div><b>New panel</b><p>Tabs at the bottom, filters for clock faces and a miniapp Store.</p></div></article>
+      <article><img class="px" src="../proto/foco-en.png" alt="Pomodoro screen on focus 2 of 4" width="240" height="240" loading="lazy"><div><b>Focus picks up again</b><p>If the power goes out or the firmware updates, the focus session carries on where it stopped.</p></div></article>
+    </div>
+    <p class="pd-mais"><a href="news.html">Every change in 1.27, with screenshots</a></p>
   </div>
 </section>
+
+<section class="pd-sec" id="galeria-nova">
+  <div class="wrap">
+    <h2 class="pd-h">Clock faces</h2>
+    <p class="pd-sub">13 come with the firmware and 44 more are in the Store. You install them from the clock's panel and can try each one here in the browser first.</p>
+    <div class="pd-mosaico">
+      <img class="px" src="../catalog/aquario.gif" alt="Aquarium" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/fogueira.gif" alt="Campfire" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/inverno.gif" alt="Christmas" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/gato-soneca.gif" alt="Catnap" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/astronauta.gif" alt="Astronaut" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/koi.gif" alt="Koi" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/globo.gif" alt="Globe" width="240" height="240" loading="lazy">
+      <img class="px" src="../catalog/quartinho.gif" alt="Little room" width="240" height="240" loading="lazy">
+    </div>
+    <p class="pd-mais"><a href="gallery.html">See them all in the Store</a></p>
+  </div>
+</section>
+
+<section class="pd-sec" id="funcoes">
+  <div class="wrap">
+    <h2 class="pd-h">Works with what you already have</h2>
+    <p class="pd-sub">No manufacturer app and no new account. The integrations talk to the clock over your network.</p>
+    <div class="pd-usa">
+      <div><img class="pd-icor" src="../img/icons/alexa.svg" alt="" width="16" height="16"><h3>Home</h3><ul><li>Home Assistant: lights, plugs and the washer</li><li>Alexa: "Alexa, turn on Pomodoro", no skill and no account</li></ul></div>
+      <div><img class="pd-icor" src="../img/icons/notebook.svg" alt="" width="16" height="16"><h3>Computer</h3><ul><li>Music from Spotify and Windows, with the cover</li><li>Claude, Codex and Antigravity usage</li><li>Your own data, with a Python tool</li></ul></div>
+      <div><img class="pd-icor" src="../img/icons/sol.svg" alt="" width="16" height="16"><h3>Every day</h3><ul><li>Weather and forecast from Open-Meteo</li><li>Photos sent from your phone, fitted to the screen</li><li>A dimmer screen at night or on the schedule you pick</li></ul></div>
+      <div><img class="pd-icor" src="../img/icons/tomate.svg" alt="" width="16" height="16"><h3>Focus</h3><ul><li>Pomodoro with goals, day streaks and 10 achievements</li><li>A garden that grows with every focus session (<a href="game.html">see the game</a>)</li><li>Portuguese, English, Spanish, French, German and Russian</li></ul></div>
+    </div>
+  </div>
+</section>
+
 
 <section class="vt-instalar" id="install">
   <div class="wrap">
@@ -217,7 +250,7 @@ section { padding: 56px 0; }
     </div>
     <p class="vt-versao"><span id="rel-ver">Latest stable version</span><span id="rel-name" hidden></span><span id="rel-info" hidden></span></p>
     <ul class="vt-avisos">
-      <li><strong>SmallTV Ultra</strong> (ESP8266) only. <strong>Do not flash</strong> the SmallTV Pro or other ESP32 / ESP32-C2 clocks.</li>
+      <li><strong>SmallTV Ultra</strong> (ESP8266) only. <strong>Do not flash</strong> the SmallTV Pro or other ESP32 models.</li>
       <li>Installing formats the file storage: <strong>photos from the factory firmware are not kept</strong>.</li>
       <li>If Wi-Fi does not connect, do not unplug the clock to try again: 3 restarts in a row open <a href="docs.html#recuperacao">recovery mode</a>.</li>
     </ul>
@@ -252,7 +285,6 @@ section { padding: 56px 0; }
     </div>
   </div>
 </section>
-
 </main>
 
 <footer>
@@ -265,7 +297,7 @@ section { padding: 56px 0; }
       <nav class="foot-nav" aria-label="Site">
         <h3>Site</h3>
         <a href="./">Home</a>
-        <a href="gallery.html">Add-ons</a>
+        <a href="gallery.html">Store</a>
         <a href="mcp.html">MCP</a>
         <a href="docs.html">Docs</a>
         <a href="releases.html">Releases</a>
@@ -284,9 +316,11 @@ section { padding: 56px 0; }
   </div>
 </footer>
 
+<script>if (/relogio=preto/.test(location.search)) document.body.classList.add("relogio-preto");</script>
 <script src="../faces.js?v=0b04f8b5"></script>
 <script src="../sim/smalltv-wasm.js?v=127d65db"></script>
 <script src="../sim/sim-ui.js?v=60ec2c8c"></script>
+<script src="../proto/celular.js?v=5"></script>
 <script src="../site.js?v=9"></script>
 <script src="../vitrine.js?v=2"></script>
 </body>
