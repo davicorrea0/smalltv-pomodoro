@@ -1,0 +1,81 @@
+{
+  "capa": 1,
+  "estados": [
+    {
+      "n": "Sem dados",
+      "en": "No data",
+      "es": "Sin datos",
+      "envios": []
+    },
+    {
+      "n": "YouTube 12,4K",
+      "en": "YouTube 12.4K",
+      "es": "YouTube 12,4K",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "so_n": "12,4K",
+            "so_r": "yt"
+          }
+        }
+      ]
+    },
+    {
+      "n": "GitHub 987",
+      "en": "GitHub 987",
+      "es": "GitHub 987",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "so_n": "987",
+            "so_r": "gh"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Falha na leitura",
+      "en": "Read failed",
+      "es": "Fallo de lectura",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "so_n": "--",
+            "so_r": "yt"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Zero de verdade",
+      "en": "Real zero",
+      "es": "Cero real",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "so_n": "0",
+            "so_r": "gh"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Pior caso: 1,23M",
+      "en": "Worst case: 1.23M",
+      "es": "Peor caso: 1,23M",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "so_n": "1,23M",
+            "so_r": "yt"
+          }
+        }
+      ]
+    }
+  ]
+}

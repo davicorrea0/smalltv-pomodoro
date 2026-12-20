@@ -1,0 +1,259 @@
+{
+  "format": 2,
+  "author": "davicorrea0",
+  "id": "social-contador",
+  "name": "Social",
+  "name_en": "Social",
+  "name_es": "Social",
+  "desc": "Inscritos do YouTube ou seguidores do GitHub em numero grande, uma rede por vez",
+  "desc_en": "YouTube subscribers or GitHub followers as a big number, one network at a time",
+  "desc_es": "Suscriptores de YouTube o seguidores de GitHub en numero grande, una red a la vez",
+  "bg": "#1b2033",
+  "sprites": {
+    "s_tv": {
+      "pal": {
+        "o": "#14202e",
+        "b": "#f6f0e2",
+        "s": "#1d3150",
+        "h": "#4a6a96",
+        "p": "#ff7058",
+        "k": "#14202e",
+        "d": "#cfc3ad"
+      },
+      "px": [
+        "....o......o....",
+        ".....o....o.....",
+        "......o..o......",
+        ".oooooooooooooo.",
+        "obbbbbbbbbbbbbbo",
+        "obshhsssssssbbbo",
+        "obshsppsssssbkbo",
+        "obssspppssssbbbo",
+        "obsssppppsssbkbo",
+        "obssspppssssbbbo",
+        "obsssppsssssbdbo",
+        "obssssssssssbdbo",
+        "obbbbbbbbbbbbbbo",
+        ".oooooooooooooo.",
+        "...oo......oo...",
+        "................"
+      ]
+    },
+    "s_cod": {
+      "pal": {
+        "o": "#14202e",
+        "c": "#f6f0e2"
+      },
+      "px": [
+        "................",
+        "................",
+        "................",
+        "....cc....cc....",
+        "...ccoo..c.cc...",
+        "..ccoo...co.cc..",
+        ".ccoo...c.o..cc.",
+        "ccoo....co....cc",
+        "cco....c.o....cc",
+        ".cc....co....cco",
+        "..cc..c.o...ccoo",
+        "...cc.co...ccoo.",
+        "....cc.o..ccoo..",
+        ".....oo....oo...",
+        "................",
+        "................"
+      ]
+    },
+    "s_sem": {
+      "pal": {
+        "o": "#14202e"
+      },
+      "px": [
+        ".....oooooo.....",
+        "....oooooooo....",
+        "...ooo....ooo...",
+        "...oo......oo...",
+        "...........oo...",
+        "..........ooo...",
+        ".........ooo....",
+        "........ooo.....",
+        ".......ooo......",
+        ".......oo.......",
+        ".......oo.......",
+        "................",
+        ".......oo.......",
+        ".......oo.......",
+        "................",
+        "................"
+      ]
+    }
+  },
+  "layers": [
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 88,
+      "color": "#ff7058",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 88,
+      "color": "#9b87ff",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 88,
+      "color": "#ffb020",
+      "when": "!x.so_r"
+    },
+    {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 88,
+      "color": "#ffb020",
+      "when": "x.so_n=--"
+    },
+    {
+      "type": "sprite",
+      "x": 16,
+      "y": 20,
+      "sprite": "s_tv",
+      "size": 3,
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "sprite",
+      "x": 16,
+      "y": 20,
+      "sprite": "s_cod",
+      "size": 3,
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "sprite",
+      "x": 16,
+      "y": 20,
+      "sprite": "s_sem",
+      "size": 3,
+      "when": "!x.so_r"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 24,
+      "font": "pixel",
+      "size": 3,
+      "color": "#14202e",
+      "text": "YOUTUBE",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 24,
+      "font": "pixel",
+      "size": 3,
+      "color": "#14202e",
+      "text": "GITHUB",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 24,
+      "font": "pixel",
+      "size": 3,
+      "color": "#14202e",
+      "text": "SOCIAL",
+      "when": "!x.so_r"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 56,
+      "font": "pixel",
+      "size": 2,
+      "color": "#14202e",
+      "text": {
+        "pt": "INSCRITOS",
+        "en": "SUBSCRIBERS",
+        "es": "SUSCRIPTORES"
+      },
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 56,
+      "font": "pixel",
+      "size": 2,
+      "color": "#14202e",
+      "text": {
+        "pt": "SEGUIDORES",
+        "en": "FOLLOWERS",
+        "es": "SEGUIDORES"
+      },
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "text",
+      "x": 80,
+      "y": 56,
+      "font": "pixel",
+      "size": 2,
+      "color": "#14202e",
+      "text": {
+        "pt": "SEM DADOS",
+        "en": "NO DATA",
+        "es": "SIN DATOS"
+      },
+      "when": "!x.so_r"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 110,
+      "font": "pixel",
+      "size": 7,
+      "align": "center",
+      "color": "#f4f6ff",
+      "text": "{x.so_n}"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 178,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#ffc233",
+      "text": {
+        "pt": "SEM LEITURA",
+        "en": "NO READING",
+        "es": "SIN LECTURA"
+      },
+      "when": "x.so_n=--"
+    },
+    {
+      "type": "text",
+      "x": 228,
+      "y": 212,
+      "font": "pixel",
+      "size": 2,
+      "align": "right",
+      "color": "#f4f6ff",
+      "text": "{HH}:{MM}"
+    }
+  ]
+}

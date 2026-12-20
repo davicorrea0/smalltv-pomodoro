@@ -1,0 +1,19 @@
+{
+ "status": 403,
+ "headers": {
+  "Content-Type": "application/json; charset=UTF-8"
+ },
+ "body": {
+  "error": {
+   "code": 403,
+   "message": "The request cannot be completed because you have exceeded your quota.",
+   "errors": [
+    {
+     "message": "The request cannot be completed because you have exceeded your quota.",
+     "domain": "youtube.quota",
+     "reason": "quotaExceeded"
+    }
+   ]
+  }
+ }
+}

@@ -573,8 +573,9 @@ static void exemplos(Tela *tela) {
     {"../docs/exemplos/musica-player.json", "miniapps-estados/musica-player.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
     {"../docs/exemplos/musica-vidro.json", "miniapps-estados/musica-vidro.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
     {"../docs/exemplos/musica-mini.json", "miniapps-estados/musica-mini.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
+    {"../miniapps/social/social-contador.json", "miniapps-estados/social-contador.json", "so_n,so_r"},
   };
-  std::vector<std::vector<std::string>> enviosCasos[6];
+  std::vector<std::vector<std::string>> enviosCasos[7];
   appDataClear();
   UiState st = estado();
   st.ms = 0xFFFF0000u;  // atravessa a volta do millis()
@@ -625,8 +626,9 @@ static void exemplos(Tela *tela) {
     caso++;
   }
   // os quatro exemplos (casa 12 + música 5 = 17 campos). O Uso de IA usa 9: 8 de uso e ritmo (um envio) e tk_ale, dos
-  // hooks do Claude Code (o Antigravity, quando aparece, soma mais 2 no mesmo envio). 17 + 9 = 26 de 30. O envio recusado é
-  // recusado inteiro, e o que já estava gravado fica como está.
+  // hooks do Claude Code (o Antigravity, quando aparece, soma mais 2 no mesmo envio). 17 + 9 = 26 de 30. O Social usa 2
+  // (so_n, so_r): 28, e os 2 do Antigravity fecham 30. O envio recusado é recusado inteiro, e o que já estava gravado fica
+  // como está.
   appDataClear();
   for (int k = 0; k < 4; k++) {
     CHECK(enviosCasos[k].size() > 1 && !enviosCasos[k][1].empty(), "%s sem primeiro estado de dados", casos[k].estados);
@@ -640,7 +642,8 @@ static void exemplos(Tela *tela) {
     if (uso == nullptr) {
       const char *alerta = put(ia[7][1], st.ms);
       CHECK((alerta == nullptr) == cabeAlerta, "tk_ale junto com a casa, a musica e o tokensmall: armazem de %d campos, esperado %s", (int)APPDATA_FIELDS, cabeAlerta ? "caber" : "recusar");
-      CHECK(!put("{\"ttl\":900,\"values\":{\"ex1\":1,\"ex2\":2,\"ex3\":3,\"ex4\":4}}", st.ms), "4 extras fecham 30");
+      CHECK(!put(enviosCasos[6][1][0], st.ms), "social (2 campos) junto com a casa, a musica e o tokensmall: nao coube");
+      CHECK(!put("{\"ttl\":900,\"values\":{\"tk_a5\":\"91\",\"tk_a5r\":\"1h10\"}}", st.ms), "os 2 do Antigravity fecham 30");
       CHECK(put("{\"ttl\":900,\"values\":{\"extra31\":1}}", st.ms), "o 31o campo deveria ser recusado");
     }
     appDataClear();
