@@ -1,0 +1,32 @@
+# Testes dos programas Python do PC (miniapps/musica e miniapps/tokensmall). Só biblioteca padrão, sem rede.
+name: python
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'miniapps/**'
+      - '.github/workflows/python.yml'
+  pull_request:
+    paths:
+      - 'miniapps/**'
+      - '.github/workflows/python.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Testes do musica e do tokensmall
+        run: |
+          python -I miniapps/musica/test_musica.py
+          python -I miniapps/tokensmall/test_tokensmall.py
