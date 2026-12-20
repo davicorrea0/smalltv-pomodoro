@@ -1,0 +1,264 @@
+{
+ "format": 1,
+ "id": "clima-chines",
+ "name": "Clima em chinês (exemplo)",
+ "desc": "Temperatura e umidade com rótulos em chinês. Letras: Fusion Pixel (OFL)",
+ "author": "davicorrea0",
+ "bg": "#000000",
+ "sprites": {
+  "mes1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "..xxxxxxxx",
+    "..x......x",
+    "..x......x",
+    "..xxxxxxxx",
+    "..x......x",
+    "..x......x",
+    "..xxxxxxxx",
+    "..x......x",
+    ".x.......x",
+    ".x.......x",
+    "x......xxx"
+   ]
+  },
+  "dia1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    ".xxxxxxxxx",
+    ".x.......x",
+    ".x.......x",
+    ".x.......x",
+    ".x.......x",
+    ".xxxxxxxxx",
+    ".x.......x",
+    ".x.......x",
+    ".x.......x",
+    ".x.......x",
+    ".xxxxxxxxx"
+   ]
+  },
+  "temp1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    ".x...........x...xxxxx.",
+    ".xxxxxxxxx....x..x...x.",
+    "x................xxxxx.",
+    ".xxxxxxxx...x....x...x.",
+    ".............x...xxxxx.",
+    "xxxxxxxxx..............",
+    "........x.......xxxxxxx",
+    "........x....x..x.x.x.x",
+    "........x.x..x..x.x.x.x",
+    "........x.x.x...x.x.x.x",
+    ".........x..x..xxxxxxxx"
+   ]
+  },
+  "umid1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "x..xxxxxxx........x....",
+    ".x.x.....x...xxxxxxxxxx",
+    "...xxxxxxx...x..x...x..",
+    "x..x.....x...xxxxxxxxxx",
+    ".x.xxxxxxx...x..x...x..",
+    ".....x.x.....x..xxxxx..",
+    "..x..x.x..x..x.........",
+    ".x.x.x.x.x...x.xxxxxxx.",
+    ".x..xx.xx....x..x...x..",
+    "x....x.x.....x...xxx...",
+    "x.xxxxxxxxx.x.xxx...xxx"
+   ]
+  },
+  "chuva1": {
+   "pal": {
+    "x": "#5ac8fa"
+   },
+   "px": [
+    "....x.......xxxxxxxxxxx",
+    "xxxxxxxxxxx......x.....",
+    "...x.............x.....",
+    "..x.........xxxxxxxxxxx",
+    "..xxxxxxxx..x....x....x",
+    ".xx......x..x.x..x.x..x",
+    "x.xxxxxxxx..x..x.x..x.x",
+    "..x......x..x....x....x",
+    "..xxxxxxxx..x.x..x.x..x",
+    "..x......x..x..x.x..x.x",
+    "..x....xxx..x....x....x"
+   ]
+  },
+  "sem1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "..x......xx..xxxxxxxxx.",
+    "xxxxx.xxx........x.....",
+    ".x....x..........x.....",
+    "x.x...xxxxx......x.....",
+    "xxxxx.x..x..xxxxxxxxxxx",
+    "..x..x...x......x.x....",
+    ".xxxxxxxxx......x.x....",
+    ".x.......x.....x..x....",
+    ".xxxxxxxxx.....x..x...x",
+    ".x.......x....x...x...x",
+    ".xxxxxxxxx..xx....xxxxx"
+   ]
+  },
+  "sem2": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    ".xxxxxxxxx...x.........",
+    ".....x.......xxxxxxxxx.",
+    ".....x......x..........",
+    ".....x.......xxxxxxxx..",
+    "xxxxxxxxxxx............",
+    ".....x......xxxxxxxxx..",
+    "....x.x.............x..",
+    "....x.x.............x..",
+    "...x...x............x.x",
+    "..x.....x...........x.x",
+    "xx.......xx..........x."
+   ]
+  }
+ },
+ "layers": [
+  {
+   "type": "text",
+   "x": 120,
+   "y": 12,
+   "font": "bebas",
+   "size": 72,
+   "align": "center",
+   "color": "accent",
+   "text": "{HH}:{MM}"
+  },
+  {
+   "type": "text",
+   "x": 59,
+   "y": 92,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "{MO}"
+  },
+  {
+   "type": "sprite",
+   "sprite": "mes1",
+   "x": 96,
+   "y": 92,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 124,
+   "y": 92,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "{DD}"
+  },
+  {
+   "type": "sprite",
+   "sprite": "dia1",
+   "x": 161,
+   "y": 92,
+   "size": 2
+  },
+  {
+   "type": "rect",
+   "x": 20,
+   "y": 124,
+   "w": 200,
+   "h": 2,
+   "color": "card2"
+  },
+  {
+   "type": "sprite",
+   "sprite": "temp1",
+   "x": 41,
+   "y": 136,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 78,
+   "y": 162,
+   "font": "bebas",
+   "size": 40,
+   "align": "right",
+   "color": "text",
+   "text": "{TEMP}"
+  },
+  {
+   "type": "text",
+   "x": 81,
+   "y": 164,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "°"
+  },
+  {
+   "type": "sprite",
+   "sprite": "umid1",
+   "x": 153,
+   "y": 136,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 190,
+   "y": 162,
+   "font": "bebas",
+   "size": 40,
+   "align": "right",
+   "color": "text",
+   "text": "{HUM}"
+  },
+  {
+   "type": "text",
+   "x": 193,
+   "y": 181,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "%"
+  },
+  {
+   "type": "sprite",
+   "sprite": "chuva1",
+   "x": 97,
+   "y": 208,
+   "size": 2,
+   "when": "rain"
+  },
+  {
+   "type": "sprite",
+   "sprite": "sem1",
+   "x": 73,
+   "y": 208,
+   "size": 2,
+   "when": "noweather"
+  },
+  {
+   "type": "sprite",
+   "sprite": "sem2",
+   "x": 121,
+   "y": 208,
+   "size": 2,
+   "when": "noweather"
+  }
+ ]
+}
