@@ -56,6 +56,7 @@ done
 g++ -std=c++17 -fsanitize=address,undefined -g -w wifi_fallback_test.cpp -o "$T/wifi_fallback"
 "$T/wifi_fallback"
 [ -n "${GEN:-}" ] || node wifi_conexao_fonte_test.cjs
+[ -n "${GEN:-}" ] || node idiomas_gerar_test.cjs  # gerador de idiomas: acentos pt/es da fonte da tela
 g++ -std=c++17 -fsanitize=address,undefined -g -w redes_salvas_test.cpp -o "$T/redes_salvas"
 "$T/redes_salvas"
 g++ -std=c++17 -fsanitize=address,undefined -g -w warm_test.cpp -o "$T/warm"

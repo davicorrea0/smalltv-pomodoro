@@ -103,7 +103,7 @@ static void paintRows(void *c) {
 const char *lcdLabel(uint8_t kind) {
   if (kind == 2) return "TOMATE   WORLD   CHRONO";
   if (kind == 3) return "TOMATE   CITY   CHRONO";
-  return kind ? tr("TOMATE   PREVISAO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONOSTICO   4 DIAS") : "TOMATE   ALARM   CHRONO";
+  return kind ? tr("TOMATE   PREVISÃO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONÓSTICO   4 DÍAS") : "TOMATE   ALARM   CHRONO";
 }
 
 void themeForecastLcd(const UiState &s, bool full) {
@@ -117,7 +117,7 @@ void themeForecastLcd(const UiState &s, bool full) {
   }
   // linha de cima: cidade e hora em DSEG7 (segmentos fantasma: troca sem apagar)
   char t[24];
-  snprintf(t, sizeof t, "%.13s", s.city && s.city[0] ? s.city : tr("PREVISAO", "FORECAST", "PRONOSTICO"));
+  snprintf(t, sizeof t, "%.13s", s.city && s.city[0] ? s.city : tr("PREVISÃO", "FORECAST", "PRONÓSTICO"));
   for (char *p = t; *p; p++)
     if (*p >= 'a' && *p <= 'z') *p -= 32;
   if (changed(cB, t)) {
@@ -150,7 +150,7 @@ void themeForecastLcd(const UiState &s, bool full) {
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(14, ROW_Y - 4, 212, 4 * ROW_H + 2, LCD_BG);
     textC(120, 120, 2, LCD_ON, !s.weatherOn ? tr("SEM CLIMA", "NO WEATHER", "SIN CLIMA")
-                               : s.wx.fail  ? tr("INDISPONIVEL", "UNAVAILABLE", "NO DISPONIBLE")
+                               : s.wx.fail  ? tr("INDISPONÍVEL", "UNAVAILABLE", "NO DISPONIBLE")
                                             : tr("BUSCANDO", "FETCHING", "BUSCANDO"));
     return;
   }

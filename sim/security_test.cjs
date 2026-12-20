@@ -303,14 +303,14 @@ int main(){
  }
  reset();send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(opens==1&&writes==1&&written==1);
  // foto sem memória para conferir: fica salva e o envio avisa; arquivo recusado pelo decodificador: apagado
- reset();jpgRes=JPG_NOMEM;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==0&&uploadError.length()&&uploadError!="JPG fora do padrao"&&LittleFS.exists("/image/photo.jpg"));
- reset();jpgRes=JPG_BAD;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==1&&uploadError=="JPG fora do padrao");
+ reset();jpgRes=JPG_NOMEM;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==0&&uploadError.length()&&uploadError!="JPG fora do padrão"&&LittleFS.exists("/image/photo.jpg"));
+ reset();jpgRes=JPG_BAD;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==1&&uploadError=="JPG fora do padrão");
  reset();jpgRes=JPG_OK;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==0&&!uploadError.length());
  reset();event.filename="a..b.jpg";send(handleUpload,UPLOAD_FILE_START);assert(uploadPath=="/image/a.b.jpg");
  reset();send(handleUpload,UPLOAD_FILE_START);event.currentSize=3*1024*1024+1;send(handleUpload,UPLOAD_FILE_WRITE);assert(!writes&&deletes==1&&!photoGate.active);
  // teto de envio: o 100º item entra; depois, nome novo recusa nos três idiomas sem criar parcial, mas substituição entra
  reset();album.resize(99,"/image/existente.jpg");event.filename="novo.jpg";send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(opens==1&&writes==1&&!uploadError.length()&&LittleFS.exists("/image/novo.jpg"));
- const char*full[]={"Album cheio (maximo 100 fotos e GIFs): apague alguns","Album full (100 photos and GIFs at most): delete some","Album lleno (maximo 100 fotos y GIF): borra algunos"};
+ const char*full[]={"Álbum cheio (100 fotos e GIFs): apague alguns","Album full (100 photos and GIFs): delete some","Álbum lleno (100 fotos y GIF): borra algunos"};
  for(int l=0;l<3;l++){reset();language=l;album.resize(100,"/image/existente.jpg");event.filename="novo.jpg";send(handleUpload,UPLOAD_FILE_START);assert(uploadError==full[l]&&uploadPath==""&&!opens&&!writes&&!deletes&&!LittleFS.exists("/image/novo.jpg")&&!photoGate.active);}
  reset();album.resize(100,"/image/existente.jpg");fsFiles.push_back("/image/existente.jpg");event.filename="existente.jpg";send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(opens==1&&writes==1&&!uploadError.length()&&LittleFS.exists("/image/existente.jpg"));
  // teto do rebuild não remove o excedente da flash

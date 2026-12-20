@@ -22,9 +22,9 @@ Adafruit_GFX *G = nullptr;
 
 
 // ---------- idioma ----------
-static const char WD_L[6][7][5] PROGMEM = {{"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"},
+static const char WD_L[6][7][5] PROGMEM = {{"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"},
                                            {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"},
-                                           {"DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"},
+                                           {"DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"},
                                            {"SO", "MO", "DI", "MI", "DO", "FR", "SA"},
                                            {"ВС", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"},
                                            {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"}};
@@ -33,11 +33,11 @@ static const char MO_L[6][12][7] PROGMEM = {{"JAN", "FEV", "MAR", "ABR", "MAI", 
                                             {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"},
                                             {"JAN", "FEB", "MRZ", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"},
                                             {"ЯНВ", "ФЕВ", "МАР", "АПР", "МАЙ", "ИЮН", "ИЮЛ", "АВГ", "СЕН", "ОКТ", "НОЯ", "ДЕК"},
-                                            {"JAN", "FEV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOU", "SEP", "OCT", "NOV", "DEC"}};
+                                            {"JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"}};
 static uint16_t rowBuf[240] __attribute__((aligned(4)));
 uint16_t *uiRowBuf() { return rowBuf; }
 uint8_t uiLang = 0;
-char WD[7][5] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"};  // português até o uiSetLang
+char WD[7][5] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"};  // português até o uiSetLang
 char MO[12][7] = {"JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"};
 void uiSetLang(uint8_t lang) {
   uiLang = lang <= 5 ? lang : 0;
@@ -471,7 +471,7 @@ const char *rainSoonText(uint8_t m) {
 }
 
 const char *weatherText(int c) {
-  if (c == 0) return tr("Ceu limpo", "Clear sky", "Despejado");
+  if (c == 0) return tr("Céu limpo", "Clear sky", "Despejado");
   if (c <= 2) return tr("Poucas nuvens", "Few clouds", "Poco nuboso");
   if (c == 3) return tr("Nublado", "Cloudy", "Nublado");
   if (c == 45 || c == 48) return tr("Neblina", "Fog", "Niebla");
@@ -1296,7 +1296,7 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
   bootLast = -1;
   G->fillScreen(BG);
   const uint16_t status = connected ? SHORT : WORK;
-  textC(120, 12, 1, recovery ? WORK : status, recovery ? tr("MODO DE RECUPERACAO", "RECOVERY MODE", "MODO DE RECUPERACION")
+  textC(120, 12, 1, recovery ? WORK : status, recovery ? tr("MODO DE RECUPERAÇÃO", "RECOVERY MODE", "MODO DE RECUPERACIÓN")
       : connected ? tr("CELULAR CONECTADO", "PHONE CONNECTED", "CELULAR CONECTADO")
       : tr("CONFIGURE O WI-FI", "SET UP WI-FI", "CONFIGURA EL WI-FI"));
   mascot(50, 32, 2, FACE_HAPPY);
@@ -1333,12 +1333,12 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
       text(141, 149, 1, TEXT, tr("o painel", "the panel", "el panel"));
     } else {
       text(141, 125, 1, TEXT, tr("Se o portal", "If the portal", "Si el portal"));
-      text(141, 137, 1, TEXT, tr("nao abrir,", "stays closed,", "no se abre,"));
+      text(141, 137, 1, TEXT, tr("não abrir,", "stays closed,", "no se abre,"));
       text(141, 149, 1, TEXT, tr("escaneie o QR", "scan this QR", "escanea el QR"));
     }
     text(141, 176, 2, TEXT, tr("Abrir", "Open", "Abrir"));
     text(141, 195, 2, TEXT, tr("painel", "panel", "panel"));
-    textC(120, 230, 1, MUTED, recovery ? tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envia firmware desde el panel")
+    textC(120, 230, 1, MUTED, recovery ? tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envía firmware desde el panel")
         : tr("Escolha o Wi-Fi de casa", "Choose your home Wi-Fi", "Elige tu Wi-Fi de casa"));
   } else {
     text(141, 125, 1, TEXT, tr("Escaneie para", "Scan to join", "Escanea para"));
@@ -1396,7 +1396,7 @@ void uiColorTest() {
     G->fillRect(i * 60 + 4, 26, 52, 160, c[i]);
     textC(i * 60 + 30, 194, 1, TEXT, n[i]);
   }
-  textC(120, 218, 1, MUTED, tr("o 1o deve ser vermelho e o", "the 1st should be red and the", "la 1a debe ser roja y el"));
+  textC(120, 218, 1, MUTED, tr("o 1º deve ser vermelho e o", "the 1st should be red and the", "la 1.ª debe ser roja y el"));
   textC(120, 228, 1, MUTED, tr("fundo preto", "background black", "fondo negro"));
 }
 
@@ -1420,8 +1420,8 @@ void uiVcomTest(uint8_t vcom, bool full) {
           if (on) G->drawPixel(x0 + x, y0 + y, GRAY);
         }
     }
-    textC(120, 218, 1, MUTED, tr("mova ate a estampa parar", "move until the pattern stops", "mueve hasta que no tiemble"));
-    textC(120, 228, 1, MUTED, tr("de tremer", "flickering", "el patron"));
+    textC(120, 218, 1, MUTED, tr("mova até a estampa parar", "move until the pattern stops", "mueve hasta que no tiemble"));
+    textC(120, 228, 1, MUTED, tr("de tremer", "flickering", "el patrón"));
   }
   int mv = 100 + 25 * vcom;  // registrador VCOMS do ST7789: 0,100 V + 25 mV por passo
   char v[20];
@@ -1470,7 +1470,7 @@ void uiUpdateBegin() {
   G->fillRect(OTA_X + OTA_W - 2, OTA_Y + 2, 2, h - 4, MUTED);
   otaBar(0);
   textC(120, 100, 1, MUTED, tr("recebendo o firmware", "receiving the firmware", "recibiendo el firmware"));
-  textC(120, 196, 2, SUN, tr("Nao desligue", "Do not unplug", "No lo desconectes"));
+  textC(120, 196, 2, SUN, tr("Não desligue", "Do not unplug", "No lo desconectes"));
   uiUpdateProgress(0, true);
 }
 
@@ -1492,15 +1492,15 @@ void uiUpdateDone() {
   mascot(96, 18, 3, FACE_HAPPY, BG);
   G->fillRect(0, 72, 240, 40, BG);
   textC(120, 76, 2, SHORT, tr("Reiniciando", "Restarting", "Reiniciando"));
-  textC(120, 100, 1, MUTED, tr("a versao nova ja vai abrir", "the new version opens next", "la version nueva ya abre"));
-  textC(120, 220, 1, MUTED, tr("ate o relogio voltar", "until the clock is back", "hasta que el reloj vuelva"));
+  textC(120, 100, 1, MUTED, tr("a versão nova já vai abrir", "the new version opens next", "la versión nueva ya abre"));
+  textC(120, 220, 1, MUTED, tr("até o relógio voltar", "until the clock is back", "hasta que el reloj vuelva"));
 }
 
 void uiUpdateFail() {
   if (screen == SCR_OTA && otaPx < 0) return;  // a falha já está na tela
-  otaFrame(FACE_RELAX, tr("Nao atualizou", "Update failed", "No se actualizo"), WORK);
-  textC(120, 112, 2, TEXT, tr("Nada mudou", "Nothing changed", "Nada cambio"));
-  textC(120, 146, 1, MUTED, tr("O relogio segue na versao atual.", "The clock keeps its version.", "El reloj sigue en su version."));
+  otaFrame(FACE_RELAX, tr("Não atualizou", "Update failed", "No se actualizó"), WORK);
+  textC(120, 112, 2, TEXT, tr("Nada mudou", "Nothing changed", "Nada cambió"));
+  textC(120, 146, 1, MUTED, tr("O relógio segue na versão atual.", "The clock keeps its version.", "El reloj sigue en su versión."));
   textC(120, 160, 1, MUTED, tr("O motivo aparece no navegador.", "The reason is in the browser.", "El motivo sale en el navegador."));
   textC(120, 196, 2, SUN, tr("Tente de novo", "Try again", "Intenta de nuevo"));
 }

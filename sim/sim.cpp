@@ -1468,7 +1468,8 @@ static int testGlifosTextoUtf8() {
     {"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x9F", 0xE1},
     {"\xC3\x84", 0x8E}, {"\xC3\x96", 0x99}, {"\xC3\x9C", 0x9A}, {"\xD0\x90", 0x100},
     {"\xC3\xA9", 0x82}, {"\xC3\x87", 0x80}, {"\xC3\x80", UTF8_LAT}, {"\xC3\x83", UTF8_LAT + 3},
-    {"\xC3\xA3", UTF8_LAT + 18}, {"\xC3\xA7", UTF8_LAT + 20}
+    {"\xC3\xA3", UTF8_LAT + 18}, {"\xC3\xA7", UTF8_LAT + 20}, {"\xC2\xBF", 0xA8}, {"\xC2\xA1", 0xAD},
+    {"\xC2\xBA", 0xA7}, {"\xC2\xAA", 0xA6}
   };
   const uint16_t cor = uiRgb(243, 231, 201);
   for (int sz = 1; sz <= 2; sz++)
@@ -1680,7 +1681,7 @@ static int testIdiomaTela() {
     fails += strcmp(WD[1], dias[l]) || strcmp(MO[2], meses[l]);
   }
   uiSetLang(5);
-  fails += uiLang != 5 || strcmp(WD[1], "LUN") || strcmp(MO[1], "FEV") || strcmp(MO[7], "AOU") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
+  fails += uiLang != 5 || strcmp(WD[1], "LUN") || strcmp(MO[1], u8"FÉV") || strcmp(MO[7], u8"AOÛ") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
   uiSetLang(6);
   fails += uiLang != 0 || strcmp(WD[1], "SEG") || strcmp(MO[3], "ABR") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "PT");
 
@@ -1729,6 +1730,60 @@ static bool utf8Valido(const char *texto) {
   return true;
 }
 
+// Acentos do português e do espanhol na tela: o texto acentuado ocupa a mesma largura que o sem acento, mas os pixels
+// mudam (o sinal aparece), e ¿ ¡ º ª saem da CP437. Grava as telas acentos-<idioma>-* para a prévia em pt, es, fr e de.
+static int testAcentosTela() {
+  int fails = 0;
+  const uint8_t lang = uiLang;
+  const uint16_t cor = uiRgb(243, 231, 201);
+  struct Par { const char *com, *sem; } pares[] = {
+    {u8"Previsão", "Previsao"}, {u8"RECUPERAÇÃO", "RECUPERACAO"}, {u8"PRONÓSTICO", "PRONOSTICO"},
+    {u8"relógio", "relogio"}, {u8"SÁB MIÉ", "SAB MIE"}, {u8"o 1º", "o 1o"}, {u8"¿Borrar?", " Borrar?"}, {u8"¡meta!", " meta!"},
+  };
+  for (const Par &p : pares) {
+    Frame a, b;
+    uiBegin(&a); text(10, 10, 2, cor, p.com);
+    uiBegin(&b); text(10, 10, 2, cor, p.sem);
+    if (textW(p.com, 2) != textW(p.sem, 2) || !memcmp(a.px, b.px, sizeof a.px)) {
+      printf("acento %s FALHOU\n", p.sem);
+      fails++;
+    }
+  }
+  const uint8_t idiomas[] = {0, 2, 5, 3};
+  const char *sigla[] = {"pt", "es", "fr", "de"};
+  for (int i = 0; i < 4; i++) {
+    uiSetLang(idiomas[i]);
+    char nome[64];
+    UiState st = base(14, 37, 25);
+    st.now.tm_wday = 5; st.city = ""; st.theme = THEME_FORECAST;  // sexta: o 2º dia é sábado
+    snprintf(nome, sizeof nome, "acentos-%s-previsao", sigla[i]);
+    shot(nome, st, false);
+    st.city = u8"São Paulo"; st.theme = THEME_FORECAST_CARDS;
+    snprintf(nome, sizeof nome, "acentos-%s-previsao-cartoes", sigla[i]);
+    shot(nome, st, false);
+    st = base(14, 37, 25);
+    st.now.tm_wday = 3; st.theme = THEME_ANALOG;  // quarta: MIÉ no espanhol
+    snprintf(nome, sizeof nome, "acentos-%s-analogico", sigla[i]);
+    shot(nome, st, false);
+    st.theme = THEME_WEATHER; st.wx.ok = false; st.wx.fail = true;
+    snprintf(nome, sizeof nome, "acentos-%s-clima-indisponivel", sigla[i]);
+    shot(nome, st, false);
+    Frame *f = new Frame();
+    uiBegin(f);
+    uiUpdateFail();
+    snprintf(nome, sizeof nome, "acentos-%s-ota-falhou", sigla[i]);
+    save(*f, nome);
+    uiBegin(f);
+    uiWifiSetup("SmallTV-Recuperacao", "AbCd2345", "192.168.4.1", false, true);
+    snprintf(nome, sizeof nome, "acentos-%s-recuperacao", sigla[i]);
+    save(*f, nome);
+    delete f;
+  }
+  uiSetLang(lang);
+  printf("acentos na tela: %s (pt/es com sinal na mesma largura, ¿ ¡ º; telas acentos-pt/es/fr/de)\n", fails ? "FALHOU" : "ok");
+  return fails;
+}
+
 static int testTraducoes() {
   int fails = 0;
   const uint8_t lang = uiLang;
@@ -1754,7 +1809,7 @@ static int testTraducoes() {
   fails += !igual(tr("PAUSA", "BREAK", "PAUSA"), "PAUSE");
   fails += !igual(tr("Conectando Wi-Fi", "Connecting Wi-Fi", "Conectando Wi-Fi"), "Wi-Fi verbinden");
   fails += !igual(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"), "Firmware aktualisieren");
-  fails += !igual(tr("GIF invalido", "Invalid GIF", "GIF no valido"), u8"GIF ungültig");
+  fails += !igual(tr("GIF inválido", "Invalid GIF", "GIF inválido"), u8"GIF ungültig");
   retorno = tr("__SEM_TR__", "FALLBACK", "ALTERNATIVA");
   fails += !igual(retorno, "FALLBACK");
 
@@ -1763,7 +1818,7 @@ static int testTraducoes() {
   fails += !igual(tr("PAUSA", "BREAK", "PAUSA"), u8"ПЕРЕРЫВ");
   fails += !igual(tr("Conectando Wi-Fi", "Connecting Wi-Fi", "Conectando Wi-Fi"), u8"Подключение Wi-Fi");
   fails += !igual(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"), u8"Обновить прошивку");
-  fails += !igual(tr("GIF invalido", "Invalid GIF", "GIF no valido"), u8"Неверный GIF");
+  fails += !igual(tr("GIF inválido", "Invalid GIF", "GIF inválido"), u8"Неверный GIF");
   retorno = tr("__SEM_TR__", "FALLBACK", "ALTERNATIVA");
   fails += !igual(retorno, "FALLBACK");
 
@@ -1787,10 +1842,10 @@ static int testTraducoes() {
     uiBegin(f);
     uiWifiSetup("SmallTV-Pomodoro", "AbCd2345", "192.168.4.1", false, false);
     save(*f, l == 3 ? "idioma-de-msg-wifi" : "idioma-ru-msg-wifi");
-    uiError(tr("GIF invalido", "Invalid GIF", "GIF no valido"));
+    uiError(tr("GIF inválido", "Invalid GIF", "GIF inválido"));
     save(*f, l == 3 ? "idioma-de-msg-erro" : "idioma-ru-msg-erro");
     uiMessage(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"),
-              tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envia firmware desde el panel"), "", "");
+              tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envía firmware desde el panel"), "", "");
     save(*f, l == 3 ? "idioma-de-msg-atualizacao" : "idioma-ru-msg-atualizacao");
     delete f;
   }
@@ -2013,6 +2068,7 @@ int main() {
   int fails = 0;
   fails += testIdiomaTela();
   fails += testTraducoes();
+  fails += testAcentosTela();
   fails += checkSetupQr();
   for (int t = 0; t < THEME_COUNT; t++) {
     UiState st = base(14, 58, 50);

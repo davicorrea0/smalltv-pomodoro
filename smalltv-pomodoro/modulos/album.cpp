@@ -453,7 +453,7 @@ bool showAlbumItem(const String &f) {
   curFile = f;
   if (isGif(f)) {
     if (!validGif(f)) {
-      uiError(tr("GIF fora do padrao", "Unsupported GIF", "GIF fuera de norma"));
+      uiError(tr("GIF fora do padrão", "Unsupported GIF", "GIF fuera de norma"));
       return false;
     }
     diagBlkSample();  // minblk: o maior bloco antes do GIF (e antes de albumMakeRoom soltar o pacote)
@@ -464,7 +464,7 @@ bool showAlbumItem(const String &f) {
     if (gif && !gifRender.rgb) gifRender.rgb = (uint8_t *)malloc(256 * 3);
     if (!gif) {
       diagNoMem(1);
-      uiError(tr("Sem memoria p/ GIF", "No memory for GIF", "Sin memoria p/ GIF"));
+      uiError(tr("Sem memória p/ GIF", "No memory for GIF", "Sin memoria p/ GIF"));
       return true;  // mantém a tela de aviso até o próximo item
     }
     gif->begin(GIF_PALETTE_RGB565_BE);
@@ -473,7 +473,7 @@ bool showAlbumItem(const String &f) {
       delete gif;
       gif = nullptr;
       albumGifRenderFree(gifRender);
-      uiError(tr("GIF invalido", "Invalid GIF", "GIF invalido"));
+      uiError(tr("GIF inválido", "Invalid GIF", "GIF inválido"));
       return false;
     }
     albumClockSync();
@@ -502,8 +502,8 @@ bool showAlbumItem(const String &f) {
     }
     if (r == JPG_NOMEM) {
       diagNoMem(0);
-      uiError(tr("Sem memoria p/ foto", "No memory for photo", "Sin memoria p/ foto"));  // o próximo item tenta de novo
-    } else if (r == JPG_BAD) uiError(tr("JPG invalido", "Invalid JPG", "JPG invalido"));
+      uiError(tr("Sem memória p/ foto", "No memory for photo", "Sin memoria p/ foto"));  // o próximo item tenta de novo
+    } else if (r == JPG_BAD) uiError(tr("JPG inválido", "Invalid JPG", "JPG inválido"));
   }
   return true;
 }
@@ -548,7 +548,7 @@ void albumLoop() {
       diagNoMem(1);
       releaseGif();
       curFile = "";
-      uiError(tr("Sem memoria p/ GIF", "No memory for GIF", "Sin memoria p/ GIF"));  // mantém inAlbum=true até o próximo item
+      uiError(tr("Sem memória p/ GIF", "No memory for GIF", "Sin memoria p/ GIF"));  // mantém inAlbum=true até o próximo item
       return;
     }
     stopAlbum();

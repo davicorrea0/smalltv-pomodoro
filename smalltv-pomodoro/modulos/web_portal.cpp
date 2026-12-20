@@ -696,7 +696,7 @@ static void handleUpload() {
     const String target = String(F("/image/")) + name;  // só vira uploadPath depois das recusas: abortar não pode apagar um arquivo que existia
     static_assert(ALBUM_MAX_UPLOAD == 100, "atualize tambem a mensagem de album cheio");
     if ((!albumListComplete || album.size() >= ALBUM_MAX_UPLOAD) && !LittleFS.exists(target)) {
-      uploadError = tr("Album cheio (maximo 100 fotos e GIFs): apague alguns", "Album full (100 photos and GIFs at most): delete some", "Album lleno (maximo 100 fotos y GIF): borra algunos");
+      uploadError = tr("Álbum cheio (100 fotos e GIFs): apague alguns", "Album full (100 photos and GIFs): delete some", "Álbum lleno (100 fotos y GIF): borra algunos");
       return;
     }
     FSInfo fi;
@@ -725,14 +725,14 @@ static void handleUpload() {
     if (up.status == UPLOAD_FILE_ABORTED && uploadPath.length()) LittleFS.remove(uploadPath);
     if (up.status == UPLOAD_FILE_END && !uploadError.length() && isGif(uploadPath) && !validGif(uploadPath)) {
       LittleFS.remove(uploadPath);
-      uploadError = tr("GIF fora do padrao", "Unsupported GIF", "GIF fuera de norma");
+      uploadError = tr("GIF fora do padrão", "Unsupported GIF", "GIF fuera de norma");
     } else if (up.status == UPLOAD_FILE_END && !uploadError.length() && isJpg(uploadPath)) {
       JpgResult r = validJpg(uploadPath);
       if (r == JPG_NOMEM) {  // falta de RAM não prova nada sobre o arquivo: a foto fica e o álbum a confere ao desenhar
-        uploadError = tr("Foto salva, mas sem memoria para conferir agora", "Photo saved, but no memory to check it now", "Foto guardada, pero sin memoria para comprobarla ahora");
+        uploadError = tr("Foto salva, mas sem memória p/ conferir agora", "Photo saved, but no memory to check it now", "Foto guardada, sin memoria para comprobarla");
       } else if (r != JPG_OK) {
         LittleFS.remove(uploadPath);
-        uploadError = tr("JPG fora do padrao", "Unsupported JPG", "JPG fuera de norma");
+        uploadError = tr("JPG fora do padrão", "Unsupported JPG", "JPG fuera de norma");
       }
     }
     rebuildAlbum();

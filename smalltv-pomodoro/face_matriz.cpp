@@ -31,7 +31,7 @@ static void weatherCard(const UiState &s, int x, int y) {
   } else {
     textC(cx, y + 50, 3, DIM, "--");
     textC(cx, y + 92, 1, MUTED, !s.weatherOn ? tr("desligado", "off", "apagado")
-                                : s.wx.fail  ? tr("indisponivel", "unavailable", "no disponible")
+                                : s.wx.fail  ? tr("indisponível", "unavailable", "no disponible")
                                              : tr("buscando...", "loading...", "buscando..."));
   }
 }
@@ -70,7 +70,7 @@ static void focusCard(const UiState &s, int x, int y) {
   G->fillRoundRect(bx, by, bw, 8, 4, CARD2);
   int fill = (done ? goal : s.today) * bw / goal;
   if (fill > 0) G->fillRoundRect(bx, by, fill < 8 ? 8 : fill, 8, 4, done ? SHORT : WORK);
-  if (done) textC(cx, y + 106, 1, SHORT, tr("meta batida!", "goal met!", "meta lograda!"));
+  if (done) textC(cx, y + 106, 1, SHORT, tr("meta batida!", "goal met!", "¡meta lograda!"));
   else {
     snprintf(g, sizeof g, tr("faltam %d", "%d to go", "faltan %d"), goal - s.today);
     textC(cx, y + 106, 1, MUTED, g);

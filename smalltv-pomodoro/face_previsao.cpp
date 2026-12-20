@@ -99,12 +99,12 @@ void themeForecast(const UiState &s, bool full) {
   }
   // título: cidade (ou "Previsão") e as colunas
   char t[28];
-  snprintf(t, sizeof t, "%.20s", s.city && s.city[0] ? s.city : tr("Previsao", "Forecast", "Pronostico"));
+  snprintf(t, sizeof t, "%.20s", s.city && s.city[0] ? s.city : tr("Previsão", "Forecast", "Pronóstico"));
   if (changed(cB, t)) {
     G->fillRect(0, 26, 240, 12, BG);
     text(10, 28, 1, TEXT, t);
-    textR(BAR_X - 6, 28, 1, MUTED, tr("MIN", "LOW", "MIN"));
-    text(BAR_X + BAR_W + 6, 28, 1, MUTED, tr("MAX", "HIGH", "MAX"));
+    textR(BAR_X - 6, 28, 1, MUTED, tr("MÍN", "LOW", "MÍN"));
+    text(BAR_X + BAR_W + 6, 28, 1, MUTED, tr("MÁX", "HIGH", "MÁX"));
   }
   // dias: só quando o clima muda, o dia vira ou o clima liga/desliga
   char key[24];
@@ -117,7 +117,7 @@ void themeForecast(const UiState &s, bool full) {
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, ROW_Y - 4, 240, 240 - ROW_Y + 4, BG);
     const char *m = !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
-                    : s.wx.fail  ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
+                    : s.wx.fail  ? tr("Clima indisponível", "Weather unavailable", "Clima no disponible")
                                  : tr("Buscando clima", "Fetching weather", "Buscando clima");
     textC(120, 112, textW(m, 2) <= 236 ? 2 : 1, MUTED, m);
     if (!s.weatherOn) textC(120, 140, 1, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"));

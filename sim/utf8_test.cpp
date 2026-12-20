@@ -83,6 +83,17 @@ int main() {
     confere(s, a.cp, 2);
   }
 
+  // ¡ ª « º » ¿ viram os glifos da CP437; os outros C2 xx (° incluído) continuam sumindo
+  {
+    struct { uint8_t segundo; uint16_t cp; } sinais[] = {{0xA1, 0xAD}, {0xAA, 0xA6}, {0xAB, 0xAE}, {0xBA, 0xA7}, {0xBB, 0xAF}, {0xBF, 0xA8}};
+    for (const auto &x : sinais) {
+      const unsigned char s[] = {0xC2, x.segundo, 0};
+      confere(s, x.cp, 2);
+    }
+    const unsigned char grau[] = {0xC2, 0xB0, 0};
+    confere(grau, 0, 2);
+  }
+
   // latin1Base inteira (U+00C0..U+00FF) contra o FOLD de face_mundo.cpp (maiúsculas; '.' = sem letra)
   {
     const char FOLD[65] = "AAAAAAACEEEEIIIIDNOOOOO.OUUUUY..AAAAAAACEEEEIIIIDNOOOOO.OUUUUY.Y";

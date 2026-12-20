@@ -34,6 +34,13 @@ static inline uint16_t utf8ToCp437(const unsigned char *&p) {
     return c;
   }
 
+  // Sinais do espanhol e do português que a CP437 tem (¡ ª « º » ¿); os outros C2 xx somem, como antes.
+  if (c == 0xC2) {
+    const uint8_t d = p[1];
+    const uint8_t g = d == 0xA1 ? 0xAD : d == 0xAA ? 0xA6 : d == 0xAB ? 0xAE : d == 0xBA ? 0xA7 : d == 0xBB ? 0xAF : d == 0xBF ? 0xA8 : 0;
+    if (g) { p += 2; return g; }
+  }
+
   if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {
     const uint8_t d = p[1];
     p += 2;

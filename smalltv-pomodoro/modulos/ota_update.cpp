@@ -349,16 +349,16 @@ void startRecovery() {
                  "<style>body{font:16px system-ui;background:#111;color:#eee;max-width:420px;margin:auto;padding:20px}"
                  "button,a{display:block;width:100%;box-sizing:border-box;text-align:center;padding:12px;margin:8px 0;border-radius:10px;"
                  "border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit;text-decoration:none}.p{background:#ff5a47;border:0;font-weight:700}</style><h2>");
-    p += tr("Modo de recuperacao", "Recovery mode", "Modo de recuperacion");
+    p += tr("Modo de recuperação", "Recovery mode", "Modo de recuperación");
     p += F("</h2><p>v" FW_VERSION " &middot; ");
     p += WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String(F("192.168.4.1"));
     p += F("</p><a class=p href=/update>");
     p += tr("Atualizar firmware", "Update firmware", "Actualizar firmware");
     p += F("</a><a href=/api/stats download=historico.json>");
-    p += tr("Baixar historico de focos", "Download focus history", "Descargar historial");
+    p += tr("Baixar histórico de focos", "Download focus history", "Descargar historial");
     p += F("</a><form method=post action=/rec/factory>");
     p += formTokenField(); p += F("<button>");
-    p += tr("Voltar aos ajustes de fabrica", "Reset settings to defaults", "Restablecer ajustes");
+    p += tr("Voltar aos ajustes de fábrica", "Reset settings to defaults", "Restablecer ajustes");
     p += F("</button></form><form method=post action=/rec/wifi>");
     p += formTokenField(); p += F("<button>");
     p += tr("Esquecer o Wi-Fi", "Forget Wi-Fi", "Olvidar el Wi-Fi");
@@ -366,7 +366,7 @@ void startRecovery() {
     p += formTokenField(); p += F("<button class=p>");
     p += tr("Reiniciar normalmente", "Restart normally", "Reiniciar normalmente");
     p += F("</button></form><form method=post action=/rec/wipe onsubmit=\"return confirm(this.dataset.q)\" data-q=\"");
-    p += tr("Apagar fotos, historico, ajustes e Wi-Fi?", "Erase photos, history, settings and Wi-Fi?", "Borrar fotos, historial, ajustes y Wi-Fi?");
+    p += tr("Apagar fotos, histórico, ajustes e Wi-Fi?", "Erase photos, history, settings and Wi-Fi?", "¿Borrar fotos, historial, ajustes y Wi-Fi?");
     p += F("\">");
     p += formTokenField(); p += F("<button>");
     p += tr("Apagar todos os dados pessoais", "Erase all personal data", "Borrar todos los datos personales");
