@@ -729,7 +729,7 @@ static void handleUpload() {
     } else if (up.status == UPLOAD_FILE_END && !uploadError.length() && isJpg(uploadPath)) {
       JpgResult r = validJpg(uploadPath);
       if (r == JPG_NOMEM) {  // falta de RAM não prova nada sobre o arquivo: a foto fica e o álbum a confere ao desenhar
-        uploadError = tr("Foto salva, mas sem memória p/ conferir agora", "Photo saved, but no memory to check it now", "Foto guardada, sin memoria para comprobarla");
+        uploadError = tr("Foto salva, sem memória para conferir agora", "Photo saved, but no memory to check it now", "Foto guardada, sin memoria para comprobarla");
       } else if (r != JPG_OK) {
         LittleFS.remove(uploadPath);
         uploadError = tr("JPG fora do padrão", "Unsupported JPG", "JPG fuera de norma");

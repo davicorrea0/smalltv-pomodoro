@@ -1753,12 +1753,14 @@ static int testAcentosTela() {
   }
   // o sinal da maiúscula fica acima da célula: virar de SÁB 28 FÉV 23:59 para DOM 01 MAR 00:00 no mesmo quadro não
   // pode deixar resto. O inglês (sem acento) vem primeiro e serve de controle: o que difere nele não é do acento.
+  // além dos temas da troca de idioma, Matriz e Palavras, que têm a barra de status com o dia
   static bool controle[240 * 240];
-  for (size_t t = 0; t < sizeof TEMAS_IDIOMA / sizeof TEMAS_IDIOMA[0]; t++)
+  const size_t nTemas = sizeof TEMAS_IDIOMA / sizeof TEMAS_IDIOMA[0];
+  for (size_t t = 0; t < nTemas + 2; t++)
     for (uint8_t l : {1, 0, 2, 3, 5}) {
       uiSetLang(l);
       UiState antes = base(23, 59, 30), depois = base(0, 0, 0);
-      antes.theme = depois.theme = TEMAS_IDIOMA[t];
+      antes.theme = depois.theme = t < nTemas ? TEMAS_IDIOMA[t] : t == nTemas ? THEME_MATRIX : THEME_WORDS;
       antes.now.tm_wday = 6; antes.now.tm_mon = 1; antes.now.tm_mday = 28;
       depois.now.tm_wday = 0; depois.now.tm_mon = 2; depois.now.tm_mday = 1;
       Frame *inc = new Frame(), *novo = new Frame();
@@ -1773,7 +1775,8 @@ static int testAcentosTela() {
           if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         }
       }
-      if (dif) { printf("resto de acento %s idioma %d: %d pixels em x %d..%d y %d..%d FALHOU\n", NOMES_IDIOMA[t], l, dif, x0, x1, y0, y1); fails++; }
+      if (dif) { printf("resto de acento %s idioma %d: %d pixels em x %d..%d y %d..%d FALHOU\n",
+                     t < nTemas ? NOMES_IDIOMA[t] : t == nTemas ? "matriz" : "palavras", l, dif, x0, x1, y0, y1); fails++; }
       delete inc; delete novo;
     }
 
@@ -1794,9 +1797,9 @@ static int testAcentosTela() {
     snprintf(nome, sizeof nome, "acentos-%s-analogico", sigla[i]);
     shot(nome, st, false);
     {  // sábado de fevereiro: SÁB, FÉV e o sinal acima da letra nos mostradores de data e dia da semana
-      const uint8_t temas[] = {THEME_FLIP, THEME_LCD, THEME_FORECAST_LCD, THEME_WORLD_WATCH};
-      const char *nomes[] = {"flip", "lcd-retro", "previsao-lcd", "mundo-relogio"};
-      for (int k = 0; k < 4; k++) {
+      const uint8_t temas[] = {THEME_FLIP, THEME_NEON, THEME_LCD, THEME_FORECAST_LCD, THEME_WORLD_WATCH, THEME_MATRIX};
+      const char *nomes[] = {"flip", "neon", "lcd-retro", "previsao-lcd", "mundo-relogio", "matriz"};
+      for (int k = 0; k < 6; k++) {
         UiState sab = base(14, 37, 25);
         sab.now.tm_wday = 6; sab.now.tm_mon = 1; sab.now.tm_mday = 28; sab.theme = temas[k];
         snprintf(nome, sizeof nome, "acentos-%s-%s", sigla[i], nomes[k]);
