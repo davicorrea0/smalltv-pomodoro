@@ -42,7 +42,7 @@
     <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
     <nav class="nav">
       <a href="./">Home</a>
-      <a href="gallery.html">Add-ons</a>
+      <a href="gallery.html">Store</a>
       <a href="mcp.html">MCP</a>
       <a href="docs.html" aria-current="page">Docs</a>
       <a href="releases.html">Releases</a>
@@ -176,7 +176,7 @@
 
   <div class="topic" id="clima"><h3>Weather and rain warning</h3>
    <ol class="steps"><li><p>Under <strong>Settings → Weather</strong>, turn on <em>Show weather</em>, type the city and tap <em>Search city</em>. Weather comes from Open-Meteo, with no sign-up or key.</p></li><li><p>When you pick the city, the <strong>time zone</strong> (with daylight saving) comes along. If the clock's does not match, the panel offers to fix it.</p></li><li><p>Turn on <em>Warn when rain is coming</em>: if rain should start within the next hour, the clock shows “rain 15 min” and the tomato opens its umbrella. Use <em>Temperature in °F</em> for Fahrenheit.</p></li></ol>
-   <img class="px" src="../docs/img/tomate-cenas.png" width="860" height="626" loading="lazy" alt="The tomato changes with time and weather: day, night, rain, snow, heat and goal reached" style="border-radius:8px;border:1px solid var(--line);width:100%;max-width:560px;margin:6px 0 10px">
+   
   </div>
 
   <div class="topic" id="brilho"><h3>Brightness: night, by the sun and warm color</h3>
@@ -219,7 +219,7 @@
    <p><strong>In version 1.28</strong>, while the firmware arrives over the network (panel, test versions or recovery mode), the screen shows <em>Updating</em>, the bar with the percentage and <strong>Do not unplug</strong>; at the end, <em>Restarting</em>. If the upload fails, <em>Update failed / Nothing changed</em> shows for 10 seconds and the clock goes back to its face; the browser shows the reason.</p>
    <div class="strip">
     <figure><img class="px" src="../docs/img/atualizacao/ota-updating-en.png" width="240" height="240" loading="lazy" alt="Updating, bar at 37% and Do not unplug"><figcaption>Uploading</figcaption></figure>
-    <figure><img class="px" src="../docs/img/atualizacao/ota-reiniciando.png" width="240" height="240" loading="lazy" alt="Restarting with the bar full"><figcaption>At the end (Portuguese)</figcaption></figure>
+    <figure><img class="px" src="../docs/img/atualizacao/ota-falha-en.png" width="240" height="240" loading="lazy" alt="Update failed, Nothing changed and Try again"><figcaption>If it fails</figcaption></figure>
    </div>
    <p>The <strong>SmallTV Loader</strong> is a small (~284 KB) firmware whose only job is to receive another firmware: it handles the first install when the factory clock refuses the file (<code>Not Enough Space</code>) and makes switching firmware easy (for example to try <a href="https://github.com/giovi321/smalltv-mod">smalltv-mod</a>, a partner project). It opens the <code>SmallTV-Loader</code> network, keeps the screen on with <code>192.168.4.1</code> and the progress bar, includes a Portuguese/English/Spanish upload page, and refuses truncated files, <code>.bin.gz</code> archives, or wrong-device images without changing anything. <a href="#backup">Back up</a> before switching.</p>
    <div class="btns" style="margin:12px 0">
@@ -298,7 +298,7 @@
       <nav class="foot-nav" aria-label="Site">
         <h3>Site</h3>
         <a href="./">Home</a>
-        <a href="gallery.html">Add-ons</a>
+        <a href="gallery.html">Store</a>
         <a href="mcp.html">MCP</a>
         <a href="docs.html">Docs</a>
         <a href="releases.html">Releases</a>

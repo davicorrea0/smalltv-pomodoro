@@ -4,34 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- seo: gerado por scripts/site-seo.cjs (repositório principal); não edite à mão -->
-<title>Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV PomoDesk</title>
-<meta name="description" content="Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV PomoDesk firmware, plus the ones built into the firmware. Full-size previews and .json download.">
+<title>SmallTV PomoDesk Store — clock faces and miniapps</title>
+<meta name="description" content="Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.">
 <link rel="canonical" href="https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html">
 <link rel="alternate" hreflang="pt-BR" href="https://davicorrea0.github.io/smalltv-pomodoro/galeria.html">
 <link rel="alternate" hreflang="en" href="https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SmallTV PomoDesk">
-<meta property="og:title" content="Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV PomoDesk">
-<meta property="og:description" content="Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV PomoDesk firmware, plus the ones built into the firmware. Full-size previews and .json download.">
+<meta property="og:title" content="SmallTV PomoDesk Store — clock faces and miniapps">
+<meta property="og:description" content="Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.">
 <meta property="og:url" content="https://davicorrea0.github.io/smalltv-pomodoro/en/gallery.html">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
 <meta property="og:image:width" content="1160">
 <meta property="og:image:height" content="950">
-<meta property="og:image:alt" content="Previews of the SmallTV PomoDesk built-in clock faces">
+<meta property="og:image:alt" content="SmallTV PomoDesk clock faces on the GeekMagic SmallTV Ultra">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Add-ons for the GeekMagic SmallTV Ultra: clock faces and more — SmallTV PomoDesk">
-<meta name="twitter:description" content="Clock faces to install on the GeekMagic SmallTV Ultra with the SmallTV PomoDesk firmware, plus the ones built into the firmware. Full-size previews and .json download.">
+<meta name="twitter:title" content="SmallTV PomoDesk Store — clock faces and miniapps">
+<meta name="twitter:description" content="Open source firmware for the GeekMagic SmallTV Ultra desk clock, always growing: a focus timer, animated clock faces, weather, a photo and GIF album and Home Assistant miniapps. No account, no cloud.">
 <meta name="twitter:image" content="https://davicorrea0.github.io/smalltv-pomodoro/img/mostradores.png">
-<meta name="twitter:image:alt" content="Previews of the SmallTV PomoDesk built-in clock faces">
+<meta name="twitter:image:alt" content="SmallTV PomoDesk clock faces on the GeekMagic SmallTV Ultra">
 <!-- /seo -->
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="../img/tomate.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Silkscreen&display=swap">
-<link rel="stylesheet" href="../style.css?v=21">
+<link rel="stylesheet" href="../style.css?v=23">
+<style>
+.rec-card{display:flex;gap:16px;align-items:flex-start}
+.rec-card img{width:96px;height:96px;flex:none;border-radius:10px;image-rendering:pixelated;background:#000}
+.rec-card h3{margin:6px 0 6px}.rec-card p{margin:0;color:var(--muted)}
+@media(max-width:560px){.rec-card{flex-direction:column;align-items:stretch}.rec-card img{width:100%;height:auto;max-width:none}}
+.rec-tag{display:inline-block;font:600 11px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#ff5a47);border:1px solid currentColor;border-radius:99px;padding:4px 8px}
+</style>
 </head>
 <body>
 
@@ -41,7 +48,7 @@
     <input type="checkbox" id="menu-t" class="menu-t" aria-label="Menu"><label for="menu-t" class="menu-b" title="Menu"><span></span></label>
     <nav class="nav">
       <a href="./">Home</a>
-      <a href="gallery.html" aria-current="page">Add-ons</a>
+      <a href="gallery.html" aria-current="page">Store</a>
       <a href="mcp.html">MCP</a>
       <a href="docs.html">Docs</a>
       <a href="releases.html">Releases</a>
@@ -54,167 +61,234 @@
 </header>
 
 <main>
-  <div class="page-head">
-    <div class="wrap">
-      <div class="eyebrow">Add-ons</div>
-      <h1>Clock faces and mini apps</h1>
-      <p>New faces to install, plus the <!--g:builtin-->13<!--/g--> that ship with the firmware. Previews are the clock's screen at real size (240×240), rendered by the same drawing engine as the firmware and scaled up pixel by pixel. Tap one to see it bigger.</p>
-      <div class="tabs" role="group" aria-label="Filter clock faces">
-        <button type="button" data-filter="all" aria-pressed="true">All <span class="count" id="n-all">70</span></button>
-        <button type="button" data-filter="pkg" aria-pressed="false">New <span class="count" id="n-pkg">44</span></button>
-        <button type="button" data-filter="builtin" aria-pressed="false">Built-in <span class="count" id="n-builtin">13</span></button>
-        <button type="button" data-filter="app" aria-pressed="false">Mini apps <span class="count" id="n-app">13</span></button>
-      </div>
-      <div class="tabs styles" role="group" aria-label="Filter by style">
-        <button type="button" data-style="all" aria-pressed="true">All styles</button>
-        <button type="button" data-style="analogico" aria-pressed="false">Analog</button>
-        <button type="button" data-style="digital" aria-pressed="false">Digital</button>
-        <button type="button" data-style="pixel" aria-pressed="false">Pixel art</button>
-        <button type="button" data-style="esportivo" aria-pressed="false">Sporty</button>
-        <button type="button" data-style="retro" aria-pressed="false">Retro</button>
-      </div>
+<style>
+/* ---------- Loja ---------- */
+.lj-head { padding: 34px 0 0; }
+.lj-body { padding-top: 0; border-top: 0; }
+.lj-head h1 { font-size: clamp(30px, 6vw, 46px); margin: 6px 0 8px; }
+.lj-head .lead { color: var(--muted); max-width: 640px; margin: 0 0 18px; }
+.lj-search { position: relative; max-width: 520px; }
+.lj-search input { width: 100%; box-sizing: border-box; padding: 12px 14px 12px 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: 15px var(--sans); }
+.lj-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lj-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity: .6; }
+.lj-tabs { display: flex; gap: 4px; padding: 4px; margin: 18px 0 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: max-content; max-width: 100%; }
+.lj-tabs button { border: 0; background: none; color: var(--muted); font: 600 14px var(--sans); padding: 9px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.lj-tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.lj-tabs .n { font: 400 11px var(--pixel); opacity: .7; margin-left: 4px; }
+.lj-sec { margin: 22px 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.lj-sec h2 { font-size: 20px; margin: 0; }
+.lj-sec p { margin: 0; color: var(--muted); font-size: 14px; }
+.lj-rail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 2px 0 12px; }
+@media (min-width: 760px) { .lj-rail { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 759px) { .lj-rail > :nth-child(n+5) { display: none; } }
+.lj-hl { scroll-snap-align: start; position: relative; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit; }
+.lj-hl img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-hl .cap { position: absolute; inset: auto 0 0 0; padding: 30px 12px 10px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+.lj-hl .cap b { display: block; font-size: 16px; }
+.lj-hl .cap span { font-size: 12px; color: #cfd5de; }
+.lj-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 10px; }
+.lj-chips button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 99px; padding: 7px 13px; font: 600 13px var(--sans); cursor: pointer; }
+.lj-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a0705; }
+.lj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+@media (min-width: 900px) { .lj-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+.lj-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit; display: flex; flex-direction: column; transition: transform .15s, border-color .15s; }
+.lj-card:hover { transform: translateY(-2px); border-color: #3a414d; }
+.lj-card .pv { position: relative; background: #000; }
+.lj-card .pv img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-card .bd { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.lj-card h3 { font-size: 15px; margin: 0; }
+.lj-card p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lj-badges { display: flex; gap: 4px; min-height: 0; }
+.lj-badges:empty { display: none; }
+.lj-b { font: 400 10px var(--pixel); padding: 2px 6px; border-radius: 5px; background: var(--card-2); color: var(--muted); letter-spacing: .3px; }
+.lj-b.novo { background: var(--accent); color: #1a0705; }
+.lj-b.fw { background: rgba(96,196,84,.9); color: #07210a; }
+.lj-empty { color: var(--muted); padding: 30px 0; text-align: center; }
+.lj-group { margin-top: 8px; }
+.lj-app .styles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.lj-app .styles button { border: 1px solid var(--line); background: var(--bg-2); color: var(--muted); border-radius: 6px; padding: 4px 8px; font: 600 12px var(--sans); cursor: pointer; }
+.lj-app .styles button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.lj-need { font: 400 11px var(--pixel); color: var(--muted); margin-top: 4px; }
+.lj-how { display: grid; gap: 12px; margin: 34px 0 10px; }
+@media (min-width: 760px) { .lj-how { grid-template-columns: repeat(3, 1fr); } }
+.lj-how div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.lj-how b { display: block; font-family: var(--pixel); font-weight: 400; color: var(--accent); font-size: 12px; margin-bottom: 6px; }
+.lj-how p { margin: 0; font-size: 14px; color: var(--muted); }
+dialog.lj-sheet { border: 0; padding: 0; background: var(--card); color: var(--text); border-radius: 18px; width: min(900px, 96vw); max-height: 92vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); overflow: hidden; }
+dialog.lj-sheet::backdrop { background: rgba(5,7,10,.75); }
+.lj-sheet .inner { max-height: 92vh; overflow-y: auto; }
+@media (max-width: 700px) { dialog.lj-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 18px 18px 0 0; } }
+.lj-sheet .top { display: grid; gap: 18px; padding: 18px; }
+@media (min-width: 701px) { .lj-sheet .top { grid-template-columns: 360px 1fr; padding: 22px; } }
+.lj-sheet .big { position: relative; background: #000; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 8px #1f242c, 0 0 0 9px #2b313b; margin: 9px; }
+.lj-sheet .big img, .lj-sheet .big canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.lj-sheet .live { position: absolute; top: 8px; right: 8px; font: 400 10px var(--pixel); background: rgba(0,0,0,.7); color: #ff6b5a; padding: 3px 6px; border-radius: 5px; }
+.lj-sheet .live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff3b2f; margin-right: 5px; vertical-align: 1px; animation: ljpulse 1.4s infinite; }
+.lj-sheet canvas[hidden] + img + .live, .lj-sheet canvas[hidden] ~ .live { display: none; }
+@keyframes ljpulse { 50% { opacity: .25; } }
+.lj-ctl { display: grid; gap: 8px; margin-top: 14px; }
+.lj-row { display: grid; gap: 4px; }
+.lj-row .lb { font-size: 12px; color: var(--muted); }
+.lj-row .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.lj-row .seg button { border: 1px solid var(--line); background: var(--bg-2); color: var(--text); border-radius: 8px; padding: 5px 10px; font: 600 12px var(--sans); cursor: pointer; }
+.lj-row .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.lj-row .seg.cores button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.lj-row .seg.cores button[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.lj-sheet .info { min-width: 0; padding-right: 44px; }
+.lj-sheet h2 { margin: 4px 0 2px; font-size: 24px; }
+.lj-sheet .by { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.lj-sheet .by .autor { border: 0; background: none; color: var(--accent); font: inherit; padding: 0; cursor: pointer; text-decoration: underline; }
+.lj-sheet .desc { color: var(--text); opacity: .85; margin: 0 0 14px; font-size: 15px; }
+.lj-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; margin: 0 0 16px; padding: 12px; background: var(--bg-2); border-radius: 10px; }
+.lj-facts dt { color: var(--muted); }
+.lj-facts dd { margin: 0; }
+.lj-facts dd.ok::before { content: "✓ "; color: var(--green); font-weight: 700; }
+.lj-sheet .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+.lj-sheet .lj-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.lj-relbox { padding: 0 18px 20px; }
+@media (min-width: 701px) { .lj-relbox { padding: 0 22px 22px; } }
+.lj-relbox h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.lj-rel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 6px; }
+@media (min-width: 701px) { .lj-rel { grid-template-columns: repeat(6, 1fr); } }
+.lj-rel .rel { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; font: 12px var(--sans); text-align: left; }
+.lj-rel .rel img { width: 96px; height: 96px; border-radius: 8px; image-rendering: pixelated; display: block; margin-bottom: 4px; background: #000; }
+.lj-sheet .x { position: absolute; z-index: 20; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #454e5e; background: #1e232c; color: #fff; font-size: 20px; line-height: 1; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.lj-sheet .x:hover { background: #2a313d; border-color: #6b768a; }
+.lj-card .pv .play { position: absolute; right: 8px; bottom: 8px; font: 600 11px var(--sans); background: rgba(0,0,0,.72); color: #fff; border-radius: 99px; padding: 4px 9px 4px 22px; opacity: 0; transition: opacity .15s; }
+.lj-card .pv .play::before { content: ""; position: absolute; left: 9px; top: 50%; transform: translateY(-50%); border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.lj-card:hover .pv .play, .lj-card:focus-visible .pv .play { opacity: 1; }
+@media (hover: none) { .lj-card .pv .play { opacity: 1; } }
+.lj-ord { font-size: 13px; color: var(--muted); }
+.lj-ord select { margin-left: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: 13px var(--sans); }
+
+/* ---------- v2: escuro, no jeito do AWTRIX Hub, do LaMetric Market e da loja do Raycast ---------- */
+body { --bg: #07080a; --bg-2: #0b0c0f; --card: #0e1014; --card-2: #15181d; --line: #1c2027; --muted: #8e96a3; background: var(--bg); }
+.top { background: rgba(7,8,10,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.wrap { max-width: 1160px; }
+.lj-eye { font: 400 11px var(--pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.lj-head { padding: 40px 0 0; }
+.lj-hero { display: grid; gap: 28px; align-items: center; }
+@media (min-width: 940px) { .lj-head { padding: 64px 0 0; } }
+.lj-hero-txt { max-width: 760px; margin: 0 auto; text-align: center; }
+.lj-hero-txt .lead, .lj-hero-txt .lj-search { margin-left: auto; margin-right: auto; }
+.lj-hero-txt .lj-search { text-align: left; }
+.lj-hero-txt .lj-stats { justify-content: center; }
+.lj-head h1 { font-size: clamp(32px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -0.025em; margin: 0 0 14px; }
+.lj-head h1 em { font-style: normal; color: var(--accent); }
+.lj-head .lead { font-size: 17px; line-height: 1.55; max-width: 560px; margin: 0 auto 22px; }
+.lj-search { display: block; max-width: 560px; }
+.lj-search input { padding: 15px 16px 15px 44px; border-radius: 14px; font-size: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); border: 0; }
+.lj-search svg { left: 16px; }
+.lj-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; font: 400 11px var(--pixel); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lj-stats b { font-weight: 400; color: var(--text); font-size: 15px; margin-right: 4px; }
+.lj-card .pv img { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; image-rendering: pixelated; background: #000; box-shadow: 0 0 0 calc(var(--s)*.035) #0d0d0d; }
+.lj-flag { position: absolute; top: 10px; left: 10px; font: 400 10px var(--pixel); letter-spacing: .05em; background: rgba(7,8,10,.85); color: var(--accent); border: 1px solid rgba(255,90,71,.4); padding: 3px 7px; border-radius: 6px; }
+.lj-tabs { margin: 40px auto 6px; border-radius: 99px; }
+.lj-tabs button { border-radius: 99px; }
+.lj-sec { margin: 40px 0 16px; align-items: end; }
+.lj-sec h2 { font-size: 24px; letter-spacing: -0.015em; }
+.lj-rail { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 760px) { .lj-rail { grid-template-columns: repeat(4, 1fr); } }
+.lj-grid { gap: 14px; }
+@media (min-width: 900px) { .lj-grid { grid-template-columns: repeat(4, 1fr); } }
+.lj-card { border-radius: 18px; padding: 8px; background: var(--card); transition: border-color .2s, transform .2s, box-shadow .2s; }
+.lj-card:hover { border-color: #2c313a; }
+.lj-card .pv { --s: 150px; padding: 18px 18% 22px; border-radius: 12px; background: var(--bg-2); }
+.lj-card .cubo { padding: 7.5% 7.5% 16%; border-radius: 8%; background: linear-gradient(160deg, #f4f1ea, #d9d4c9); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(0,0,0,.10), inset 0 -5px 9px rgba(0,0,0,.16), 0 14px 24px -12px rgba(0,0,0,.95); transition: transform .2s; }
+.lj-card:hover .cubo { transform: translateY(-3px); }
+.lj-card .pv img { box-shadow: 0 0 0 4px #0d0d0d; }
+.lj-card .bd { padding: 12px 6px 6px; gap: 6px; }
+.lj-card h3 { font-size: 15.5px; letter-spacing: -0.01em; }
+.lj-card .mt { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.lj-card .mt .cat::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.lj-card .mt .au { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-b { font-size: 10px; text-transform: uppercase; border: 1px solid var(--line); background: none; padding: 2px 7px; border-radius: 6px; }
+.lj-b.fw { background: none; color: var(--green); border-color: rgba(96,196,84,.35); }
+.lj-card .pv .play { background: var(--accent); }
+.lj-chips button { border-radius: 99px; background: none; }
+.lj-chips button[aria-pressed="true"] { color: #fff; }
+.lj-how { margin-top: 56px; }
+.lj-how div { border-radius: 18px; padding: 20px; }
+.lj-how b { letter-spacing: .05em; }
+dialog.lj-sheet { background: #0c0e11; border: 1px solid var(--line); }
+.lj-sheet .big { box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px rgba(0,0,0,.25), 0 0 0 22px #e8e4db, 0 30px 50px -20px #000; margin: 24px; }
+@media (max-width: 559px) {
+  .lj-card .pv { padding: 14px 12% 16px; }
+  .lj-card .pv .play { display: none; }
+  .lj-card .mt { flex-direction: column; gap: 2px; }
+  .lj-card .mt .au { font-size: 11.5px; }
+}
+</style>
+
+<section class="lj-head">
+  <div class="wrap lj-hero">
+    <div class="lj-hero-txt">
+      <div class="lj-eye">Store · free</div>
+      <h1>Clock faces and miniapps <em>for your SmallTV PomoDesk</em></h1>
+      <p class="lead">Open any of them to see it working. The preview is the firmware itself running in your browser, and you can change the weather, the time and the focus sessions to see how it reacts.</p>
+    <label class="lj-search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="2"/></svg><input id="lj-q" type="search" placeholder="Search: aquarium, weather, music, AI…" aria-label="Search the store"></label>
+      <div class="lj-stats"><span><b id="n-faces2">57</b> clock faces</span><span><b>5</b> miniapps</span><span><b>13</b> in the firmware</span></div>
     </div>
   </div>
-
-  <section class="first" id="new" data-kind="pkg">
-    <div class="wrap">
-      <div class="sub-head"><h2>New, ready to install</h2><span class="count" id="packs-count">44</span></div>
-      <p class="section-lead">Each one is a <code>.json</code> file of a few KB, described in layers (shapes, text, pixel art sprites, weather icon, clock hands). Like the built-in faces, they show the time, the weather and your focus sessions for the day.</p>
-      <div class="faces" id="packs"><!--g:cards_packs--><article class="face" id="tomate-pulando"><button class="prev" type="button" aria-label="Enlarge Jumping Tomato"><img class="px" src="../catalog/tomate-pulando.png" alt="Preview of Jumping Tomato" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Jumping Tomato</h3><span class="tag pkg" title="Requires firmware v1.21.0 or newer">v1.21.0+</span><span class="tag anim">animated</span></div><p class="desc">A pixel-art tomato that jumps and blinks next to the time.</p><div class="by">by <b>davicorrea0</b> · 4.4 KB</div><p class="req">Requires firmware v1.21.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/tomate-pulando.json" download="tomate-pulando.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="nixie"><button class="prev" type="button" aria-label="Enlarge Nixie"><img class="px" src="../catalog/nixie.png" alt="Preview of Nixie" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Nixie</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span><span class="tag anim">animated</span></div><p class="desc">Glass capsules, amber filaments and discreet seconds.</p><div class="by">by <b>davicorrea0</b> · 3.6 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/nixie.json" download="nixie.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="koi"><button class="prev" type="button" aria-label="Enlarge Koi"><img class="px" src="../catalog/koi.png" alt="Preview of Koi" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Koi</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A pond from above: koi always swimming from side to side, drifting ripples, the moon at night and rain on the water; a lotus blooms at your goal.</p><div class="by">by <b>davicorrea0</b> · 17.9 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/koi.json" download="koi.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="globo"><button class="prev" type="button" aria-label="Enlarge Globe"><img class="px" src="../catalog/globo.png" alt="Preview of Globe" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Globe</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">The Earth really spinning, with the night side lit, the moon passing by and the time below</p><div class="by">by <b>SmallTV</b> · 9.6 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/globo.json" download="globo.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="quartinho"><button class="prev" type="button" aria-label="Enlarge Little Room"><img class="px" src="../catalog/quartinho.png" alt="Preview of Little Room" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Little Room</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A little isometric room that follows the day: the window shows day, night and rain, with the Earth spinning on the desk and the cat asleep</p><div class="by">by <b>SmallTV</b> · 13.2 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/quartinho.json" download="quartinho.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="odisseia-estelar"><button class="prev" type="button" aria-label="Enlarge Star Odyssey"><img class="px" src="../catalog/odisseia-estelar.png" alt="Preview of Star Odyssey" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Star Odyssey</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A fleet explores planets and crosses comets and UFOs</p><div class="by">by <b>SmallTV</b> · 15.4 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/odisseia-estelar.json" download="odisseia-estelar.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="cena-espacial"><button class="prev" type="button" aria-label="Enlarge Space Scene"><img class="px" src="../catalog/cena-espacial.png" alt="Preview of Space Scene" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Space Scene</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A ship travels between the stars and a planet</p><div class="by">by <b>SmallTV</b> · 5.8 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/cena-espacial.json" download="cena-espacial.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="janela"><button class="prev" type="button" aria-label="Enlarge Window"><img class="px" src="../catalog/janela.png" alt="Preview of Window" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Window</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A city window with rain following actual weather.</p><div class="by">by <b>davicorrea0</b> · 16.1 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/janela.json" download="janela.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="metro"><button class="prev" type="button" aria-label="Enlarge Metro"><img class="px" src="../catalog/metro.png" alt="Preview of Metro" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Metro</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">A transit board whose route fills with focus sessions.</p><div class="by">by <b>davicorrea0</b> · 1.9 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/metro.json" download="metro.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="memphis"><button class="prev" type="button" aria-label="Enlarge Memphis"><img class="px" src="../catalog/memphis.png" alt="Preview of Memphis" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Memphis</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Playful 80s geometry in coral, blue and yellow.</p><div class="by">by <b>davicorrea0</b> · 1.6 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/memphis.json" download="memphis.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="compasso"><button class="prev" type="button" aria-label="Enlarge Compass"><img class="px" src="../catalog/compasso.png" alt="Preview of Compass" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Compass</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">A calm analog dial without per-second hand updates.</p><div class="by">by <b>davicorrea0</b> · 1.7 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/compasso.json" download="compasso.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="mare"><button class="prev" type="button" aria-label="Enlarge Tide"><img class="px" src="../catalog/mare.png" alt="Preview of Tide" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Tide</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Pixel lighthouse, ocean bands and focus on the sand.</p><div class="by">by <b>davicorrea0</b> · 2.6 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/mare.json" download="mare.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="vinil"><button class="prev" type="button" aria-label="Enlarge Vinyl"><img class="px" src="../catalog/vinil.png" alt="Preview of Vinyl" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Vinyl</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Vinyl grooves with a rim that tracks the seconds.</p><div class="by">by <b>davicorrea0</b> · 2.2 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/vinil.json" download="vinil.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="duna"><button class="prev" type="button" aria-label="Enlarge Dune"><img class="px" src="../catalog/duna.png" alt="Preview of Dune" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Dune</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Sun and moon above terracotta pixel dunes.</p><div class="by">by <b>davicorrea0</b> · 2.1 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/duna.json" download="duna.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="papel"><button class="prev" type="button" aria-label="Enlarge Paper"><img class="px" src="../catalog/papel.png" alt="Preview of Paper" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Paper</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Editorial typography, cream paper and a red circle.</p><div class="by">by <b>davicorrea0</b> · 1.6 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/papel.json" download="papel.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="arcade"><button class="prev" type="button" aria-label="Enlarge Arcade"><img class="px" src="../catalog/arcade.png" alt="Preview of Arcade" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Arcade</h3><span class="tag pkg" title="Requires firmware v1.21.0 or newer">v1.21.0+</span><span class="tag anim">animated</span></div><p class="desc">A pixel platform level; the flag lights at your daily goal.</p><div class="by">by <b>davicorrea0</b> · 5.2 KB</div><p class="req">Requires firmware v1.21.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/arcade.json" download="arcade.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="bento"><button class="prev" type="button" aria-label="Enlarge Bento"><img class="px" src="../catalog/bento.png" alt="Preview of Bento" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Bento</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Widget-style grid of cards: time, weather and focus</p><div class="by">by <b>davicorrea0</b> · 2.2 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/bento.json" download="bento.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="synthwave"><button class="prev" type="button" aria-label="Enlarge Synthwave"><img class="px" src="../catalog/synthwave.png" alt="Preview of Synthwave" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Synthwave</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">80s retro sunset with a neon perspective grid</p><div class="by">by <b>davicorrea0</b> · 3.7 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/synthwave.json" download="synthwave.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="aquario"><button class="prev" type="button" aria-label="Enlarge Aquarium"><img class="px" src="../catalog/aquario.png" alt="Preview of Aquarium" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Aquarium</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A pixel art aquarium; hit your daily goal and the golden fish shows up</p><div class="by">by <b>davicorrea0</b> · 13.9 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/aquario.json" download="aquario.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="terminal"><button class="prev" type="button" aria-label="Enlarge Terminal"><img class="px" src="../catalog/terminal.png" alt="Preview of Terminal" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Terminal</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">The clock as a shell session, in phosphor green</p><div class="by">by <b>davicorrea0</b> · 2.7 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/terminal.json" download="terminal.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="brutal"><button class="prev" type="button" aria-label="Enlarge Brutal"><img class="px" src="../catalog/brutal.png" alt="Preview of Brutal" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Brutal</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">Neo-brutalism: flat colors, black borders and hard shadows</p><div class="by">by <b>davicorrea0</b> · 2.5 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/brutal.json" download="brutal.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="estacao"><button class="prev" type="button" aria-label="Enlarge Station"><img class="px" src="../catalog/estacao.png" alt="Preview of Station" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Station</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">Railway station clock: bold black bars and a red seconds hand</p><div class="by">by <b>davicorrea0</b> · 2.9 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/estacao.json" download="estacao.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="8bit-verde"><button class="prev" type="button" aria-label="Enlarge 8-bit Green"><img class="px" src="../catalog/8bit-verde.png" alt="Preview of 8-bit Green" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>8-bit Green</h3><span class="tag pkg" title="Requires firmware v1.21.0 or newer">v1.21.0+</span><span class="tag anim">animated</span></div><p class="desc">The four greens of classic handhelds, with a repainted tomato</p><div class="by">by <b>davicorrea0</b> · 8.3 KB</div><p class="req">Requires firmware v1.21.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/8bit-verde.json" download="8bit-verde.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="aurora"><button class="prev" type="button" aria-label="Enlarge Aurora"><img class="px" src="../catalog/aurora.png" alt="Preview of Aurora" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Aurora</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">Northern lights bands over mountains, with the time in Geo</p><div class="by">by <b>davicorrea0</b> · 3.3 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/aurora.json" download="aurora.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="orbita"><button class="prev" type="button" aria-label="Enlarge Orbit"><img class="px" src="../catalog/orbita.png" alt="Preview of Orbit" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Orbit</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">Hands as orbits around the sun, under a starry sky</p><div class="by">by <b>davicorrea0</b> · 2.6 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/orbita.json" download="orbita.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="bauhaus"><button class="prev" type="button" aria-label="Enlarge Bauhaus"><img class="px" src="../catalog/bauhaus.png" alt="Preview of Bauhaus" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Bauhaus</h3><span class="tag pkg" title="Requires firmware v1.6.5 or newer">v1.6.5+</span></div><p class="desc">Primary shapes and colors from the Bauhaus school</p><div class="by">by <b>davicorrea0</b> · 1.6 KB</div><p class="req">Requires firmware v1.6.5 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/bauhaus.json" download="bauhaus.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="mono"><button class="prev" type="button" aria-label="Enlarge Mono"><img class="px" src="../catalog/mono.png" alt="Preview of Mono" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Mono</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Black and white blocks with unlit segments showing and one red dot</p><div class="by">by <b>davicorrea0</b> · 1.8 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/mono.json" download="mono.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="bebas-gigante"><button class="prev" type="button" aria-label="Enlarge Giant Bebas"><img class="px" src="../catalog/bebas-gigante.png" alt="Preview of Giant Bebas" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Giant Bebas</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">The time huge in Bebas Neue, with weather and a focus bar</p><div class="by">by <b>antoinelibert</b> · 2.1 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/bebas-gigante.json" download="bebas-gigante.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="cafe-pixel"><button class="prev" type="button" aria-label="Enlarge Pixel Café"><img class="px" src="../catalog/cafe-pixel.png" alt="Preview of Pixel Café" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Pixel Café</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">A pixel art café table: a window that follows the day and a tomato that reacts to the weather</p><div class="by">by <b>davicorrea0</b> · 2.6 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/cafe-pixel.json" download="cafe-pixel.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="radar-analogico"><button class="prev" type="button" aria-label="Enlarge Radar"><img class="px" src="../catalog/radar-analogico.png" alt="Preview of Radar" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Radar</h3><span class="tag pkg" title="Requires firmware v1.6.0 or newer">v1.6.0+</span></div><p class="desc">Night-blue analog with a seconds hand</p><div class="by">by <b>davicorrea0</b> · 3.1 KB</div><p class="req">Requires firmware v1.6.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/radar-analogico.json" download="radar-analogico.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="aneis"><button class="prev" type="button" aria-label="Enlarge Rings"><img class="px" src="../catalog/aneis.png" alt="Preview of Rings" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Rings</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Three progress rings: daily focus, minutes of the hour and hours of the day</p><div class="by">by <b>davicorrea0</b> · 1.7 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/aneis.json" download="aneis.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="modular"><button class="prev" type="button" aria-label="Enlarge Modular"><img class="px" src="../catalog/modular.png" alt="Preview of Modular" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Modular</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Complication grid: time, large weather and three stats below</p><div class="by">by <b>davicorrea0</b> · 3.7 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/modular.json" download="modular.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="infografico"><button class="prev" type="button" aria-label="Enlarge Infograph"><img class="px" src="../catalog/infografico.png" alt="Preview of Infograph" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Infograph</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Analog dial with subdials and stats in all four corners</p><div class="by">by <b>davicorrea0</b> · 3.0 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/infografico.json" download="infografico.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="romano"><button class="prev" type="button" aria-label="Enlarge Roman"><img class="px" src="../catalog/romano.png" alt="Preview of Roman" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Roman</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Classic cream dial with Roman numerals</p><div class="by">by <b>davicorrea0</b> · 3.5 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/romano.json" download="romano.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="duo"><button class="prev" type="button" aria-label="Enlarge Duo"><img class="px" src="../catalog/duo.png" alt="Preview of Duo" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Duo</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Giant hours stacked over minutes</p><div class="by">by <b>davicorrea0</b> · 0.9 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/duo.json" download="duo.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="gradiente"><button class="prev" type="button" aria-label="Enlarge Gradient"><img class="px" src="../catalog/gradiente.png" alt="Preview of Gradient" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Gradient</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Soft radial gradient with white hands</p><div class="by">by <b>davicorrea0</b> · 2.3 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/gradiente.json" download="gradiente.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="fitness"><button class="prev" type="button" aria-label="Enlarge Fitness"><img class="px" src="../catalog/fitness.png" alt="Preview of Fitness" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Fitness</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Fitness band style: big time and colorful progress bars</p><div class="by">by <b>davicorrea0</b> · 2.4 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/fitness.json" download="fitness.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="astronauta"><button class="prev" type="button" aria-label="Enlarge Astronaut"><img class="px" src="../catalog/astronauta.png" alt="Preview of Astronaut" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Astronaut</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">Pixel art astronaut floating near a planet</p><div class="by">by <b>davicorrea0</b> · 17.8 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/astronauta.json" download="astronauta.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="listras"><button class="prev" type="button" aria-label="Enlarge Stripes"><img class="px" src="../catalog/listras.png" alt="Preview of Stripes" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Stripes</h3><span class="tag pkg" title="Requires firmware v1.6.6 or newer">v1.6.6+</span></div><p class="desc">Colorful diagonal stripes with the time on a black card</p><div class="by">by <b>davicorrea0</b> · 2.1 KB</div><p class="req">Requires firmware v1.6.6 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/listras.json" download="listras.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="pilula"><button class="prev" type="button" aria-label="Enlarge Pill"><img class="px" src="../catalog/pilula.png" alt="Preview of Pill" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Pill</h3><span class="tag pkg" title="Requires firmware v1.10.0 or newer">v1.10.0+</span></div><p class="desc">Band-style capsule screen, stacked time and stats on the sides</p><div class="by">by <b>davicorrea0</b> · 2.5 KB</div><p class="req">Requires firmware v1.10.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/pilula.json" download="pilula.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="gato-soneca"><button class="prev" type="button" aria-label="Enlarge Catnap"><img class="px" src="../catalog/gato-soneca.png" alt="Preview of Catnap" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Catnap</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">An orange cat asleep on a cushion, breathing slowly while the Zzz float up</p><div class="by">by <b>davicorrea0</b> · 11.5 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/gato-soneca.json" download="gato-soneca.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="fogueira"><button class="prev" type="button" aria-label="Enlarge Campfire"><img class="px" src="../catalog/fogueira.png" alt="Preview of Campfire" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Campfire</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">A crackling campfire under a starry sky, with sparks drifting up</p><div class="by">by <b>davicorrea0</b> · 10.1 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/fogueira.json" download="fogueira.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="inverno"><button class="prev" type="button" aria-label="Enlarge Winter"><img class="px" src="../catalog/inverno.png" alt="Preview of Winter" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Winter</h3><span class="tag pkg" title="Requires firmware v1.26.0 or newer">v1.26.0+</span><span class="tag anim">animated</span></div><p class="desc">Snow falling on a cabin with the fire lit, among pine trees</p><div class="by">by <b>davicorrea0</b> · 11.0 KB</div><p class="req">Requires firmware v1.26.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/inverno.json" download="inverno.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article>
-<article class="face" id="pausa-cafe"><button class="prev" type="button" aria-label="Enlarge Coffee Break"><img class="px" src="../catalog/pausa-cafe.png" alt="Preview of Coffee Break" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Coffee Break</h3><span class="tag pkg" title="Requires firmware v1.21.0 or newer">v1.21.0+</span><span class="tag anim">animated</span></div><p class="desc">The tomato unwinding next to a steaming cup of coffee</p><div class="by">by <b>davicorrea0</b> · 4.5 KB</div><p class="req">Requires firmware v1.21.0 or newer</p><div class="actions"><a class="btn small primary" href="../catalog/pausa-cafe.json" download="pausa-cafe.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a></div></div></article><!--/g--></div>
+  <div class="wrap">
+    <div class="lj-tabs" role="tablist">
+      <button role="tab" data-tab="faces" aria-selected="true">Clock faces<span class="n" id="n-faces"></span></button>
+      <button role="tab" data-tab="apps" aria-selected="false">Miniapps<span class="n" id="n-apps"></span></button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="how-to-install" data-kind="pkg">
-    <div class="wrap">
-      <h2>How to install a new face</h2>
-      <div class="how">
-        <div class="card"><h3>Pick</h3><p>Find a face here in the gallery.</p></div>
-        <div class="card"><h3>Install</h3><p>In the clock's panel, open <strong>Relógio → Mais mostradores → Ver a galeria online</strong> (Clock → More faces → Online gallery) and tap it. Or tap <strong>Download .json</strong> here and use <strong>Instalar de um arquivo</strong> (Install from a file) in the panel.</p></div>
-        <div class="card"><h3>Use</h3><p>The face joins the clock's list next to the built-in ones, with no reflashing.</p></div>
+<section class="lj-body">
+  <div class="wrap">
+    <div id="tab-faces">
+      <div id="lj-destaque">
+        <div class="lj-sec"><div><div class="lj-eye">Just out</div><h2>New and refreshed</h2></div><p>All animated</p></div>
+        <div class="lj-rail" id="lj-rail"></div>
       </div>
-      <div class="note" style="margin-top:14px">Requires firmware <strong>v1.6.0</strong> or newer (<a href="./#downloads">download</a>). If a face doesn't show up in the clock's online gallery yet, download its <code>.json</code> here and use <strong>Instalar de um arquivo</strong>.</div>
-      <p style="color:var(--muted);font-size:14px;margin-top:14px">Why not install straight from here? The clock only speaks <code>http</code> on your local network, and an <code>https</code> site can't send files to it. So installing starts from the clock's panel.</p>
+      <div class="lj-sec"><div><div class="lj-eye">Catalog</div><h2 id="lj-faces-h">All clock faces</h2></div><label class="lj-ord">Sort <select id="lj-ord"><option value="novos">Newest first</option><option value="nome">Name</option><option value="leves">Smallest</option></select></label></div>
+      <div class="lj-chips" id="lj-chips"></div>
+      <div class="lj-grid" id="lj-faces"></div>
     </div>
-  </section>
+    <div id="tab-apps" hidden>
+      <div class="lj-sec"><div><div class="lj-eye">Home Assistant</div><h2>From your home</h2></div></div>
+      <div class="lj-grid lj-group" id="lj-casa"></div>
+      <div class="lj-sec"><div><div class="lj-eye">PC script</div><h2>From your computer</h2></div></div>
+      <div class="lj-grid lj-group" id="lj-pc"></div>
+    </div>
 
-  <section id="built-in" data-kind="builtin">
-    <div class="wrap">
-      <div class="sub-head"><h2>Built into the firmware</h2><span class="count" id="builtin-count">13</span></div>
-      <p class="section-lead">Pick one in the clock's panel; "Ver no relógio" (show on clock) displays it for 15 seconds without saving.</p>
-      <div class="faces" id="builtin"><!--g:cards_builtin--><article class="face"><button class="prev" type="button" aria-label="Enlarge Matrix"><img class="px" src="../img/faces/face-0.png" alt="Preview of Matrix" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Matrix</h3><span class="num">#0</span><span class="tag">Built-in</span></div><p class="desc">Pixel art with weather and daily focus cards</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Tomato"><img class="px" src="../img/faces/face-1.png" alt="Preview of Tomato" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Tomato</h3><span class="num">#1</span><span class="tag">Built-in</span></div><p class="desc">Pixel art scene that changes with the time and weather</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Analog"><img class="px" src="../img/faces/face-2.png" alt="Preview of Analog" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Analog</h3><span class="num">#2</span><span class="tag">Built-in</span></div><p class="desc">Baton hands and bold markers</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Weather"><img class="px" src="../img/faces/face-3.png" alt="Preview of Weather" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Weather</h3><span class="num">#3</span><span class="tag">Built-in</span></div><p class="desc">Big temperature and mini cards</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Neon"><img class="px" src="../img/faces/face-4.png" alt="Preview of Neon" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Neon</h3><span class="num">#4</span><span class="tag">Built-in</span></div><p class="desc">Glowing pink and cyan tubes</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Flip"><img class="px" src="../img/faces/face-5.png" alt="Preview of Flip" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Flip</h3><span class="num">#5</span><span class="tag">Built-in</span></div><p class="desc">Flipping cards in Bebas Neue</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Retro LCD"><img class="px" src="../img/faces/face-6.png" alt="Preview of Retro LCD" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Retro LCD</h3><span class="num">#6</span><span class="tag">Built-in</span></div><p class="desc">80s digital watch (DSEG7 font)</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Words"><img class="px" src="../img/faces/face-7.png" alt="Preview of Words" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Words</h3><span class="num">#7</span><span class="tag">Built-in</span></div><p class="desc">The time spelled out, in the clock's language</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Forecast"><img class="px" src="../img/faces/face-8.png" alt="Preview of Forecast" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Forecast</h3><span class="num">#8</span><span class="tag">Built-in</span></div><p class="desc">Today and the next 4 days, with rain and low/high</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Forecast cards"><img class="px" src="../img/faces/face-9.png" alt="Preview of Forecast cards" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Forecast cards</h3><span class="num">#9</span><span class="tag">Built-in</span></div><p class="desc">Four days in cards, with the high in focus</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge Forecast LCD"><img class="px" src="../img/faces/face-10.png" alt="Preview of Forecast LCD" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Forecast LCD</h3><span class="num">#10</span><span class="tag">Built-in</span></div><p class="desc">Four days on the retro LCD screen</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge World"><img class="px" src="../img/faces/face-11.png" alt="Preview of World" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>World</h3><span class="num">#11</span><span class="tag">Built-in</span></div><p class="desc">World map with the day/night band and a dot for your location</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article>
-<article class="face"><button class="prev" type="button" aria-label="Enlarge World watch"><img class="px" src="../img/faces/face-12.png" alt="Preview of World watch" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>World watch</h3><span class="num">#12</span><span class="tag">Built-in</span></div><p class="desc">Wristwatch with a map, city code and time zone</p><div class="by">by <b>davicorrea0</b> · comes with the firmware</div></div></article><!--/g--></div>
+    <div class="lj-how">
+      <div><b>01 · Try it here</b><p>The preview is the clock's firmware running in your browser. Change the weather, the time and the situation to see how it reacts.</p></div>
+      <div><b>02 · Install from the panel</b><p>Open the clock's panel on your phone. Clock faces are in the Clock tab and miniapps in the Miniapps tab, ready to install.</p></div>
+      <div><b>03 · Switch whenever you like</b><p>"Show on clock" tries it for 15 seconds before saving. Don't like it? Go back to the previous one with a tap.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="mini-apps" data-kind="app">
-    <div class="wrap">
-      <div class="sub-head"><h2>Mini apps: the store</h2><span class="count" id="apps-count">13</span></div>
-      <p class="section-lead">A mini app is a clock face that shows data from outside the clock: the washer and lights at home through Home Assistant, the song playing on your PC or how much of your AI usage limit is left. The clock only draws; the data comes from the home automation or a small program on your PC, over the local network.</p>
-      <div class="note warn beta-loja"><strong>The mini app store needs firmware 1.27.0 or newer.</strong></div>
-      <div class="faces" id="apps"><!--g:cards_apps--><article class="face app" id="casa-lavadora"><button class="prev" type="button" aria-label="Enlarge Washing machine"><img class="px" src="../miniapps/casa-lavadora.png" alt="Preview of the mini app Washing machine" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Washing machine</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Washer panel from Home Assistant: minutes left, stage and cycle</p><p class="dados">Data: the state of the washer, lights or plugs, sent by a Home Assistant automation.</p><p class="req">Reads: <code>lv_est</code> <code>lv_pct</code> <code>lv_min</code> <code>lv_txt</code></p><div class="by">by <b>davicorrea0</b> · 8.7 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/casa-lavadora.json" download="casa-lavadora.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/exemplos/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="casa-luzes"><button class="prev" type="button" aria-label="Enlarge Lights"><img class="px" src="../miniapps/casa-luzes.png" alt="Preview of the mini app Lights" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Lights</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Which lights are on, from Home Assistant</p><p class="dados">Data: the state of the washer, lights or plugs, sent by a Home Assistant automation.</p><p class="req">Reads: <code>lz_1</code> <code>lz_2</code> <code>lz_3</code> <code>lz_n</code></p><div class="by">by <b>davicorrea0</b> · 5.7 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/casa-luzes.json" download="casa-luzes.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/exemplos/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="casa-tomadas"><button class="prev" type="button" aria-label="Enlarge Smart plugs"><img class="px" src="../miniapps/casa-tomadas.png" alt="Preview of the mini app Smart plugs" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Smart plugs</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Two plugs: on or off and the watts, from Home Assistant</p><p class="dados">Data: the state of the washer, lights or plugs, sent by a Home Assistant automation.</p><p class="req">Reads: <code>tm_w1</code> <code>tm_1</code> <code>tm_w2</code> <code>tm_2</code></p><div class="by">by <b>davicorrea0</b> · 9.4 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/casa-tomadas.json" download="casa-tomadas.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/docs/exemplos/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="musica-vidro"><button class="prev" type="button" aria-label="Enlarge Now playing (glass)"><img class="px" src="../miniapps/musica-vidro.png" alt="Preview of the mini app Now playing (glass)" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Now playing (glass)</h3><span class="tag pkg" title="Requires firmware v1.27.0 or newer">v1.27.0+</span></div><p class="desc">Full-screen cover with a light bottom-up blur and the text right on top, no boxes</p><p class="dados">Data: what is playing on Windows (Spotify, YouTube Music, browser), sent by the musica.py program on the PC.</p><p class="req">Reads: <code>mu_st</code> <code>mu_tit</code> <code>mu_art</code> <code>mu_pos</code> <code>mu_dur</code></p><div class="by">by <b>davicorrea0</b> · 3.1 KB</div><p class="req">Requires firmware v1.27.0 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/musica-vidro.json" download="musica-vidro.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="musica-player"><button class="prev" type="button" aria-label="Enlarge Now playing"><img class="px" src="../miniapps/musica-player.png" alt="Preview of the mini app Now playing" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Now playing</h3><span class="tag pkg" title="Requires firmware v1.27.0 or newer">v1.27.0+</span></div><p class="desc">Live album cover with a bottom bar, progress on the divider line and the time</p><p class="dados">Data: what is playing on Windows (Spotify, YouTube Music, browser), sent by the musica.py program on the PC.</p><p class="req">Reads: <code>mu_st</code> <code>mu_pos</code> <code>mu_dur</code> <code>mu_tit</code> <code>mu_art</code></p><div class="by">by <b>davicorrea0</b> · 3.0 KB</div><p class="req">Requires firmware v1.27.0 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/musica-player.json" download="musica-player.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="musica-mini"><button class="prev" type="button" aria-label="Enlarge Now playing (mini)"><img class="px" src="../miniapps/musica-mini.png" alt="Preview of the mini app Now playing (mini)" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>Now playing (mini)</h3><span class="tag pkg" title="Requires firmware v1.27.0 or newer">v1.27.0+</span></div><p class="desc">Miniplayer-style card: rounded cover, play and pause button on the side and a thin progress line</p><p class="dados">Data: what is playing on Windows (Spotify, YouTube Music, browser), sent by the musica.py program on the PC.</p><p class="req">Reads: <code>mu_st</code> <code>mu_tit</code> <code>mu_art</code> <code>mu_pos</code> <code>mu_dur</code></p><div class="by">by <b>davicorrea0</b> · 5.3 KB</div><p class="req">Requires firmware v1.27.0 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/musica-mini.json" download="musica-mini.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/musica/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-trio"><button class="prev" type="button" aria-label="Enlarge AI usage: trio"><img class="px" src="../miniapps/tokensmall-trio.png" alt="Preview of the mini app AI usage: trio" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: trio</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Claude, Codex and Antigravity mascots with the 5 h limit (MIT art)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_x5</code> <code>tk_x5r</code> <code>tk_a5</code> <code>tk_a5r</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 19.8 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-trio.json" download="tokensmall-trio.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-arcade"><button class="prev" type="button" aria-label="Enlarge AI usage arcade"><img class="px" src="../miniapps/tokensmall-arcade.png" alt="Preview of the mini app AI usage arcade" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage arcade</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Clawd and the Codex cloud react to the 5 h limit (MIT art: Clawd Quest, TokenTV)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_c7</code> <code>tk_x5</code> <code>tk_x5r</code> <code>tk_x7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 22.9 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-arcade.json" download="tokensmall-arcade.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-clawd-rosto"><button class="prev" type="button" aria-label="Enlarge AI usage: Clawd face"><img class="px" src="../miniapps/tokensmall-clawd-rosto.png" alt="Preview of the mini app AI usage: Clawd face" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: Clawd face</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Big Clawd face reacting to the 5 h limit (MIT art: Clawd Quest)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_c7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 12.6 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-clawd-rosto.json" download="tokensmall-clawd-rosto.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-clawd"><button class="prev" type="button" aria-label="Enlarge AI usage: Clawd"><img class="px" src="../miniapps/tokensmall-clawd.png" alt="Preview of the mini app AI usage: Clawd" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: Clawd</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Big Clawd reacting to Claude's 5 h limit (MIT art: Clawd Quest)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_c7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 22.8 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-clawd.json" download="tokensmall-clawd.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-codex"><button class="prev" type="button" aria-label="Enlarge AI usage: Codex"><img class="px" src="../miniapps/tokensmall-codex.png" alt="Preview of the mini app AI usage: Codex" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: Codex</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Big Codex cloud reacting to the 5 h limit (MIT art: TokenTV)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_x5</code> <code>tk_x5r</code> <code>tk_x7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 18.0 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-codex.json" download="tokensmall-codex.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-clawd-mesa"><button class="prev" type="button" aria-label="Enlarge AI usage: Clawd at the desk"><img class="px" src="../miniapps/tokensmall-clawd-mesa.png" alt="Preview of the mini app AI usage: Clawd at the desk" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: Clawd at the desk</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Clawd typing at the desk, reacting to the 5 h limit (MIT art: Clawd Quest)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_c7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 21.4 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-clawd-mesa.json" download="tokensmall-clawd-mesa.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article>
-<article class="face app" id="tokensmall-combinado"><button class="prev" type="button" aria-label="Enlarge AI usage: Claude and Codex"><img class="px" src="../miniapps/tokensmall-combinado.png" alt="Preview of the mini app AI usage: Claude and Codex" width="240" height="240" loading="lazy"></button><div class="body"><div class="title"><h3>AI usage: Claude and Codex</h3><span class="tag pkg" title="Requires firmware v1.26.5 or newer">v1.26.5+</span></div><p class="desc">Claude and Codex together: 5 h and weekly limits, with a small clock (MIT art: Clawd Quest and TokenTV)</p><p class="dados">Data: the usage limits of Claude, Codex and Antigravity, sent by the tokensmall.py program on the PC.</p><p class="req">Reads: <code>tk_c5</code> <code>tk_c5r</code> <code>tk_c7</code> <code>tk_x5</code> <code>tk_x5r</code> <code>tk_x7</code></p><p class="credito">Art: Clawd Quest (MIT, © 2026 ImTBY) and TokenTV (MIT, © 2026 click6067-ship-it). Unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google. Licenses: <a href="../miniapps/LICENSE-clawd-quest.txt">Clawd Quest</a> · <a href="../miniapps/LICENSE-token-tv.txt">TokenTV</a></p><div class="by">by <b>davicorrea0</b> · 14.6 KB</div><p class="req">Requires firmware v1.26.5 or newer</p><div class="actions"><a class="btn small primary" href="../miniapps/tokensmall-combinado.json" download="tokensmall-combinado.json"><img class="px" src="../img/icons/download.svg" alt="" width="16" height="16">Download .json</a><a class="btn small" href="https://github.com/davicorrea0/smalltv-pomodoro/blob/main/miniapps/tokensmall/README.md" target="_blank" rel="noopener">Set up on the PC</a></div></div></article><!--/g--></div>
+<dialog class="lj-sheet" id="lj-sheet" aria-labelledby="lj-s-name">
+  <button class="x" type="button" aria-label="Close" id="lj-x">×</button>
+  <div class="inner">
+  <div class="top">
+    <div class="stage">
+      <div class="big"><canvas id="lj-live" width="240" height="240" hidden aria-label="Live preview"></canvas><img id="lj-s-img" alt="" width="240" height="240"><span class="live">LIVE</span></div>
+      <div class="lj-ctl" id="lj-ctl" hidden></div>
     </div>
-  </section>
-
-  <section id="how-to-install-mini-app" data-kind="app">
-    <div class="wrap">
-      <h2>How to install a mini app</h2>
-      <div class="how">
-        <div class="card"><h3>Install</h3><p>In the clock panel (firmware 1.27.0 or newer), open <strong>Mini apps → Mini apps store</strong> and tap the mini app. Or tap <strong>Download .json</strong> here and use <strong>Install a mini app from a file</strong>.</p></div>
-        <div class="card"><h3>Create the key</h3><p>In <strong>Mini apps → Home Assistant</strong>, create the write key. It only lets data into the mini apps: it does not open the panel or the update.</p></div>
-        <div class="card"><h3>Send the data</h3><p>Start the Home Assistant automation or the PC program with that key. The <strong>Set up on the PC</strong> link of each mini app has the steps.</p></div>
-      </div>
-      <div class="note" style="margin-top:14px">Each mini app says which firmware version it needs. With no data coming in it shows that it is waiting, and nothing is written to the clock memory: the values stay in RAM only.</div>
-      <p class="aviso-marca">The AI usage mini apps are unofficial: Claude is a trademark of Anthropic, Codex of OpenAI and Antigravity of Google, with no affiliation, sponsorship or endorsement by them. The mascot art comes from Clawd Quest and TokenTV (MIT license), with the license next to the files.</p>
+    <div class="info">
+      <h2 id="lj-s-name"></h2>
+      <p class="by" id="lj-s-by"></p>
+      <p class="desc" id="lj-s-desc"></p>
+      <dl class="lj-facts" id="lj-s-facts"></dl>
+      <div class="acts" id="lj-s-acts"></div>
+      <p class="lj-note" id="lj-s-note"></p>
     </div>
-  </section>
-
-  <section id="make">
-    <div class="wrap">
-      <div class="card feature">
-        <h3><span class="ico"><img class="px" src="../img/icons/grade.svg" alt=""></span>Make your own</h3>
-        <p>A clock face is just a JSON file with layers. Take one of these as a template, change colors and positions and send it to the catalog on <a href="https://github.com/davicorrea0/smalltv-pomodoro"><span class="gh" aria-hidden="true"></span>GitHub</a>.</p>
-      </div>
-    </div>
-  </section>
-</main>
-
-<dialog class="zoom" id="zoom">
-  <img class="px" id="zoom-img" alt="" width="240" height="240">
-  <div class="bar">
-    <div>
-      <h3 id="zoom-name"></h3>
-      <p id="zoom-desc"></p>
-    </div>
-    <a class="btn small primary" id="zoom-dl" hidden><img class="px" src="../img/icons/download.svg" alt="">Download .json</a>
-    <button type="button" class="btn small" id="zoom-close">Close</button>
+  </div>
+  <div class="lj-relbox"><h3>Similar</h3><div class="lj-rel" id="lj-s-rel"></div></div>
   </div>
 </dialog>
+
+<script src="../sim/smalltv-wasm.js?v=127d65db"></script>
+
+</main>
 
 <footer>
   <div class="wrap">
@@ -226,7 +300,7 @@
       <nav class="foot-nav" aria-label="Site">
         <h3>Site</h3>
         <a href="./">Home</a>
-        <a href="gallery.html">Add-ons</a>
+        <a href="gallery.html">Store</a>
         <a href="mcp.html">MCP</a>
         <a href="docs.html">Docs</a>
         <a href="releases.html">Releases</a>
@@ -246,6 +320,7 @@
 </footer>
 
 <script src="../faces.js?v=0b04f8b5"></script>
-<script src="../galeria.js?v=8013a676"></script>
+<script src="../proto/loja.js?v=v1271e"></script>
+<script src="../site.js?v=9"></script>
 </body>
 </html>
