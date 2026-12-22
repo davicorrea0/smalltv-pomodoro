@@ -707,6 +707,7 @@ static void handleUpload() {
     }
     if (!LittleFS.exists("/image")) LittleFS.mkdir("/image");
     uploadPath = target;
+    gifOkForget();  // pode trocar um GIF já conferido, com o mesmo nome
     uploadFile = LittleFS.open(uploadPath, "w");
     if (!uploadFile) uploadError = F("Falha ao criar arquivo");
     else photoGate.begin(true, 3 * 1024 * 1024);

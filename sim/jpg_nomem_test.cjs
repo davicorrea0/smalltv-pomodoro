@@ -18,6 +18,7 @@ fs.writeFileSync(out, `#include <cmath>
 #include <ctime>
 #include <new>
 #include <string>
+#include <vector>
 #include <algorithm>
 #include "${header}"
 using std::lroundf;
@@ -88,10 +89,15 @@ void uiError(const char *m) { lastErr = m; }
 void uiInvalidate() {} void setLcdView(bool) {}
 ${fn('static void releaseGif(')}
 ${fn('void stopAlbum(')}
-struct { void fillScreen(int) {} } tft;
+static bool g_black = false;
+struct { void fillScreen(int) { g_black = true; } } tft;
 struct { bool exists(const String &) { return true; } } LittleFS;
 bool isGif(const String &) { return g_isGif; }
-bool validGif(const String &) { return true; }
+static int g_gifChecks = 0; static bool g_gifValid = true, g_blackAtCheck = false;
+bool validGif(const String &) { g_gifChecks++; g_blackAtCheck = g_black; return g_gifValid; }
+struct { std::vector<String> v; size_t size() const { return v.size(); } const char *operator[](size_t i) const { return v[i].c_str(); } } album;
+static constexpr size_t ALBUM_MAX_LISTA = 128;
+${source.match(/static uint32_t gifOkBits[^\n]*\n/)[0]}${source.match(/void gifOkForget\(\)[^\n]*\n/)[0]}${fn('static bool gifOkOnce(')}
 const int MAX_JPEG_DIM = 1920;
 ${fn('bool jpgDimensionsOk(')}
 static int jpgCheckDraw(JPEGDRAW *) { return 1; }
@@ -177,6 +183,14 @@ int main() {
   reset(); g_isGif = true; CHECK(showAlbumItem("/a.gif") && gif != nullptr && inAlbum);
   g_gifPlayR = -1; g_gifErr = GIF_DECODE_ERROR; albumLoop();
   CHECK(gif == nullptr && !inAlbum && g_nomem[1] == 0 && lastErr.empty());
+  // ---- conferência do GIF: uma vez por boot para o que está no álbum, com a tela anterior ainda no lugar ----
+  reset(); g_isGif = true; g_gifPlayR = 1; album.v.assign(40, "/image/x.gif"); album.v[39] = "/image/b.gif"; gifOkForget();
+  g_gifChecks = 0; g_black = false; CHECK(showAlbumItem("/image/b.gif") && g_gifChecks == 1 && !g_blackAtCheck);
+  CHECK(showAlbumItem("/image/b.gif") && g_gifChecks == 1);                     // já conferido (posição 39: segunda palavra de bits)
+  CHECK(showAlbumItem("/image/x.gif") && g_gifChecks == 2);                     // outro arquivo confere
+  CHECK(showAlbumItem("/gif/fora.gif") && showAlbumItem("/gif/fora.gif") && g_gifChecks == 4);  // fora da lista: sempre
+  gifOkForget(); g_gifValid = false; CHECK(!showAlbumItem("/image/b.gif") && !showAlbumItem("/image/b.gif") && g_gifChecks == 6);  // trocado por um ruim: recusado, e o recusado nunca é lembrado
+  g_gifValid = true;
   puts("jpg_nomem: ok"); return 0;
 }
 `);

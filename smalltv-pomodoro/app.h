@@ -379,6 +379,7 @@ void statsFlush();
 bool isGif(const String &n);
 bool isJpg(const String &n);
 void rebuildAlbum();
+void gifOkForget();
 JpgResult validJpg(const String &path);
 bool drawJpgAt(const char *file, int x, int y);
 bool validGif(const String &path);
