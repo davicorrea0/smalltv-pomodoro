@@ -20,13 +20,13 @@ static void weatherCard(const UiState &s, int x, int y) {
   const int w = 108, h = 120, cx = x + w / 2;
   G->fillRoundRect(x, y, w, h, 12, CARD);
   char label[16];
-  snprintf(label, sizeof label, "%.15s", s.city && s.city[0] ? s.city : tr("CLIMA", "WEATHER", "CLIMA"));
+  snprintf_P(label, sizeof label, PSTR("%.15s"), s.city && s.city[0] ? s.city : tr("CLIMA", "WEATHER", "CLIMA"));
   text(x + 12, y + 10, 1, MUTED, label);
   if (s.weatherOn && s.wx.ok) {
     wxPixIcon(IC_GX, IC_GY, 2, s.wx.code, s.wx.day, iconStep(s));
     tempText(cx, y + 70, 3, TEXT, s.wx.t);
     char mm[20];
-    snprintf(mm, sizeof mm, "%d / %d", (int)lroundf(s.wx.tmin), (int)lroundf(s.wx.tmax));
+    snprintf_P(mm, sizeof mm, PSTR("%d / %d"), (int)lroundf(s.wx.tmin), (int)lroundf(s.wx.tmax));
     textC(cx, y + 102, 1, MUTED, mm);
   } else {
     textC(cx, y + 50, 3, DIM, "--");
@@ -55,7 +55,7 @@ static void focusCard(const UiState &s, int x, int y) {
   int goal = s.dailyGoal ? s.dailyGoal : 1;
   bool done = s.today >= goal;
   char n[8];
-  snprintf(n, sizeof n, "%u", s.today);
+  snprintf_P(n, sizeof n, PSTR("%u"), s.today);
   if (done) {  // meta batida: o número vai para a esquerda e o tomate comemora ao lado
     textC(x + 36, y + 30, 5, TEXT, n);
     mascot(x + 68, y + 34, 2, FACE_CHEER);
@@ -103,7 +103,7 @@ void themeMatrix(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
   } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
     uiOffscreen(IC_X, IC_GY, IC_W, IC_H, paintIcon, (void *)&s);  // sem memória: pula o passo
-  static int fk = -1 << 30;
+  static int fk = -(1 << 30);
   if (full || fk != focusKey(s)) {
     fk = focusKey(s);
     focusCard(s, 124, 112);

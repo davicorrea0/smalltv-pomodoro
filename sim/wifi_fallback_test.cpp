@@ -16,6 +16,12 @@ int main() {
   for (uint8_t r : {2, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 202, 204}) assert(wifiReasonClass(r) == 2);
   for (uint8_t r : {4, 5, 6, 7, 9, 10, 11, 13, 203}) assert(wifiReasonClass(r) == 3);
   for (uint8_t r : {1, 3, 8, 200, 99}) assert(wifiReasonClass(r) == 4);
-  puts("wifi_fallback: rede do painel e grupos de motivo ok");
+  // potência TX adaptativa com histerese
+  assert(wifiTargetTpw(-38, 82) == 56 && wifiTargetTpw(-55, 82) == 56);
+  assert(wifiTargetTpw(-56, 56) == 56 && wifiTargetTpw(-58, 68) == 68);
+  assert(wifiTargetTpw(-59, 56) == 68 && wifiTargetTpw(-66, 82) == 68);
+  assert(wifiTargetTpw(-67, 68) == 68 && wifiTargetTpw(-69, 82) == 82);
+  assert(wifiTargetTpw(-70, 56) == 82 && wifiTargetTpw(-90, 68) == 82);
+  puts("wifi_fallback: rede do painel, grupos de motivo e potencia TX adaptativa ok");
   return 0;
 }

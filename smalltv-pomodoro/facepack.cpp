@@ -7,6 +7,7 @@
 // por cima todas as camadas que as tocam, na ordem — sem piscar a tela toda.
 
 #include "facepack.h"
+#include "json_cap.h"
 #include "appdata.h"
 #include "ui_kit.h"
 #include "utf8_pixel.h"
@@ -38,7 +39,7 @@ static const int32_t C_NONE = -1, C_ACCENT = -2;
 // e 6.144 B, e o firmware recusa no formato 1 o que só o 2 tem (a 1.25.0 recusaria o pacote com outra mensagem).
 // Chaves e nomes novos do formato 2 vão para a flash (no ESP8266 o .rodata das strings ocupa RAM); o simulador não tem
 // PROGMEM no ArduinoJson, então lá ficam como texto comum.
-#ifdef ESP8266
+#if defined(ESP8266) || defined(ARDUINO_ARCH_ESP8266)
 #define JK(s) F(s)
 #else
 #define JK(s) s
@@ -404,11 +405,12 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
   uint8_t ns = 0, fmt = 0;
   bool v2 = size > V1_FILE;  // usa algo que só o formato 2 tem (ver MAX_FRAMES); a 1.25.0 recusa arquivo acima de 16 KB
   {
-    JsonDocument doc;
+    JsonCapAlloc jcap(4096);
+    JsonDocument doc(&jcap);
     {
       JsonDocument filter;
-      filter["format"] = true;
-      filter["sprites"]["*"]["fps"] = true;  // só para ter as chaves; os sprites vêm um por vez, abaixo
+      filter[JK("format")] = true;
+      filter[JK("sprites")]["*"][JK("fps")] = true;  // só para ter as chaves; os sprites vêm um por vez, abaixo
       rewind();
       DeserializationError e = deserializeJson(doc, in, DeserializationOption::Filter(filter));
       if (e) {
@@ -416,13 +418,13 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
         return false;
       }
     }
-    int f = doc["format"] | 0;
+    int f = doc[JK("format")] | 0;
     if (f != 1 && f != 2) {
       snprintf_P(err, errLen, PSTR("formato desconhecido (use \"format\": 1 ou 2)"));
       return false;
     }
     fmt = f;
-    for (JsonPairConst kv : doc["sprites"].as<JsonObjectConst>()) {
+    for (JsonPairConst kv : doc[JK("sprites")].as<JsonObjectConst>()) {
       if (ns >= MAX_SPRITES || strlen(kv.key().c_str()) >= sizeof sprName[0]) {
         snprintf_P(err, errLen, PSTR("sprite \"%s\": ate 32x32 e no maximo %d sprites"), kv.key().c_str(), MAX_SPRITES);
         return false;
@@ -433,10 +435,11 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
 
   // sprites, um por vez, compactados (ver sprEncode)
   for (uint8_t si = 0; si < ns; si++) {
-    JsonDocument sd;
+    JsonCapAlloc jcap(12288);
+    JsonDocument sd(&jcap);
     {
       JsonDocument filter;
-      filter["sprites"][sprName[si]] = true;
+      filter[JK("sprites")][sprName[si]] = true;
       rewind();
       DeserializationError e = deserializeJson(sd, in, DeserializationOption::Filter(filter));
       if (e) {
@@ -445,11 +448,11 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
         return false;
       }
     }
-    JsonObjectConst sp = sd["sprites"][sprName[si]];
-    JsonObjectConst palObj = sp["pal"];
-    JsonArrayConst fr = sp["frames"], px0 = fr.isNull() ? sp["px"] : fr[0];
+    JsonObjectConst sp = sd[JK("sprites")][sprName[si]];
+    JsonObjectConst palObj = sp[JK("pal")];
+    JsonArrayConst fr = sp[JK("frames")], px0 = fr.isNull() ? sp[JK("px")] : fr[0];
     size_t w0 = px0.size() ? strlen(px0[0] | "") : 0, h0 = px0.size(), nf0 = fr.isNull() ? 1 : fr.size();
-    int fps = sp["fps"] | 4;
+    int fps = sp[JK("fps")] | 4;
     if (!w0 || w0 > 32 || h0 > 32) {
       facePackUnload();
       snprintf_P(err, errLen, PSTR("sprite \"%s\": ate 32x32 e no maximo %d sprites"), sprName[si], MAX_SPRITES);
@@ -490,7 +493,7 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       colors[n++] = col < 0 ? 0 : col;
     }
     // alocação exata, já compactada (a árvore da passada das camadas, mais adiante, aproveita o resto)
-    JsonArrayConst px1 = sp["px"];
+    JsonArrayConst px1 = sp[JK("px")];
     size_t sz = sprEncode(fr, px1, w, h, nf, fps, keys, colors, n, nullptr);
     uint8_t *ns_ = sprUsed + sz <= 0xFFFF ? (uint8_t *)realloc(spr, sprUsed + sz) : nullptr;
     if (!ns_) {
@@ -583,12 +586,10 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       const Layer &L = lay[i++];
       if (L.type == L_TEXT && l[JK("text")].is<JsonObjectConst>()) {
         JsonObjectConst tx = l[JK("text")];
-        const char *pt = tx["pt"] | "";
-        for (const char *k : {"pt", "en", "es"}) {
-          size_t n = strlen(tx[k] | pt);
-          if (n >= MAX_TEXT) { pcap = MAX_POOL + 1; break; }
-          pcap += n + 1;
-        }
+        const char *pt = tx[JK("pt")] | "";
+        size_t npt = strlen(pt), nen = strlen(tx[JK("en")] | pt), nes = strlen(tx[JK("es")] | pt);
+        if (npt >= MAX_TEXT || nen >= MAX_TEXT || nes >= MAX_TEXT) pcap = MAX_POOL + 1;
+        else pcap += npt + nen + nes + 3;
       } else if (L.type == L_TEXT || L.type == L_IMAGE) {
         const char *s = (L.type == L_TEXT ? l[JK("text")] : l[JK("file")]) | "";
         size_t n = strlen(s);
@@ -616,10 +617,10 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       Layer &L = lay[i++];
       if (L.type == L_TEXT && l[JK("text")].is<JsonObjectConst>()) {  // um texto por idioma, em sequência no pool
         JsonObjectConst tx = l[JK("text")];
-        const char *pt = tx["pt"] | "";
+        const char *pt = tx[JK("pt")] | "";
         L.str = addStr(pt);
-        addStr(tx["en"] | pt);
-        addStr(tx["es"] | pt);
+        addStr(tx[JK("en")] | pt);
+        addStr(tx[JK("es")] | pt);
         L.tr = 1;
       } else if (L.type == L_TEXT) L.str = addStr(l[JK("text")] | "");
       else if (L.type == L_IMAGE) L.str = addStr(l[JK("file")] | "");
@@ -629,19 +630,24 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
   // camadas e metadados (no formato 2, sem "text", "file" e "motion", lidos depois em passadas próprias: somar
   // 48 textos ou 12 caminhos de movimento à árvore das 48 camadas passaria de 15 KB)
   {
-  JsonDocument doc;
+  JsonCapAlloc jcap(15360);
+  JsonDocument doc(&jcap);
   {
     JsonDocument filter;
-    for (const char *k : {"bg", "name", "desc", "author", "id"}) filter[k] = true;
+    filter[JK("bg")] = true;
+    filter[JK("name")] = true;
+    filter[JK("desc")] = true;
+    filter[JK("author")] = true;
+    filter[JK("id")] = true;
     if (fmt == 2) {
       // todas as chaves que as camadas usam, menos "text", "file" e "motion".
       // O filtro maior custa ~1 KB a mais durante a leitura; o formato 1 continua com o filtro de antes (mesmo pico)
       char k[12];
       for (PGM_P p = LAYER_KEYS; pgm_read_byte(p); p += strlen_P(p) + 1) {
         strcpy_P(k, p);
-        filter["layers"][0][k] = true;
+        filter[JK("layers")][0][k] = true;
       }
-    } else filter["layers"] = true;  // no formato 1 o "motion" não vale; se aparecer, a passada do movimento recusa
+    } else filter[JK("layers")] = true;  // no formato 1 o "motion" não vale; se aparecer, a passada do movimento recusa
     rewind();
     CapIn cap = {in};
     DeserializationError e = deserializeJson(doc, cap, DeserializationOption::Filter(filter));
@@ -651,7 +657,7 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       return false;
     }
   }
-  JsonArrayConst layers = doc["layers"];
+  JsonArrayConst layers = doc[JK("layers")];
   if (layers.isNull() || layers.size() == 0 || layers.size() > MAX_LAYERS) {
     facePackUnload();
     snprintf_P(err, errLen, PSTR("\"layers\" precisa ter de 1 a %d camadas"), MAX_LAYERS);
@@ -667,31 +673,31 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
   // camadas
   for (JsonObjectConst l : layers) {
     Layer &L = lay[nLay];
-    L.type = pick(l["type"] | (const char *)nullptr, TYPES, L_TYPES, 255);
+    L.type = pick(l[JK("type")] | (const char *)nullptr, TYPES, L_TYPES, 255);
     if (L.type == 255) {
       snprintf_P(err, errLen, PSTR("camada %d: tipo desconhecido"), nLay + 1);
       facePackUnload();
       return false;
     }
     L.mot = 0xFF;
-    L.x = l["x"] | 0;
-    L.y = l["y"] | 0;
-    L.w = l["w"] | 0;
-    L.h = l["h"] | 0;
-    L.r = l["r"] | 0;
-    L.mx = l["max"] | 0;
+    L.x = l[JK("x")] | 0;
+    L.y = l[JK("y")] | 0;
+    L.w = l[JK("w")] | 0;
+    L.h = l[JK("h")] | 0;
+    L.r = l[JK("r")] | 0;
+    L.mx = l[JK("max")] | 0;
     if (L.type == L_LINE) {
-      L.w = l["x2"] | 0;
-      L.h = l["y2"] | 0;
+      L.w = l[JK("x2")] | 0;
+      L.h = l[JK("y2")] | 0;
     } else if (L.type == L_HAND) {
-      L.w = l["len"] | 60;
-      L.h = l["tail"] | 0;
+      L.w = l[JK("len")] | 60;
+      L.h = l[JK("tail")] | 0;
     } else if (L.type == L_TICKS) {
-      L.w = l["len"] | 8;
-      L.mx = l["count"] | 12;
+      L.w = l[JK("len")] | 8;
+      L.mx = l[JK("count")] | 12;
     }
     uint8_t defSize = L.type == L_TEXT ? 2 : L.type == L_WEATHER ? 10 : L.type == L_ARC ? 10 : L.type == L_LINE || L.type == L_HAND || L.type == L_TICKS ? 3 : 1;
-    L.size = l["size"] | defSize;
+    L.size = l[JK("size")] | defSize;
     // Limites de desenho: um raio de 30000 ou 30000 marcas prenderia o relógio num quadro só (watchdog) e
     // ele cairia na recuperação. Os mostradores da galeria usam no máximo ~480 de coordenada, raio 170,
     // 60 marcas e traço 26.
@@ -702,16 +708,16 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       facePackUnload();
       return false;
     }
-    L.font = pick(l["font"] | (const char *)nullptr, FONTS, F_FONTS, F_PIXEL);
-    L.align = pick(l["align"] | (const char *)nullptr, ALIGNS, 3, A_LEFT);
-    const char *ws = l["when"] | (const char *)nullptr;
+    L.font = pick(l[JK("font")] | (const char *)nullptr, FONTS, F_FONTS, F_PIXEL);
+    L.align = pick(l[JK("align")] | (const char *)nullptr, ALIGNS, 3, A_LEFT);
+    const char *ws = l[JK("when")] | (const char *)nullptr;
     bool wnot = ws && ws[0] == '!';
     int xw = xrefAdd(wnot ? ws + 1 : ws);
     L.when = xw >= 0 ? (wnot ? W_XNOT : W_XREF) + xw : xw == -2 || wnot ? 255 : pick(ws, WHENS, W_WHENS, W_ALWAYS);
-    int xv = L.type == L_BAR || L.type == L_ARC ? xrefAdd(l["value"] | (const char *)nullptr, false) : -1;
+    int xv = L.type == L_BAR || L.type == L_ARC ? xrefAdd(l[JK("value")] | (const char *)nullptr, false) : -1;
     if (L.type == L_BAR || L.type == L_ARC) {
-      if (l["max"].is<const char *>()) {
-        int xm = xrefAdd(l["max"].as<const char *>(), false);
+      if (l[JK("max")].is<const char *>()) {
+        int xm = xrefAdd(l[JK("max")].as<const char *>(), false);
         if (xm < 0) {
           snprintf_P(err, errLen, PSTR("camada %d: max invalido"), nLay + 1);
           facePackUnload();
@@ -720,13 +726,13 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
         L.mx = (int16_t)-(xm + 1);
         v2 = true;
       } else {
-        int m = l["max"] | 0;
+        int m = l[JK("max")] | 0;
         L.mx = m > 0 ? (int16_t)(m > 32767 ? 32767 : m) : 0;
       }
     }
     if (xw >= 0 || xv >= 0) v2 = true;  // dados de fora: só no formato 2 (o formato 1 recusa, mais abaixo)
-    L.var = L.type == L_MASCOT ? pick(l["mood"] | (const char *)nullptr, MOODS, 9, 8)
-                     : xv >= 0 ? V_XREF + xv : xv == -2 ? 255 : pick(l["value"] | (const char *)nullptr, VARS, V_VARS, V_SEC);
+    L.var = L.type == L_MASCOT ? pick(l[JK("mood")] | (const char *)nullptr, MOODS, 9, 8)
+                     : xv >= 0 ? V_XREF + xv : xv == -2 ? 255 : pick(l[JK("value")] | (const char *)nullptr, VARS, V_VARS, V_SEC);
     if (L.font == 255 || L.align == 255 || L.when == 255 || L.var == 255) {
       snprintf_P(err, errLen, PSTR("camada %d: font/align/when/value/mood invalido"), nLay + 1);
       facePackUnload();
@@ -742,24 +748,24 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       v2 = true;
     }
     int32_t defC1 = L.type == L_RECT || L.type == L_CIRCLE ? CARD : L.type == L_BAR || L.type == L_ARC ? WORK : TEXT;
-    L.c1 = parseColor(l["color"] | (const char *)nullptr, defC1);
-    const char *c2 = l["color2"] | (const char *)nullptr;  // aceita também os apelidos abaixo
-    if (!c2) c2 = l["track"] | (const char *)nullptr;
-    if (!c2) c2 = l["off"] | (const char *)nullptr;
-    if (!c2) c2 = l["stroke"] | (const char *)nullptr;
-    if (!c2) c2 = l["bg"] | (const char *)nullptr;
+    L.c1 = parseColor(l[JK("color")] | (const char *)nullptr, defC1);
+    const char *c2 = l[JK("color2")] | (const char *)nullptr;  // aceita também os apelidos abaixo
+    if (!c2) c2 = l[JK("track")] | (const char *)nullptr;
+    if (!c2) c2 = l[JK("off")] | (const char *)nullptr;
+    if (!c2) c2 = l[JK("stroke")] | (const char *)nullptr;
+    if (!c2) c2 = l[JK("bg")] | (const char *)nullptr;
     L.c2 = parseColor(c2, C_NONE);
-    if (L.type == L_TEXT && l["glow"].is<const char *>()) {  // halo que pulsa atrás do texto
-      int gs = l["spread"] | 2, gp = l["pulse"] | 0;
+    if (L.type == L_TEXT && l[JK("glow")].is<const char *>()) {  // halo que pulsa atrás do texto
+      int gs = l[JK("spread")] | 2, gp = l[JK("pulse")] | 0;
       L.gl = 1;
       L.gs = gs < 1 ? 1 : gs > 3 ? 3 : gs;
-      L.gc = parseColor(l["glow"], 0);
-      L.gb = l["base"].is<const char *>() ? parseColor(l["base"], 0) : 0xFFFF;
+      L.gc = parseColor(l[JK("glow")], 0);
+      L.gb = l[JK("base")].is<const char *>() ? parseColor(l[JK("base")], 0) : 0xFFFF;
       L.gp = gp <= 0 ? 0 : gp < 400 ? 400 : gp > 10000 ? 10000 : gp;
     }
     if (L.type == L_TEXT || L.type == L_IMAGE) hasTxt = true;
     else if (L.type == L_SPRITE) {
-      const char *sn = l["sprite"] | "";
+      const char *sn = l[JK("sprite")] | "";
       L.str = 0xFFFF;
       for (uint8_t i = 0; i < ns; i++)
         if (!strcmp(sprName[i], sn)) L.str = sprOff[i];
@@ -773,23 +779,26 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
     nLay++;
   }
   if (fmt == 1 && !loadTexts(layers)) return false;
-  bgColor = (uint16_t)parseColor(doc["bg"] | (const char *)nullptr, BG);
-  snprintf(pkName, sizeof pkName, "%s", doc["name"] | "Sem nome");
-  snprintf(pkDesc, sizeof pkDesc, "%s", doc["desc"] | "");
-  snprintf(pkAuthor, sizeof pkAuthor, "%s", doc["author"] | "");
+  bgColor = (uint16_t)parseColor(doc[JK("bg")] | (const char *)nullptr, BG);
+  const char *pnm = doc[JK("name")] | (const char *)nullptr;
+  if (pnm) snprintf_P(pkName, sizeof pkName, PSTR("%s"), pnm);
+  else strcpy_P(pkName, PSTR("Sem nome"));
+  snprintf_P(pkDesc, sizeof pkDesc, PSTR("%s"), doc[JK("desc")] | "");
+  snprintf_P(pkAuthor, sizeof pkAuthor, PSTR("%s"), doc[JK("author")] | "");
   for (char *t : {pkName, pkDesc, pkAuthor})  // uma linha só (vão para o .txt de metadados)
     for (; *t; t++)
       if (*t == '\n' || *t == '\r') *t = ' ';
-  safeId(doc["id"] | pkName, pkId, sizeof pkId);
-  if (!pkId[0]) strcpy(pkId, "pacote");
+  safeId(doc[JK("id")] | pkName, pkId, sizeof pkId);
+  if (!pkId[0]) strcpy_P(pkId, PSTR("pacote"));
   }  // a árvore das camadas sai da memória aqui
 
   if (fmt == 2 && hasTxt) {
-    JsonDocument td;
+    JsonCapAlloc jcap(8192);
+    JsonDocument td(&jcap);
     {
       JsonDocument filter;
-      filter["layers"][0][JK("text")] = true;
-      filter["layers"][0][JK("file")] = true;
+      filter[JK("layers")][0][JK("text")] = true;
+      filter[JK("layers")][0][JK("file")] = true;
       rewind();
       CapIn cap = {in};
       DeserializationError e = deserializeJson(td, cap, DeserializationOption::Filter(filter));
@@ -799,16 +808,17 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
         return false;
       }
     }
-    if (!loadTexts(td["layers"])) return false;
+    if (!loadTexts(td[JK("layers")])) return false;
   }
 
   // movimento: uma passada só com o "motion" de cada camada, depois de lay/pool alocados e da árvore das camadas solta
   // (só no formato 2 ou se apareceu "motion": os pacotes do formato 1 não pagam a passada a mais)
   if (fmt == 2 || hasMot) {
-    JsonDocument md;
+    JsonCapAlloc jcap(8192);
+    JsonDocument md(&jcap);
     {
       JsonDocument filter;
-      filter["layers"][0][JK("motion")] = true;
+      filter[JK("layers")][0][JK("motion")] = true;
       rewind();
       DeserializationError e = deserializeJson(md, in, DeserializationOption::Filter(filter));
       if (e) {
@@ -817,7 +827,7 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
         return false;
       }
     }
-    JsonArrayConst ml = md["layers"];
+    JsonArrayConst ml = md[JK("layers")];
     uint8_t nMot = 0;
     for (JsonObjectConst l : ml)
       if (!l[JK("motion")].isNull()) nMot++;
@@ -1055,10 +1065,7 @@ static int runText(const Layer &L, const char *str, int x, int y, bool draw, uin
     }
     switch (L.font) {
       case F_PIXEL:
-        if (draw) {
-          if (ch >= 0x100) uiDrawCyr(x, y, ch - 0x100, fg, sz);
-          else G->drawChar(x, y, ch, fg, fg, sz);
-        }
+        if (draw) uiDrawPixelGlyph(G, x, y, ch, fg, sz);
         x += 6 * sz;
         break;
       case F_DM: {
@@ -1321,14 +1328,15 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
       int w = runText(L, txt, 0, 0, false, 0, C_NONE);
       int x = L.align == A_CENTER ? L.x - w / 2 : L.align == A_RIGHT ? L.x - w : L.x;
       if (L.gl) {  // anéis de fora para dentro, cada um mais forte que o anterior
-        static const int8_t D[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+        static const int8_t D[8][2] PROGMEM = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
         int a = 96 + glowLevel(L, s) * 20;
         uint16_t gb = L.gb == 0xFFFF ? bgColor : L.gb;
         for (int r = L.gs; r >= 1; r--) {
           uint16_t gc = mix565(gb, L.gc, a * (L.gs - r + 1) / (L.gs + 1) / 2);
           if (L.font == F_GEO) runText(L, txt, x, L.y, true, gc, C_NONE, 2 * r);  // traço mais grosso: uma passada por anel
           else
-            for (int k = 0; k < 8; k++) runText(L, txt, x + D[k][0] * r, L.y + D[k][1] * r, true, gc, C_NONE);
+            for (int k = 0; k < 8; k++)
+              runText(L, txt, x + (int8_t)pgm_read_byte(&D[k][0]) * r, L.y + (int8_t)pgm_read_byte(&D[k][1]) * r, true, gc, C_NONE);
         }
       }
       runText(L, txt, x, L.y, true, c1, L.c2 == C_ACCENT ? s.accent : L.c2);

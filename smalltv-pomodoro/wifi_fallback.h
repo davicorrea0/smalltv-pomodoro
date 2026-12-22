@@ -29,3 +29,12 @@ inline bool wifiCredOk(const char *ssid, unsigned ssidLen, const char *psk, unsi
   }
   return true;
 }
+
+// Potência máxima de TX do Wi-Fi adaptativa por RSSI (unidades de 0,25 dBm: 56 = 14 dBm, 68 = 17 dBm, 82 = 20,5 dBm).
+// Faixas de histerese (-58..-56 e -69..-67) evitam oscilar a potência em sinal no limite.
+inline uint8_t wifiTargetTpw(int rssi, uint8_t cur) {
+  if (rssi >= -55) return 56;
+  if (rssi <= -70) return 82;
+  if (rssi <= -59 && rssi >= -66) return 68;
+  return cur;
+}

@@ -105,8 +105,7 @@ void text(int x, int y, uint8_t sz, uint16_t c, const char *s) {
     for (const unsigned char *p = (const unsigned char *)s; *p;) {
       uint16_t ch = utf8ToCp437(p);
       if (!ch) continue;
-      if (ch >= 0x100) uiDrawCyr(x, y, ch - 0x100, c, sz);
-      else G->drawChar(x, y, ch, c, c, sz);
+      uiDrawPixelGlyph(G, x, y, ch, c, sz);
       x += 6 * sz;
     }
     return;
@@ -118,6 +117,26 @@ void text(int x, int y, uint8_t sz, uint16_t c, const char *s) {
 }
 void textC(int cx, int y, uint8_t sz, uint16_t c, const char *s) { text(cx - textW(s, sz) / 2, y, sz, c, s); }
 void textR(int rx, int y, uint8_t sz, uint16_t c, const char *s) { text(rx - textW(s, sz), y, sz, c, s); }
+
+void wxEmptyTexts(const UiState &s, const char *&title, const char *&sub) {
+  title = !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
+        : s.wx.fail    ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
+                       : tr("Buscando clima", "Fetching weather", "Buscando clima");
+  sub = !s.weatherOn ? tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel")
+      : s.wx.fail    ? tr("tentando de novo", "retrying", "reintentando")
+                     : nullptr;
+}
+
+bool wxForecastChanged(Cache &c, const UiState &s) {
+  char key[24];
+  snprintf_P(key, sizeof key, PSTR("%u %d %d %d"), (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
+  return changed(c, key);
+}
+
+void drawRainDrop(int cx, int cy, int r, int tipY, uint16_t c) {
+  G->fillCircle(cx, cy, r, c);
+  G->fillTriangle(cx - r, cy - 1, cx + r, cy - 1, cx, tipY, c);
+}
 
 // Cirílico 5x7: cinco colunas, bit 0 no alto. As caudas usam a oitava linha da célula 6x8.
 // Letras iguais às latinas repetem aqui os bytes de glcdfont.c; a tabela inteira fica na flash.
@@ -243,7 +262,7 @@ void degree(int x, int y, uint8_t sz, uint16_t c) {
 // "23°" centralizado em cx
 void tempText(int cx, int y, uint8_t sz, uint16_t c, float v) {
   char b[8];
-  snprintf(b, sizeof b, "%d", (int)lroundf(v));
+  snprintf_P(b, sizeof b, PSTR("%d"), (int)lroundf(v));
   int w = textW(b, sz) + sz + 2 * (sz + 1) + 2;
   int x = cx - w / 2;
   text(x, y, sz, c, b);
@@ -377,8 +396,8 @@ int displayHour(const UiState &s) {
 }
 
 void dateLabel(const UiState &s, char *out, size_t n) {
-  if (s.timeOk) snprintf(out, n, "%s %02d %s", WD[s.now.tm_wday], s.now.tm_mday, MO[s.now.tm_mon]);
-  else snprintf(out, n, "%s", tr("SINCRONIZANDO", "SYNCING", "SINCRONIZANDO"));
+  if (s.timeOk) snprintf_P(out, n, PSTR("%s %02d %s"), WD[s.now.tm_wday], s.now.tm_mday, MO[s.now.tm_mon]);
+  else snprintf_P(out, n, PSTR("%s"), tr("SINCRONIZANDO", "SYNCING", "SINCRONIZANDO"));
 }
 
 // Barra superior: data à esquerda, texto livre (IP/hora) à direita.
@@ -450,8 +469,8 @@ bool uiFocusHide = false;
 // O que decide redesenhar a parte dos focos: a contagem e a meta, ou (com a chave desligada) a umidade
 int focusKey(const UiState &s) { return uiFocusHide ? -1 - (s.weatherOn && s.wx.ok ? s.wx.hum : 1000) : (int)s.today * 1000 + s.dailyGoal; }
 void humText(const UiState &s, char *b, size_t n) {
-  if (s.weatherOn && s.wx.ok) snprintf(b, n, "%d%%", s.wx.hum);
-  else snprintf(b, n, "--");
+  if (s.weatherOn && s.wx.ok) snprintf_P(b, n, PSTR("%d%%"), s.wx.hum);
+  else snprintf_P(b, n, PSTR("--"));
 }
 bool uiAnimPaused = false;  // não animar (tela apagada ou chave Animação desligada): não redesenha nem pede memória
 bool wxAnimTick(uint32_t ms, uint16_t periodMs) {
@@ -599,7 +618,7 @@ const UiSprite *plantSprite(uint16_t streak) {
 void streakBadge(int x, int y, uint16_t streak, uint16_t c) {
   if (!streak) return;
   char n[6];
-  snprintf(n, sizeof n, "%u", streak);
+  snprintf_P(n, sizeof n, PSTR("%u"), streak);
   uiSprite(&SPR_CHAMA, x, y, 1);
   text(x + 10, y + 2, 1, c, n);
 }
@@ -905,7 +924,7 @@ uint16_t mix(uint16_t a, uint16_t b, float f) {
 // "23° Poucas nuvens" centralizado (grau desenhado à mão)
 void tempDesc(int cy, uint8_t sz, uint16_t ct, uint16_t cd, float t, const char *desc) {
   char n[8];
-  snprintf(n, sizeof n, "%d", (int)lroundf(t));
+  snprintf_P(n, sizeof n, PSTR("%d"), (int)lroundf(t));
   int degW = 2 * (sz + 1) + sz;
   int w = textW(n, sz) + degW + 6 * sz + textW(desc, sz);
   int x = 120 - w / 2;
@@ -1171,8 +1190,8 @@ void uiRenderNotify(const UiState &s, const char *message) {
   int minute = s.timeOk ? s.now.tm_min : -1;
   if (minute != lastMinute) {
     char hm[8];
-    if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
-    else snprintf(hm, sizeof hm, "--:--");
+    if (s.timeOk) snprintf_P(hm, sizeof hm, PSTR("%02d:%02d"), displayHour(s), s.now.tm_min);
+    else snprintf_P(hm, sizeof hm, PSTR("--:--"));
     G->fillRect(150, 210, 78, 18, uiRgb(11, 70, 84));
     textR(226, 212, 2, uiRgb(244, 246, 255), hm);
     lastMinute = minute;
@@ -1191,6 +1210,33 @@ static void ringDot(int deg, uint16_t c) {
   G->fillCircle(AX + cosf(a) * 110, AY + sinf(a) * 110, 6, c);
 }
 
+// Trilho completo do anel (r = 104..116) por varredura de linhas inteira: sem sinf/cosf e sem overdraw.
+static void ringTrack(uint16_t c) {
+  const int rOut = 116, rIn = 104;
+  const int rOut2 = rOut * rOut, rIn2 = rIn * rIn;
+  int xo = rOut, xi = rIn;
+  for (int dy = 0; dy <= rOut; dy++) {
+    int dy2 = dy * dy;
+    while (xo > 0 && xo * xo + dy2 > rOut2) xo--;
+    if (dy >= rIn) {
+      int w = 2 * xo + 1;
+      G->drawFastHLine(AX - xo, AY - dy, w, c);
+      if (dy) G->drawFastHLine(AX - xo, AY + dy, w, c);
+    } else {
+      while (xi > 0 && xi * xi + dy2 >= rIn2) xi--;
+      int w = xo - xi;
+      if (w > 0) {
+        G->drawFastHLine(AX - xo, AY - dy, w, c);
+        G->drawFastHLine(AX + xi + 1, AY - dy, w, c);
+        if (dy) {
+          G->drawFastHLine(AX - xo, AY + dy, w, c);
+          G->drawFastHLine(AX + xi + 1, AY + dy, w, c);
+        }
+      }
+    }
+  }
+}
+
 void uiRenderPomodoro(const UiState &s) {
   TimeLayout pomo;
   memcpy_P(&pomo, &TL_POMO, sizeof pomo);
@@ -1200,7 +1246,7 @@ void uiRenderPomodoro(const UiState &s) {
   // anel: trilho apagado + progresso na cor da fase, desenhado só no trecho novo (totalMs <= 99 min cabe em 32 bits x 360)
   int target = (s.totalMs && s.remainingMs < s.totalMs) ? (int)((uint32_t)(s.totalMs - s.remainingMs) * 360u / s.totalMs) : 0;
   if (full || target < lastRing) {
-    for (int d = 0; d < 360; d += 1) ringDot(d, DIM);
+    ringTrack(DIM);
     lastRing = 0;
     ringDot(0, col);
   }
@@ -1252,19 +1298,19 @@ void uiRenderPomodoro(const UiState &s) {
   if (s.sessionCycles) {
     uint8_t cur = s.sessionFoci + (s.phase == PH_WORK ? 1 : 0);
     if (cur > s.sessionCycles) cur = s.sessionCycles;
-    snprintf(sess, sizeof sess, "%u/%u - ", cur, s.sessionCycles);
+    snprintf_P(sess, sizeof sess, PSTR("%u/%u - "), cur, s.sessionCycles);
   }
-  if (!s.running) snprintf(st, sizeof st, "%s%s", sess, tr("PAUSADO", "PAUSED", "PAUSADO"));
+  if (!s.running) snprintf_P(st, sizeof st, PSTR("%s%s"), sess, tr("PAUSADO", "PAUSED", "PAUSADO"));
   else if (s.timeOk) {
     struct tm t = s.now, e;
     time_t end = mktime(&t) + secs;
     localtime_r(&end, &e);
     char endTxt[20];
     snprintf(endTxt, sizeof endTxt, tr("termina %02d:%02d", "ends %02d:%02d", "termina %02d:%02d"), e.tm_hour, e.tm_min);
-    snprintf(st, sizeof st, "%s%s", sess, endTxt);
+    snprintf_P(st, sizeof st, PSTR("%s%s"), sess, endTxt);
   } else if (sess[0]) {
     sess[strlen(sess) - 3] = 0;  // remove " - " sem hora
-    snprintf(st, sizeof st, "%s", sess);
+    snprintf_P(st, sizeof st, PSTR("%s"), sess);
   } else st[0] = 0;
   if (changed(cB, st)) {
     G->fillRect(50, 184, 140, 10, BG);
@@ -1308,7 +1354,7 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
   char payload[SETUP_WIFI_TEXT];
   bool ok;
   if (connected) {
-    int n = snprintf(payload, sizeof payload, "http://%s/", ip);
+    int n = snprintf_P(payload, sizeof payload, PSTR("http://%s/"), ip);
     ok = n > 0 && (size_t)n < sizeof payload;
   } else ok = setupWifiPayload(payload, sizeof payload, ssid, pass);
   uint8_t qr[SETUP_QR_BYTES];
@@ -1425,7 +1471,7 @@ void uiVcomTest(uint8_t vcom, bool full) {
   }
   int mv = 100 + 25 * vcom;  // registrador VCOMS do ST7789: 0,100 V + 25 mV por passo
   char v[20];
-  snprintf(v, sizeof v, "VCOM %d%c%03d V", mv / 1000, uiLang == 1 ? '.' : ',', mv % 1000);
+  snprintf_P(v, sizeof v, PSTR("VCOM %d%c%03d V"), mv / 1000, uiLang == 1 ? '.' : ',', mv % 1000);
   G->fillRect(0, 18, 240, 18, BG);
   textC(120, 20, 2, vcom == UI_VCOM_DEFAULT ? TEXT : SUN, v);
 }
@@ -1481,7 +1527,7 @@ void uiUpdateProgress(uint8_t pct, bool force) {
   otaPct = pct;
   otaBar(pct * OTA_N * OTA_B / 100);
   char b[6];
-  snprintf(b, sizeof b, "%u%%", pct);
+  snprintf_P(b, sizeof b, PSTR("%u%%"), pct);
   G->fillRect(60, 148, 120, 24, BG);
   textC(120, 148, 3, TEXT, b);
 }

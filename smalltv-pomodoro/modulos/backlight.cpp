@@ -11,6 +11,8 @@ bool tftReady = false;  // a tela já foi iniciada (o brilho é ajustado antes, 
 
 static uint16_t blFrom = 0, blTo = 0, blNow = 0;
 
+bool backlightOff() { return blNow == 0 && blTo == 0; }
+
 static uint32_t blT0 = 0;
 
 static bool blBoot = true;  // primeira escrita (boot): sem rampa
@@ -79,6 +81,7 @@ void setLcdView(bool lcd) {
 
 // Chamada a cada volta do loop: anda da posição atual até o alvo em BL_FADE_MS e só mexe no PWM quando muda
 void briFade() {
+  if (blNow == blTo && warmNow == warmTo && (!tftReady || warmSent >= 0)) return;
   uint32_t el = millis() - blT0;
   warmNow = el >= BL_FADE_MS ? warmTo : (uint8_t)((int32_t)warmFrom + ((int32_t)warmTo - (int32_t)warmFrom) * (int32_t)el / (int32_t)BL_FADE_MS);
   if (tftReady) warmFlush();

@@ -20,13 +20,13 @@ static void analogChips(const UiState &s) {
   G->fillRect(40, 56, 160, 28, BG);   // faixa da data (marcas ficam em x<36 e x>204)
   G->fillRect(34, 154, 172, 24, BG);  // faixa do clima
   char d[24];
-  if (s.timeOk) snprintf(d, sizeof d, "%s %02d", WD[s.now.tm_wday], s.now.tm_mday);
-  else snprintf(d, sizeof d, "--");
+  if (s.timeOk) snprintf_P(d, sizeof d, PSTR("%s %02d"), WD[s.now.tm_wday], s.now.tm_mday);
+  else snprintf_P(d, sizeof d, PSTR("--"));
   chip(70, textW(d, 2) + 24, 26);
   textC(AX, 63, 2, TEXT, d);
   if (s.weatherOn && s.wx.ok) {
     char t[8];
-    snprintf(t, sizeof t, "%d", (int)lroundf(s.wx.t));
+    snprintf_P(t, sizeof t, PSTR("%d"), (int)lroundf(s.wx.t));
     const char *desc = weatherText(s.wx.code);
     int w = textW(t, 1) + 6 + 8 + textW(desc, 1);
     chip(166, w + 24, 20);

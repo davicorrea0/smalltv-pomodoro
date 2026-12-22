@@ -22,13 +22,10 @@ static void paintWeather(void *c) {
   const UiState &s = *(const UiState *)c;
   G->fillRect(0, 24, 240, 216, BG);
   if (!(s.weatherOn && s.wx.ok)) {
-    // weatherOn já exige a cidade: "defina a cidade" só aparece com o clima desligado ou sem cidade
-    const char *m = !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
-                    : s.wx.fail  ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
-                                 : tr("Buscando clima", "Fetching weather", "Buscando clima");
+    const char *m, *sub;
+    wxEmptyTexts(s, m, sub);
     textC(120, 96, textW(m, 2) <= 236 ? 2 : 1, MUTED, m);
-    if (!s.weatherOn) textC(120, 124, 1, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"));
-    else if (s.wx.fail) textC(120, 124, 1, MUTED, tr("tentando de novo", "retrying", "reintentando"));
+    if (sub) textC(120, 124, 1, MUTED, sub);
     return;
   }
   wxPixIcon(IC_GX, IC_GY, 3, s.wx.code, s.wx.day, iconStep(s));
@@ -50,17 +47,17 @@ static void paintWeather(void *c) {
   G->drawCircle(214, Y + 6, 6, TEXT);
   G->drawCircle(214, Y + 6, 5, TEXT);
   char desc[24];
-  snprintf(desc, sizeof desc, "%s", s.wx.rainIn ? rainSoonText(s.wx.rainIn) : weatherText(s.wx.code));
+  snprintf_P(desc, sizeof desc, PSTR("%s"), s.wx.rainIn ? rainSoonText(s.wx.rainIn) : weatherText(s.wx.code));
   textC(120, 124, 2, TEXT, desc);
   if (s.city && s.city[0]) {
     char c[24];
-    snprintf(c, sizeof c, "%.20s", s.city);
+    snprintf_P(c, sizeof c, PSTR("%.20s"), s.city);
     textC(120, 144, 1, MUTED, c);
   }
   char a[8], b[8], h[8];
-  snprintf(a, sizeof a, "%d", (int)lroundf(s.wx.tmin));
-  snprintf(b, sizeof b, "%d", (int)lroundf(s.wx.tmax));
-  snprintf(h, sizeof h, "%d%%", s.wx.hum);
+  snprintf_P(a, sizeof a, PSTR("%d"), (int)lroundf(s.wx.tmin));
+  snprintf_P(b, sizeof b, PSTR("%d"), (int)lroundf(s.wx.tmax));
+  snprintf_P(h, sizeof h, PSTR("%d%%"), s.wx.hum);
   miniCard(8, "MIN", a, true);
   miniCard(85, "MAX", b, true);
   miniCard(162, tr("UMIDADE", "HUMIDITY", "HUMEDAD"), h, false);
@@ -74,7 +71,7 @@ static void paintIcon(void *c) {
 
 void themeWeather(const UiState &s, bool full) {
   char hm[8] = "--:--";
-  if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
+  if (s.timeOk) snprintf_P(hm, sizeof hm, PSTR("%02d:%02d"), displayHour(s), s.now.tm_min);
   char l[24];
   dateLabel(s, l, sizeof l);
   if (changed(cStatL, l)) {

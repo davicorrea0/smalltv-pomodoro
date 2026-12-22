@@ -102,6 +102,9 @@ static void sessoesJsonLinha(const SessaoLinha *s, void *contexto) {
 // Devolve também o arquivo vazio como set:1. Só a ausência real vira set:0; uma falha de
 // montagem/leitura nunca se disfarça de lista ainda não configurada.
 static bool sendSessoes() {
+#ifdef ESP8266
+  CpuBoost cpu;
+#endif
   server.sendHeader("Cache-Control", F("no-store"));
   if (!fsOk) {
     server.send_P(500, PSTR("text/plain"), PSTR("memoria indisponivel"));
@@ -395,6 +398,9 @@ static const FSInfo &fsInfoCached(bool forceLow = false) {
 
 static void sendState() {
   if (!readOk()) return;
+#ifdef ESP8266
+  CpuBoost cpu;
+#endif
   const bool withCfg = server.method() != HTTP_GET || server.arg("cfg") != "0";
   struct tm t;
   String clock = localNow(t) ? hhmm(t) : "--:--";
@@ -741,6 +747,9 @@ static void handleUpload() {
 
 static void sendFiles() {
   if (!readOk()) return;
+#ifdef ESP8266
+  CpuBoost cpu;
+#endif
   String j;
   j.reserve(704);
   jsonBegin();
@@ -1078,6 +1087,9 @@ static void handlePanelUpload() {
 // novo. O 304 só sai depois do login (readOk) e só com /www/<hash>.gz presente: o carregador não leva ETag.
 static void sendPanel() {
   if (!readOk()) return;  // com senha, o navegador pede o login já ao abrir o painel
+#ifdef ESP8266
+  CpuBoost cpu;
+#endif
   secHeaders();
   server.sendHeader("Cache-Control", "no-cache");  // depois de atualizar o firmware, o navegador busca o painel novo
   File f = fsOk ? LittleFS.open("/www/" PANEL_HASH ".gz", "r") : File();
@@ -1250,6 +1262,9 @@ void setupWeb() {
   // lista dos mostradores para a galeria do painel (vem de faces_list.h)
   server.on(F("/api/faces"), HTTP_GET, [] {
     if (!readOk()) return;
+#ifdef ESP8266
+    CpuBoost cpu;
+#endif
     String j;
     j.reserve(704);
     jsonBegin();
@@ -1314,6 +1329,9 @@ void setupWeb() {
   // simulador, sem ocupar a flash do relógio); as dos pacotes instalados, no LittleFS.
   server.on("/face", HTTP_GET, [] {
     if (!readOk()) return;
+#ifdef ESP8266
+    CpuBoost cpu;
+#endif
     if (server.hasArg("pkg")) {  // prévia de pacote instalado (/faces/<id>.png, se veio junto)
       const String &id = server.arg("pkg");
       File f = fsOk && idOk(id) ? LittleFS.open("/faces/" + id + ".png", "r") : File();
@@ -1833,6 +1851,9 @@ void setupWeb() {
   // Arquivos de mídia para as miniaturas do painel
   server.on("/fs", HTTP_GET, [] {
     if (!readOk()) return;
+#ifdef ESP8266
+    CpuBoost cpu;
+#endif
     const String &f = server.arg("f");
     File file;
     if (fsOk && mediaPath(f)) file = LittleFS.open(f, "r");

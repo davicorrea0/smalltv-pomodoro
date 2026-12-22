@@ -30,6 +30,51 @@
 #include "modulos/ota_update.cpp"
 #include "modulos/web_portal.cpp"
 
+#ifdef ESP8266
+extern "C" {
+#include <user_interface.h>
+}
+static uint8_t cpuMhz = 160;
+void cpuSetMhz(uint8_t m) {
+  if (cpuMhz != m) {
+    system_update_cpu_freq(m);
+    cpuMhz = m;
+  }
+}
+#else
+void cpuSetMhz(uint8_t) {}
+#endif
+
+static bool tftAsleep = false;
+static uint32_t tftSleepAt = 0;
+
+void tftWake() {
+  if (!tftAsleep || !tftReady) return;
+  uint32_t el = millis() - tftSleepAt;
+  if (el < 120) delay(120 - el);  // ST7789V: mínimo de 120 ms após SLPIN antes de SLPOUT
+  tft.sendCommand(ST77XX_SLPOUT);
+  delay(10);
+  tft.sendCommand(ST77XX_DISPON);
+  tftAsleep = false;
+  tftSleepAt = millis();
+  warmSent = -1;
+  warmFlush();
+  uiInvalidate();
+}
+
+static void tftSleepSync() {
+  if (!backlightOff()) {
+    tftWake();
+    return;
+  }
+  if (!tftReady || tftAsleep || vcomTestUntil || colorTestUntil) return;
+  if ((uint32_t)(millis() - tftSleepAt) < 120) return;  // mínimo entre SLPOUT e SLPIN
+  tft.sendCommand(ST77XX_DISPOFF);
+  tft.sendCommand(ST77XX_SLPIN);
+  tftAsleep = true;
+  tftSleepAt = millis();
+}
+
 Adafruit_ST7789 tft(-1, PIN_DC, PIN_RST);
 
 // Linhas de pixels para a tela. A Adafruit GFX 1.13 manda cada linha pelo SPI.writeBytes, que lê a
@@ -283,6 +328,7 @@ struct DrawProbe {
 };
 
 static void renderClock() {
+  CpuBoost cpu;
   packEnsureLoaded();  // o álbum ou o OTA podem ter tirado o pacote da RAM (modulos/album.cpp)
   DrawProbe probe;
   UiState s = makeState();
@@ -315,6 +361,7 @@ static bool pomoShown = false;
 uint16_t pomoDrawMs = 0;
 
 static void renderPomodoro() {
+  CpuBoost cpu;
   DrawProbe probe;
   uint32_t t0 = millis();
   uint16_t seq = phaseSeq;  // a fase que este desenho mostra (o comando pode chegar durante o desenho)
@@ -326,7 +373,10 @@ static void renderPomodoro() {
   }
 }
 
-static void renderNotify() { uiRenderNotify(makeState(), notifyMessage()); }
+static void renderNotify() {
+  CpuBoost cpu;
+  uiRenderNotify(makeState(), notifyMessage());
+}
 
 static void renderAlert() {
   // pisca a tela alternando a inversão de cores
@@ -355,10 +405,11 @@ uint32_t bootHoldUntil = 0;
 static bool bootTitleTime = false;  // o título já diz "Conectado" (a hora chegou)
 
 static void bootConnectedScreen() {
-  String addr = String(lanName[0] ? lanName : netName) + ".local";
+  char addr[24];
+  snprintf_P(addr, sizeof addr, PSTR("%s.local"), lanName[0] ? lanName : netName);
   bootTitleTime = timeValid();
   message(bootTitleTime ? tr("Conectado", "Connected", "Conectado") : tr("Acertando a hora", "Setting the time", "Ajustando la hora"),
-          addr.c_str(), WiFi.localIP().toString().c_str());
+          addr, ipString());
 }
 
 void setup() {
@@ -373,8 +424,10 @@ void setup() {
   crashLoad();
   rtcTimeRestore();  // reinício por software: a hora de antes já vale (sem confirmar) enquanto o Wi-Fi conecta
   sessionRtcLoad();  // e a sessão do Pomodoro que estava em andamento (não depois da tomada)
-  recoveryMode = boots + 1 >= 3;
-  setBootCount(recoveryMode ? 0 : boots + 1);  // a recuperação vale uma vez; o próximo reinício é normal
+  const rst_info *ri = ESP.getResetInfoPtr();
+  bool cleanSoft = ri && ri->reason == REASON_SOFT_RESTART && !crashBoot && boots == 0;
+  recoveryMode = !cleanSoft && (boots + 1 >= 3);
+  if (!cleanSoft) setBootCount(recoveryMode ? 0 : boots + 1);  // reinício limpo por software poupa 2 apagamentos de 4 KB na EEPROM
   wakeUntil = (millis() + 30000) | 1;  // boot (inclusive depois de OTA) aparece mesmo com o brilho noturno em 0
   updateBrightness(true);
 
@@ -440,6 +493,7 @@ void setup() {
   mdnsStart();
   bootConnectedScreen();
   bootHoldUntil = (millis() + 3000) | 1;  // o endereço fica na tela por 3 s, mas o resto já roda (ver loop)
+  cpuSetMhz(80);
 }
 
 static uint32_t lastRender = 0, lastBriCheck = 0;
@@ -492,6 +546,7 @@ void loop() {
     rtcTimeSave();
   }
   briFade();
+  tftSleepSync();
   // O SNTP não respondeu: pergunta de novo (com outro servidor na frente) em vez de esperar o lwIP, que leva ~15 s
   if (ntpAskAt && !bootNtpMs && ntpTries < 4 && now - ntpAskAt > 6000 && WiFi.status() == WL_CONNECTED) {
     ntpAskAt = now;
@@ -513,6 +568,7 @@ void loop() {
     if ((int32_t)(now - vcomTestUntil) < 0) {
       if (vcomDraw) {
         if (inAlbum) stopAlbum();
+        CpuBoost cpu;
         uiVcomTest(vcomTest, vcomDraw == 2);
         vcomDraw = 0;
       }
@@ -527,6 +583,7 @@ void loop() {
   if (colorTestRequested) {
     colorTestRequested = false;
     if (inAlbum) stopAlbum();
+    CpuBoost cpu;
     uiColorTest();
     colorTestUntil = now + 10000;
   }
@@ -549,12 +606,16 @@ void loop() {
     if (inAlbum) stopAlbum();
   } else if (phase == IDLE) {
     scheduleView();
+    if (inAlbum) cpuSetMhz(160);
     albumLoop();  // quadros de GIF precisam rodar fora do limite de 100 ms
+    if (!inAlbum) cpuSetMhz(80);
   } else if (inAlbum) {
     stopAlbum();
+    cpuSetMhz(80);
     viewUntil = 0;
   }
 
+  if (tftAsleep) return;  // display dormindo (SLPIN): zero tráfego SPI
   if (now - lastRender < 100) return;
   lastRender = now;
 
@@ -594,3 +655,23 @@ extern "C" void __register_frame_info(const void *, void *) {}
 #endif
 extern "C" IRAM_ATTR int stopWaveform(uint8_t) { return 0; }
 extern "C" IRAM_ATTR bool _stopPWM(uint8_t) { return false; }
+
+// Mesmo com -DNO_GLOBAL_TWOWIRE, a Adafruit BusIO inclui <Wire.h> e o arduino-cli passa Wire.cpp.o no link; antes do
+// --gc-sections, as referências de TwoWire puxavam core_esp8266_si2c.cpp.o do core.a, cujo construtor global prendia
+// static Twi twi (172 B de .bss + 112 B de flash). Estes stubs evitam puxar o si2c; o --gc-sections descarta Wire.cpp.o
+// e os próprios stubs. Se algum dia o I2C for usado, tire -DNO_GLOBAL_TWOWIRE do compilar.sh.
+#ifdef NO_GLOBAL_TWOWIRE
+extern "C" {
+void twi_init(unsigned char, unsigned char) {}
+void twi_setAddress(uint8_t) {}
+void twi_setClock(unsigned int) {}
+void twi_setClockStretchLimit(uint32_t) {}
+uint8_t twi_writeTo(unsigned char, unsigned char *, unsigned int, unsigned char) { return 4; }
+uint8_t twi_readFrom(unsigned char, unsigned char *, unsigned int, unsigned char) { return 0; }
+uint8_t twi_status() { return 0; }
+uint8_t twi_transmit(const uint8_t *, uint8_t) { return 4; }
+void twi_attachSlaveRxEvent(void (*)(uint8_t *, size_t)) {}
+void twi_attachSlaveTxEvent(void (*)(void)) {}
+void twi_enableSlaveMode(void) {}
+}
+#endif

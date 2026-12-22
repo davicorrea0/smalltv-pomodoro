@@ -1,5 +1,6 @@
 // Cliente HTTP mínimo (DNS assíncrono) e busca do clima.
 #include "../app.h"
+#include "../json_cap.h"
 #include "http_body.h"
 
 int16_t sunRise = -1, sunSet = -1;  // minutos do dia (hora local), da última busca do clima
@@ -177,7 +178,8 @@ static bool fetchWeather() {
   filter[FPSTR(K_DAILY)][FPSTR(K_TEMP_MIN)] = true;
   filter[FPSTR(K_DAILY)][FPSTR(K_SUNRISE)] = true;
   filter[FPSTR(K_DAILY)][FPSTR(K_SUNSET)] = true;
-  JsonDocument doc;
+  JsonCapAlloc jcap(4096);
+  JsonDocument doc(&jcap);
   HttpBody body{client, millis(), HTTP_BODY_MAX};  // prazo e teto próprios do corpo
   body.chunked = chunked;
   DeserializationError err = deserializeJson(doc, body, DeserializationOption::Filter(filter));

@@ -3,11 +3,9 @@
 // ponto do local (a cidade do clima) piscando; abaixo, a data com o código da cidade e o fuso, e a hora grande com o
 // dia da semana e AM/PM sobre os segundos. Gerado por sim/gerar_mundo_relogio.js a partir de sim/mundo_relogio.tpl;
 // registrado em faces_list.h. Tudo aqui é static (ou com nome próprio) para não colidir com face_mundo.cpp.
-#include "ui_kit.h"
+#include "world_common.h"
 
-// mesmas cores do LCD retrô (face_lcd.cpp)
-static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);
-static const uint16_t LCD_EDGE = uiRgb(140, 154, 116);
+// cores comuns (LCD_BG, LCD_ON, LCD_GHOST, LCD_EDGE) em ui_kit.h
 // noite no mapa: o fundo da célula escurece (terra e mar) e o ponto apagado do mar acompanha
 static const uint16_t LCD_NIGHT = uiRgb(124, 137, 102), LCD_NDOT = uiRgb(116, 129, 95);
 // terra: xadrez de pontos acesos sobre um meio-tom, de dia e de noite
@@ -60,14 +58,9 @@ static const uint8_t MAP[MAP_H][MAP_W / 8] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-// Seno em inteiros: ângulo em 1/256 de volta, quarto de onda com 65 pontos (255 = 1)
-static const uint8_t SIN_Q[65] PROGMEM = {0, 6, 13, 19, 25, 31, 37, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98, 103, 109, 115, 120, 126, 131, 136, 142, 147, 152, 157, 162, 167, 171, 176, 180, 185, 189, 193, 197, 201, 205, 208, 212, 215, 219, 222, 225, 228, 231, 233, 236, 238, 240, 242, 244, 246, 247, 249, 250, 251, 252, 253, 254, 254, 255, 255, 255};
-static int isin(int a) {
-  a &= 255;
-  int i = a & 63, v = pgm_read_byte(&SIN_Q[(a & 64) ? 64 - i : i]);
-  return a & 128 ? -v : v;
-}
-static int icos(int a) { return isin(a + 64); }
+// Seno em inteiros (1/256 de volta) e utilitários compartilhados em world_common.h
+static int isin(int a) { return worldSin256(a); }
+static int icos(int a) { return worldCos256(a); }
 
 // Dia e noite pela hora UTC, sem float: o sol está a pino na longitude -(hora UTC - 12 h) · 15 °/h e na
 // declinação de -23,4° · cos(2π (dia do ano + 10) / 365). Uma célula é noite quando o seno da altura do sol
@@ -79,7 +72,7 @@ static WatchSun sunNow(const UiState &s) {
   int d = -17 * icos((s.now.tm_yday + 10) * 256 / 365) / 255;
   u.sinD = isin(d);
   u.cosD = icos(d);
-  u.utcMin = ((s.now.tm_hour * 60 + s.now.tm_min - s.utcOff / 60) % 1440 + 1440) % 1440;
+  u.utcMin = worldUtcMin(s);
   return u;
 }
 static bool isNight(const WatchSun &u, int c, int r) {
@@ -149,31 +142,17 @@ static void indicator(int y, bool on, const char *label) {
 
 // Código da cidade, como nos relógios "world time": as 3 primeiras letras do nome, sem acento e em maiúsculas
 // ("Florianópolis" -> FLO, "Tokyo" -> TOK). FOLD tira o acento das letras U+00C0..U+00FF (0xC3 0x80..0xBF em UTF-8).
-static const char FOLD[33] PROGMEM = "AAAAAAACEEEEIIIIDNOOOOO.OUUUUY..";
-static void cityCode(const UiState &s, char *out) {
-  int k = 0;
-  for (const uint8_t *p = (const uint8_t *)(s.hasLoc && s.city ? s.city : ""); *p && k < 3; p++) {
-    uint8_t c = *p;
-    if (c == 0xC3 && p[1]) c = pgm_read_byte(&FOLD[*++p & 31]);
-    if (c >= 'a' && c <= 'z') c -= 32;
-    if (c >= 'A' && c <= 'Z') out[k++] = c;
-  }
-  while (k < 3) out[k++] = '-';
-  out[3] = 0;
-}
+static void cityCode(const UiState &s, char *out) { worldCityCode(s.hasLoc ? s.city : "", out, true); }
 
 void themeWorldWatch(const UiState &s, bool full) {
   if (full) {
-    textC(120, 9, 1, uiRgb(170, 170, 182), lcdLabel(3));
-    G->fillRoundRect(8, 24, 224, 186, 14, LCD_BG);
-    G->drawFastHLine(22, 25, 196, LCD_EDGE);  // sombra interna
-    G->drawFastHLine(22, 26, 196, uiRgb(152, 165, 128));
+    lcdFrame(3);
     G->drawRect(MAP_X - 3, MAP_Y - 3, MAP_W * 2 + 6, MAP_H * 2 + 6, LCD_ON);  // janela do mapa
   }
   // mapa: a faixa de dia e noite anda a cada minuto; o ponto pisca uma vez por segundo
   const bool tick = !s.timeOk || s.now.tm_sec % 2 == 0;
   char key[40];
-  snprintf(key, sizeof key, "%d %d %d %d", s.timeOk ? s.now.tm_yday * 1440 + s.now.tm_hour * 60 + s.now.tm_min : -1, (int)(s.utcOff / 60), s.hasLoc ? s.lat10 : -9999, s.lon10);
+  snprintf_P(key, sizeof key, PSTR("%d %d %d %d"), s.timeOk ? s.now.tm_yday * 1440 + s.now.tm_hour * 60 + s.now.tm_min : -1, (int)(s.utcOff / 60), s.hasLoc ? s.lat10 : -9999, s.lon10);
   if (changed(cA, key) || full) {
     WatchMap m = {&s, 0, 0, MAP_W - 1, MAP_H - 1, tick};
     uiPaint(full, MAP_X, MAP_Y, MAP_W * 2, MAP_H * 2, paintMap, &m);
@@ -189,7 +168,7 @@ void themeWorldWatch(const UiState &s, bool full) {
   // indicadores: FOCO com o Pomodoro rodando, CHUVA com o aviso de chuva ativo e WI-FI conectado
   const bool foco = s.running, chuva = s.wx.rainIn > 0, wifi = s.ip && s.ip[0] && strcmp(s.ip, "0.0.0.0");
   char ik[8];
-  snprintf(ik, sizeof ik, "%d%d%d%d", foco, chuva, wifi, uiLang);
+  snprintf_P(ik, sizeof ik, PSTR("%d%d%d%d"), foco, chuva, wifi, uiLang);
   if (changed(cC, ik)) {
     indicator(31, foco, tr("FOCO", "FOCUS", "FOCO"));
     indicator(61, chuva, tr("CHUVA", "RAIN", "LLUVIA"));
@@ -199,65 +178,34 @@ void themeWorldWatch(const UiState &s, bool full) {
   // todos na mesma altura de letra (o "+5:30" dos fusos de meia hora entra sem o "UTC")
   char city[4];
   cityCode(s, city);
-  const int off = s.utcOff / 60, aoff = off < 0 ? -off : off;
+  const int off = s.utcOff / 60;
   char dk[40];
-  snprintf(dk, sizeof dk, "%d %d %d %s %d", s.timeOk ? s.now.tm_mday : 0, s.timeOk ? s.now.tm_mon : 0, uiLang, city, off);
+  snprintf_P(dk, sizeof dk, PSTR("%d %d %d %s %d"), s.timeOk ? s.now.tm_mday : 0, s.timeOk ? s.now.tm_mon : 0, uiLang, city, off);
   if (changed(cStatL, dk)) {
     G->fillRect(11, 120, 218, 23, LCD_BG);
-    int a = s.timeOk ? s.now.tm_mday : -1, b = s.timeOk ? s.now.tm_mon + 1 : -1;
-    if (uiLang == 1) { int t = a; a = b; b = t; }
-    const int H = 20, W = 12;  // dígitos de 20 px (12,4 de largura): "dd-mm" = 4 dígitos e um traço fino de 8 px
-    int x = 14;
-    for (int k = 0; k < 2; k++) {
-      int v = k ? b : a;
-      dsegDigit(x, 121, H, v >= 10 ? v / 10 : -1, LCD_ON, LCD_GHOST);
-      dsegDigit(x + W + 4, 121, H, v < 0 ? 10 : v % 10, LCD_ON, LCD_GHOST);
-      x += 2 * (W + 4);
-      if (!k) {
-        G->fillRect(x, 130, 8, 3, LCD_ON);  // traço, como o "6-30" do relógio de pulso
-        x += 12;
-      }
-    }
+    drawDsegDate(14, 121, 20, 16, 130, 8, 3, 12, s);
     G->drawFastVLine(96, 121, 21, LCD_ON);
     text(104, 124, 2, LCD_ON, city);
     char z[12];
-    int n = aoff % 60 ? snprintf(z, sizeof z, "UTC%c%d:%02d", off < 0 ? '-' : '+', aoff / 60, aoff % 60) : snprintf(z, sizeof z, "UTC%c%d", off < 0 ? '-' : '+', aoff / 60);
+    int n = worldFormatUtc(s.utcOff, z, sizeof z, true);
     text(146, 124, 2, LCD_ON, n > 6 ? z + 3 : z);
   }
   // sobre os segundos: dia da semana e AM/PM, como nos relógios de pulso
   char wk[8];
-  snprintf(wk, sizeof wk, "%d %d %d", s.timeOk ? s.now.tm_wday : -1, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0, uiLang);
+  snprintf_P(wk, sizeof wk, PSTR("%d %d %d"), s.timeOk ? s.now.tm_wday : -1, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0, uiLang);
   if (changed(cB, wk)) {
     G->fillRect(184, 147, 42, 26, LCD_BG);
     textR(222, 148, 2, LCD_ON, s.timeOk ? WD[s.now.tm_wday] : "---");
     if (s.hour12 && s.timeOk) textR(222, 165, 1, LCD_ON, s.now.tm_hour < 12 ? "AM" : "PM");
   }
   // horas e minutos grandes, com os segmentos apagados à mostra
-  int v[4] = {-1, -1, -1, -1};
-  if (s.timeOk) {
-    int h = displayHour(s);
-    v[0] = h / 10; v[1] = h % 10; v[2] = s.now.tm_min / 10; v[3] = s.now.tm_min % 10;
-    if (v[0] == 0) v[0] = -1;
-  }
   const int X[4] = {14, 53, 104, 143}, Y = 146, H = 56;
-  for (int i = 0; i < 4; i++)
-    if (full || lastDig[i] != v[i]) {
-      dsegDigit(X[i], Y, H, v[i], LCD_ON, LCD_GHOST);
-      lastDig[i] = v[i];
-    }
+  drawDsegTime4(X, Y, H, s, full);
   if (full || (int)tick != lastColon) {
     G->fillCircle(96, Y + 18, 3, tick ? LCD_ON : LCD_GHOST);
     G->fillCircle(96, Y + 38, 3, tick ? LCD_ON : LCD_GHOST);
     lastColon = tick;
   }
-  int sec = s.timeOk ? s.now.tm_sec : -1;
-  if (full || sec != lastSecW) {
-    dsegDigit(186, Y + H - 26, 26, sec < 0 ? -1 : sec / 10, LCD_ON, LCD_GHOST);
-    dsegDigit(204, Y + H - 26, 26, sec < 0 ? -1 : sec % 10, LCD_ON, LCD_GHOST);
-    lastSecW = sec;
-  }
-  if (changed(cStatR, s.ip ? s.ip : "")) {
-    G->fillRect(0, 216, 240, 12, BG);
-    textC(120, 220, 1, MUTED, cStatR.s);
-  }
+  drawDsegSec(186, 204, Y + H - 26, 26, s, full);
+  worldBottomIp(s);
 }

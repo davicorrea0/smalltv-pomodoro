@@ -17,6 +17,12 @@
 #ifndef pgm_read_byte
 #define pgm_read_byte(addr) (*(const uint8_t *)(addr))
 #endif
+#ifndef PSTR
+#define PSTR(s) (s)
+#endif
+#ifndef snprintf_P
+#define snprintf_P snprintf
+#endif
 #endif
 
 static constexpr int ALBUM_CLK_W = 88;
@@ -32,7 +38,7 @@ constexpr uint16_t albumOvBe(uint8_t r, uint8_t g, uint8_t b) {
 }
 
 // Recuo horizontal (px) nos cantos arredondados da pílula (raio 6 px).
-static const uint8_t ALBUM_CLK_INSET[6] = {4, 2, 1, 1, 0, 0};
+static const uint8_t ALBUM_CLK_INSET[6] PROGMEM = {4, 2, 1, 1, 0, 0};
 
 // Glifos 5x7 em colunas (bit 0 = topo): 0..9, '-', ':', '/', '°', ' ', A..Z.
 static const uint8_t ALBUM_FONT_DIG[10][5] PROGMEM = {
@@ -216,8 +222,8 @@ struct AlbumClockOverlay {
 
 static inline uint8_t albumOverlayResolveMode(uint8_t cfgMode, uint8_t itemSeq) {
   if (cfgMode <= 6) return cfgMode;
-  static const uint8_t CYCLE[4] = {5, 3, 6, 2};  // barra embaixo -> canto sup. dir. -> barra em cima -> canto inf. esq.
-  return CYCLE[itemSeq & 3];
+  static const uint8_t CYCLE[4] PROGMEM = {5, 3, 6, 2};  // barra embaixo -> canto sup. dir. -> barra em cima -> canto inf. esq.
+  return pgm_read_byte(&CYCLE[itemSeq & 3]);
 }
 
 static inline void albumOverlayViewport(uint8_t resolvedMode, int &viewY0, int &viewY1) {
@@ -235,7 +241,7 @@ static inline void albumClockPos(uint8_t pos, int16_t &x, int16_t &y) {
 static inline bool albumClockInPill(int lx, int ly) {
   if (ly < 0 || ly >= ALBUM_CLK_H) return false;
   int ry = ly < 6 ? ly : ly >= ALBUM_CLK_H - 6 ? ALBUM_CLK_H - 1 - ly : 6;
-  int ins = ry < 6 ? ALBUM_CLK_INSET[ry] : 0;
+  int ins = ry < 6 ? pgm_read_byte(&ALBUM_CLK_INSET[ry]) : 0;
   return lx >= ins && lx < ALBUM_CLK_W - ins;
 }
 
@@ -263,14 +269,14 @@ static inline void albumMaskText(AlbumClockOverlay &c, int x, int y, int scale, 
 }
 
 static inline void albumFormatTime(char *out, size_t n, const AlbumOverlayData &d) {
-  if (!d.timeOk) { snprintf(out, n, "--:--"); return; }
+  if (!d.timeOk) { snprintf_P(out, n, PSTR("--:--")); return; }
   int h = d.hour;
   if (d.hour12) {
     h = h % 12;
     if (h == 0) h = 12;
-    snprintf(out, n, "%d:%02d", h, (int)d.min);
+    snprintf_P(out, n, PSTR("%d:%02d"), h, (int)d.min);
   } else {
-    snprintf(out, n, "%02d:%02d", h, (int)d.min);
+    snprintf_P(out, n, PSTR("%02d:%02d"), h, (int)d.min);
   }
 }
 
@@ -348,13 +354,13 @@ static inline bool albumOverlayPrepare(AlbumClockOverlay &c, const AlbumOverlayD
   } else if (d.slot == 1) {
     char wd[4];
     albumCopyWd(wd, d.lang, d.wday);
-    if (!d.timeOk) snprintf(buf, sizeof buf, "--/--");
-    else if (wd[0]) snprintf(buf, sizeof buf, "%s %02d", wd, (int)d.mday);
-    else snprintf(buf, sizeof buf, "%02d/%02d", (int)d.mday, (int)d.mon);
+    if (!d.timeOk) snprintf_P(buf, sizeof buf, PSTR("--/--"));
+    else if (wd[0]) snprintf_P(buf, sizeof buf, PSTR("%s %02d"), wd, (int)d.mday);
+    else snprintf_P(buf, sizeof buf, PSTR("%02d/%02d"), (int)d.mday, (int)d.mon);
     int w = albumTextWidth(buf, 2, 2);
     albumMaskText(c, (ALBUM_CLK_W - w) / 2, 6, 2, 2, buf);
   } else {
-    snprintf(buf, sizeof buf, "%d*", (int)d.temp);
+    snprintf_P(buf, sizeof buf, PSTR("%d*"), (int)d.temp);
     int tw = albumTextWidth(buf, 2, 2);
     int tot = 12 + 4 + tw;
     int ix = (ALBUM_CLK_W - tot) / 2;
@@ -385,7 +391,7 @@ static inline void albumClockBlendRowBE(uint16_t *buf, int screenX, int screenY,
   int ly = screenY - c.y;
   if (ly < 0 || ly >= ALBUM_CLK_H) return;
   int ry = ly < 6 ? ly : ly >= ALBUM_CLK_H - 6 ? ALBUM_CLK_H - 1 - ly : 6;
-  int ins = ry < 6 ? ALBUM_CLK_INSET[ry] : 0;
+  int ins = ry < 6 ? pgm_read_byte(&ALBUM_CLK_INSET[ry]) : 0;
   int x0 = screenX > c.x + ins ? screenX : c.x + ins;
   int x1 = screenX + w < c.x + ALBUM_CLK_W - ins ? screenX + w : c.x + ALBUM_CLK_W - ins;
   if (x0 >= x1) return;
@@ -408,7 +414,7 @@ static inline void albumClockPaintBox(Display &out, uint16_t *rowBuf, const Albu
   out.startWrite();
   for (int ly = 0; ly < ALBUM_CLK_H; ly++) {
     int ry = ly < 6 ? ly : ly >= ALBUM_CLK_H - 6 ? ALBUM_CLK_H - 1 - ly : 6;
-    int ins = ry < 6 ? ALBUM_CLK_INSET[ry] : 0;
+    int ins = ry < 6 ? pgm_read_byte(&ALBUM_CLK_INSET[ry]) : 0;
     int px0 = c.x + ins, px1 = c.x + ALBUM_CLK_W - ins, sy = c.y + ly;
     const uint8_t *mrow = c.mask + ly * ALBUM_CLK_STRIDE;
     auto emitSeg = [&](int sx0, int sx1) {
@@ -460,21 +466,21 @@ static inline void albumBarPaint(Display &out, uint16_t *rowBuf, const AlbumCloc
   char tbuf[8], wdbuf[4], dtbuf[16];
   albumFormatTime(tbuf, sizeof tbuf, d);
   albumCopyWd(wdbuf, d.lang, d.wday);
-  if (d.timeOk) snprintf(dtbuf, sizeof dtbuf, "%02d/%02d", (int)d.mday, (int)d.mon);
-  else snprintf(dtbuf, sizeof dtbuf, "--/--");
+  if (d.timeOk) snprintf_P(dtbuf, sizeof dtbuf, PSTR("%02d/%02d"), (int)d.mday, (int)d.mon);
+  else snprintf_P(dtbuf, sizeof dtbuf, PSTR("--/--"));
 
   char tempbuf[8];
   int tempW = 0, wxX = 0;
   uint8_t wk = 0;
   if (d.infoMode == 0 && d.wxOk) {
-    snprintf(tempbuf, sizeof tempbuf, "%d*", (int)d.temp);
+    snprintf_P(tempbuf, sizeof tempbuf, PSTR("%d*"), (int)d.temp);
     tempW = albumTextWidth(tempbuf, 2, 2);
     wxX = 230 - (12 + 4 + tempW);
     wk = albumWxKind(d.wxCode, d.wxDay);
   }
   char fullDt[16];
-  if (wdbuf[0]) snprintf(fullDt, sizeof fullDt, "%s %s", wdbuf, dtbuf);
-  else snprintf(fullDt, sizeof fullDt, "%s", dtbuf);
+  if (wdbuf[0]) snprintf_P(fullDt, sizeof fullDt, PSTR("%s %s"), wdbuf, dtbuf);
+  else snprintf_P(fullDt, sizeof fullDt, PSTR("%s"), dtbuf);
 
   const uint16_t borderBE = albumOvBe(31, 37, 54);
   const uint16_t divBE = albumOvBe(37, 44, 61);
