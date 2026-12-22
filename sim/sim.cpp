@@ -1779,6 +1779,43 @@ static int testAcentosTela() {
                      t < nTemas ? NOMES_IDIOMA[t] : t == nTemas ? "matriz" : "palavras", l, dif, x0, x1, y0, y1); fails++; }
       delete inc; delete novo;
     }
+  // Outfit (fonte vetorial): mesma largura da letra base, sinal visível e nada fora da caixa y..y+h; o sinal de uma
+  // maiúscula (alto) pode subir até 125/720 da altura acima de y, e o que só tem minúscula não sobe nada
+  struct Par2 { const char *com, *sem; bool alto; } outfit[] = {
+    {u8"São Paulo", "Sao Paulo", false}, {u8"SÁB", "SAB", true}, {u8"Bogotá", "Bogota", false},
+    {u8"Zürich", "Zurich", false}, {u8"Évora", "Evora", true}, {u8"maçã", "maca", false}, {u8"naïf", "naif", false},
+    {u8"Île", "Ile", true}, {u8"CÔTE", "COTE", true}, {u8"Ñandú", "Nandu", true},
+  };
+  for (const Par2 &p : outfit)
+    for (int h : {14, 24}) {
+      Frame a, b;
+      uiBegin(&a); vecText(VF_OUTFIT_TXT, 10, 40, h, p.com, cor, 0);
+      uiBegin(&b); vecText(VF_OUTFIT_TXT, 10, 40, h, p.sem, cor, 0);
+      const int topo = 40 - (p.alto ? (125 * h + 719) / 720 : 0);
+      int fora = 0, acima = 0;
+      for (int y = 0; y < 240; y++)
+        for (int x = 0; x < 240; x++) {
+          if (a.px[y * 240 + x] && (y < topo || y >= 40 + h)) fora++;
+          if (a.px[y * 240 + x] && y < 40) acima++;
+        }
+      if (p.alto && !acima) fora++;  // a maiúscula com sinal tem de pôr o sinal acima da caixa
+      if (vecWidth(VF_OUTFIT_TXT, p.com, h) != vecWidth(VF_OUTFIT_TXT, p.sem, h) || !memcmp(a.px, b.px, sizeof a.px) || fora) {
+        printf("acento Outfit %s altura %d FALHOU (%d pixels fora da caixa)\n", p.sem, h, fora);
+        fails++;
+      }
+    }
+  {  // folha da Outfit: minúsculas e maiúsculas com cada sinal, em 3 alturas
+    Frame *f = new Frame();
+    uiBegin(f);
+    const char *linhas[] = {u8"á à â ã ä é ê í ï ó ô õ ú ü ç ñ", u8"Á À Â Ã Ä É Ê Í Ó Ô Õ Ú Ü Ç Ñ", u8"São Paulo  Bogotá",
+                            u8"Zürich  Évora  Île", u8"SÁB  MIÉ  PREVISÃO", u8"Pronóstico  maçã"};
+    const int alt[] = {18, 18, 24, 24, 20, 20};
+    int y = 6;
+    for (int i = 0; i < 6; i++) { vecText(VF_OUTFIT_TXT, 6, y, alt[i], linhas[i], cor, 0); y += alt[i] + 10; }
+    vecText(VF_OUTFIT_TXT, 6, y, 14, u8"Céu limpo  Garoa  Clima indisponível", cor, 0);
+    save(*f, "acentos-outfit");
+    delete f;
+  }
 
   // Mundo: a linha do dia fica colada na moldura do mapa; o sinal de SÁB (pt) e MIÉ (es) precisa aparecer inteiro.
   // SEG e LUN, sem sinal, servem de controle: acima das letras só o sinal pode diferir.
@@ -1843,7 +1880,7 @@ static int testAcentosTela() {
     delete f;
   }
   uiSetLang(lang);
-  printf("acentos na tela: %s (pt/es com sinal na mesma largura, ¿ ¡ º; telas acentos-pt/es/fr/de)\n", fails ? "FALHOU" : "ok");
+  printf("acentos na tela: %s (pt/es com sinal na mesma largura, ¿ ¡ º, sinais na Outfit dentro da caixa; telas acentos-pt/es/fr/de)\n", fails ? "FALHOU" : "ok");
   return fails;
 }
 
