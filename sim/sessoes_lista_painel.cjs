@@ -80,7 +80,7 @@ const make = resposta => {
   assert(get.includes('readOk()') && !get.includes('guard()'));
   assert(post.includes('guard()') && post.includes('sessoesValidar') && post.includes('/sessoes.tmp') && post.includes('LittleFS.rename') && post.includes('sendSessoes()'));
   assert(portal.includes('{\\"set\\":0,\\"l\\":[]}') && portal.includes('memoria indisponivel'));
-  assert(storage.includes('p == "/sessoes.txt"') && storage.includes('p == "/sessoes.tmp"'));
+  assert(/p == F?\(?"\/sessoes\.txt"\)?/.test(storage) && /p == F?\(?"\/sessoes\.tmp"\)?/.test(storage));
   assert(line('const STG=').includes("'/sessoes.txt'"));
   const del = portal.slice(portal.indexOf('server.on(F("/api/delete")'), portal.indexOf('server.on(F("/api/storage")'));
   const fsdel = portal.slice(portal.indexOf('server.on(F("/api/fsdelete")'), portal.indexOf('server.on(F("/api/show")'));
