@@ -286,6 +286,7 @@ struct AlbumList{
 static bool albumListComplete=true;
 ${albumLimits}
 static const char *MEDIA_DIRS[] = {"/image", "/gif"};
+static int gifForgets=0;void gifOkForget(){gifForgets++;}
 ${fnFrom(alb,'rebuildAlbum')}
 static int language;const char*tr(const char*a,const char*b,const char*c){return language==1?b:language==2?c:a;}
 File uploadFile;String uploadPath,uploadError,packUploadError;
@@ -302,6 +303,8 @@ int main(){
   assert(!opens&&!writes&&!deletes&&!packFaceReady);
  }
  reset();send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(opens==1&&writes==1&&written==1);
+ // o que já foi conferido no álbum é esquecido antes de abrir para gravar e de novo no fim, mesmo quando o rebuild sai cedo
+ reset();gifForgets=0;send(handleUpload,UPLOAD_FILE_START);assert(gifForgets==1);send(handleUpload,UPLOAD_FILE_WRITE);albumPushLimit=0;send(handleUpload,UPLOAD_FILE_END);assert(gifForgets==2);
  // foto sem memória para conferir: fica salva e o envio avisa; arquivo recusado pelo decodificador: apagado
  reset();jpgRes=JPG_NOMEM;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==0&&uploadError.length()&&uploadError!="JPG fora do padrao"&&LittleFS.exists("/image/photo.jpg"));
  reset();jpgRes=JPG_BAD;send(handleUpload,UPLOAD_FILE_START);send(handleUpload,UPLOAD_FILE_WRITE);send(handleUpload,UPLOAD_FILE_END);assert(deletes==1&&uploadError=="JPG fora do padrao");

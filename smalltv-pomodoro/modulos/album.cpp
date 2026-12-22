@@ -115,7 +115,24 @@ bool isJpg(const String &n) { return endsWithIgnoreCase(n, ".jpg") || endsWithIg
 // Pastas usadas pelo firmware original: /image (fotos e GIFs) e /gif.
 static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 
+// GIFs do álbum que já passaram pelo validGif desde que ligou (1 bit por posição da lista). A conferência lê o arquivo
+// inteiro; repeti-la a cada exibição parava o relógio a cada troca. Quem não está na lista é conferido sempre.
+static uint32_t gifOkBits[(ALBUM_MAX_LISTA + 31) / 32];
+
+void gifOkForget() { memset(gifOkBits, 0, sizeof gifOkBits); }
+
+static bool gifOkOnce(const String &f) {
+  size_t i = 0;
+  while (i < album.size() && f != album[i]) i++;
+  bool listed = i < album.size() && i < ALBUM_MAX_LISTA;
+  if (listed && (gifOkBits[i / 32] >> (i % 32) & 1)) return true;
+  if (!validGif(f)) return false;
+  if (listed) gifOkBits[i / 32] |= 1UL << (i % 32);
+  return true;
+}
+
 void rebuildAlbum() {
+  gifOkForget();  // antes de qualquer saída: arquivo enviado, trocado ou apagado, ou posições novas na lista
   fsInfoAt = 0;  // fotos enviadas, apagadas ou formatação: o espaço livre mudou
   if (!fsOk) {
     albumListComplete = false;
@@ -446,13 +463,14 @@ bool showAlbumItem(const String &f) {
   if (!albumKeepStyleSeq) albumStyleSeq++;
   albumPillSlot = 0;
   albumPillAt = millis();
+  const bool gifOk = !isGif(f) || gifOkOnce(f);  // antes de apagar a tela: o item anterior fica enquanto o arquivo é lido
   setLcdView(false);  // fotos e GIFs usam as cores normais mesmo com um LCD salvo em cfg.theme
   tft.fillScreen(0);
   uiInvalidate();
   inAlbum = true;
   curFile = f;
   if (isGif(f)) {
-    if (!validGif(f)) {
+    if (!gifOk) {
       uiError(tr("GIF fora do padrao", "Unsupported GIF", "GIF fuera de norma"));
       return false;
     }
