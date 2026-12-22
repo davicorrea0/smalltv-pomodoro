@@ -736,6 +736,7 @@ static void handleUpload() {
       }
     }
     rebuildAlbum();
+    uploadPath = "";
   }
 }
 
@@ -985,8 +986,15 @@ static void handleLiveImageUpload() {
     bool ok = liveGate.active && up.status == UPLOAD_FILE_END && liveGate.bytes > 0;
     liveGate.stop();
     if (uploadFile) uploadFile.close();
+    if (up.status == UPLOAD_FILE_ABORTED) {
+      if (liveUploadAuthed) LittleFS.remove(F("/live.tmp"));
+      liveUploadSeen = liveUploadAuthed = false;
+      liveUploadErrCode = 0;
+      liveUploadErr = "";
+      return;
+    }
     if (!ok) {
-      LittleFS.remove(F("/live.tmp"));
+      if (liveUploadAuthed) LittleFS.remove(F("/live.tmp"));
       if (!liveUploadErr.length()) {
         liveUploadErrCode = 400;
         liveUploadErr = F("Envio incompleto");
@@ -1044,11 +1052,13 @@ static void handlePanelUpload() {
     }
     br_sha256_update(&uploadSha, up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
-    bool ok = panelGate.active && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
+    bool wasActive = panelGate.active;
+    bool ok = wasActive && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
     panelGate.stop();
     if (uploadFile) uploadFile.close();
     if (!ok) {
-      LittleFS.remove(F("/www/_novo"));
+      if (wasActive) LittleFS.remove(F("/www/_novo"));
+      if (up.status == UPLOAD_FILE_ABORTED) panelResult = "";
       if (!panelErr) panelErr = 3;
       return;
     }
@@ -1142,7 +1152,7 @@ static void facesFieldsSave(const String &pend) {
 }
 
 void setupWeb() {
-  server.collectHeaders("X-SmallTV", "Content-Length", "Authorization", "Origin", "X-Firmware-Sig");
+  server.collectHeaders("X-SmallTV", "Content-Length", "Authorization", "Origin", "X-Firmware-Sig", "Sec-Fetch-Site");
   // painel: o desta versão na memória de arquivos ou, sem ele, o carregador que o instala
   server.on("/", HTTP_GET, sendPanel);
   server.on(F("/api/panel"), HTTP_POST, [] {
@@ -1483,6 +1493,11 @@ void setupWeb() {
     if (!authed) {
       if (!panelOk()) { deny(); return; }
       server.send(errCode ? errCode : 401, "text/plain", err);
+      return;
+    }
+    if (!panelOk() || server.header(F("Authorization")).length() != 39) {
+      LittleFS.remove(F("/live.tmp"));
+      deny();
       return;
     }
     if (err.length()) {

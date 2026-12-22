@@ -222,7 +222,6 @@ void handleStatsImport() {
     return;
   }
   const String &d = server.arg("days");
-  uint16_t day = server.arg("day").toInt();
   std::vector<uint8_t> v;
   v.reserve(min((size_t)STATS_DAYS, d.length() / 2 + 1));
   for (int i = 0; i < (int)d.length();) {
@@ -233,11 +232,14 @@ void handleStatsImport() {
     v.push_back(n < 0 ? 0 : n > 255 ? 255 : n);
     i = e + 1;
   }
-  if (v.empty()) {
+  long rawDay = server.arg("day").toInt(), rawBest = server.arg("best").toInt(), rawTotal = server.arg("total").toInt();
+  if (v.empty() || rawDay < 0 || rawDay > 65535 || rawBest < 0 || rawBest > 65535 || rawTotal < 0) {
     server.send_P(400, PSTR("text/plain"), PSTR("Backup invalido"));
     return;
   }
-  stats = {STATS_MAGIC, day, (uint16_t)server.arg("best").toInt(), (uint32_t)server.arg("total").toInt()};
+  statsWritePending = false;
+  uint16_t day = (uint16_t)rawDay;
+  stats = {STATS_MAGIC, day, (uint16_t)rawBest, (uint32_t)rawTotal};
   File fh = LittleFS.open("/stats.bin", "w");
   bool saved = fh;  // close() zera o arquivo: o resultado precisa ser lido antes
   if (fh) {

@@ -108,8 +108,12 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
     _postArgsLen = 0;
     return false;
   };
+  auto abortUpload = [&]() -> bool {
+    bail();
+    return _parseFormUploadAborted();
+  };
   auto fail = [&]() -> bool {
-    if (_currentUpload && wsFormExpired(formStarted, formReceived)) return _parseFormUploadAborted();
+    if (_currentUpload) return abortUpload();
     return bail();
   };
   // PATCH C1/C2: lê uma linha; false = o cliente foi embora, parou de enviar ou mandou texto demais fora dos arquivos
@@ -200,7 +204,7 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
                 if (ret >= 0) formReceived++;
                 if (ret < 0 || ++fileBytes > WS_UPLOAD_MAX || wsFormExpired(formStarted, formReceived)) {
                     // Unexpected, we should have had data available per above
-                    return _parseFormUploadAborted();
+                    return abortUpload();
                 }
                 char in = (char) ret;
                 if (in == fastBoundary[ boundaryPtr ]) {
@@ -232,7 +236,7 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
             _currentUpload->status = UPLOAD_FILE_END;
             if (_currentHandler && _currentHandler->canUpload(_currentUri))
                 _currentHandler->upload(*this, _currentUri, *_currentUpload);
-            if (!client.connected()) return _parseFormUploadAborted();
+            if (!client.connected()) return abortUpload();
             if (!readLine(line)) return fail();  // PATCH C2: cada linha pós-arquivo usa seu próprio idle timeout (WS_IDLE_MS)
             if (line == "--") {     // extra two dashes mean we reached the end of all form fields
                 break;
@@ -281,6 +285,12 @@ inline ESP8266WebServerTemplate<WiFiServer>::ClientFuture ESP8266WebServerTempla
     _currentHeaders[i].value.clear();
    }
   _hostHeader.clear();  // PATCH: evita herdar Host da requisição anterior quando vier sem cabeçalho Host
+  _currentArgsHavePlain = 0;  // PATCH: o core nunca zera; num multipart seguinte lia _currentArgs[_postArgsLen] fora do heap
+  if (_postArgs) {            // PATCH: limpa _postArgs órfãos para nunca envenenar server.arg()/hasArg()
+    delete[] _postArgs;
+    _postArgs = nullptr;
+  }
+  _postArgsLen = 0;
 
   // First line of HTTP request looks like "GET /path HTTP/1.1"
   // Retrieve the "/path" part by finding the spaces

@@ -60,7 +60,7 @@ static uint32_t httpDateEpoch = 0;  // cabeçalho Date da última resposta (0 = 
 // readMs vale para o status e os cabeçalhos; o corpo do clima tem prazo próprio.
 // Com chunked != nullptr o pedido vai em HTTP/1.1 com keep-alive (quem chama lê o corpo e fecha) e *chunked diz se a
 // resposta veio em pedaços. Sem ele, HTTP/1.0 com Connection: close (os avisos só olham o código).
-int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked) {
+int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked, bool publicOnly) {
   if (chunked) *chunked = false;
   httpDateEpoch = 0;
   if (!safeHttpUrl(url.c_str(), url.length())) return -1;
@@ -78,8 +78,9 @@ int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked) {
   uint32_t ip = 0;
   int d = dnsResolve(host.c_str(), ip);
   if (d <= 0) return d ? HTTP_DNS : HTTP_WAIT;
-  IPAddress addr(ip);
-  if (addr[0] == 0 || addr[0] == 127 || addr[0] >= 224 || (addr[0] == 169 && addr[1] == 254) || addr == WiFi.localIP() || ip == 0xFFFFFFFFu)
+  IPAddress addr(ip), self = WiFi.localIP();
+  if (addr[0] == 0 || addr[0] == 127 || addr[0] >= 224 || (addr[0] == 169 && addr[1] == 254) || addr == WiFi.localIP() || ip == 0xFFFFFFFFu ||
+      outboundIpBad(addr[0], addr[1], ip, (uint32_t)self, (uint32_t)WiFi.subnetMask(), publicOnly))
     return -1;
   c.setTimeout(HTTP_CONNECT_MS);
   if (!c.connect(IPAddress(ip), port)) return -1;
@@ -155,7 +156,7 @@ static bool fetchWeather() {
   // depois do primeiro pacote (536 B; o resto se perdia quando o servidor fechava), enquanto um PC recebia tudo.
   // Pedindo keep-alive o servidor não fecha; o relógio lê até o fim do JSON e fecha ele mesmo (client.stop()).
   bool chunked;
-  int code = httpGet(client, url, 3000, &chunked);
+  int code = httpGet(client, url, 3000, &chunked, true);
   if (code != 200) {
     wx.err = code;  // código HTTP do serviço, ou negativo: -1 não conectou, -2 resposta cortada, -4 nome não resolveu
     return false;
@@ -221,11 +222,13 @@ static bool fetchWeather() {
   sunRise = minutes(doc[FPSTR(K_DAILY)][FPSTR(K_SUNRISE)][0] | (const char *)nullptr);
   sunSet = minutes(doc[FPSTR(K_DAILY)][FPSTR(K_SUNSET)][0] | (const char *)nullptr);
   int64_t local = isoToEpoch(doc[FPSTR(K_CURRENT)][FPSTR(K_TIME)] | (const char *)nullptr);
+  int32_t off = doc[FPSTR(K_UTC_OFF)] | 0;
+  bool offOk = off >= -50400 && off <= 50400;
   // Com hora de reserva (RTC ou cabeçalho HTTP) o clima só confirmaria contra a mesma fonte: espera o SNTP.
-  if (local > 0 && !timeSoft) {  // confere a hora (veio por TCP): confirma a atual ou a que o SNTP trouxe e foi desfeita
+  if (local > 0 && !timeSoft && offOk) {  // confere a hora (veio por TCP): confirma a atual ou a que o SNTP trouxe e foi desfeita
     timeval tv;
     gettimeofday(&tv, nullptr);
-    int64_t want = timeGuard.onWeather(local - doc[FPSTR(K_UTC_OFF)].as<int32_t>(), tv.tv_sec, millis());
+    int64_t want = timeGuard.onWeather(local - off, tv.tv_sec, millis());
     if (want != tv.tv_sec) {
       timeval w = {(time_t)want, 0};
       settimeofday(&w, nullptr);
@@ -234,7 +237,7 @@ static bool fetchWeather() {
   strlcpy(wx.tzName, doc[FPSTR(K_TIMEZONE)] | "", sizeof wx.tzName);
   for (char *c = wx.tzName; *c; c++)  // nome IANA ("America/Sao_Paulo"): só isso vai para o JSON do estado
     if (!isalnum((unsigned char)*c) && !strchr("/_+-", *c)) *c = 0;
-  wx.utcOff = doc[FPSTR(K_UTC_OFF)] | 0;
+  wx.utcOff = offOk ? off : 0;
   wx.err = 0;
   wx.okAt = millis();
   wx.ok = true;

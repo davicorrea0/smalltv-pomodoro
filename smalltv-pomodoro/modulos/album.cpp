@@ -774,7 +774,13 @@ void handlePackUpload() {
     if (packUploadError.length()) { uploadFile.close(); packGate.stop(); }
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
     if (uploadFile) uploadFile.close();
-    if (up.status == UPLOAD_FILE_ABORTED) packUploadError = F("Envio interrompido");
+    if (up.status == UPLOAD_FILE_ABORTED) {
+      if (packGate.active || packFaceReady) {
+        LittleFS.remove("/faces/_novo.json");
+        LittleFS.remove("/faces/_novo.png");
+      }
+      packUploadError = F("Envio interrompido");
+    }
     if (packGate.active && !packUploadError.length() && up.name == "face") packFaceReady = true;
     packGate.stop();
     if (packUploadError.length()) packFaceReady = false;

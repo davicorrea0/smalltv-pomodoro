@@ -173,7 +173,7 @@ if(/rotWait/.test(alb)||!alb.includes('(uint32_t)(millis() - rotAt) < rotEspera(
 const nsv=fs.readFileSync(path.join(__dirname,'../smalltv-pomodoro/modulos/net_services.cpp'),'utf8');
 if(!nsv.includes('if (previewUntil && previewTheme == THEME_PACK) restoreActivePack();')||!nsv.includes('restoreActivePack();'+String.fromCharCode(10)+'  previewUntil = 0;'))throw Error('net_services: o comando da Alexa zera a prévia sem restaurar o pacote salvo');
 // collectHeaders replaces the list: the normal server (setupWeb) and recovery (startRecovery) each set theirs once
-for(const [name,hs] of [['setupWeb',['Origin','X-Firmware-Sig','Authorization','X-SmallTV']],['startRecovery',['Authorization','X-SmallTV','Accept-Language']]]){
+for(const [name,hs] of [['setupWeb',['Origin','Sec-Fetch-Site','X-Firmware-Sig','Authorization','X-SmallTV']],['startRecovery',['Authorization','X-SmallTV','Accept-Language']]]){
  const ch=[...fn(name).matchAll(/server\.collectHeaders\(([^)]*)\)/g)];
  if(ch.length!==1||!hs.every(h=>ch[0][1].includes('"'+h+'"')))throw Error(name+': collectHeaders must be called once with '+hs);
 }
@@ -225,6 +225,8 @@ for(const [name,hs] of [['setupWeb',['Origin','X-Firmware-Sig','Authorization','
  const hd=fn('sendHueDescription'),ax=fn('alexaApi');
  if(!hd.includes('if (!hostOk()) { deny(); return; }'))throw Error('sendHueDescription must enforce hostOk()');
  if(!ax.includes('if (!hostOk()) { deny(); return; }')||!ax.includes('!req.startsWith(F("/api"))'))throw Error('alexaApi must enforce hostOk() and /api prefix');
+ if(!ax.includes('server.hasHeader("Sec-Fetch-Site")')||!ax.includes('m == HTTP_PUT || m == HTTP_POST')||!ax.includes('if (isWrite && req.indexOf("state") > 0'))
+  throw Error('alexaApi must block Sec-Fetch-Site and forbid GET ?plain= mutations');
  const fk=source.slice(source.indexOf('bool fsKeep('),source.indexOf('\n}',source.indexOf('bool fsKeep(')));
  if(!fk.includes('"/apps.key"'))throw Error('fsKeep must protect /apps.key');
  const hs=source.indexOf('int httpGet(WiFiClient'),hg=source.slice(hs,source.indexOf('\n}',hs));
@@ -320,8 +322,21 @@ int main(){
  reset();send(handlePackUpload,UPLOAD_FILE_START);event.currentSize=24577;send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(!writes&&!packFaceReady&&!packGate.active);
  reset();send(handlePackUpload,UPLOAD_FILE_START);event.currentSize=24576;send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(writes==1&&packFaceReady);  // pacote de até 24 KB (formato 2, 1.26.0)
  reset();send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(packFaceReady&&written==1);
+ reset();send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_WRITE);send(handlePackUpload,UPLOAD_FILE_END);assert(packFaceReady&&LittleFS.exists("/faces/_novo.json"));
+ event.name="preview";event.filename="p.png";send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_ABORTED);
+ assert(!packFaceReady&&!LittleFS.exists("/faces/_novo.json")&&!LittleFS.exists("/faces/_novo.png"));
  reset();send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_ABORTED);assert(!packFaceReady);
  reset();event.name="unknown";send(handlePackUpload,UPLOAD_FILE_START);send(handlePackUpload,UPLOAD_FILE_WRITE);assert(!opens&&!writes);
+ { // IPs de saída (outboundIpBad): broadcast da sub-rede bloqueado; clima exige IP público (rejeita RFC1918/CGNAT)
+  auto ip4=[](uint8_t a,uint8_t b,uint8_t c,uint8_t d)->uint32_t{return (uint32_t)a|((uint32_t)b<<8)|((uint32_t)c<<16)|((uint32_t)d<<24);};
+  const uint32_t self=ip4(192,168,1,108),mask=ip4(255,255,255,0);
+  auto bad=[&](uint8_t a,uint8_t b,uint8_t c,uint8_t d,bool pub){return outboundIpBad(a,b,ip4(a,b,c,d),self,mask,pub);};
+  assert(bad(127,0,0,1,false)&&bad(0,0,0,0,false)&&bad(169,254,1,1,false)&&bad(224,0,0,251,false)&&bad(255,255,255,255,false));
+  assert(bad(192,168,1,108,false)&&bad(192,168,1,255,false)&&bad(192,168,1,0,false));  // próprio IP, broadcast e rede da sub-rede
+  assert(!bad(192,168,1,50,false)&&bad(192,168,1,50,true));                            // Home Assistant vale em hooks, não no clima
+  assert(bad(10,0,0,1,true)&&bad(172,16,0,1,true)&&bad(172,31,255,1,true)&&bad(100,64,0,1,true)&&bad(100,127,255,1,true));
+  assert(!bad(1,1,1,1,true)&&!bad(172,32,0,1,true)&&!bad(100,128,0,1,true));
+ }
  { // Accept-Language: idioma das páginas do Wi-Fi e da recuperação
   auto L=[](const char*h){return (int)langFromAccept(h);};
   assert(L("pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7")==0);assert(L("en-US,en;q=0.9")==1);assert(L("es-419,es;q=0.9,en;q=0.5")==2);

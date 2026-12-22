@@ -360,7 +360,7 @@ void alexaBegin();
 void alexaLoop();
 void sendHueDescription();
 void appendFixed(String &out, float value, uint8_t digits);
-int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked = nullptr);
+int httpGet(WiFiClient &c, const String &url, uint16_t readMs, bool *chunked = nullptr, bool publicOnly = false);
 void weatherLoop();
 bool fsLayout2();
 void fsMount();

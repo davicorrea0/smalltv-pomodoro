@@ -154,9 +154,14 @@ int main() {
     // poucos dias (backup de versão antiga) e valores fora da faixa
     restore("3,-4,999", last); assert(sentCode == 200); boot();
     assert(statsRead(got) && got[STATS_DAYS - 1] == 255 && got[STATS_DAYS - 2] == 0 && got[STATS_DAYS - 3] == 3);
-    // pedido sem os campos ou vazio é recusado e não toca no histórico
+    // pedido sem os campos, vazio ou com day/best/total negativos é recusado e não toca no histórico
     std::vector<uint8_t> keep = disk["/stats.bin"];
     args.clear(); args["day"] = "1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "-1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "10"; args["best"] = "-1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "10"; args["total"] = "-5"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    statsWritePending = true;
+    restore(days, last); assert(sentCode == 200 && !statsWritePending);
     restore("", last); assert(sentCode == 400);
   }
   puts("stats: backup de 371 dias exportado por /api/stats volta inteiro pelo /api/statsimport");

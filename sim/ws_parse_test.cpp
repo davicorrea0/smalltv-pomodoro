@@ -38,6 +38,7 @@ struct Rec : RequestHandler {  // anota o que o handler de upload do firmware re
 struct Srv : ESP8266WebServer {
   ClientFuture parse(WiFiClient& c) { return _parseRequest(c); }
   bool semPostArgs() const { return _postArgs == nullptr && _postArgsLen == 0; }
+  bool semHavePlain() const { return _currentArgsHavePlain == 0; }
   const String& hostHeader() const { return _hostHeader; }
   int nargs() const { return _currentArgCount; }
   Srv(Rec& h) { _firstHandler = &h; }
@@ -292,13 +293,49 @@ static void c8_multipart_sem_upload() {
   CONFERE(s.parse(c) == PARAR && h.eventos.empty() && c.consumed < 400, "multipart em rota sem upload para antes do corpo");
 }
 
+// ---- C9: _postArgs de um multipart abortado nao pode envenenar server.arg()/hasArg() da requisicao seguinte ----
+static void c9_postargs_stale() {
+  novo();
+  WiFiClient c1, c2; Rec h; Srv s(h);
+  c1.segs.push_back({0, pedido(campo("new", "", false) + cabecalhoArquivo("f").substr(2 + B.size() + 2) + "abc", "multipart", B, "POST", 5000)});
+  c1.closeAt = 50;
+  CONFERE(s.parse(c1) == PARAR && h.eventos.back() == 'A', "multipart com campo antes de arquivo cortado aborta");
+  CONFERE(s.semPostArgs(), "_postArgs liberado e _postArgsLen zerado no aborto");
+  c2.segs.push_back({0, pedido("old=segredo&new=senhaForte", "application/x-www-form-urlencoded")});
+  CONFERE(s.parse(c2) == OK && s.arg("new") == "senhaForte", "POST seguinte nao herda parametro injetado sem login");
+}
+
+// ---- C10: _currentArgsHavePlain precisa voltar a 0 (senao multipart seguinte le _currentArgs[_postArgsLen] fora do heap) ----
+static void c10_haveplain_oob() {
+  novo();
+  WiFiClient c1, c2; Rec h; Srv s(h);
+  c1.segs.push_back({0, pedido("c=start", "application/x-www-form-urlencoded")});
+  CONFERE(s.parse(c1) == OK && s.arg("c") == "start", "POST comum liga _currentArgsHavePlain");
+  c2.segs.push_back({0, pedido(arquivo("f", "dados", true), "multipart")});
+  CONFERE(s.parse(c2) == OK && s.semHavePlain(), "multipart seguinte zera _currentArgsHavePlain");
+  CONFERE(!s.hasArg("clear") && s.arg("clear") == "", "hasArg/arg depois de multipart nao le fora do bloco alocado");
+}
+
+// ---- C11: falha ou silencio depois de UPLOAD_FILE_END (antes do -- final) ainda precisa avisar ABORTED ----
+static void c11_abort_pos_arquivo() {
+  novo();
+  WiFiClient c; Rec h; Srv s(h);
+  std::string d = bytes(32768);  // taxa acumulada alta: wsFormExpired continua falso quando WS_IDLE_MS vence
+  std::string corpo = "--" + B + "\r\nContent-Disposition: form-data; name=\"firmware\"; filename=\"fw.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n" +
+                      d + "\r\n--" + B + "\r\n";  // sem os "--" finais: o cliente cala aqui
+  c.segs.push_back({0, pedido(corpo, "multipart", B, "POST", (long)(corpo.size() + 64))});
+  CONFERE(s.parse(c) == PARAR, "multipart sem fechamento final e recusado no WS_IDLE_MS");
+  CONFERE(h.eventos.find('E') != std::string::npos && h.eventos.back() == 'A', "handler recebe ABORTED mesmo apos END (cancela eboot/temporarios)");
+}
+
 int main(int argc, char** argv) {
   std::map<std::string, void (*)()> casos = {{"ok_arquivo_e_campo", ok_arquivo_e_campo}, {"ok_dois_arquivos", ok_dois_arquivos},
       {"ok_arquivo_grande_rapido", ok_arquivo_grande_rapido}, {"ok_lento_acima_taxa", ok_lento_acima_taxa},
       {"ok_json", ok_json}, {"c1", c1}, {"c2_fechado", c2_fechado}, {"c2_fechado_cabecalho", c2_fechado_cabecalho}, {"c2_mudo", c2_mudo}, {"c2_lixo", c2_lixo},
       {"c2_valor_enorme", c2_valor_enorme}, {"c4_mudo", c4_mudo}, {"c4_fechado", c4_fechado}, {"c4_gotejamento", c4_gotejamento},
       {"c4_teto_total", c4_teto_total}, {"c3", c3}, {"c5", c5},
-      {"c6_host_stale", c6_host_stale}, {"c7_hdr_enorme", c7_hdr_enorme}, {"c8_multipart_sem_upload", c8_multipart_sem_upload}};
+      {"c6_host_stale", c6_host_stale}, {"c7_hdr_enorme", c7_hdr_enorme}, {"c8_multipart_sem_upload", c8_multipart_sem_upload},
+      {"c9_postargs_stale", c9_postargs_stale}, {"c10_haveplain_oob", c10_haveplain_oob}, {"c11_abort_pos_arquivo", c11_abort_pos_arquivo}};
   std::string quer = argc > 1 ? argv[1] : "todos";
   for (auto& k : casos) {
     if (quer != "todos" && quer != k.first) continue;
