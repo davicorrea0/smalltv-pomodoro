@@ -435,7 +435,7 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
 
   // sprites, um por vez, compactados (ver sprEncode)
   for (uint8_t si = 0; si < ns; si++) {
-    JsonCapAlloc jcap(12288);
+    JsonCapAlloc jcap(32768);
     JsonDocument sd(&jcap);
     {
       JsonDocument filter;
