@@ -1881,6 +1881,7 @@ void setupWeb() {
   });
   server.on(F("/api/wifiscan"), HTTP_GET, [] {  // lista de redes para o bloco Wi-Fi do painel (?go=1 começa a varredura)
     if (!readOk()) return;
+    if (server.hasArg("go") && !panelOk()) { deny(); return; }  // varrer é uma ação: tira o rádio do canal, e outro site não pode pedir
     if (server.hasArg("go") && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
       WiFi.scanNetworks(true);
       wifiScanAt = millis() | 1;

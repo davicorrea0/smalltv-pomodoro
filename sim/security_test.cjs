@@ -101,6 +101,8 @@ if(!recovery.includes('WiFi.mode(WIFI_AP);')||recovery.includes('WiFi.begin()'))
  const st=fn('sendStats'),web=fn('setupWeb');
  if(!recovery.includes('server.on("/api/stats", HTTP_GET, sendStats);'))throw Error('recovery must expose /api/stats');
  if(!web.includes('server.on(F("/api/stats"), HTTP_GET, sendStats);'))throw Error('setupWeb must expose /api/stats');
+ {const i=source.indexOf('server.on(F("/api/wifiscan"), HTTP_GET'),b=source.slice(i,source.indexOf('\n  });',i)),g=b.indexOf('if (server.hasArg("go") && !panelOk()) { deny(); return; }');
+  if(i<0||g<0||g>b.indexOf('WiFi.scanNetworks('))throw Error('/api/wifiscan?go=1 must require X-SmallTV before scanning');}
  const rec=st.indexOf('if (recoveryMode)'),hk=st.indexOf('if (!hostOk()) { deny(); return; }'),ro=st.indexOf('else if (!readOk()) return;'),bg=st.indexOf('jsonBegin();');
  if(!(rec>=0&&hk>rec&&ro>hk&&bg>ro))throw Error('sendStats: sem senha (com Host) na recuperacao; fora dela com readOk()');
  if(/authed\(|readOk\(/.test(st.slice(rec,ro)))throw Error('sendStats: recuperacao nao pode exigir senha');
