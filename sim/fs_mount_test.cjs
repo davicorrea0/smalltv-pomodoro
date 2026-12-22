@@ -11,6 +11,8 @@
 // 10. Sem marca e sem /.l2, mas com o /stats.bin desta versão no FS atual: formata e o Keep vem só do FS atual
 //     (o antigo em 0x100000, mesmo montando, traria de volta arquivos já apagados);
 // 11. Memória cheia: sem o /.l2 gravado, não formata nem grava a EEPROM, e cria no início seguinte.
+// 12. Energia cai no meio da migração (depois do format() ou com só parte dos arquivos de volta): o início seguinte relê o FS
+//     antigo, e nada do histórico se perde.
 // Uso: node sim/fs_mount_test.cjs saida.cpp; depois g++ -std=c++17 saida.cpp.
 const fs = require('fs'), path = require('path');
 const source = require('./fonte.cjs');
@@ -57,6 +59,7 @@ const sessoes = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/sessoe
   .split('\n').filter(l => !l.startsWith('#pragma once') && !l.startsWith('#include ')).join('\n');
 const appsKey = fn('static bool appsKeyOk(const char *k, size_t n) {');
 const keepValid = fn('static bool keepValid(const char *path, const uint8_t *data, size_t len) {');
+const migr = (fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/app.h'), 'utf8').match(/FS_MIGR = (0x[0-9A-F]+);/) || [])[1] || '0x46534D47';
 const fsMarkFile = fn('static void fsMarkFile() {');
 const fsMount = fn('void fsMount() {');
 
@@ -83,7 +86,7 @@ struct StatsHead { uint32_t magic; uint16_t lastDay, best; uint32_t total; };
 const uint32_t STATS_MAGIC = 0x544F4D31;
 const uint16_t STATS_DAYS = 371;
 struct FsMark { uint32_t magic; uint8_t pend; };
-const uint32_t FS_MAGIC = 0x46533241;
+const uint32_t FS_MAGIC = 0x46533241, FS_MIGR = ${migr};
 const int FS_OFF = 433;
 static FsMark fsMark = {0, 0};
 static bool fsOk = false;
@@ -136,6 +139,8 @@ static bool curBegin = true, curInfo = true, curFormat = true, oldBegin = true, 
 static size_t curUsed = 0, curTotal = 2072576;
 static int curBeginCalls = 0, curFormatCalls = 0, curEndCalls = 0, curRemoveBeforeFormat = 0, oldBeginCalls = 0, curWriteOpens = 0;
 static std::vector<std::string> createdDirs;
+struct Corte {};               // a energia cai aqui
+static int corteEscrita = -1;  // n: cai ao abrir o arquivo n + 1 para gravar depois do format() (-1: não cai)
 
 struct FS {
   Disk *d;
@@ -167,6 +172,7 @@ struct FS {
   File open(const char *p, const char *m) {
     File f;
     if (!isOld && m[0] == 'w') {
+      if (curWriteOpens == corteEscrita) throw Corte();
       curWriteOpens++;
       if (curFull) return f;
       (*d)[p].clear();
@@ -204,6 +210,7 @@ static void resetEnv() {
   curBegin = true; curInfo = true; curFormat = true; oldBegin = true; curFull = false;
   curUsed = 1024; curTotal = 2072576;
   curBeginCalls = curFormatCalls = curEndCalls = curRemoveBeforeFormat = oldBeginCalls = curWriteOpens = 0;
+  corteEscrita = -1;
   eeMark = {0, 0}; eeCommits = 0; fsMark = {0, 0}; fsOk = false; layout2 = true;
 }
 
@@ -390,8 +397,31 @@ int main() {
   fsMount();
   assert(curFormatCalls == 0 && eeCommits == 0 && curDisk.count("/.l2"));
 
+  // 12. Energia cai na migracao 4M3M -> 4M2M: logo depois do format() (0) e com 1 ou 2 arquivos ja de volta
+  for (int feitos = 0; feitos < 3; feitos++) {
+    resetEnv();
+    curBegin = false;
+    oldDisk["/stats.bin"] = makeStats(STATS_MAGIC, 12);
+    oldDisk["/rotation.txt"] = strBytes("t:0,p:bento");
+    oldDisk["/apps.key"] = strBytes("fedcba9876543210fedcba9876543210");
+    corteEscrita = feitos;
+    bool caiu = false;
+    try { fsMount(); } catch (Corte &) { caiu = true; }
+    assert(caiu && curFormatCalls == 1 && (int)curDisk.size() == feitos && eeMark.magic != FS_MAGIC);
+    corteEscrita = -1;
+    fsMark = {0, 0}; fsOk = false;  // religou: a RAM zera, a flash e a EEPROM ficam
+    fsMount();
+    assert(fsOk && oldBeginCalls == 2 && eeMark.magic == FS_MAGIC && eeMark.pend == 1);
+    assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 12));
+    assert(curDisk["/rotation.txt"] == strBytes("t:0,p:bento"));
+    assert(curDisk["/apps.key"] == strBytes("fedcba9876543210fedcba9876543210") && curDisk.count("/.l2"));
+    int formatos = curFormatCalls, gravou = eeCommits;
+    fsMount();  // e o inicio seguinte e normal
+    assert(fsOk && curFormatCalls == formatos && eeCommits == gravou);
+  }
+
   puts("fs_mount: 4M2M saudavel, begin falha, used>total com Keep validado, migracao 4M3M->4M2M, falha de format(), "
-       "marca perdida com /.l2, outro firmware sem /.l2, vindo da 1.27.0, Keep so do FS atual e memoria cheia");
+       "marca perdida com /.l2, outro firmware sem /.l2, vindo da 1.27.0, Keep so do FS atual, memoria cheia e queda de energia na migracao");
   return 0;
 }
 `);

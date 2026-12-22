@@ -53,6 +53,7 @@ void fsMount() {
   if (!fsLayout2()) return;
   EEPROM.get(FS_OFF, fsMark);
   bool migrating = fsMark.magic != FS_MAGIC;
+  bool resume = fsMark.magic == FS_MIGR;  // a energia caiu no meio da migração: o FS atual está vazio ou pela metade
   if (!fsBad && !migrating) {
     fsMarkFile();  // relógio vindo da 1.27 ou de antes: ganha o /.l2 no primeiro início
     return;
@@ -83,9 +84,9 @@ void fsMount() {
   // Uma fonte só. Se o FS atual monta, é ele, também sem marca: o que tiver de válido é o mais novo. O antigo em 0x100000
   // só na migração 4M3M de verdade (ali 0x200000 não monta): depois dela, os blocos dele podem sobreviver e trariam de
   // volta /hooks.txt, /rotation.txt e /apps.key já apagados.
-  if (fsOk) readKeep(LittleFS);
+  if (fsOk && !resume) readKeep(LittleFS);
   if (fsOk) LittleFS.end();
-  if (migrating && !fsOk) {
+  if (migrating && (!fsOk || resume)) {
     FS old(FSImplPtr(new littlefs_impl::LittleFSImpl(0x100000, 0x3FA000 - 0x100000, 256, 8192, 2)));
     LittleFSConfig ocfg;
     ocfg.setAutoFormat(false);
@@ -93,6 +94,11 @@ void fsMount() {
     if (old.begin()) {
       readKeep(old);
       old.end();
+      if (!resume) {  // o format() não toca no começo do FS antigo: se a energia cair antes da FS2A, o próximo início relê daqui
+        fsMark = {FS_MIGR, 0};
+        EEPROM.put(FS_OFF, fsMark);
+        EEPROM.commit();
+      }
     }
   }
   fsOk = LittleFS.format() && LittleFS.begin();

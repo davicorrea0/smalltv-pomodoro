@@ -113,6 +113,7 @@ const int CRASH_OFF = BOOT_OFF + sizeof(BootCount);
 // antigo e fsMount formata; `pend` fica 1 até o painel confirmar que o backup foi restaurado.
 struct FsMark { uint32_t magic; uint8_t pend; };
 const uint32_t FS_MAGIC = 0x46533241;  // "FS2A"
+const uint32_t FS_MIGR = 0x46534D47;   // "FSMG": migração 4M3M -> 4M2M começada; as versões antigas leem como "sem marca"
 const int FS_OFF = CRASH_OFF + sizeof(CrashRec);
 // Último roteador: canal e BSSID, para o próximo início conectar sem varrer todos os canais (ver connectStored).
 // Só é gravado quando muda (trocar de rede ou o roteador trocar de canal): ligar não gasta flash.
