@@ -94,6 +94,7 @@ void mdnsLoop() {
   if (!mdnsUp || WiFi.localIP() != mdnsIp) {  // reconectou ou o IP mudou: entra de novo no grupo e se anuncia
     mdnsUp = true;
     if (mdnsJoin()) mdnsAnnounce();
+    alexaBegin();  // só faz algo se a escuta da Alexa foi fechada (netListenStop)
   }
   int len = mdnsUdp.parsePacket();
   if (len <= 0) return;
@@ -249,6 +250,15 @@ void alexaBegin() {
   mac.toLowerCase();
   strlcpy(hueMac, mac.c_str(), sizeof hueMac);
   alexaUp = hueUdp.beginMulticast(WiFi.localIP(), IPAddress(239, 255, 255, 250), 1900);
+}
+
+// Fecha as escutas do .local e da Alexa durante a atualização: o laço não as atende nesse tempo, e o núcleo guardaria até
+// ~4 pacotes de cada uma na RAM que o .gz e o RSA disputam (o ESP8266httpUpdate do núcleo faz o mesmo). Se a atualização
+// não vingar, a próxima volta do mdnsLoop reabre as duas.
+void netListenStop() {
+  mdnsUdp.stop();
+  hueUdp.stop();
+  mdnsUp = alexaUp = false;
 }
 
 // responde às buscas por SSDP do Echo apontando para /description.xml

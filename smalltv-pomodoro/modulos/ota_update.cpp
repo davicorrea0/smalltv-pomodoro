@@ -269,6 +269,7 @@ void setupUpdate() {
           diagBlkSample();  // minblk: o maior bloco antes de o OTA soltar o álbum e o pacote
           uiOffscreenRelease();
           if (inAlbum) stopAlbum();  // libera RAM e o LittleFS durante a gravação
+          netListenStop();
           facePackUnload();  // dicionário de 8 KB do .gz e RSA (7,5 KB contíguos) precisam do heap; o relógio recarrega o pacote se o OTA falhar
         }
       } else if (up.status == UPLOAD_FILE_WRITE && !ota.err.length()) {

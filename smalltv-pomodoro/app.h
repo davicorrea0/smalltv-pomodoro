@@ -357,6 +357,7 @@ void mdnsStart();
 void mdnsLoop();
 void alexaApi();
 void alexaBegin();
+void netListenStop();
 void alexaLoop();
 void sendHueDescription();
 void appendFixed(String &out, float value, uint8_t digits);

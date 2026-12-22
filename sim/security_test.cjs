@@ -101,6 +101,11 @@ if(!recovery.includes('WiFi.mode(WIFI_AP);')||recovery.includes('WiFi.begin()'))
  const st=fn('sendStats'),web=fn('setupWeb');
  if(!recovery.includes('server.on("/api/stats", HTTP_GET, sendStats);'))throw Error('recovery must expose /api/stats');
  if(!web.includes('server.on(F("/api/stats"), HTTP_GET, sendStats);'))throw Error('setupWeb must expose /api/stats');
+ {const st=source.indexOf('netListenStop();',source.indexOf('up.status == UPLOAD_FILE_START',source.indexOf('otaSigBegin();')-400)),no=source.indexOf('if (!ota.authOk) {'),wr=source.indexOf('if (!ota.begun) {');
+  if(!(no>0&&no<st&&st<wr))throw Error('OTA: close the .local and Alexa listeners at the authorized START');
+  const f=fn('netListenStop'),l=fn('mdnsLoop');
+  if(!/mdnsUdp\.stop\(\)/.test(f)||!/hueUdp\.stop\(\)/.test(f)||!/mdnsUp = alexaUp = false/.test(f))throw Error('netListenStop must close both listeners and mark them down');
+  if(l.indexOf('alexaBegin();')<l.indexOf('mdnsJoin()'))throw Error('mdnsLoop must reopen both listeners after a failed OTA');}
  const rec=st.indexOf('if (recoveryMode)'),hk=st.indexOf('if (!hostOk()) { deny(); return; }'),ro=st.indexOf('else if (!readOk()) return;'),bg=st.indexOf('jsonBegin();');
  if(!(rec>=0&&hk>rec&&ro>hk&&bg>ro))throw Error('sendStats: sem senha (com Host) na recuperacao; fora dela com readOk()');
  if(/authed\(|readOk\(/.test(st.slice(rec,ro)))throw Error('sendStats: recuperacao nao pode exigir senha');
