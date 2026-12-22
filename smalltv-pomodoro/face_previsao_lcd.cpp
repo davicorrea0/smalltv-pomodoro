@@ -2,6 +2,7 @@
 // apagados à mostra), pictogramas monocromáticos de relógio de pulso e o dia de hoje invertido.
 // Registrado em faces_list.h; usa o kit de desenho de ui_kit.h.
 #include "ui_kit.h"
+#include "utf8_pixel.h"
 
 // mesmas cores do LCD retrô (face_lcd.cpp)
 static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);
@@ -83,7 +84,8 @@ static void paintRows(void *c) {
     const int y = ROW_Y + i * ROW_H, cy = y + ROW_H / 2 - 2;
     const char *name = WD[(s.now.tm_wday + i) % 7];
     if (!i) {  // hoje: o nome em negativo, como o dia marcado num relógio de pulso
-      G->fillRect(16, cy - 10, 40, 20, LCD_ON);
+      const int acima = textSinalAcima(name) ? UTF8_SINAL_ACIMA * 2 : 0;  // SÁB: a tarja sobe com o sinal
+      G->fillRect(16, cy - 10 - acima, 40, 20 + acima, LCD_ON);
       textC(36, cy - 7, 2, LCD_BG, name);
     } else textC(36, cy - 7, 2, LCD_ON, name);
     picto(PIC_X, cy - 10, picFor(d.code), picPhase(s));
@@ -103,7 +105,7 @@ static void paintRows(void *c) {
 const char *lcdLabel(uint8_t kind) {
   if (kind == 2) return "TOMATE   WORLD   CHRONO";
   if (kind == 3) return "TOMATE   CITY   CHRONO";
-  return kind ? tr("TOMATE   PREVISAO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONOSTICO   4 DIAS") : "TOMATE   ALARM   CHRONO";
+  return kind ? tr("TOMATE   PREVISÃO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONÓSTICO   4 DÍAS") : "TOMATE   ALARM   CHRONO";
 }
 
 void themeForecastLcd(const UiState &s, bool full) {
@@ -117,7 +119,7 @@ void themeForecastLcd(const UiState &s, bool full) {
   }
   // linha de cima: cidade e hora em DSEG7 (segmentos fantasma: troca sem apagar)
   char t[24];
-  snprintf(t, sizeof t, "%.13s", s.city && s.city[0] ? s.city : tr("PREVISAO", "FORECAST", "PRONOSTICO"));
+  snprintf(t, sizeof t, "%.13s", s.city && s.city[0] ? s.city : tr("PREVISÃO", "FORECAST", "PRONÓSTICO"));
   for (char *p = t; *p; p++)
     if (*p >= 'a' && *p <= 'z') *p -= 32;
   if (changed(cB, t)) {
@@ -150,7 +152,7 @@ void themeForecastLcd(const UiState &s, bool full) {
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(14, ROW_Y - 4, 212, 4 * ROW_H + 2, LCD_BG);
     textC(120, 120, 2, LCD_ON, !s.weatherOn ? tr("SEM CLIMA", "NO WEATHER", "SIN CLIMA")
-                               : s.wx.fail  ? tr("INDISPONIVEL", "UNAVAILABLE", "NO DISPONIBLE")
+                               : s.wx.fail  ? tr("INDISPONÍVEL", "UNAVAILABLE", "NO DISPONIBLE")
                                             : tr("BUSCANDO", "FETCHING", "BUSCANDO"));
     return;
   }

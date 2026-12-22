@@ -324,7 +324,7 @@ void themeFlip(const UiState &s, bool full) {
   char d[24];
   dateLabel(s, d, sizeof d);
   if (changed(cStatL, d)) {
-    G->fillRect(0, 8, 240, 18, BG);
+    G->fillRect(0, 6, 240, 20, BG);  // desde y 6: o sinal de SÁB e FÉV fica 3 linhas (6 px) acima do texto
     textC(120, 12, 2, MUTED, d);
   }
   int h = s.timeOk ? displayHour(s) : -1, m = s.timeOk ? s.now.tm_min : -1;

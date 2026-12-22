@@ -22,9 +22,9 @@ Adafruit_GFX *G = nullptr;
 
 
 // ---------- idioma ----------
-static const char WD_L[6][7][5] PROGMEM = {{"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"},
+static const char WD_L[6][7][5] PROGMEM = {{"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"},
                                            {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"},
-                                           {"DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"},
+                                           {"DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"},
                                            {"SO", "MO", "DI", "MI", "DO", "FR", "SA"},
                                            {"ВС", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"},
                                            {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"}};
@@ -33,11 +33,11 @@ static const char MO_L[6][12][7] PROGMEM = {{"JAN", "FEV", "MAR", "ABR", "MAI", 
                                             {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"},
                                             {"JAN", "FEB", "MRZ", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"},
                                             {"ЯНВ", "ФЕВ", "МАР", "АПР", "МАЙ", "ИЮН", "ИЮЛ", "АВГ", "СЕН", "ОКТ", "НОЯ", "ДЕК"},
-                                            {"JAN", "FEV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOU", "SEP", "OCT", "NOV", "DEC"}};
+                                            {"JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"}};
 static uint16_t rowBuf[240] __attribute__((aligned(4)));
 uint16_t *uiRowBuf() { return rowBuf; }
 uint8_t uiLang = 0;
-char WD[7][5] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"};  // português até o uiSetLang
+char WD[7][5] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"};  // português até o uiSetLang
 char MO[12][7] = {"JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"};
 void uiSetLang(uint8_t lang) {
   uiLang = lang <= 5 ? lang : 0;
@@ -95,6 +95,12 @@ int textW(const char *s, uint8_t sz) {
     for (const unsigned char *p = (const unsigned char *)s; *p;)
       if (utf8ToCp437(p)) n++;
   return n ? n * 6 * sz - sz : 0;
+}
+bool textSinalAcima(const char *s) {
+  for (const unsigned char *p = (const unsigned char *)s; *p;)
+    if (*p < 0x80) p++;
+    else if (utf8MaiusculaComSinal(utf8ToCp437(p))) return true;
+  return false;
 }
 void text(int x, int y, uint8_t sz, uint16_t c, const char *s) {
   bool ascii = true;
@@ -192,36 +198,34 @@ static const uint8_t CYR[66][5] PROGMEM = {
 
 static_assert(sizeof(CYR) == 66 * 5, "a tabela cirílica tem 66 glifos de 5 colunas");
 
-// Acentos latinos que a CP437 não tem (índices 66..86, na ordem de utf8_pixel.h), no estilo dos que ela tem:
-// maiúscula com o acento na linha 0 e a letra compactada nas linhas 2..6 (como É e Ä), minúscula com o til nas
-// linhas 0..1. O ç substitui o 0x87 da glcdfont, grosso e mais alto que o c. Conferidos em sim/sim.cpp (testGlifosTextoUtf8).
-static const uint8_t LAT[UTF8_LAT_N][5] PROGMEM = {
-  {0x79,0x15,0x14,0x14,0x78}, // À
-  {0x78,0x14,0x14,0x15,0x79}, // Á
-  {0x78,0x15,0x15,0x15,0x78}, // Â
-  {0x79,0x15,0x14,0x15,0x79}, // Ã
-  {0x7D,0x55,0x54,0x54,0x44}, // È
-  {0x7C,0x55,0x55,0x55,0x44}, // Ê
-  {0x7D,0x54,0x54,0x54,0x45}, // Ë
-  {0x01,0x45,0x7C,0x44,0x00}, // Ì
-  {0x00,0x44,0x7C,0x45,0x01}, // Í
-  {0x00,0x45,0x7D,0x45,0x00}, // Î
-  {0x01,0x44,0x7C,0x44,0x01}, // Ï
-  {0x39,0x45,0x44,0x44,0x38}, // Ò
-  {0x38,0x44,0x44,0x45,0x39}, // Ó
-  {0x38,0x45,0x45,0x45,0x38}, // Ô
-  {0x39,0x45,0x44,0x45,0x39}, // Õ
-  {0x3D,0x41,0x40,0x40,0x3C}, // Ù
-  {0x3C,0x40,0x40,0x41,0x3D}, // Ú
-  {0x3C,0x41,0x41,0x41,0x3C}, // Û
+// Latinos que a CP437 não tem ou tem achatados (índices 66.., na ordem de utf8_pixel.h).
+// Minúsculas ã õ ç: desenhos 5x8 no estilo da CP437 (til nas linhas 0..1; o ç substitui o 0x87 da glcdfont, grosso
+// e mais alto que o c). Maiúsculas: a letra inteira da glcdfont e o sinal nas linhas -3..-2, acima da célula, com a
+// linha -1 de folga; na célula de 8 linhas a letra teria de encolher para 5 e "SÁB" parecia "SaB".
+// Conferidos em sim/sim.cpp (testGlifosTextoUtf8 e testAcentosTela).
+static const uint8_t LAT_MIN[3][5] PROGMEM = {
   {0x22,0x55,0x55,0x7A,0x41}, // ã
   {0x3A,0x45,0x45,0x46,0x39}, // õ
   {0x38,0x44,0xC4,0xC4,0x28}, // ç
 };
+// letra base e sinal de cada maiúscula (índice i de UTF8_LAT + i; 18..20 são as minúsculas acima)
+static const char LAT_BASE[UTF8_LAT_N + 1] PROGMEM = "AAAAEEEIIIIOOOOUUU   EAOUN";
+static const char LAT_SINAL[UTF8_LAT_N + 1] PROGMEM = "213423521352134213   15554";
+// sinais em 2 linhas de 5 colunas: bits 0..4 = linha -3, bits 5..9 = linha -2 (1 agudo, 2 grave, 3 circunflexo,
+// 4 til, 5 trema)
+static const uint16_t SINAL[5] PROGMEM = {0x088, 0x082, 0x144, 0x136, 0x140};
 
 void uiDrawCyr(int x, int y, int i, uint16_t fg, int sz) {
   if (i < 0 || i >= 66 + UTF8_LAT_N) return;
-  const uint8_t *g = i < 66 ? CYR[i] : LAT[i - 66];
+  const int l = i - 66;
+  if (l >= 0 && (l < 18 || l > 20)) {  // maiúscula com sinal
+    G->drawChar(x, y, pgm_read_byte(&LAT_BASE[l]), fg, fg, sz);
+    const uint16_t m = pgm_read_word(&SINAL[pgm_read_byte(&LAT_SINAL[l]) - '1']);
+    for (int b = 0; b < 10; b++)
+      if (m & (1u << b)) G->fillRect(x + (b % 5) * sz, y + (b < 5 ? -3 : -2) * sz, sz, sz, fg);
+    return;
+  }
+  const uint8_t *g = l < 0 ? CYR[i] : LAT_MIN[l - 18];
   G->startWrite();
   for (int c = 0; c < 5; c++) {
     uint8_t bits = pgm_read_byte(&g[c]);
@@ -386,7 +390,7 @@ void statusBar(const UiState &s, const char *right, uint16_t bg) {
   char l[24];
   dateLabel(s, l, sizeof l);
   if (changed(cStatL, l)) {
-    G->fillRect(0, 4, 120, 10, bg);
+    G->fillRect(0, 3, 120, 11, bg);  // desde y 3: o sinal de SÁB e FÉV fica 3 linhas acima do texto
     text(10, 6, 1, MUTED, l);
   }
   if (changed(cStatR, right)) {
@@ -471,7 +475,7 @@ const char *rainSoonText(uint8_t m) {
 }
 
 const char *weatherText(int c) {
-  if (c == 0) return tr("Ceu limpo", "Clear sky", "Despejado");
+  if (c == 0) return tr("Céu limpo", "Clear sky", "Despejado");
   if (c <= 2) return tr("Poucas nuvens", "Few clouds", "Poco nuboso");
   if (c == 3) return tr("Nublado", "Cloudy", "Nublado");
   if (c == 45 || c == 48) return tr("Neblina", "Fog", "Niebla");
@@ -1054,7 +1058,8 @@ static bool lcdFade(const UiState &s, uint8_t from, uint8_t t) {
       c.dxOld = -p;
       c.dxNew = 240 - p;
       drawnP = p;
-      if (!uiOffscreen(0, 8, 240, 10, lcdLabelStrip, &c) || !uiOffscreen(0, 214, 240, 16, lcdLabelStrip, &c)) return false;
+      // rótulo de cima desde y 6: o sinal de PREVISÃO e PRONÓSTICO fica 3 linhas acima do texto (y 9)
+      if (!uiOffscreen(0, 6, 240, 12, lcdLabelStrip, &c) || !uiOffscreen(0, 214, 240, 16, lcdLabelStrip, &c)) return false;
       step = true;
     }
     if (step) {
@@ -1296,7 +1301,7 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
   bootLast = -1;
   G->fillScreen(BG);
   const uint16_t status = connected ? SHORT : WORK;
-  textC(120, 12, 1, recovery ? WORK : status, recovery ? tr("MODO DE RECUPERACAO", "RECOVERY MODE", "MODO DE RECUPERACION")
+  textC(120, 12, 1, recovery ? WORK : status, recovery ? tr("MODO DE RECUPERAÇÃO", "RECOVERY MODE", "MODO DE RECUPERACIÓN")
       : connected ? tr("CELULAR CONECTADO", "PHONE CONNECTED", "CELULAR CONECTADO")
       : tr("CONFIGURE O WI-FI", "SET UP WI-FI", "CONFIGURA EL WI-FI"));
   mascot(50, 32, 2, FACE_HAPPY);
@@ -1333,12 +1338,12 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
       text(141, 149, 1, TEXT, tr("o painel", "the panel", "el panel"));
     } else {
       text(141, 125, 1, TEXT, tr("Se o portal", "If the portal", "Si el portal"));
-      text(141, 137, 1, TEXT, tr("nao abrir,", "stays closed,", "no se abre,"));
+      text(141, 137, 1, TEXT, tr("não abrir,", "stays closed,", "no se abre,"));
       text(141, 149, 1, TEXT, tr("escaneie o QR", "scan this QR", "escanea el QR"));
     }
     text(141, 176, 2, TEXT, tr("Abrir", "Open", "Abrir"));
     text(141, 195, 2, TEXT, tr("painel", "panel", "panel"));
-    textC(120, 230, 1, MUTED, recovery ? tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envia firmware desde el panel")
+    textC(120, 230, 1, MUTED, recovery ? tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envía firmware desde el panel")
         : tr("Escolha o Wi-Fi de casa", "Choose your home Wi-Fi", "Elige tu Wi-Fi de casa"));
   } else {
     text(141, 125, 1, TEXT, tr("Escaneie para", "Scan to join", "Escanea para"));
@@ -1396,7 +1401,7 @@ void uiColorTest() {
     G->fillRect(i * 60 + 4, 26, 52, 160, c[i]);
     textC(i * 60 + 30, 194, 1, TEXT, n[i]);
   }
-  textC(120, 218, 1, MUTED, tr("o 1o deve ser vermelho e o", "the 1st should be red and the", "la 1a debe ser roja y el"));
+  textC(120, 218, 1, MUTED, tr("o 1º deve ser vermelho e o", "the 1st should be red and the", "la 1.ª debe ser roja y el"));
   textC(120, 228, 1, MUTED, tr("fundo preto", "background black", "fondo negro"));
 }
 
@@ -1420,8 +1425,8 @@ void uiVcomTest(uint8_t vcom, bool full) {
           if (on) G->drawPixel(x0 + x, y0 + y, GRAY);
         }
     }
-    textC(120, 218, 1, MUTED, tr("mova ate a estampa parar", "move until the pattern stops", "mueve hasta que no tiemble"));
-    textC(120, 228, 1, MUTED, tr("de tremer", "flickering", "el patron"));
+    textC(120, 218, 1, MUTED, tr("mova até a estampa parar", "move until the pattern stops", "mueve hasta que no tiemble"));
+    textC(120, 228, 1, MUTED, tr("de tremer", "flickering", "el patrón"));
   }
   int mv = 100 + 25 * vcom;  // registrador VCOMS do ST7789: 0,100 V + 25 mV por passo
   char v[20];
@@ -1470,7 +1475,7 @@ void uiUpdateBegin() {
   G->fillRect(OTA_X + OTA_W - 2, OTA_Y + 2, 2, h - 4, MUTED);
   otaBar(0);
   textC(120, 100, 1, MUTED, tr("recebendo o firmware", "receiving the firmware", "recibiendo el firmware"));
-  textC(120, 196, 2, SUN, tr("Nao desligue", "Do not unplug", "No lo desconectes"));
+  textC(120, 196, 2, SUN, tr("Não desligue", "Do not unplug", "No lo desconectes"));
   uiUpdateProgress(0, true);
 }
 
@@ -1492,15 +1497,15 @@ void uiUpdateDone() {
   mascot(96, 18, 3, FACE_HAPPY, BG);
   G->fillRect(0, 72, 240, 40, BG);
   textC(120, 76, 2, SHORT, tr("Reiniciando", "Restarting", "Reiniciando"));
-  textC(120, 100, 1, MUTED, tr("a versao nova ja vai abrir", "the new version opens next", "la version nueva ya abre"));
-  textC(120, 220, 1, MUTED, tr("ate o relogio voltar", "until the clock is back", "hasta que el reloj vuelva"));
+  textC(120, 100, 1, MUTED, tr("a versão nova já vai abrir", "the new version opens next", "la versión nueva ya abre"));
+  textC(120, 220, 1, MUTED, tr("até o relógio voltar", "until the clock is back", "hasta que el reloj vuelva"));
 }
 
 void uiUpdateFail() {
   if (screen == SCR_OTA && otaPx < 0) return;  // a falha já está na tela
-  otaFrame(FACE_RELAX, tr("Nao atualizou", "Update failed", "No se actualizo"), WORK);
-  textC(120, 112, 2, TEXT, tr("Nada mudou", "Nothing changed", "Nada cambio"));
-  textC(120, 146, 1, MUTED, tr("O relogio segue na versao atual.", "The clock keeps its version.", "El reloj sigue en su version."));
+  otaFrame(FACE_RELAX, tr("Não atualizou", "Update failed", "No se actualizó"), WORK);
+  textC(120, 112, 2, TEXT, tr("Nada mudou", "Nothing changed", "Nada cambió"));
+  textC(120, 146, 1, MUTED, tr("O relógio segue na versão atual.", "The clock keeps its version.", "El reloj sigue en su versión."));
   textC(120, 160, 1, MUTED, tr("O motivo aparece no navegador.", "The reason is in the browser.", "El motivo sale en el navegador."));
   textC(120, 196, 2, SUN, tr("Tente de novo", "Try again", "Intenta de nuevo"));
 }

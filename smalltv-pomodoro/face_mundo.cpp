@@ -292,21 +292,22 @@ static void paintIcons(void *p) {
 }
 
 // ---------- linha do dia: dia da semana, data em segmentos e fuso ----------
+// O sinal da maiúscula (SÁB, MIÉ) fica até 6 px acima do texto: a faixa começa em 115, logo abaixo da moldura do mapa.
 static void paintDay(void *p) {
   const UiState &s = *(const UiState *)p;
-  G->fillRect(14, 118, 212, 18, LCD_BG);
-  text(16, 119, 2, LCD_ON, s.timeOk ? WD[s.now.tm_wday] : "---");
+  G->fillRect(14, 115, 212, 22, LCD_BG);
+  text(16, 121, 2, LCD_ON, s.timeOk ? WD[s.now.tm_wday] : "---");
   int a = s.timeOk ? s.now.tm_mday : -1, b = s.timeOk ? s.now.tm_mon + 1 : -1;
   if (uiLang == 1) { int t = a; a = b; b = t; }  // mês-dia em inglês
   const int H = 16, P = 12;  // dígitos de 16 px (10 de largura)
   int x = 62;
   for (int k = 0; k < 2; k++) {
     int v = k ? b : a;
-    dsegDigit(x, 119, H, v >= 10 ? v / 10 : -1, LCD_ON, LCD_GHOST);
-    dsegDigit(x + P, 119, H, v < 0 ? 10 : v % 10, LCD_ON, LCD_GHOST);
+    dsegDigit(x, 121, H, v >= 10 ? v / 10 : -1, LCD_ON, LCD_GHOST);
+    dsegDigit(x + P, 121, H, v < 0 ? 10 : v % 10, LCD_ON, LCD_GHOST);
     x += 2 * P;
     if (!k) {
-      G->fillRect(x, 126, 6, 2, LCD_ON);  // traço, como o "6-30" do relógio de pulso
+      G->fillRect(x, 128, 6, 2, LCD_ON);  // traço, como o "6-30" do relógio de pulso
       x += 10;
     }
   }
@@ -314,7 +315,7 @@ static void paintDay(void *p) {
   const int off = s.utcOff / 60, h = (off < 0 ? -off : off) / 60, mi = (off < 0 ? -off : off) % 60;
   if (off && mi) snprintf(tz, sizeof tz, "UTC%c%d:%02d", off < 0 ? '-' : '+', h, mi);
   else if (off) snprintf(tz, sizeof tz, "UTC%c%d", off < 0 ? '-' : '+', h);
-  textR(224, 119, 2, LCD_ON, tz);
+  textR(224, 121, 2, LCD_ON, tz);
 }
 
 void themeWorld(const UiState &s, bool full) {
@@ -350,7 +351,7 @@ void themeWorld(const UiState &s, bool full) {
   // dia da semana, data e fuso
   char dk[32];
   snprintf(dk, sizeof dk, "%d %d %d %d %d", s.timeOk ? s.now.tm_wday : -1, s.timeOk ? s.now.tm_mday : 0, s.timeOk ? s.now.tm_mon : 0, (int)(s.utcOff / 60), uiLang);
-  if (changed(cStatL, dk)) uiPaint(false, 14, 118, 212, 18, paintDay, (void *)&s);
+  if (changed(cStatL, dk)) uiPaint(false, 14, 115, 212, 22, paintDay, (void *)&s);
   // horas e minutos em DSEG7 de 48 px (o que cabe entre a linha do dia e os ícones), com os segmentos apagados à
   // mostra; segundos de 28 px e AM/PM sobre eles. O bloco (195 px) fica centrado.
   const int X[4] = {22, 57, 106, 141}, XS = 179, Y = 141, H = 48;

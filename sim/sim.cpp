@@ -955,9 +955,10 @@ static int testAlemao() {
     if (!facePackLoad((char *)t.c_str(), t.size(), err, sizeof err)) { printf("alemao tamanhos FALHOU: %s\n", err); fails++; }
     else { UiState st = base(14, 37, 0); st.theme = THEME_PACK; shot("idioma-de-tamanhos", st, false); facePackUnload(); }
   }
-  {  // o que o cp437(true) protege: cada letra tem de sair com o glifo CP437 certo da fonte 5x7 (ß = 0xE1, não 0xE2)
-    struct { const char *utf8; uint8_t cp; } casos[] = {{"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x84", 0x8E},
-                                                         {"\xC3\x96", 0x99}, {"\xC3\x9C", 0x9A}, {"\xC3\x9F", 0xE1}, {"u\xCC\x88", 0x81}};
+  {  // o que o cp437(true) protege: cada letra tem de sair com o glifo CP437 certo da fonte 5x7 (ß = 0xE1, não 0xE2);
+     // Ä Ö Ü são a letra inteira na célula (o trema fica acima dela)
+    struct { const char *utf8; uint8_t cp; } casos[] = {{"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x84", 'A'},
+                                                         {"\xC3\x96", 'O'}, {"\xC3\x9C", 'U'}, {"\xC3\x9F", 0xE1}, {"u\xCC\x88", 0x81}};
     std::string js = "{\"format\":2,\"bg\":\"#000000\",\"layers\":[";
     for (int i = 0; i < 8; i++)
       js += std::string(i ? "," : "") + "{\"type\":\"text\",\"x\":" + std::to_string(10 + 12 * i) + ",\"y\":10,\"font\":\"pixel\",\"size\":1,\"color\":\"#ffffff\",\"text\":\"" + casos[i].utf8 + "\"}";
@@ -1466,9 +1467,11 @@ static int testGlifosTextoUtf8() {
   int fails = 0;
   struct Caso { const char *utf8; uint16_t glifo; } casos[] = {
     {"\xC3\xA4", 0x84}, {"\xC3\xB6", 0x94}, {"\xC3\xBC", 0x81}, {"\xC3\x9F", 0xE1},
-    {"\xC3\x84", 0x8E}, {"\xC3\x96", 0x99}, {"\xC3\x9C", 0x9A}, {"\xD0\x90", 0x100},
-    {"\xC3\xA9", 0x82}, {"\xC3\x87", 0x80}, {"\xC3\x80", UTF8_LAT}, {"\xC3\x83", UTF8_LAT + 3},
-    {"\xC3\xA3", UTF8_LAT + 18}, {"\xC3\xA7", UTF8_LAT + 20}
+    {"\xC3\x84", UTF8_LAT + 22}, {"\xC3\x96", UTF8_LAT + 23}, {"\xC3\x9C", UTF8_LAT + 24}, {"\xD0\x90", 0x100},
+    {"\xC3\xA9", 0x82}, {"\xC3\x87", 0x80}, {"\xC3\x80", UTF8_LAT}, {"\xC3\x83", UTF8_LAT + 3}, {"\xC3\x89", UTF8_LAT + 21},
+    {"\xC3\x91", UTF8_LAT + 25},
+    {"\xC3\xA3", UTF8_LAT + 18}, {"\xC3\xA7", UTF8_LAT + 20}, {"\xC2\xBF", 0xA8}, {"\xC2\xA1", 0xAD},
+    {"\xC2\xBA", 0xA7}, {"\xC2\xAA", 0xA6}
   };
   const uint16_t cor = uiRgb(243, 231, 201);
   for (int sz = 1; sz <= 2; sz++)
@@ -1680,7 +1683,7 @@ static int testIdiomaTela() {
     fails += strcmp(WD[1], dias[l]) || strcmp(MO[2], meses[l]);
   }
   uiSetLang(5);
-  fails += uiLang != 5 || strcmp(WD[1], "LUN") || strcmp(MO[1], "FEV") || strcmp(MO[7], "AOU") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
+  fails += uiLang != 5 || strcmp(WD[1], "LUN") || strcmp(MO[1], u8"FÉV") || strcmp(MO[7], u8"AOÛ") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
   uiSetLang(6);
   fails += uiLang != 0 || strcmp(WD[1], "SEG") || strcmp(MO[3], "ABR") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "PT");
 
@@ -1729,6 +1732,121 @@ static bool utf8Valido(const char *texto) {
   return true;
 }
 
+// Acentos do português e do espanhol na tela: o texto acentuado ocupa a mesma largura que o sem acento, mas os pixels
+// mudam (o sinal aparece), e ¿ ¡ º ª saem da CP437. Grava as telas acentos-<idioma>-* para a prévia em pt, es, fr e de.
+static int testAcentosTela() {
+  int fails = 0;
+  const uint8_t lang = uiLang;
+  const uint16_t cor = uiRgb(243, 231, 201);
+  struct Par { const char *com, *sem; } pares[] = {
+    {u8"Previsão", "Previsao"}, {u8"RECUPERAÇÃO", "RECUPERACAO"}, {u8"PRONÓSTICO", "PRONOSTICO"},
+    {u8"relógio", "relogio"}, {u8"SÁB MIÉ", "SAB MIE"}, {u8"o 1º", "o 1o"}, {u8"¿Borrar?", " Borrar?"}, {u8"¡meta!", " meta!"},
+  };
+  for (const Par &p : pares) {
+    Frame a, b;
+    uiBegin(&a); text(10, 10, 2, cor, p.com);
+    uiBegin(&b); text(10, 10, 2, cor, p.sem);
+    if (textW(p.com, 2) != textW(p.sem, 2) || !memcmp(a.px, b.px, sizeof a.px)) {
+      printf("acento %s FALHOU\n", p.sem);
+      fails++;
+    }
+  }
+  // o sinal da maiúscula fica acima da célula: virar de SÁB 28 FÉV 23:59 para DOM 01 MAR 00:00 no mesmo quadro não
+  // pode deixar resto. O inglês (sem acento) vem primeiro e serve de controle: o que difere nele não é do acento.
+  // além dos temas da troca de idioma, Matriz e Palavras, que têm a barra de status com o dia
+  static bool controle[240 * 240];
+  const size_t nTemas = sizeof TEMAS_IDIOMA / sizeof TEMAS_IDIOMA[0];
+  for (size_t t = 0; t < nTemas + 2; t++)
+    for (uint8_t l : {1, 0, 2, 3, 5}) {
+      uiSetLang(l);
+      UiState antes = base(23, 59, 30), depois = base(0, 0, 0);
+      antes.theme = depois.theme = t < nTemas ? TEMAS_IDIOMA[t] : t == nTemas ? THEME_MATRIX : THEME_WORDS;
+      antes.now.tm_wday = 6; antes.now.tm_mon = 1; antes.now.tm_mday = 28;
+      depois.now.tm_wday = 0; depois.now.tm_mon = 2; depois.now.tm_mday = 1;
+      Frame *inc = new Frame(), *novo = new Frame();
+      uiBegin(inc); uiInvalidate(); uiRenderClock(antes); uiRenderClock(depois);
+      uiBegin(novo); uiInvalidate(); uiRenderClock(depois);
+      int dif = 0, x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+      for (int i = 0; i < 240 * 240; i++) {
+        if (l == 1) controle[i] = inc->px[i] != novo->px[i];
+        else if (inc->px[i] != novo->px[i] && !controle[i]) {
+          dif++;
+          int x = i % 240, y = i / 240;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+      if (dif) { printf("resto de acento %s idioma %d: %d pixels em x %d..%d y %d..%d FALHOU\n",
+                     t < nTemas ? NOMES_IDIOMA[t] : t == nTemas ? "matriz" : "palavras", l, dif, x0, x1, y0, y1); fails++; }
+      delete inc; delete novo;
+    }
+
+  // Mundo: a linha do dia fica colada na moldura do mapa; o sinal de SÁB (pt) e MIÉ (es) precisa aparecer inteiro.
+  // SEG e LUN, sem sinal, servem de controle: acima das letras só o sinal pode diferir.
+  for (uint8_t l : {0, 2}) {
+    uiSetLang(l);
+    UiState com = base(14, 37, 25), sem = base(14, 37, 25);
+    com.theme = sem.theme = THEME_WORLD;
+    com.now.tm_wday = l == 0 ? 6 : 3; sem.now.tm_wday = 1;
+    Frame *a = new Frame(), *b = new Frame(), *solto = new Frame(), *liso = new Frame();
+    uiBegin(a); uiInvalidate(); uiRenderClock(com);
+    uiBegin(b); uiInvalidate(); uiRenderClock(sem);
+    uiBegin(solto); text(16, 121, 2, cor, l == 0 ? u8"SÁB" : u8"MIÉ");
+    uiBegin(liso); text(16, 121, 2, cor, l == 0 ? "SAB" : "MIE");
+    int visto = 0, esperado = 0;
+    for (int y = 100; y < 121; y++)
+      for (int x = 14; x < 54; x++) {
+        visto += a->px[y * 240 + x] != b->px[y * 240 + x];
+        esperado += solto->px[y * 240 + x] != liso->px[y * 240 + x];
+      }
+    if (!esperado || visto != esperado) { printf("mundo: sinal do dia cortado no idioma %d (%d de %d pixels) FALHOU\n", l, visto, esperado); fails++; }
+    delete a; delete b; delete solto; delete liso;
+  }
+
+  const uint8_t idiomas[] = {0, 2, 5, 3};
+  const char *sigla[] = {"pt", "es", "fr", "de"};
+  for (int i = 0; i < 4; i++) {
+    uiSetLang(idiomas[i]);
+    char nome[64];
+    UiState st = base(14, 37, 25);
+    st.now.tm_wday = 5; st.city = ""; st.theme = THEME_FORECAST;  // sexta: o 2º dia é sábado
+    snprintf(nome, sizeof nome, "acentos-%s-previsao", sigla[i]);
+    shot(nome, st, false);
+    st.city = u8"São Paulo"; st.theme = THEME_FORECAST_CARDS;
+    snprintf(nome, sizeof nome, "acentos-%s-previsao-cartoes", sigla[i]);
+    shot(nome, st, false);
+    st = base(14, 37, 25);
+    st.now.tm_wday = 3; st.theme = THEME_ANALOG;  // quarta: MIÉ no espanhol
+    snprintf(nome, sizeof nome, "acentos-%s-analogico", sigla[i]);
+    shot(nome, st, false);
+    {  // sábado de fevereiro: SÁB, FÉV e o sinal acima da letra nos mostradores de data e dia da semana
+      const uint8_t temas[] = {THEME_FLIP, THEME_NEON, THEME_LCD, THEME_FORECAST_LCD, THEME_WORLD_WATCH, THEME_MATRIX, THEME_WORLD};
+      const char *nomes[] = {"flip", "neon", "lcd-retro", "previsao-lcd", "mundo-relogio", "matriz", "mundo"};
+      for (int k = 0; k < 7; k++) {
+        UiState sab = base(14, 37, 25);
+        sab.now.tm_wday = 6; sab.now.tm_mon = 1; sab.now.tm_mday = 28; sab.theme = temas[k];
+        snprintf(nome, sizeof nome, "acentos-%s-%s", sigla[i], nomes[k]);
+        shot(nome, sab, false);
+      }
+    }
+    st.theme = THEME_WEATHER; st.wx.ok = false; st.wx.fail = true;
+    snprintf(nome, sizeof nome, "acentos-%s-clima-indisponivel", sigla[i]);
+    shot(nome, st, false);
+    Frame *f = new Frame();
+    uiBegin(f);
+    uiUpdateFail();
+    snprintf(nome, sizeof nome, "acentos-%s-ota-falhou", sigla[i]);
+    save(*f, nome);
+    uiBegin(f);
+    uiWifiSetup("SmallTV-Recuperacao", "AbCd2345", "192.168.4.1", false, true);
+    snprintf(nome, sizeof nome, "acentos-%s-recuperacao", sigla[i]);
+    save(*f, nome);
+    delete f;
+  }
+  uiSetLang(lang);
+  printf("acentos na tela: %s (pt/es com sinal na mesma largura, ¿ ¡ º; telas acentos-pt/es/fr/de)\n", fails ? "FALHOU" : "ok");
+  return fails;
+}
+
 static int testTraducoes() {
   int fails = 0;
   const uint8_t lang = uiLang;
@@ -1754,7 +1872,7 @@ static int testTraducoes() {
   fails += !igual(tr("PAUSA", "BREAK", "PAUSA"), "PAUSE");
   fails += !igual(tr("Conectando Wi-Fi", "Connecting Wi-Fi", "Conectando Wi-Fi"), "Wi-Fi verbinden");
   fails += !igual(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"), "Firmware aktualisieren");
-  fails += !igual(tr("GIF invalido", "Invalid GIF", "GIF no valido"), u8"GIF ungültig");
+  fails += !igual(tr("GIF inválido", "Invalid GIF", "GIF inválido"), u8"GIF ungültig");
   retorno = tr("__SEM_TR__", "FALLBACK", "ALTERNATIVA");
   fails += !igual(retorno, "FALLBACK");
 
@@ -1763,7 +1881,7 @@ static int testTraducoes() {
   fails += !igual(tr("PAUSA", "BREAK", "PAUSA"), u8"ПЕРЕРЫВ");
   fails += !igual(tr("Conectando Wi-Fi", "Connecting Wi-Fi", "Conectando Wi-Fi"), u8"Подключение Wi-Fi");
   fails += !igual(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"), u8"Обновить прошивку");
-  fails += !igual(tr("GIF invalido", "Invalid GIF", "GIF no valido"), u8"Неверный GIF");
+  fails += !igual(tr("GIF inválido", "Invalid GIF", "GIF inválido"), u8"Неверный GIF");
   retorno = tr("__SEM_TR__", "FALLBACK", "ALTERNATIVA");
   fails += !igual(retorno, "FALLBACK");
 
@@ -1787,10 +1905,10 @@ static int testTraducoes() {
     uiBegin(f);
     uiWifiSetup("SmallTV-Pomodoro", "AbCd2345", "192.168.4.1", false, false);
     save(*f, l == 3 ? "idioma-de-msg-wifi" : "idioma-ru-msg-wifi");
-    uiError(tr("GIF invalido", "Invalid GIF", "GIF no valido"));
+    uiError(tr("GIF inválido", "Invalid GIF", "GIF inválido"));
     save(*f, l == 3 ? "idioma-de-msg-erro" : "idioma-ru-msg-erro");
     uiMessage(tr("Atualizar firmware", "Update firmware", "Actualizar firmware"),
-              tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envia firmware desde el panel"), "", "");
+              tr("Envie o firmware pelo painel", "Upload firmware in the panel", "Envía firmware desde el panel"), "", "");
     save(*f, l == 3 ? "idioma-de-msg-atualizacao" : "idioma-ru-msg-atualizacao");
     delete f;
   }
@@ -2013,6 +2131,7 @@ int main() {
   int fails = 0;
   fails += testIdiomaTela();
   fails += testTraducoes();
+  fails += testAcentosTela();
   fails += checkSetupQr();
   for (int t = 0; t < THEME_COUNT; t++) {
     UiState st = base(14, 58, 50);

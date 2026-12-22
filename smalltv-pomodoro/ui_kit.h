@@ -34,6 +34,7 @@ extern char MO[12][7];  // mês abreviado (russo ocupa até 6 bytes UTF-8)
 
 // ---------- texto (fonte 6x8 embutida, escala inteira; ASCII, CP437 e cirílico) ----------
 int textW(const char *s, uint8_t sz);
+bool textSinalAcima(const char *s);  // maiúscula com sinal: o sinal ocupa 3 linhas (x tamanho) acima do texto
 void text(int x, int y, uint8_t sz, uint16_t c, const char *s);
 void textC(int cx, int y, uint8_t sz, uint16_t c, const char *s);  // centralizado em cx
 void textR(int rx, int y, uint8_t sz, uint16_t c, const char *s);  // alinhado à direita em rx

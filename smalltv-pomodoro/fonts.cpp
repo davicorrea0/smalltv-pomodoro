@@ -488,9 +488,9 @@ static char vecUtf8Char(const unsigned char *&p) {
     case 0x84: return 'a';
     case 0x94: return 'o';
     case 0x81: return 'u';
-    case 0x8E: return 'A';
-    case 0x99: return 'O';
-    case 0x9A: return 'U';
+    case UTF8_LAT + 22: return 'A';  // A, O e U com trema combinante (U+0308)
+    case UTF8_LAT + 23: return 'O';
+    case UTF8_LAT + 24: return 'U';
     case 0xE1: return 's';
     default: return 0;
   }

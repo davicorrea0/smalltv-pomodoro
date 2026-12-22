@@ -46,7 +46,7 @@ void fsMount() {
   EEPROM.get(FS_OFF, fsMark);
   bool migrating = fsMark.magic != FS_MAGIC;
   if (!migrating && !fsBad) return;
-  message("SmallTV Pomodoro", tr("Reorganizando a memoria", "Reorganizing storage", "Reorganizando la memoria"), "...");
+  message("SmallTV Pomodoro", tr("Reorganizando a memória", "Reorganizing storage", "Reorganizando la memoria"), "...");
   // Antes de formatar, guarda o que couber em pequenos arquivos de configuração/histórico (validados antes de restaurar).
   struct Keep { const char *path; std::unique_ptr<uint8_t[]> data; size_t len; } keep[] = {
       {"/stats.bin", nullptr, 0}, {"/rotation.txt", nullptr, 0}, {"/rotime.txt", nullptr, 0},

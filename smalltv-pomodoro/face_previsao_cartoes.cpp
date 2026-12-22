@@ -14,9 +14,9 @@ static bool otxNeedsPixel(const char *s) {
     if (*p < 0x80) { p++; continue; }
     if (*p == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) { p += 2; continue; }  // Latin-1: o Outfit mostra a letra base
     uint16_t ch = utf8ToCp437(p);
+    if (ch >= UTF8_LAT + 22 && ch <= UTF8_LAT + 24) continue;  // A, O, U com trema combinante: o Outfit tem a letra
     if (!ch || ch >= 0x100) return true;
-    if (ch > 0x7F && ch != 0x84 && ch != 0x94 && ch != 0x81 && ch != 0x8E &&
-        ch != 0x99 && ch != 0x9A && ch != 0xE1) return true;
+    if (ch > 0x7F && ch != 0x84 && ch != 0x94 && ch != 0x81 && ch != 0xE1) return true;
   }
   return false;
 }
@@ -108,7 +108,7 @@ static void paintTime(void *c) {
 
 void themeForecastCards(const UiState &s, bool full) {
   char t[24];
-  snprintf(t, sizeof t, "%.23s", s.city && s.city[0] ? s.city : tr("Previsao", "Forecast", "Pronostico"));
+  snprintf(t, sizeof t, "%.23s", s.city && s.city[0] ? s.city : tr("Previsão", "Forecast", "Pronóstico"));
   if (changed(cB, t)) uiPaint(full, 0, 2, 160, 30, paintCity, t);
   char hm[8] = "--:--";
   if (s.timeOk) snprintf(hm, sizeof hm, "%d:%02d", displayHour(s), s.now.tm_min);
@@ -127,7 +127,7 @@ void themeForecastCards(const UiState &s, bool full) {
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, CARD_Y, 240, CARD_H, BG);
     otxC(120, 104, 20, MUTED, !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
-                              : s.wx.fail  ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
+                              : s.wx.fail  ? tr("Clima indisponível", "Weather unavailable", "Clima no disponible")
                                            : tr("Buscando clima", "Fetching weather", "Buscando clima"), BG);
     if (!s.weatherOn) otxC(120, 132, 14, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"), BG);
     else if (s.wx.fail) otxC(120, 132, 14, MUTED, tr("tentando de novo", "retrying", "reintentando"), BG);

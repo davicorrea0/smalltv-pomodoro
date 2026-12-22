@@ -67,10 +67,14 @@ function decodificarLiteral(texto) {
   return texto.replace(/\\(["\\])/g, '$1');
 }
 
+// Acentos de pt e es que a fonte da tela desenha (CP437 e os latinos de utf8_pixel.h). O hash do texto pt é o
+// mesmo no Node e no firmware porque os dois leem os bytes UTF-8 do fonte.
+const ACENTOS_PT_ES = 'àáâãçéêíñóôõúüÀÁÂÃÇÉÊÍÑÓÔÕÚÜ¡¿ºª';
+
 function validarLiteralPt(texto) {
   for (let i = 0; i < texto.length; i++) {
     const n = texto.charCodeAt(i);
-    if (n > 0x7f) return 'contém byte não ASCII';
+    if (n > 0x7f && !ACENTOS_PT_ES.includes(texto[i])) return `contém ${JSON.stringify(texto[i])}, que a fonte da tela não desenha`;
     if (texto[i] === '\\') {
       if (texto[i + 1] !== '"' && texto[i + 1] !== '\\') return `contém escape inválido ${JSON.stringify(texto.slice(i, i + 2))}`;
       i++;
@@ -259,6 +263,13 @@ function principal() {
     for (const chamada of extraidas) {
       const erroLiteral = validarLiteralPt(chamada.ptLiteral);
       if (erroLiteral) erros.push(`${chamada.arquivo}:${chamada.linha}: literal pt de tr() ${erroLiteral}; só \\" e \\\\ são aceitos`);
+      const erroEs = validarLiteralPt(chamada.es);
+      if (erroEs) erros.push(`${chamada.arquivo}:${chamada.linha}: literal es de tr() ${erroEs}`);
+      // trP copia no máximo 47 bytes (buffer de 48): mais que isso sai cortado, às vezes no meio de um acento
+      for (const [nome, texto] of [['pt', chamada.pt], ['en', chamada.en], ['es', chamada.es]]) {
+        const bytes = Buffer.byteLength(texto, 'utf8');
+        if (bytes > 47) erros.push(`${chamada.arquivo}:${chamada.linha}: texto ${nome} de tr() tem ${bytes} bytes UTF-8 (máximo 47)`);
+      }
       const anterior = unicos.get(chamada.pt);
       if (anterior && (anterior.en !== chamada.en || anterior.es !== chamada.es)) {
         erros.push(`${chamada.arquivo}:${chamada.linha}: tr() de ${JSON.stringify(chamada.pt)} diverge de ${anterior.arquivo}:${anterior.linha}`);
@@ -353,5 +364,5 @@ function principal() {
   for (const idioma of IDIOMAS) console.log(`${idioma}: ${resumos[idioma].total} bytes (${resumos[idioma].n * 4} hashes + ${resumos[idioma].n * 2} offsets + ${resumos[idioma].strings} textos)`);
 }
 
-module.exports = { fnv1a, extractTrCalls };
+module.exports = { fnv1a, extractTrCalls, validarLiteralPt };
 if (require.main === module) principal();

@@ -1164,7 +1164,9 @@ static Box measure(const Layer &L, const UiState &s, const char *txt) {
       int w = runText(L, txt, 0, 0, false, 0, C_NONE), h = fontHeight(L);
       int x = L.align == A_CENTER ? L.x - w / 2 : L.align == A_RIGHT ? L.x - w : L.x;
       int pad = (L.font == F_GEO ? (L.w > 0 ? L.w : L.size / 10 + 2) : 2) + (L.gl ? L.gs : 0);
-      return {(int16_t)(x - pad), (int16_t)(L.y - pad), (int16_t)(w + 2 * pad), (int16_t)(h + 2 * pad)};
+      // maiúscula com sinal na fonte pixel: o sinal fica acima da célula e a caixa sobe junto (redesenho sem resto)
+      const int acima = L.font == F_PIXEL && textSinalAcima(txt) ? UTF8_SINAL_ACIMA * L.size : 0;
+      return {(int16_t)(x - pad), (int16_t)(L.y - pad - acima), (int16_t)(w + 2 * pad), (int16_t)(h + 2 * pad + acima)};
     }
     case L_SPRITE: return {L.x, L.y, (int16_t)(spr[L.str] * L.size), (int16_t)(spr[L.str + 1] * L.size)};
     case L_MASCOT:

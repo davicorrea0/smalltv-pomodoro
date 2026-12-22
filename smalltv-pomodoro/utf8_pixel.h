@@ -14,9 +14,15 @@ static inline unsigned char latin1Base(unsigned char d) {
   return baixa ? c + 32 : c;
 }
 
-// Glifos latinos desenhados no ui.cpp (acentos que a CP437 não tem): 0x100 + 66 + i, i < UTF8_LAT_N.
+// Glifos latinos desenhados no ui.cpp: 0x100 + 66 + i, i < UTF8_LAT_N. Os índices 18..20 (ã õ ç) são desenhos 5x8;
+// os outros são maiúsculas com sinal (À..Û, É Ä Ö Ü Ñ): a letra inteira da fonte e o sinal nas 3 linhas acima da
+// célula (2 do sinal e 1 de folga), porque na célula de 8 linhas a maiúscula teria de encolher.
 static const uint16_t UTF8_LAT = 0x100 + 66;
-static const int UTF8_LAT_N = 21;
+static const int UTF8_LAT_N = 26;
+static const int UTF8_SINAL_ACIMA = 3;  // linhas acima da célula usadas pelo sinal da maiúscula (vezes o tamanho)
+static inline bool utf8MaiusculaComSinal(uint16_t g) {
+  return g >= UTF8_LAT && g < UTF8_LAT + UTF8_LAT_N && (g < UTF8_LAT + 18 || g > UTF8_LAT + 20);
+}
 
 // Retorna 1..255 para CP437 e 0x100+i para cirílico (e os latinos acima). A ordem cirílica é:
 // А Б В Г Д Е Ж З И Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ъ Ы Ь Э Ю Я Ё,
@@ -28,10 +34,17 @@ static inline uint16_t utf8ToCp437(const unsigned char *&p) {
     if (letra && p[1] == 0xCC && p[2] == 0x88) {
       p += 3;
       return c == 'a' ? 0x84 : c == 'o' ? 0x94 : c == 'u' ? 0x81
-           : c == 'A' ? 0x8E : c == 'O' ? 0x99 : c == 'U' ? 0x9A : c;
+           : c == 'A' ? UTF8_LAT + 22 : c == 'O' ? UTF8_LAT + 23 : c == 'U' ? UTF8_LAT + 24 : c;
     }
     p++;
     return c;
+  }
+
+  // Sinais do espanhol e do português que a CP437 tem (¡ ª « º » ¿); os outros C2 xx somem, como antes.
+  if (c == 0xC2) {
+    const uint8_t d = p[1];
+    const uint8_t g = d == 0xA1 ? 0xAD : d == 0xAA ? 0xA6 : d == 0xAB ? 0xAE : d == 0xBA ? 0xA7 : d == 0xBB ? 0xAF : d == 0xBF ? 0xA8 : 0;
+    if (g) { p += 2; return g; }
   }
 
   if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {
@@ -41,9 +54,9 @@ static inline uint16_t utf8ToCp437(const unsigned char *&p) {
     if (d == 0xB6) return 0x94;
     if (d == 0xBC) return 0x81;
     if (d == 0x9F) return 0xE1;
-    if (d == 0x84) return 0x8E;
-    if (d == 0x96) return 0x99;
-    if (d == 0x9C) return 0x9A;
+    if (d == 0x84) return UTF8_LAT + 22;  // Ä
+    if (d == 0x96) return UTF8_LAT + 23;  // Ö
+    if (d == 0x9C) return UTF8_LAT + 24;  // Ü
     // Acentos do francês, do português e do espanhol: os que a fonte CP437 tem viram o glifo dela; os que ela não
     // tem (e o ç, que nela sai torto) vêm da tabela latina do ui.cpp, depois dos 66 cirílicos (0x100 + UTF8_LAT + i).
     switch (d) {
@@ -55,14 +68,14 @@ static inline uint16_t utf8ToCp437(const unsigned char *&p) {
       case 0x86: return 0x92;           // Æ
       case 0x87: return 0x80;           // Ç
       case 0x88: return UTF8_LAT + 4;   // È
-      case 0x89: return 0x90;           // É
+      case 0x89: return UTF8_LAT + 21;  // É
       case 0x8A: return UTF8_LAT + 5;   // Ê
       case 0x8B: return UTF8_LAT + 6;   // Ë
       case 0x8C: return UTF8_LAT + 7;   // Ì
       case 0x8D: return UTF8_LAT + 8;   // Í
       case 0x8E: return UTF8_LAT + 9;   // Î
       case 0x8F: return UTF8_LAT + 10;  // Ï
-      case 0x91: return 0xA5;           // Ñ
+      case 0x91: return UTF8_LAT + 25;  // Ñ
       case 0x92: return UTF8_LAT + 11;  // Ò
       case 0x93: return UTF8_LAT + 12;  // Ó
       case 0x94: return UTF8_LAT + 13;  // Ô

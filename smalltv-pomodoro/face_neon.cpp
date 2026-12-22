@@ -35,14 +35,14 @@ static void neonPair(int x0, int w, int v, int i, uint16_t c) {
 static void paintHours(void *v) { neonPair(0, 116, *(int *)v, 0, NEON_A); }
 static void paintMinutes(void *v) { neonPair(126, 114, *(int *)v, 2, NEON_B); }
 static void paintDate(void *d) {
-  G->fillRect(0, 12, 240, 18, BG);
+  G->fillRect(0, 8, 240, 22, BG);  // desde y 8: o sinal de SÁB e FÉV fica 6 px acima do texto
   textC(120, 14, 2, uiRgb(150, 150, 170), (const char *)d);
 }
 
 void themeNeon(const UiState &s, bool full) {
   char d[24];
   dateLabel(s, d, sizeof d);
-  if (changed(cStatL, d)) uiPaint(full, 0, 12, 240, 18, paintDate, d);
+  if (changed(cStatL, d)) uiPaint(full, 0, 8, 240, 22, paintDate, d);
   int h = s.timeOk ? displayHour(s) : -1, m = s.timeOk ? s.now.tm_min : -1;
   if (h != lastDig[0]) {  // o par inteiro: o halo de um dígito encosta no vizinho
     uiPaint(full, 0, NEON_Y - 8, 116, 96, paintHours, &h);
