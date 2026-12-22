@@ -5,71 +5,116 @@
   "name": "Social",
   "name_en": "Social",
   "name_es": "Social",
-  "desc": "Inscritos do YouTube ou seguidores do GitHub em numero grande, uma rede por vez",
-  "desc_en": "YouTube subscribers or GitHub followers as a big number, one network at a time",
-  "desc_es": "Suscriptores de YouTube o seguidores de GitHub en numero grande, una red a la vez",
-  "bg": "#1b2033",
+  "desc": "Inscritos do YouTube ou seguidores do GitHub em placa escura, uma rede por vez",
+  "desc_en": "YouTube subscribers or GitHub followers on a dark counter plate, one network at a time",
+  "desc_es": "Suscriptores de YouTube o seguidores de GitHub en placa oscura, una red a la vez",
+  "bg": "#0d1118",
   "sprites": {
     "s_tv": {
+      "fps": 1,
       "pal": {
-        "o": "#14202e",
-        "b": "#f6f0e2",
-        "s": "#1d3150",
-        "h": "#4a6a96",
-        "p": "#ff7058",
-        "k": "#14202e",
-        "d": "#cfc3ad"
+        "o": "#101622",
+        "b": "#e8edf8",
+        "s": "#1b2840",
+        "h": "#3e5880",
+        "p": "#ff554a",
+        "q": "#ff877d",
+        "k": "#101622",
+        "d": "#9aa6bf"
       },
-      "px": [
-        "....o......o....",
-        ".....o....o.....",
-        "......o..o......",
-        ".oooooooooooooo.",
-        "obbbbbbbbbbbbbbo",
-        "obshhsssssssbbbo",
-        "obshsppsssssbkbo",
-        "obssspppssssbbbo",
-        "obsssppppsssbkbo",
-        "obssspppssssbbbo",
-        "obsssppsssssbdbo",
-        "obssssssssssbdbo",
-        "obbbbbbbbbbbbbbo",
-        ".oooooooooooooo.",
-        "...oo......oo...",
-        "................"
+      "frames": [
+        [
+          "....o......o....",
+          ".....o....o.....",
+          "......o..o......",
+          ".oooooooooooooo.",
+          "obbbbbbbbbbbbbbo",
+          "obshhsssssssbbbo",
+          "obshsppsssssbkbo",
+          "obssspppssssbbbo",
+          "obsssppppsssbkbo",
+          "obssspppssssbbbo",
+          "obsssppsssssbdbo",
+          "obssssssssssbdbo",
+          "obbbbbbbbbbbbbbo",
+          ".oooooooooooooo.",
+          "...oo......oo...",
+          "................"
+        ],
+        [
+          "....o......o....",
+          ".....o....o.....",
+          "......o..o......",
+          ".oooooooooooooo.",
+          "obbbbbbbbbbbbbbo",
+          "obshhhssssssbbbo",
+          "obshsqqsssssbkbo",
+          "obsssqpqssssbbbo",
+          "obsssqppqsssbkbo",
+          "obsssqpqssssbbbo",
+          "obsssqqsssssbdbo",
+          "obssssssssssbdbo",
+          "obbbbbbbbbbbbbbo",
+          ".oooooooooooooo.",
+          "...oo......oo...",
+          "................"
+        ]
       ]
     },
     "s_cod": {
+      "fps": 1,
       "pal": {
-        "o": "#14202e",
-        "c": "#f6f0e2"
+        "o": "#121626",
+        "c": "#e8edf8",
+        "g": "#b4a2ff"
       },
-      "px": [
-        "................",
-        "................",
-        "................",
-        "....cc....cc....",
-        "...ccoo..c.cc...",
-        "..ccoo...co.cc..",
-        ".ccoo...c.o..cc.",
-        "ccoo....co....cc",
-        "cco....c.o....cc",
-        ".cc....co....cco",
-        "..cc..c.o...ccoo",
-        "...cc.co...ccoo.",
-        "....cc.o..ccoo..",
-        ".....oo....oo...",
-        "................",
-        "................"
+      "frames": [
+        [
+          "................",
+          "................",
+          "................",
+          "....cc....cc....",
+          "...ccoo..g.cc...",
+          "..ccoo...go.cc..",
+          ".ccoo...g.o..cc.",
+          "ccoo....go....cc",
+          "cco....g.o....cc",
+          ".cc....go....cco",
+          "..cc..g.o...ccoo",
+          "...cc.go...ccoo.",
+          "....cc.o..ccoo..",
+          ".....oo....oo...",
+          "................",
+          "................"
+        ],
+        [
+          "................",
+          "................",
+          "................",
+          "....gg....gg....",
+          "...ggoo..c.gg...",
+          "..ggoo...co.gg..",
+          ".ggoo...c.o..gg.",
+          "ggoo....co....gg",
+          "ggo....c.o....gg",
+          ".gg....co....ggo",
+          "..gg..c.o...ggoo",
+          "...gg.co...ggoo.",
+          "....gg.o..ggoo..",
+          ".....oo....oo...",
+          "................",
+          "................"
+        ]
       ]
     },
     "s_sem": {
       "pal": {
-        "o": "#14202e"
+        "o": "#ffb020",
+        "h": "#ffd479"
       },
       "px": [
         ".....oooooo.....",
-        "....oooooooo....",
+        "....ohhhhhho....",
         "...ooo....ooo...",
         "...oo......oo...",
         "...........oo...",
@@ -80,7 +125,7 @@
         ".......oo.......",
         ".......oo.......",
         "................",
-        ".......oo.......",
+        ".......hh.......",
         ".......oo.......",
         "................",
         "................"
@@ -90,101 +135,151 @@
   "layers": [
     {
       "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 240,
-      "h": 88,
-      "color": "#ff7058",
+      "x": 12,
+      "y": 12,
+      "w": 216,
+      "h": 176,
+      "r": 16,
+      "color": "#151c29",
+      "stroke": "#2a364e"
+    },
+    {
+      "type": "rect",
+      "x": 28,
+      "y": 12,
+      "w": 184,
+      "h": 3,
+      "color": "#ff4e45",
       "when": "x.so_r=yt"
     },
     {
       "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 240,
-      "h": 88,
-      "color": "#9b87ff",
+      "x": 28,
+      "y": 12,
+      "w": 184,
+      "h": 3,
+      "color": "#9d86ff",
       "when": "x.so_r=gh"
     },
     {
       "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 240,
-      "h": 88,
+      "x": 28,
+      "y": 12,
+      "w": 184,
+      "h": 3,
       "color": "#ffb020",
       "when": "!x.so_r"
     },
     {
       "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 240,
-      "h": 88,
+      "x": 28,
+      "y": 12,
+      "w": 184,
+      "h": 3,
       "color": "#ffb020",
       "when": "x.so_n=--"
     },
     {
+      "type": "rect",
+      "x": 24,
+      "y": 24,
+      "w": 42,
+      "h": 42,
+      "r": 10,
+      "color": "#2a1920",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "rect",
+      "x": 24,
+      "y": 24,
+      "w": 42,
+      "h": 42,
+      "r": 10,
+      "color": "#211d38",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "rect",
+      "x": 24,
+      "y": 24,
+      "w": 42,
+      "h": 42,
+      "r": 10,
+      "color": "#2b2214",
+      "when": "!x.so_r"
+    },
+    {
+      "type": "rect",
+      "x": 24,
+      "y": 24,
+      "w": 42,
+      "h": 42,
+      "r": 10,
+      "color": "#2b2214",
+      "when": "x.so_n=--"
+    },
+    {
       "type": "sprite",
-      "x": 16,
-      "y": 20,
+      "x": 29,
+      "y": 29,
       "sprite": "s_tv",
-      "size": 3,
+      "size": 2,
       "when": "x.so_r=yt"
     },
     {
       "type": "sprite",
-      "x": 16,
-      "y": 20,
+      "x": 29,
+      "y": 29,
       "sprite": "s_cod",
-      "size": 3,
+      "size": 2,
       "when": "x.so_r=gh"
     },
     {
       "type": "sprite",
-      "x": 16,
-      "y": 20,
+      "x": 29,
+      "y": 29,
       "sprite": "s_sem",
-      "size": 3,
+      "size": 2,
       "when": "!x.so_r"
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 24,
+      "x": 76,
+      "y": 28,
       "font": "pixel",
-      "size": 3,
-      "color": "#14202e",
+      "size": 2,
+      "color": "#ff6e66",
       "text": "YOUTUBE",
       "when": "x.so_r=yt"
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 24,
+      "x": 76,
+      "y": 28,
       "font": "pixel",
-      "size": 3,
-      "color": "#14202e",
+      "size": 2,
+      "color": "#b4a2ff",
       "text": "GITHUB",
       "when": "x.so_r=gh"
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 24,
+      "x": 76,
+      "y": 28,
       "font": "pixel",
-      "size": 3,
-      "color": "#14202e",
+      "size": 2,
+      "color": "#ffb020",
       "text": "SOCIAL",
       "when": "!x.so_r"
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 56,
+      "x": 76,
+      "y": 50,
       "font": "pixel",
-      "size": 2,
-      "color": "#14202e",
+      "size": 1,
+      "color": "#8e9db8",
       "text": {
         "pt": "INSCRITOS",
         "en": "SUBSCRIBERS",
@@ -194,11 +289,11 @@
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 56,
+      "x": 76,
+      "y": 50,
       "font": "pixel",
-      "size": 2,
-      "color": "#14202e",
+      "size": 1,
+      "color": "#8e9db8",
       "text": {
         "pt": "SEGUIDORES",
         "en": "FOLLOWERS",
@@ -208,11 +303,11 @@
     },
     {
       "type": "text",
-      "x": 80,
-      "y": 56,
+      "x": 76,
+      "y": 50,
       "font": "pixel",
-      "size": 2,
-      "color": "#14202e",
+      "size": 1,
+      "color": "#ffb020",
       "text": {
         "pt": "SEM DADOS",
         "en": "NO DATA",
@@ -221,21 +316,130 @@
       "when": "!x.so_r"
     },
     {
+      "type": "circle",
+      "x": 208,
+      "y": 36,
+      "r": 4,
+      "color": "#38d989",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "circle",
+      "x": 208,
+      "y": 36,
+      "r": 4,
+      "color": "#38d989",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "circle",
+      "x": 208,
+      "y": 36,
+      "r": 4,
+      "color": "#ffb020",
+      "when": "!x.so_r"
+    },
+    {
+      "type": "circle",
+      "x": 208,
+      "y": 36,
+      "r": 4,
+      "color": "#ffb020",
+      "when": "x.so_n=--"
+    },
+    {
+      "type": "rect",
+      "x": 24,
+      "y": 78,
+      "w": 192,
+      "h": 76,
+      "r": 12,
+      "color": "#1c263a",
+      "stroke": "#31405e"
+    },
+    {
+      "type": "rect",
+      "x": 26,
+      "y": 116,
+      "w": 188,
+      "h": 1,
+      "color": "#121826"
+    },
+    {
       "type": "text",
-      "x": 120,
-      "y": 110,
+      "x": 122,
+      "y": 95,
       "font": "pixel",
-      "size": 7,
+      "size": 6,
       "align": "center",
-      "color": "#f4f6ff",
+      "color": "#0b0f18",
       "text": "{x.so_n}"
     },
     {
       "type": "text",
       "x": 120,
-      "y": 178,
+      "y": 93,
       "font": "pixel",
-      "size": 2,
+      "size": 6,
+      "align": "center",
+      "color": "#f6f8ff",
+      "text": "{x.so_n}"
+    },
+    {
+      "type": "rect",
+      "x": 106,
+      "y": 168,
+      "w": 16,
+      "h": 4,
+      "r": 2,
+      "color": "#ff4e45",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "rect",
+      "x": 126,
+      "y": 168,
+      "w": 8,
+      "h": 4,
+      "r": 2,
+      "color": "#2d3952",
+      "when": "x.so_r=yt"
+    },
+    {
+      "type": "rect",
+      "x": 106,
+      "y": 168,
+      "w": 8,
+      "h": 4,
+      "r": 2,
+      "color": "#2d3952",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "rect",
+      "x": 118,
+      "y": 168,
+      "w": 16,
+      "h": 4,
+      "r": 2,
+      "color": "#9d86ff",
+      "when": "x.so_r=gh"
+    },
+    {
+      "type": "rect",
+      "x": 40,
+      "y": 160,
+      "w": 160,
+      "h": 18,
+      "color": "#151c29",
+      "when": "x.so_n=--"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 165,
+      "font": "pixel",
+      "size": 1,
       "align": "center",
       "color": "#ffc233",
       "text": {
@@ -246,14 +450,31 @@
       "when": "x.so_n=--"
     },
     {
+      "type": "rect",
+      "x": 16,
+      "y": 197,
+      "w": 208,
+      "h": 1,
+      "color": "#1f283b"
+    },
+    {
       "type": "text",
-      "x": 228,
-      "y": 212,
+      "x": 16,
+      "y": 208,
       "font": "pixel",
       "size": 2,
-      "align": "right",
-      "color": "#f4f6ff",
+      "color": "#e6ecff",
       "text": "{HH}:{MM}"
+    },
+    {
+      "type": "text",
+      "x": 224,
+      "y": 212,
+      "font": "pixel",
+      "size": 1,
+      "align": "right",
+      "color": "#7d8ba8",
+      "text": "{WD} {DD}"
     }
   ]
 }
