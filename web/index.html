@@ -888,13 +888,23 @@ async function doUpdate(){const u=UPD;if(!u||updating)return;const mig=u.layout=
 const b64=buf=>{const u=new Uint8Array(buf);let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)};
 const unb64=d=>{const o=atob(d),u=new Uint8Array(o.length);for(let i=0;i<o.length;i++)u[i]=o.charCodeAt(i);return u};
 // Inclui também as fotos e GIFs (base64) e os links dos avisos: é o que a migração de layout da memória apaga. Devolve true se salvou.
-async function backup(){const btn=document.querySelector('button[onclick="backup()"]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;try{const s=await (await fetch('/api/state')).json(),h=await (await fetch('/api/stats')).json(),c={...s.cfg};delete c.lock;
- const sj=await fetch('/api/sessoes').then(async r=>{if(!r.ok)return null;const j=await r.json();return j.set===1?{set:1,l:sessionCheck(j.l).lista}:{set:0}}).catch(()=>null),hk=await fetch('/api/hooks').then(r=>r.ok?r.json():null).catch(()=>null),fl=(await (await fetch('/api/files')).json()).files,media=[];
- for(let i=0;i<fl.length;i++){toast(t('Salvando {0} de {1}...',i+1,fl.length));const r=await fetch('/fs?f='+encodeURIComponent(fl[i].n),{cache:'no-cache'});  // backup: sempre o arquivo atual, nunca a cópia de 30 dias do navegador
- if(!r.ok)throw fl[i].n;media.push({n:fl[i].n,d:b64(await r.arrayBuffer())})}
- const b={app:'smalltv-pomodoro',format:2,ver:s.ver,date:new Date().toISOString().slice(0,10),cfg:c,stats:h,faces:FACES.filter(f=>f.pkg).map(f=>f.pkg),hooks:hk,media};if(sj&&sj.set)b.sessoes=sj.l;
+// Uma parte que o relógio não entrega (depois de 3 tentativas) não derruba as outras, mas o arquivo sai como incompleto e o aviso diz o que
+// faltou. Três fotos seguidas sem resposta: o relógio saiu da rede, para por ali. 404 = este firmware não tem a parte.
+async function backup(){const btn=document.querySelector('button[onclick="backup()"]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;try{
+ const pega=async(u,f,o,n=0)=>{try{const r=await fetch(u,o);if(!r.ok)throw r.status;return await f(r)}catch(x){if(x==404||n>=2)throw x;await new Promise(r=>setTimeout(r,800*(n+1)));return pega(u,f,o,n+1)}};
+ const json=r=>r.json(),falta=[],parte=(nome,u,f)=>pega(u,async r=>f(await r.json())).catch(x=>{if(x!=404)falta.push(t(nome));return null});
+ const s=await pega('/api/state',json),c={...s.cfg};delete c.lock;
+ const h=await parte('Histórico','/api/stats',j=>j),sj=await parte('Sessões','/api/sessoes',j=>j.set===1?sessionCheck(j.l).lista:null),hk=await parte('Avisos','/api/hooks',j=>j),
+  fc=await parte('Mostradores','/api/faces',j=>j.filter(f=>f.pkg).map(f=>f.pkg)),fl=await parte('Fotos e GIFs','/api/files',j=>j.files)||[],media=[],ruins=[];let mudo=0;
+ for(let i=0;i<fl.length;i++){if(mudo>2){ruins.push(...fl.slice(i).map(x=>x.n.split('/').pop()));break}toast(t('Salvando {0} de {1}...',i+1,fl.length));
+  try{media.push({n:fl[i].n,d:b64(await pega('/fs?f='+encodeURIComponent(fl[i].n),async r=>{const d=await r.arrayBuffer();if(d.byteLength!=fl[i].s)throw 'size';return d},{cache:'no-cache'}))});mudo=0}  // sempre o arquivo atual, nunca a cópia de 30 dias do navegador
+  catch(x){ruins.push(fl[i].n.split('/').pop());mudo=x instanceof TypeError?mudo+1:0}}
+ if(ruins.length)falta.push(t('Fotos e GIFs')+' ('+ruins.slice(0,3).join(', ')+(ruins.length>3?', +'+(ruins.length-3):'')+')');  // o nome diz qual apagar se o arquivo estiver estragado
+ const b={app:'smalltv-pomodoro',format:2,ver:s.ver,date:new Date().toISOString().slice(0,10),cfg:c,stats:h,faces:fc||[],hooks:hk,media};if(sj!=null)b.sessoes=sj;
  const blob=new Blob([JSON.stringify(b)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smalltv-backup-'+b.date+'.json';a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(t('Backup salvo: ajustes, histórico, mostradores, avisos, fotos e GIFs'));return true}
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ if(falta.length){alert(t('O backup foi salvo incompleto. Faltou: {0}. Tente de novo para ter tudo.',falta.join(', ')));return false}
+ toast(t('Backup salvo: ajustes, histórico, mostradores, avisos, fotos e GIFs'));return true}
  catch(x){toast(t('Falha no backup: ')+t(String(x)));return false}finally{if(btn)btn.disabled=false}}
 function migDone(){$('mig').classList.remove('v');post('/api/migdone')}
 // Roda cada etapa da restauração à parte: uma falha não impede as outras. Devolve o que entrou e o que falhou (com o motivo).

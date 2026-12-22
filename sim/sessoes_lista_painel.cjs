@@ -49,10 +49,10 @@ const make = resposta => {
 
   // Backup só acrescenta o campo após GET válido com set:1; restauração só cria a etapa quando a chave existe (vazia inclusive).
   const backup = fn('backup'), restore = html.slice(html.indexOf("$('rbk').onchange"), html.indexOf('// ---------- avisos de fim de fase'));
-  assert(backup.includes("fetch('/api/sessoes')") && backup.includes('if(sj&&sj.set)b.sessoes=sj.l'));
-  const monta = new Function('sj', 'const b={};if(sj&&sj.set)b.sessoes=sj.l;return b');
-  assert(!Object.hasOwn(monta(null), 'sessoes') && !Object.hasOwn(monta({ set: 0 }), 'sessoes'));
-  assert.deepStrictEqual(monta({ set: 1, l: [] }).sessoes, []);
+  assert(backup.includes("'/api/sessoes',j=>j.set===1?sessionCheck(j.l).lista:null") && backup.includes('if(sj!=null)b.sessoes=sj'));
+  const monta = new Function('sj', 'const b={};if(sj!=null)b.sessoes=sj;return b');
+  assert(!Object.hasOwn(monta(null), 'sessoes') && !Object.hasOwn(monta(undefined), 'sessoes'));
+  assert.deepStrictEqual(monta([]).sessoes, []);
   assert(restore.includes("Object.prototype.hasOwnProperty.call(b,'sessoes')") && restore.includes("post('/api/sessoes'") && restore.includes('sessionCheck(b.sessoes)'));
   assert.strictEqual(Object.prototype.hasOwnProperty.call({}, 'sessoes'), false);
   assert.strictEqual(Object.prototype.hasOwnProperty.call({ sessoes: [] }, 'sessoes'), true);
