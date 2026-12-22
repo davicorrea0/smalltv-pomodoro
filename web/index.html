@@ -900,7 +900,7 @@ async function backup(){const btn=document.querySelector('button[onclick="backup
   try{media.push({n:fl[i].n,d:b64(await pega('/fs?f='+encodeURIComponent(fl[i].n),async r=>{const d=await r.arrayBuffer();if(d.byteLength!=fl[i].s)throw 'size';return d},{cache:'no-cache'}))});mudo=0}  // sempre o arquivo atual, nunca a cópia de 30 dias do navegador
   catch(x){ruins.push(fl[i].n.split('/').pop());mudo=x instanceof TypeError?mudo+1:0}}
  if(ruins.length)falta.push(t('Fotos e GIFs')+' ('+ruins.slice(0,3).join(', ')+(ruins.length>3?', +'+(ruins.length-3):'')+')');  // o nome diz qual apagar se o arquivo estiver estragado
- const b={app:'smalltv-pomodoro',format:2,ver:s.ver,date:new Date().toISOString().slice(0,10),cfg:c,stats:h,faces:fc||[],hooks:hk,media};if(sj)b.sessoes=sj;
+ const b={app:'smalltv-pomodoro',format:2,ver:s.ver,date:new Date().toISOString().slice(0,10),cfg:c,stats:h,faces:fc||[],hooks:hk,media};if(sj!=null)b.sessoes=sj;
  const blob=new Blob([JSON.stringify(b)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smalltv-backup-'+b.date+'.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  if(falta.length){alert(t('O backup foi salvo incompleto. Faltou: {0}. Tente de novo para ter tudo.',falta.join(', ')));return false}
