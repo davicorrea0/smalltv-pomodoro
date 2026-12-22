@@ -384,7 +384,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const fsrc = html.slice(html.indexOf('function files()'), html.indexOf('function photoSheet('));
   assert(html.includes('.skel{') && html.includes('img.sk{') && fsrc.includes("class=\"sk\"") && fsrc.includes("d.className='skel'") && !fsrc.includes('loading="lazy"'), 'files() usa skeleton e img.sk sem loading=lazy na fila');
   assert(/function photoSheet[^\n]*i\.src=fsUrl\(x\)/.test(html), 'a foto aberta usa a mesma URL da grade');
-  assert(/fetch\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
+  assert(/pega\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),[^\n]*\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
   const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');
   assert(/max-age=2592000/.test(portal), '/fs guarda por 30 dias');
   console.log('painel: fotos na frente da fila (menores primeiro), mesma URL com tamanho na grade e na foto aberta, backup sem cache');
@@ -522,3 +522,50 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     console.log('painel: o botão Atualizar manda X-SmallTV e a assinatura no POST /update (.bin e .bin.gz)');
   })().catch(e => { console.error(e); process.exit(1) });
 }
+// Backup do painel: só vale como completo (true) se TODAS as partes vieram. A atualização que migra o layout formata a
+// memória logo depois, então uma falha calada aqui vira perda de dados.
+(async () => {
+  const i = html.indexOf('async function backup(){'), src = html.slice(i, html.indexOf('\nfunction migDone()', i));
+  const cheio = () => ({
+    '/api/state': { ver: '1.28.0', cfg: { theme: 1, lock: 1 } }, '/api/stats': { days: [1] }, '/api/sessoes': { set: 1, l: 'a' },
+    '/api/hooks': { start: 'x' }, '/api/faces': [{ pkg: 'meu', n: 'Meu' }, { n: 'LCD' }], '/api/files': { files: [{ n: '/image/a.jpg', s: 3 }] },
+    '/fs?f=%2Fimage%2Fa.jpg': new Uint8Array([1, 2, 3]).buffer });
+  const roda = async (muda = {}) => {
+    const R = { ...cheio(), ...muda }, avisos = [], toasts = [], arquivos = [], pedidos = {};
+    const fetch = async u => {
+      pedidos[u] = (pedidos[u] || 0) + 1;
+      let r = R[u]; if (typeof r == 'function') r = r(pedidos[u]);
+      if (r === 'rede') throw new TypeError('Failed to fetch');
+      const st = typeof r == 'number' ? r : 200;
+      return { ok: st == 200, status: st, json: async () => r, arrayBuffer: async () => r };
+    };
+    const t = (k, ...a) => k.replace(/\{(\d)\}/g, (_, n) => a[n]);
+    const f = new Function('fetch', 'document', 'URL', 'Blob', 'setTimeout', 'toast', 'alert', 't', 'b64', 'sessionCheck', 'FACES', src + ';return backup')(
+      fetch, { querySelector: () => null, createElement: () => ({ click() {} }) }, { createObjectURL: () => 'x', revokeObjectURL() {} },
+      class { constructor(p) { arquivos.push(JSON.parse(p[0])); } }, (fn, ms) => ms < 10000 && fn(), x => toasts.push(x), x => avisos.push(x), t,
+      b => Buffer.from(b).toString('base64'), l => ({ lista: l }), []);
+    return { ok: await f(), avisos, toasts, arq: arquivos[0], pedidos };
+  };
+  let r = await roda();
+  assert.strictEqual(r.ok, true); assert.deepStrictEqual(r.avisos, []);
+  assert.deepStrictEqual(r.arq.faces, ['meu'], 'a lista de mostradores vem do relógio, não da tela');
+  assert.deepStrictEqual(r.arq.media, [{ n: '/image/a.jpg', d: 'AQID' }]);
+  assert.strictEqual(r.arq.sessoes, 'a'); assert(!('lock' in r.arq.cfg));
+  for (const [u, nome] of [['/api/stats', 'Histórico'], ['/api/sessoes', 'Sessões'], ['/api/hooks', 'Avisos'], ['/api/faces', 'Mostradores'], ['/api/files', 'Fotos e GIFs'], ['/fs?f=%2Fimage%2Fa.jpg', 'Fotos e GIFs (a.jpg)']])
+    for (const falha of [500, 'rede']) {
+      r = await roda({ [u]: falha });
+      assert.strictEqual(r.ok, false, `${u} (${falha}) não pode passar por backup completo`);
+      assert(r.arq && r.avisos.length == 1 && r.avisos[0].includes('Faltou: ' + nome + '.'), `${u}: o aviso diz o que faltou`);
+      assert.strictEqual(r.pedidos[u], 3, `${u}: três tentativas`);
+      assert(!r.toasts.some(x => x.startsWith('Backup salvo')), `${u}: sem mensagem de sucesso`);
+    }
+  r = await roda({ '/fs?f=%2Fimage%2Fa.jpg': new Uint8Array([1]).buffer });
+  assert.strictEqual(r.ok, false, 'foto cortada no meio não conta como salva'); assert.deepStrictEqual(r.arq.media, []);
+  r = await roda({ '/api/hooks': n => n < 3 ? 'rede' : { start: 'x' } });
+  assert.strictEqual(r.ok, true, 'uma falha passageira é repetida');
+  r = await roda({ '/api/sessoes': 404 });
+  assert.strictEqual(r.ok, true, 'firmware antigo sem /api/sessoes não é falha'); assert(!('sessoes' in r.arq));
+  r = await roda({ '/api/state': 500 });
+  assert.strictEqual(r.ok, false); assert(!r.arq, 'sem os ajustes não há arquivo');
+  console.log('painel: backup só vale como completo com todas as partes; falha avisa o que faltou');
+})().catch(e => { console.error(e); process.exit(1); });
