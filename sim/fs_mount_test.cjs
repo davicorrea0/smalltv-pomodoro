@@ -2,8 +2,17 @@
 //  1. 4M2M saudável com marca FS2A: não formata e remove /live.tmp e /live.jpg;
 //  2. 4M2M com marca FS2A e begin() falhando (volta de outro firmware): formata, recria pastas, marca pend=1 e NÃO lê 0x100000;
 //  3. 4M2M com marca FS2A e usedBytes > totalBytes (corrompido, ex.: smalltv-mod): não apaga /live.*, salva Keep válido (descarta arquivos corrompidos), formata, restaura e marca pend=1;
-//  4. Migração 4M3M -> 4M2M (sem marca): lê Keep do FS antigo (0x100000), formata, restaura e grava marca;
-//  5. Falha em format(): fsOk = false, não grava marca na EEPROM e não entra em loop.
+//  4. Migração 4M3M -> 4M2M (sem marca, 0x200000 não monta): lê Keep do FS antigo (0x100000), formata, restaura e grava marca;
+//  5. Falha em format(): fsOk = false, não grava marca na EEPROM e não entra em loop;
+//  6. Marca FS2A apagada (corte no commit da EEPROM) com FS são e /.l2: regrava a marca e não formata (stats e fotos intactos);
+//  7. Sem marca, FS de outro firmware que monta mas não tem /.l2 (#318): continua formatando, sem ler o FS antigo;
+//  8. Sem marca e FS que não monta (ou used > total, mesmo com /.l2): continua formatando;
+//  9. Vindo da 1.27.0 (marca válida, sem /.l2): cria o /.l2 sem formatar nem gravar a EEPROM, e só uma vez;
+// 10. Sem marca e sem /.l2, mas com o /stats.bin desta versão no FS atual: formata e o Keep vem só do FS atual
+//     (o antigo em 0x100000, mesmo montando, traria de volta arquivos já apagados);
+// 11. Memória cheia: sem o /.l2 gravado, não formata nem grava a EEPROM, e cria no início seguinte.
+// 12. Energia cai no meio da migração (depois do format() ou com só parte dos arquivos de volta): o início seguinte relê o FS
+//     antigo, e nada do histórico se perde.
 // Uso: node sim/fs_mount_test.cjs saida.cpp; depois g++ -std=c++17 saida.cpp.
 const fs = require('fs'), path = require('path');
 const source = require('./fonte.cjs');
@@ -38,10 +47,20 @@ function fn(sig) {
     if (!api.includes(s)) throw Error('/api/panel: faltou ' + s);
 }
 
+// O /.l2 é do relógio: protegido no fsKeep e no grupo "Histórico e ajustes" do painel, nunca em "Outros"
+{
+  if (!fn('bool fsKeep(const String &p) {').includes('p == "/.l2"')) throw Error('fsKeep deve proteger o /.l2');
+  const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+  const m = html.match(/\['Histórico e ajustes',p=>\[([^\]]*)\]/);
+  if (!m || !m[1].includes("'/.l2'")) throw Error('painel: o /.l2 deve ficar em Historico e ajustes');
+}
+
 const sessoes = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/sessoes.h'), 'utf8')
   .split('\n').filter(l => !l.startsWith('#pragma once') && !l.startsWith('#include ')).join('\n');
 const appsKey = fn('static bool appsKeyOk(const char *k, size_t n) {');
 const keepValid = fn('static bool keepValid(const char *path, const uint8_t *data, size_t len) {');
+const migr = (fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/app.h'), 'utf8').match(/FS_MIGR = (0x[0-9A-F]+);/) || [])[1] || '0x46534D47';
+const fsMarkFile = fn('static void fsMarkFile() {');
 const fsMount = fn('void fsMount() {');
 
 fs.writeFileSync(out, `#include <cstdint>
@@ -67,7 +86,7 @@ struct StatsHead { uint32_t magic; uint16_t lastDay, best; uint32_t total; };
 const uint32_t STATS_MAGIC = 0x544F4D31;
 const uint16_t STATS_DAYS = 371;
 struct FsMark { uint32_t magic; uint8_t pend; };
-const uint32_t FS_MAGIC = 0x46533241;
+const uint32_t FS_MAGIC = 0x46533241, FS_MIGR = ${migr};
 const int FS_OFF = 433;
 static FsMark fsMark = {0, 0};
 static bool fsOk = false;
@@ -116,10 +135,12 @@ struct FSImplPtr {
 
 using Disk = std::map<std::string, std::vector<uint8_t>>;
 static Disk curDisk, oldDisk;
-static bool curBegin = true, curInfo = true, curFormat = true, oldBegin = true;
+static bool curBegin = true, curInfo = true, curFormat = true, oldBegin = true, curFull = false;
 static size_t curUsed = 0, curTotal = 2072576;
-static int curBeginCalls = 0, curFormatCalls = 0, curEndCalls = 0, curRemoveBeforeFormat = 0, oldBeginCalls = 0;
+static int curBeginCalls = 0, curFormatCalls = 0, curEndCalls = 0, curRemoveBeforeFormat = 0, oldBeginCalls = 0, curWriteOpens = 0;
 static std::vector<std::string> createdDirs;
+struct Corte {};               // a energia cai aqui
+static int corteEscrita = -1;  // n: cai ao abrir o arquivo n + 1 para gravar depois do format() (-1: não cai)
 
 struct FS {
   Disk *d;
@@ -150,7 +171,14 @@ struct FS {
   }
   File open(const char *p, const char *m) {
     File f;
-    if (!isOld && m[0] == 'w') { (*d)[p].clear(); f.d = &(*d)[p]; return f; }
+    if (!isOld && m[0] == 'w') {
+      if (curWriteOpens == corteEscrita) throw Corte();
+      curWriteOpens++;
+      if (curFull) return f;
+      (*d)[p].clear();
+      f.d = &(*d)[p];
+      return f;
+    }
     auto it = d->find(p);
     if (it == d->end()) return f;
     f.d = &it->second;
@@ -160,11 +188,13 @@ struct FS {
     if (!isOld && !curFormatCalls) curRemoveBeforeFormat++;
     d->erase(p);
   }
+  bool exists(const char *p) { return d->count(p) > 0; }
   void mkdir(const char *p) { if (!isOld) createdDirs.push_back(p); }
 };
 static FS LittleFS;
 
 ${keepValid}
+${fsMarkFile}
 ${fsMount}
 
 static std::vector<uint8_t> makeStats(uint32_t magic, uint16_t best = 5) {
@@ -177,9 +207,10 @@ static std::vector<uint8_t> makeStats(uint32_t magic, uint16_t best = 5) {
 static std::vector<uint8_t> strBytes(const char *s) { return std::vector<uint8_t>(s, s + strlen(s)); }
 static void resetEnv() {
   curDisk.clear(); oldDisk.clear(); createdDirs.clear();
-  curBegin = true; curInfo = true; curFormat = true; oldBegin = true;
+  curBegin = true; curInfo = true; curFormat = true; oldBegin = true; curFull = false;
   curUsed = 1024; curTotal = 2072576;
-  curBeginCalls = curFormatCalls = curEndCalls = curRemoveBeforeFormat = oldBeginCalls = 0;
+  curBeginCalls = curFormatCalls = curEndCalls = curRemoveBeforeFormat = oldBeginCalls = curWriteOpens = 0;
+  corteEscrita = -1;
   eeMark = {0, 0}; eeCommits = 0; fsMark = {0, 0}; fsOk = false; layout2 = true;
 }
 
@@ -190,8 +221,9 @@ int main() {
   curDisk["/live.tmp"] = {1, 2};
   curDisk["/live.jpg"] = {3, 4};
   curDisk["/image/a.jpg"] = {5, 6};
+  curDisk["/.l2"] = {};
   fsMount();
-  assert(fsOk && curFormatCalls == 0 && oldBeginCalls == 0 && eeCommits == 0);
+  assert(fsOk && curFormatCalls == 0 && oldBeginCalls == 0 && eeCommits == 0 && curWriteOpens == 0);
   assert(!curDisk.count("/live.tmp") && !curDisk.count("/live.jpg") && curDisk.count("/image/a.jpg"));
 
   // 2. 4M2M com marca FS2A, begin() falha (volta de outro firmware): formata sem ler 0x100000 e marca pend=1
@@ -203,6 +235,7 @@ int main() {
   assert(fsOk && curFormatCalls == 1 && oldBeginCalls == 0 && curRemoveBeforeFormat == 0);
   assert(eeMark.magic == FS_MAGIC && eeMark.pend == 1 && eeCommits == 1);
   assert(createdDirs == (std::vector<std::string>{"/image", "/gif", "/faces"}));
+  assert(curDisk.count("/.l2"));
 
   // 3. 4M2M com marca FS2A, begin() ok mas usedBytes > totalBytes (corrompido): salva Keep valido, descarta corrompidos e formata
   resetEnv();
@@ -239,9 +272,10 @@ int main() {
   assert(fsOk && curFormatCalls == 1);
   assert(!curDisk.count("/stats.bin") && !curDisk.count("/sessoes.txt") && !curDisk.count("/apps.key") && !curDisk.count("/hooks.txt"));
 
-  // 4. Migracao 4M3M -> 4M2M (sem marca): le Keep do old (0x100000), formata e restaura
+  // 4. Migracao 4M3M -> 4M2M (sem marca; 0x200000 cai no meio do FS antigo e nao monta): le Keep do old (0x100000)
   resetEnv();
   eeMark = {0, 0};
+  curBegin = false;
   curDisk["/image/antigo.jpg"] = {1};
   oldDisk["/stats.bin"] = makeStats(STATS_MAGIC, 12);
   oldDisk["/sessoes.txt"] = strBytes("Foco\\t50\\t10\\t20\\t2\\t4\\n");
@@ -253,6 +287,7 @@ int main() {
   assert(curDisk["/sessoes.txt"] == strBytes("Foco\\t50\\t10\\t20\\t2\\t4\\n"));
   assert(curDisk["/apps.key"] == strBytes("fedcba9876543210fedcba9876543210"));
   assert(!curDisk.count("/image/antigo.jpg"));
+  assert(curDisk.count("/.l2"));
 
   // 5. Falha em format(): fsOk = false e nao grava marca na EEPROM
   resetEnv();
@@ -261,7 +296,132 @@ int main() {
   fsMount();
   assert(!fsOk && curFormatCalls == 1 && eeCommits == 0);
 
-  puts("fs_mount: 4M2M saudavel, begin falha, used>total com Keep validado, migracao 4M3M->4M2M e falha de format()");
+  // 6. Marca FS2A apagada (corte no meio do EEPROM.commit do setBootCount), FS sao com /.l2: regrava a marca sem formatar
+  for (FsMark lost : {FsMark{0, 0}, FsMark{0xFFFFFFFFu, 0xFF}}) {
+    resetEnv();
+    eeMark = lost;
+    curDisk["/.l2"] = {};
+    curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 33);
+    curDisk["/sessoes.txt"] = strBytes("Estudo\\t25\\t5\\t15\\t4\\t2\\n");
+    curDisk["/image/foto.jpg"] = {7, 7, 7};
+    curDisk["/faces/meu.json"] = strBytes("{}");
+    oldDisk["/stats.bin"] = makeStats(STATS_MAGIC, 1);  // nem chega a ler o FS antigo
+    Disk antes = curDisk;
+    fsMount();
+    assert(fsOk && curFormatCalls == 0 && oldBeginCalls == 0 && curWriteOpens == 0);
+    assert(eeMark.magic == FS_MAGIC && eeMark.pend == 0 && eeCommits == 1);
+    assert(curDisk == antes);
+    // e o inicio seguinte e um inicio normal: nada gravado
+    eeCommits = 0;
+    fsMount();
+    assert(fsOk && curFormatCalls == 0 && eeCommits == 0 && curWriteOpens == 0 && curDisk == antes);
+  }
+
+  // 7. Sem marca, FS de outro firmware que monta mas nao tem /.l2 (#318): formata como antes
+  resetEnv();
+  eeMark = {0, 0};
+  oldDisk["/hooks.txt"] = strBytes("http://antigo/");  // o FS antigo monta, mas nao e lido
+  curDisk["/config.json"] = strBytes("{\\"outro\\":1}");
+  curDisk["/image/deles.jpg"] = {1, 2};
+  curDisk["/stats.bin"] = makeStats(0x12345678u);  // nome igual, formato de outro: nao entra no Keep
+  fsMount();
+  assert(fsOk && curFormatCalls == 1 && oldBeginCalls == 0 && !curDisk.count("/hooks.txt"));
+  assert(eeMark.magic == FS_MAGIC && eeMark.pend == 1 && eeCommits == 1);
+  assert(!curDisk.count("/config.json") && !curDisk.count("/image/deles.jpg") && !curDisk.count("/stats.bin"));
+  assert(curDisk.count("/.l2"));
+
+  // 8. Sem marca e FS que nao monta: formata (o /.l2 so vale com a memoria sa)
+  resetEnv();
+  eeMark = {0, 0};
+  curBegin = false;
+  oldBegin = false;
+  fsMount();
+  assert(fsOk && curFormatCalls == 1 && eeMark.magic == FS_MAGIC && eeMark.pend == 1 && curDisk.count("/.l2"));
+  // 8b. Sem marca, com /.l2 mas used > total: formata, salvando o Keep valido
+  resetEnv();
+  eeMark = {0, 0};
+  oldBegin = false;
+  curUsed = curTotal + 8192;
+  curDisk["/.l2"] = {};
+  curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 21);
+  curDisk["/image/x.jpg"] = {1};
+  fsMount();
+  assert(fsOk && curFormatCalls == 1 && eeMark.magic == FS_MAGIC && eeMark.pend == 1);
+  assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 21) && !curDisk.count("/image/x.jpg") && curDisk.count("/.l2"));
+
+  // 9. Vindo da 1.27.0 por OTA: marca valida e FS sao sem /.l2: cria o /.l2, sem formatar nem gravar a EEPROM; so uma vez
+  resetEnv();
+  eeMark = {FS_MAGIC, 0};
+  curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 8);
+  curDisk["/image/a.jpg"] = {5, 6};
+  fsMount();
+  assert(fsOk && curFormatCalls == 0 && oldBeginCalls == 0 && eeCommits == 0 && curWriteOpens == 1);
+  assert(curDisk.count("/.l2") && curDisk["/.l2"].empty());
+  assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 8) && curDisk.count("/image/a.jpg"));
+  fsMount();
+  assert(curWriteOpens == 1 && eeCommits == 0 && curFormatCalls == 0);
+
+  // 10. Sem marca e sem /.l2 (marca perdida antes do primeiro inicio com /.l2):
+  //     formata, mas o /stats.bin desta versao vem do FS atual
+  resetEnv();
+  eeMark = {0, 0};
+  oldBegin = false;
+  curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 17);
+  curDisk["/apps.key"] = strBytes("0123456789abcdef0123456789abcdef");
+  fsMount();
+  assert(fsOk && curFormatCalls == 1 && oldBeginCalls == 0 && eeMark.pend == 1);
+  assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 17));
+  assert(curDisk["/apps.key"] == strBytes("0123456789abcdef0123456789abcdef"));
+  // 10b. FS antigo montando com arquivos de antes da migracao: nao e lido (nada de /rotation.txt ou /hooks.txt ja apagados)
+  resetEnv();
+  eeMark = {0, 0};
+  curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 17);
+  oldDisk["/stats.bin"] = makeStats(STATS_MAGIC, 2);
+  oldDisk["/rotation.txt"] = strBytes("t:0,p:bento");
+  oldDisk["/hooks.txt"] = strBytes("http://antigo/");
+  fsMount();
+  assert(fsOk && curFormatCalls == 1 && oldBeginCalls == 0);
+  assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 17));
+  assert(!curDisk.count("/rotation.txt") && !curDisk.count("/hooks.txt"));
+
+  // 11. Memoria cheia vindo da 1.27.0: o /.l2 nao grava; nao formata nem grava a EEPROM, e cria no inicio seguinte
+  resetEnv();
+  eeMark = {FS_MAGIC, 0};
+  curFull = true;
+  curDisk["/stats.bin"] = makeStats(STATS_MAGIC, 4);
+  curDisk["/image/a.jpg"] = {5, 6};
+  fsMount();
+  assert(fsOk && curFormatCalls == 0 && oldBeginCalls == 0 && eeCommits == 0 && curWriteOpens == 1);
+  assert(!curDisk.count("/.l2") && curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 4) && curDisk.count("/image/a.jpg"));
+  curFull = false;
+  fsMount();
+  assert(curFormatCalls == 0 && eeCommits == 0 && curDisk.count("/.l2"));
+
+  // 12. Energia cai na migracao 4M3M -> 4M2M: logo depois do format() (0) e com 1 ou 2 arquivos ja de volta
+  for (int feitos = 0; feitos < 3; feitos++) {
+    resetEnv();
+    curBegin = false;
+    oldDisk["/stats.bin"] = makeStats(STATS_MAGIC, 12);
+    oldDisk["/rotation.txt"] = strBytes("t:0,p:bento");
+    oldDisk["/apps.key"] = strBytes("fedcba9876543210fedcba9876543210");
+    corteEscrita = feitos;
+    bool caiu = false;
+    try { fsMount(); } catch (Corte &) { caiu = true; }
+    assert(caiu && curFormatCalls == 1 && (int)curDisk.size() == feitos && eeMark.magic != FS_MAGIC);
+    corteEscrita = -1;
+    fsMark = {0, 0}; fsOk = false;  // religou: a RAM zera, a flash e a EEPROM ficam
+    fsMount();
+    assert(fsOk && oldBeginCalls == 2 && eeMark.magic == FS_MAGIC && eeMark.pend == 1);
+    assert(curDisk["/stats.bin"] == makeStats(STATS_MAGIC, 12));
+    assert(curDisk["/rotation.txt"] == strBytes("t:0,p:bento"));
+    assert(curDisk["/apps.key"] == strBytes("fedcba9876543210fedcba9876543210") && curDisk.count("/.l2"));
+    int formatos = curFormatCalls, gravou = eeCommits;
+    fsMount();  // e o inicio seguinte e normal
+    assert(fsOk && curFormatCalls == formatos && eeCommits == gravou);
+  }
+
+  puts("fs_mount: 4M2M saudavel, begin falha, used>total com Keep validado, migracao 4M3M->4M2M, falha de format(), "
+       "marca perdida com /.l2, outro firmware sem /.l2, vindo da 1.27.0, Keep so do FS atual, memoria cheia e queda de energia na migracao");
   return 0;
 }
 `);
