@@ -155,6 +155,7 @@ uint32_t bootScreenMs = 1200, bootWifiMs = 800, bootTimeMs = 900, bootNtpMs = 70
 ${line(/uint8_t diagWhere = 0;/)}
 ${line(/static uint32_t diagStall = 0;/)}
 ${line(/static uint8_t diagStallAt = 0;/)}
+static uint32_t diagTw = 0; static uint8_t diagTwMax = 0;
 static uint8_t wifiLastReason = 0, wifiDiscN = 0, wifiNormalReason = 0;
 static uint8_t prevWifiCount() { return 3; }  // redes conhecidas guardadas (web_portal.cpp): o maior valor
 // alexa e o resto do último pedaço

@@ -312,16 +312,19 @@ JpgResult validJpg(const String &path) {
 // Camada "image" dos pacotes: JPEG em /faces/<arquivo> (ou /live.jpg para "$live"), no ponto (x, y).
 bool drawJpgAt(const char *file, int x, int y) {
   bool isLive = !strcmp(file, "$live");
-  String path = isLive ? String(F("/live.jpg")) : String("/faces/") + file;
+  char path[40];
   if (isLive) {
+    strcpy_P(path, PSTR("/live.jpg"));
     if (!liveImageVer || !fsOk || !LittleFS.exists(path)) return false;
-  } else if (strstr(file, "..") || !fsOk || !LittleFS.exists(path)) {
-    return false;
+  } else {
+    if (strstr(file, "..") || !fsOk) return false;
+    int n = snprintf_P(path, sizeof path, PSTR("/faces/%s"), file);
+    if (n <= 0 || n >= (int)sizeof path || !LittleFS.exists(path)) return false;
   }
   JPEGDEC *jpg = jpgAlloc();
   if (!jpg) return false;
   bool ok = false;
-  if (jpg->open(path.c_str(), ownOpen, ownClose, jpgRead, jpgSeek, jpgDraw) && jpgDimensionsOk(jpg)) {
+  if (jpg->open(path, ownOpen, ownClose, jpgRead, jpgSeek, jpgDraw) && jpgDimensionsOk(jpg)) {
     int opt = 0;
     if (isLive) {
       int w = jpg->getWidth(), h = jpg->getHeight(), sc = 1;
@@ -876,38 +879,39 @@ void rotSet(const String &v) {
 void rotLoop() {
   if (!cfg.rotMin || !rotList.length() || !telaLivre()) return;
   if (rotArmed && (uint32_t)(millis() - rotAt) < rotEspera()) return;
-  String cur = cfg.theme == THEME_PACK ? String("p:") + cfg.facePkg : String("t:") + cfg.theme;
+  char cur[32];
+  rotChave(cur, sizeof cur);
   static String rotParou;
-  String anterior = rotParou.length() ? rotParou : cur, primeiro;
+  char anterior[32], primeiro[32] = "";
+  strlcpy(anterior, rotParou.length() ? rotParou.c_str() : cur, sizeof anterior);
   int cargas = 0;
   for (int tries = 0; tries < 32; tries++) {
     char item[32];
-    if (!rodProximo(rotList.c_str(), anterior.c_str(), item, sizeof item)) break;
-    String it(item);
-    if (!primeiro.length()) primeiro = it;
-    else if (it == primeiro) break;
-    anterior = it;
-    if (it == cur) {
+    if (!rodProximo(rotList.c_str(), anterior, item, sizeof item)) break;
+    if (!primeiro[0]) strlcpy(primeiro, item, sizeof primeiro);
+    else if (!strcmp(item, primeiro)) break;
+    strlcpy(anterior, item, sizeof anterior);
+    if (!strcmp(item, cur)) {
       rotParou = "";
       rotRecomecar();
       return;
     }
-    if (it.startsWith("t:")) {
-      int t = it.substring(2).toInt();
+    if (item[0] == 't' && item[1] == ':') {
+      int t = atoi(item + 2);
       if (t < 0 || t >= THEME_COUNT) continue;
       cfg.theme = t;
       facePackUnload();
-    } else if (it.startsWith("p:")) {
-      String id = it.substring(2);
-      if (rotPularPacote(id.c_str())) continue;
+    } else if (item[0] == 'p' && item[1] == ':') {
+      const char *id = item + 2;
+      if (rotPularPacote(id)) continue;
       cargas++;
       if (!loadPack(id)) {
-        rotParou = it;
+        rotParou = item;
         if (cargas >= 2) { rotAt = millis() - (rotEspera() - 2000); rotArmed = true; return; }  // tenta de novo em ~2 s
         continue;
       }
       cfg.theme = THEME_PACK;
-      strlcpy(cfg.facePkg, id.c_str(), sizeof cfg.facePkg);
+      strlcpy(cfg.facePkg, id, sizeof cfg.facePkg);
     } else continue;
     rotParou = "";
     rotRecomecar();

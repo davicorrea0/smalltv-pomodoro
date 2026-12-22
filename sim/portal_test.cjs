@@ -46,14 +46,15 @@ const int CONTENT_LENGTH_UNKNOWN = -1, WIFI_SCAN_RUNNING = -1, WIFI_SCAN_FAILED 
 static uint8_t uiLang = 0, browserLang = 0;
 uint8_t pageLang() { return browserLang; }
 String formTokenField() { return "<input type=hidden name=csrf value=\\"tok\\">"; }
-static std::vector<std::string> chunks, calls;
+static std::vector<std::string> chunks, heapChunks, calls;
 static std::map<std::string, std::string> headers, args;
 static int status = 0;
 struct { void sendHeader(const String &k, const String &v) { headers[k] = v; }
  void setContentLength(int) { calls.push_back("len"); }
  void send(int code, const char *, const char *body) { status = code; calls.push_back(std::string("send:") + body); }
  void send(int code, const char *t, const String &body) { send(code, t, body.c_str()); }
- void sendContent(const String &c) { chunks.push_back(c); }
+ void sendContent(const String &c) { chunks.push_back(c); heapChunks.push_back(c); }
+ void sendContent_P(PGM_P p) { chunks.push_back(p); }
  String arg(const char *k) { return args[k]; } } server;
 struct {
  int8_t state = WIFI_SCAN_FAILED; std::vector<std::pair<std::string, int>> nets;
@@ -98,7 +99,7 @@ ${saveBody}
 }
 static std::string page() { std::string s; for (auto &c : chunks) s += c; return s; }
 static bool has(const std::string &s, const char *p) { return s.find(p) != std::string::npos; }
-static void get() { chunks.clear(); calls.clear(); headers.clear(); status = 0; index(); }
+static void get() { chunks.clear(); heapChunks.clear(); calls.clear(); headers.clear(); status = 0; index(); }
 int main() {
  for (uint8_t l = 0; l < 5; l++) {  // idioma da página: o do navegador (3 alemão e 4 russo usam inglês); o da tela volta ao fim
   uiLang = 0; browserLang = l; WiFi.state = WIFI_SCAN_RUNNING; WiFi.nets.clear(); get();
@@ -138,7 +139,7 @@ int main() {
  WiFi.state = 40; WiFi.nets.clear(); for (int i = 0; i < 40; i++) WiFi.nets.push_back({"rede" + std::to_string(i), -30 - i}); get(); p = page();
  int radios = 0; for (size_t i = 0; (i = p.find("type=radio", i)) != std::string::npos; i++) radios++;
  assert(radios == 12 && has(p, "rede0\\"") && has(p, "rede11\\"") && !has(p, "rede12\\""));  // no máximo 12
- for (size_t i = 0; i + 1 < chunks.size(); i++) assert(chunks[i].size() < 1100);  // em partes, nunca a página inteira numa String
+ for (size_t i = 0; i + 1 < heapChunks.size(); i++) assert(heapChunks[i].size() < 1100);  // em partes na RAM (CSS sai da flash via sendContent_P)
  assert(chunks.size() > 3 && chunks.back().empty());
  // POST /save: o nome digitado vale mais que a rede marcada; sem nome não grava nem reinicia
  auto post = [](const char *h, const char *s, const char *pass) { calls.clear(); g_rem.clear(); args = {{"h", h}, {"s", s}, {"p", pass}}; save(); };
