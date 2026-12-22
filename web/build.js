@@ -56,6 +56,28 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   html = html.replace(/__EDV__/g, edv);
   fs.writeFileSync(path.join(__dirname, 'out', `editor-${edv}.js`), edit);
   html = html.replace(/__EDI__/g, 'sha384-' + crypto.createHash('sha384').update(edit).digest('base64'));
+  // LQIP 8x8 RGB (12 bits por pixel) dos mostradores embutidos a partir de sim/out/face-*.raw: borrado instantâneo até o PNG chegar
+  const lqip = [];
+  for (let i = 0; ; i++) {
+    const rawPath = path.join(__dirname, '..', 'sim', 'out', `face-${i}.raw`);
+    if (!fs.existsSync(rawPath)) break;
+    const raw = fs.readFileSync(rawPath);
+    if (raw.length !== 240 * 240 * 2) break;
+    let s = '';
+    for (let by = 0; by < 8; by++) for (let bx = 0; bx < 8; bx++) {
+      let r = 0, g = 0, b = 0;
+      for (let dy = 0; dy < 30; dy++) for (let dx = 0; dx < 30; dx++) {
+        const px = raw.readUInt16LE(((by * 30 + dy) * 240 + (bx * 30 + dx)) * 2);
+        r += ((px >> 11) & 31) * 255 / 31;
+        g += ((px >> 5) & 63) * 255 / 63;
+        b += (px & 31) * 255 / 31;
+      }
+      const h = v => Math.min(15, Math.round((v / 900) / 17)).toString(16);
+      s += h(r) + h(g) + h(b);
+    }
+    lqip.push(s);
+  }
+  html = html.replace(/__LQIP__/g, JSON.stringify(lqip));
   // minifica CSS mantendo o espaço antes de ':' em seletores filhos (ex.: html.sk :is(...)), e minifica todos os <script>
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => '<style>' + css
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*([{};,])\s*/g, '$1').replace(/:\s+/g, ':').replace(/;}/g, '}').trim() + '</style>');

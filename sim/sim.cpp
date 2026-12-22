@@ -17,6 +17,13 @@
 #include "../smalltv-pomodoro/warm.h"
 #include <chrono>
 #include <dirent.h>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+static void simMkdir(const char *p) { _mkdir(p); }
+#else
+static void simMkdir(const char *p) { mkdir(p, 0755); }
+#endif
 #include <vector>
 #include <string>
 #include <set>
@@ -485,6 +492,27 @@ static int testPackages(const UiState &pomo) {
     UiState st = base(14, 37, 24);
     st.theme = THEME_PACK;
     shot(name, st, false);
+    {  // prévias traduzidas do pacote: grava só quando os pixels diferem do padrão (pt)
+      static Frame refP, langP;
+      uiBegin(&refP);
+      uiRenderClock(st);
+      static const char *const PL[5] = {"en", "es", "de", "ru", "fr"};
+      for (uint8_t l = 1; l <= 5; l++) {
+        uiSetLang(l);
+        uiBegin(&langP);
+        uiRenderClock(st);
+        if (memcmp(langP.px, refP.px, sizeof refP.px) != 0) {
+          char dirP[64], outP[128];
+          simMkdir("out/i18n");
+          snprintf(dirP, sizeof dirP, "out/i18n/%s", PL[l - 1]);
+          simMkdir(dirP);
+          snprintf(outP, sizeof outP, "%s/%s.raw", dirP, name);
+          FILE *of = fopen(outP, "wb");
+          if (of) { fwrite(langP.px, 2, 240 * 240, of); fclose(of); }
+        }
+      }
+      uiSetLang(0);
+    }
     if (strstr(buf, "\"frames\"") || strstr(buf, "\"glow\"")) {  // sprite animado: alguns quadros da animação para conferir
       for (int k = 1; k <= 3; k++) {
         char fn[64];
@@ -1953,13 +1981,32 @@ int main() {
     delete f;
   }
 
-  // ---- prévias da galeria do painel (docs/faces/face-N.png) ----
+  // ---- prévias da galeria do painel (docs/faces/face-N.png e out/i18n/<idioma>/face-N.raw) ----
+  simMkdir("out/i18n");
   for (int t = 0; t < THEME_COUNT; t++) {
     UiState g = t == THEME_ANALOG ? base(10, 9, 30) : base(14, 37, 24);
     g.theme = t;
     char n[16];
     snprintf(n, sizeof n, "face-%d", t);
     shot(n, g, false);
+    static Frame refF, langF;
+    uiBegin(&refF);
+    uiRenderClock(g);
+    static const char *const PL[5] = {"en", "es", "de", "ru", "fr"};
+    for (uint8_t l = 1; l <= 5; l++) {
+      uiSetLang(l);
+      uiBegin(&langF);
+      uiRenderClock(g);
+      if (memcmp(langF.px, refF.px, sizeof refF.px) != 0) {
+        char dirP[64], outP[128];
+        snprintf(dirP, sizeof dirP, "out/i18n/%s", PL[l - 1]);
+        simMkdir(dirP);
+        snprintf(outP, sizeof outP, "%s/face-%d.raw", dirP, t);
+        FILE *of = fopen(outP, "wb");
+        if (of) { fwrite(langF.px, 2, 240 * 240, of); fclose(of); }
+      }
+    }
+    uiSetLang(0);
   }
 
   // ---- Pomodoro ----

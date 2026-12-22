@@ -325,6 +325,22 @@ console.log(json+":",s(out),out.ponte?"(ponte)":"");if(out.l2)console.log("  l2 
   die "a ponte não permite publicar esta versão (veja acima)"
 PONTE=$(node -p 'require(process.argv[1]).version' "$W/$JSON")
 # versão, contagens, galeria estática, SEO do <head> e sitemap.xml: tudo derivado dos JSON acima, do catalog/ e de faces_list.h
+if [ -d sim/out/faces-i18n ]; then
+  for d in sim/out/faces-i18n/*/; do
+    [ -d "$d" ] || continue
+    lg=$(basename "$d")
+    mkdir -p "$W/img/faces/$lg"
+    cp "$d"face-*.png "$W/img/faces/$lg/"
+  done
+fi
+if [ -d sim/out/catalog-i18n ]; then
+  for d in sim/out/catalog-i18n/*/; do
+    [ -d "$d" ] || continue
+    lg=$(basename "$d")
+    mkdir -p "$W/catalog/$lg"
+    cp "$d"*.png "$W/catalog/$lg/"
+  done
+fi
 mkdir -p "$W/miniapps"
 if [ -f docs/exemplos/index.json ]; then
   cp docs/exemplos/index.json "$W/miniapps/index.json"
