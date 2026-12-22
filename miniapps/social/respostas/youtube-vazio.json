@@ -1,0 +1,14 @@
+{
+ "status": 200,
+ "headers": {
+  "Content-Type": "application/json; charset=UTF-8"
+ },
+ "body": {
+  "kind": "youtube#channelListResponse",
+  "etag": "exemplo-etag",
+  "pageInfo": {
+   "totalResults": 0,
+   "resultsPerPage": 5
+  }
+ }
+}

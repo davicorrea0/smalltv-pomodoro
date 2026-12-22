@@ -1,0 +1,27 @@
+{
+ "status": 200,
+ "headers": {
+  "Content-Type": "application/json; charset=UTF-8"
+ },
+ "body": {
+  "kind": "youtube#channelListResponse",
+  "etag": "exemplo-etag",
+  "pageInfo": {
+   "totalResults": 1,
+   "resultsPerPage": 5
+  },
+  "items": [
+   {
+    "kind": "youtube#channel",
+    "etag": "exemplo-etag-2",
+    "id": "UCexemploexemploexemplo0",
+    "statistics": {
+     "viewCount": "1834220",
+     "subscriberCount": "12400",
+     "hiddenSubscriberCount": false,
+     "videoCount": "212"
+    }
+   }
+  ]
+ }
+}
