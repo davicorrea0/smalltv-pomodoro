@@ -522,8 +522,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     console.log('painel: o botão Atualizar manda X-SmallTV e a assinatura no POST /update (.bin e .bin.gz)');
   })().catch(e => { console.error(e); process.exit(1) });
 }
-// Backup do painel: só vale como completo (true) se TODAS as partes vieram. A atualização que migra o layout formata a
-// memória logo depois, então uma falha calada aqui vira perda de dados.
+// Backup do painel: só vale como completo (true) se TODAS as partes vieram; uma falha calada aqui vira perda de dados.
 (async () => {
   const i = html.indexOf('async function backup(){'), src = html.slice(i, html.indexOf('\nfunction migDone()', i));
   const cheio = () => ({
@@ -561,6 +560,13 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     }
   r = await roda({ '/fs?f=%2Fimage%2Fa.jpg': new Uint8Array([1]).buffer });
   assert.strictEqual(r.ok, false, 'foto cortada no meio não conta como salva'); assert.deepStrictEqual(r.arq.media, []);
+  {  // o relógio saiu da rede no meio das fotos: para depois de 3, sem repetir a espera em cada uma
+    const files = [...Array(9)].map((_, k) => ({ n: `/image/${k}.jpg`, s: 1 })), muda = { '/api/files': { files } };
+    for (const x of files) muda['/fs?f=' + encodeURIComponent(x.n)] = 'rede';
+    r = await roda(muda);
+    assert.strictEqual(r.ok, false); assert.strictEqual(Object.keys(r.pedidos).filter(u => u.startsWith('/fs')).length, 3);
+    assert(r.avisos[0].includes('Fotos e GIFs (0.jpg, 1.jpg, 2.jpg, +6)'), r.avisos[0]);
+  }
   r = await roda({ '/api/hooks': n => n < 3 ? 'rede' : { start: 'x' } });
   assert.strictEqual(r.ok, true, 'uma falha passageira é repetida');
   r = await roda({ '/api/sessoes': 404 });
