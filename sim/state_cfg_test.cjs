@@ -103,6 +103,7 @@ static bool fsLayout2() { return true; } struct FsMark { uint32_t magic; uint8_t
 static uint32_t alexaSeen = 0; static uint8_t alexaLast = 0, alexaMin = 25; struct FakeIp { String toString() const { return String("192.168.1.20"); } }; static FakeIp alexaIp;
 static uint32_t previewUntil = 0; static bool previewActive() { return false; } static char lanName[32] = "escritorio", netName[32] = "smalltv";
 static uint16_t pomoDrawMs = 120, phaseSeq = 2, shownSeq = 2;
+static bool langPackOn() { return worstValues; } static const char *langPackCode() { return "zh-x"; } static uint32_t langPackCrc() { return 0xFFFFFFFFu; }
 static void diagHeap(uint32_t &heap, uint32_t &blk, uint8_t &frag) { heap = 30000; blk = 17000; frag = 12; }
 static void diagJson(String &j, uint8_t) {
   j += worstValues

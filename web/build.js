@@ -30,6 +30,20 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
     fs.writeFileSync(path.join(__dirname, 'out', file), d);
     extraI18n.push(file);
   }
+  // pacotes de idioma da tela (scripts/idioma-pacote.cjs): panel/lang-<código>-<versão>.pack com SRI, baixados pelo
+  // painel só quando a pessoa escolhe o idioma; o CRC vai junto para o painel saber se o relógio tem o pacote atual
+  const { montar: montarPacote } = require('../scripts/idioma-pacote.cjs');
+  for (const l of ['zh', 'ko']) {
+    const d = montarPacote(l);
+    const v = crypto.createHash('sha1').update(d).digest('hex').slice(0, 10);
+    const sri = 'sha384-' + crypto.createHash('sha384').update(d).digest('base64');
+    const crc = d.readUInt32LE(40).toString(16).padStart(8, '0');
+    const L = l.toUpperCase();
+    html = html.replace(new RegExp(`__LP${L}V__`, 'g'), v).replace(new RegExp(`__LP${L}I__`, 'g'), sri).replace(new RegExp(`__LP${L}C__`, 'g'), crc);
+    const file = `lang-${l}-${v}.pack`;
+    fs.writeFileSync(path.join(__dirname, 'out', file), d);
+    extraI18n.push(file);
+  }
   // fusos (web/tz.json, gerado por web/tzgen.sh da tzdata): idem, panel/tz-<código>.json com SRI, baixado só
   // quando a pessoa escolhe a cidade (o relógio recebe a regra POSIX pronta)
   const tz = fs.readFileSync(path.join(__dirname, 'tz.json'));

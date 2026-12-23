@@ -545,6 +545,11 @@ static void sendState() {
     j += cfg.activity;
     j += F(",\"lang\":");
     j += cfg.lang;
+    if (langPackOn()) {  // pacote de idioma aberto: o painel compara o CRC com o do site e oferece atualizar
+      char lp[40];
+      snprintf_P(lp, sizeof lp, PSTR(",\"lp\":{\"c\":\"%s\",\"crc\":\"%08x\"}"), langPackCode(), (unsigned)langPackCrc());
+      j += lp;
+    }
     j += F(",\"nsun\":");
     j += cfg.nightSun;
     j += F(",\"warm\":");
@@ -1073,6 +1078,61 @@ static void handlePanelUpload() {
   }
 }
 
+// ---------- pacote de idioma da tela (/lang.pack) ----------
+// O painel baixa o pacote do site (com SRI) e envia aqui. Só entra um arquivo LNG1 conferido por inteiro
+// (lang_pack_core.h); ele chega em /lang.tmp e só então substitui o anterior. Até 16 KB.
+static UploadGate langGate;
+static uint8_t langErr;  // 1 = sem memória de arquivos, 2 = memória cheia / falha de escrita, 3 = pacote inválido
+static bool langDone;
+
+static void handleLangUpload() {
+  HTTPUpload &up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    if (uploadFile) uploadFile.close();
+    langGate.begin(false, 0);
+    langDone = false;
+    langErr = 0;
+    if (!panelOk() || !uploadAuthed()) {
+      server.client().stop();  // sem login: não lê o pacote recusado
+      return;
+    }
+    if (!fsOk || recoveryMode) { langErr = 1; return; }
+    uploadFile = LittleFS.open(F("/lang.tmp"), "w");
+    if (!uploadFile) { langErr = 2; return; }
+    langGate.begin(true, LP_MAX);
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!langGate.active) return;
+    bool lim = !langGate.take(up.currentSize);
+    if (lim || uploadFile.write(up.buf, up.currentSize) != up.currentSize) {
+      langErr = lim ? 3 : 2;
+      langGate.stop();
+      uploadFile.close();
+      LittleFS.remove(F("/lang.tmp"));
+    }
+  } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
+    bool ok = langGate.active && up.status == UPLOAD_FILE_END;
+    langGate.stop();
+    if (uploadFile) uploadFile.close();
+    if (!ok || !langPackCheckTmp()) {
+      LittleFS.remove(F("/lang.tmp"));
+      if (!langErr) langErr = 3;
+      return;
+    }
+    langPackClose();
+    LittleFS.remove(F("/lang.pack"));
+    if (!LittleFS.rename(F("/lang.tmp"), F("/lang.pack"))) {
+      LittleFS.remove(F("/lang.tmp"));
+      langErr = 2;
+      uiSetLang(cfg.lang);  // o anterior já saiu: inglês até um envio dar certo
+      return;
+    }
+    fsInfoAt = 0;
+    if (cfg.lang == LANG_PACK && langPackOpen()) uiSetLang(cfg.lang);
+    else if (cfg.lang == LANG_PACK) uiSetLang(cfg.lang);
+    langDone = true;
+  }
+}
+
 // ETag = PANEL_HASH: o navegador revalida sempre (no-cache) e, com o painel desta versão em cache, recebe 304 sem
 // corpo em vez dos ~30 KB. Depois de um OTA o hash é outro, então o If-None-Match antigo não bate e vem o painel
 // novo. O 304 só sai depois do login (readOk) e só com /www/<hash>.gz presente: o carregador não leva ETag.
@@ -1152,6 +1212,13 @@ void setupWeb() {
     else if (panelErr == 2) server.send_P(507, PSTR("text/plain"), PSTR("Memoria cheia"));
     else server.send_P(400, PSTR("text/plain"), PSTR("Painel invalido"));
   }, handlePanelUpload);
+  server.on(F("/api/lang"), HTTP_POST, [] {
+    if (!guard()) return;
+    if (langDone) server.send_P(200, PSTR("text/plain"), PSTR("ok"));
+    else if (langErr == 1) server.send_P(500, PSTR("text/plain"), PSTR("Memoria indisponivel"));
+    else if (langErr == 2) server.send_P(507, PSTR("text/plain"), PSTR("Memoria cheia"));
+    else server.send_P(400, PSTR("text/plain"), PSTR("Pacote de idioma invalido"));
+  }, handleLangUpload);
   server.on(F("/api/state"), HTTP_GET, sendState);
   server.on(F("/api/stats"), HTTP_GET, sendStats);
   server.on(F("/api/crash"), HTTP_POST, [] {  // "Limpar" do painel
@@ -1587,8 +1654,13 @@ void setupWeb() {
       statsCompute();
     }
     cfg.activity = argRange("act", cfg.activity, 0, ACT_COUNT - 1);
-    uint8_t lang = argRange("lang", cfg.lang, 0, 5);
-    if (lang != cfg.lang) uiSetLang(cfg.lang = lang);
+    uint8_t lang = argRange("lang", cfg.lang, 0, LANG_PACK);
+    if (lang != cfg.lang) {
+      cfg.lang = lang;
+      if (lang != LANG_PACK) langPackClose();  // o arquivo fica aberto só com o pacote em uso
+      else if (fsOk && !recoveryMode && !langPackOn()) langPackOpen();
+      uiSetLang(lang);
+    }
     uint8_t bgr = argRange("bgr", cfg.bgr, 0, 1), inv = argRange("inv", cfg.invert, 0, 1),
             flip = argRange("flip", cfg.flip, 0, 1);
     bool panelChanged = bgr != cfg.bgr || inv != cfg.invert || flip != cfg.flip;
@@ -1822,6 +1894,8 @@ void setupWeb() {
     if (!guard()) return;
     stopAlbum();
     liveImageClear();
+    langPackClose();
+    uiSetLang(cfg.lang);  // sem o arquivo, a tela fica em inglês até o painel enviar o pacote de novo
     LittleFS.end();
     fsOk = LittleFS.format() && LittleFS.begin();
     if (fsOk) LittleFS.mkdir("/image");

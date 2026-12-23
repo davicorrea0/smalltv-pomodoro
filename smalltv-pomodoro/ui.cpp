@@ -14,6 +14,8 @@
 #include "facepack.h"
 #include "setup_qr.h"
 #include "utf8_pixel.h"
+#include "lang_pack.h"
+#include "lang_pack_core.h"
 
 Adafruit_GFX *G = nullptr;
 #include <math.h>
@@ -37,20 +39,50 @@ static const char MO_L[6][12][7] PROGMEM = {{"JAN", "FEV", "MAR", "ABR", "MAI", 
 static uint16_t rowBuf[240] __attribute__((aligned(4)));
 uint16_t *uiRowBuf() { return rowBuf; }
 uint8_t uiLang = 0;
-char WD[7][5] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"};  // português até o uiSetLang
+char WD[7][7] = {"DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"};  // português até o uiSetLang (7: "周三" do pacote)
 char MO[12][7] = {"JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"};
 void uiSetLang(uint8_t lang) {
-  uiLang = lang <= 5 ? lang : 0;
-  memcpy_P(WD, WD_L[uiLang], sizeof WD);
-  memcpy_P(MO, MO_L[uiLang], sizeof MO);
+  uiLang = lang <= LANG_PACK ? lang : 0;
+  if (uiLang == LANG_PACK && !langPackOn()) uiLang = 1;  // sem pacote (ainda não montou, inválido, recuperação): inglês
+  const uint8_t base = uiLang == LANG_PACK ? 1 : uiLang;
+  for (int i = 0; i < 7; i++) strncpy_P(WD[i], WD_L[base][i], sizeof WD[0]);
+  memcpy_P(MO, MO_L[base], sizeof MO);
+  if (uiLang == LANG_PACK) {  // dias e meses do pacote; o que faltar (ou não couber) fica em inglês
+    char v[8];
+    for (int i = 0; i < 7; i++)
+      if (langPackText(lpFnvNum(lpFnvC("@WD"), i), v, sizeof WD[0])) strcpy(WD[i], v);
+    for (int i = 0; i < 12; i++)
+      if (langPackText(lpFnvNum(lpFnvC("@MO"), i), v, sizeof MO[0])) strcpy(MO[i], v);
+  }
   uiInvalidate();
+}
+// WD/MO em letras latinas (inglês) para as fontes que só têm ASCII, com o pacote ativo
+void uiWdLatin(int i, char *out, size_t n) { strncpy_P(out, WD_L[1][i], n - 1); out[n - 1] = 0; }
+void uiMoLatin(int i, char *out, size_t n) { strncpy_P(out, MO_L[1][i], n - 1); out[n - 1] = 0; }
+static uint32_t fnvP(PGM_P p) {
+  uint32_t h = 2166136261u;
+  for (;; p++) {
+    const uint8_t c = pgm_read_byte(p);
+    if (!c) return h;
+    h ^= c;
+    h *= 16777619u;
+  }
 }
 const char *trP(PGM_P pt, PGM_P en, PGM_P es) {
   static char buf[4][48];
   static uint8_t k = 0;
   char *b = buf[k++ & 3];
   PGM_P texto = uiLang == 1 ? en : uiLang == 2 ? es : pt;
-  if (uiLang >= 3) {
+  if (uiLang == LANG_PACK) {
+    // Texto do pacote: só vale se os especificadores de printf forem os mesmos do inglês (alguns tr() são o formato
+    // de um snprintf); senão, e sem tradução, o inglês.
+    char sigP[16], sigE[16];
+    if (langPackText(fnvP(pt), b, sizeof buf[0]) &&
+        lpFmtSig(b, [](const char *q) { return *q; }, sigP, sizeof sigP) &&
+        lpFmtSig(en, [](const char *q) { return (char)pgm_read_byte(q); }, sigE, sizeof sigE) && !strcmp(sigP, sigE))
+      return b;
+    texto = en;
+  } else if (uiLang >= 3) {
     uint32_t hash = 2166136261u;
     for (PGM_P p = pt;; p++) {
       const uint8_t c = pgm_read_byte(p);
@@ -85,13 +117,46 @@ static const char *phaseLabel(uint8_t p) {
 }
 
 // ---------- texto (fonte 6x8 embutida) ----------
+// Ideogramas do pacote de idioma (idioma 6): célula 12x12; a partir do tamanho 3, dobrada (24x24).
+uint8_t uiPackScale(uint8_t sz) { return sz >= 3 ? 2 : 1; }
+// Caractere de 3 bytes em UTF-8 (U+0800..U+FFFF) com o pacote ativo: devolve o code point e avança p; senão 0 e p fica.
+uint16_t uiPackNext(const unsigned char *&p) {
+  if (uiLang != LANG_PACK || p[0] < 0xE0 || p[0] > 0xEF || (p[1] & 0xC0) != 0x80 || (p[2] & 0xC0) != 0x80) return 0;
+  const uint16_t cp = (p[0] & 0x0F) << 12 | (p[1] & 0x3F) << 6 | (p[2] & 0x3F);
+  if (cp < 0x800) return 0;
+  p += 3;
+  return cp;
+}
+// Desenha o glifo com o canto em (x, y0), escala k; sem o glifo no pacote, uma caixa vazada. Devolve a largura.
+int uiPackGlyph(int x, int y0, uint8_t k, uint16_t c, uint16_t cp) {
+  uint8_t bm[LP_GLYPH];
+  if (!langPackGlyph(cp, bm)) {
+    G->drawRect(x + k, y0 + k, 10 * k, 10 * k, c);
+    return 12 * k;
+  }
+  for (int r = 0; r < 12; r++)
+    for (int q = 0; q < 12; q++) {
+      const int bit = r * 12 + q;
+      if (bm[bit >> 3] & (0x80 >> (bit & 7))) G->fillRect(x + q * k, y0 + r * k, k, k, c);
+    }
+  return 12 * k;
+}
+
 int textW(const char *s, uint8_t sz) {
   bool ascii = true;
   for (const unsigned char *p = (const unsigned char *)s; *p; p++)
     if (*p >= 0x80) { ascii = false; break; }
   int n = 0;
   if (ascii) n = strlen(s);
-  else
+  else if (uiLang == LANG_PACK) {
+    int w = 0;
+    bool latino = false;  // o espaço de 1 px depois da última letra latina não conta (como no caso sem ideogramas)
+    for (const unsigned char *p = (const unsigned char *)s; *p;) {
+      if (uiPackNext(p)) { w += 12 * uiPackScale(sz); latino = false; }
+      else if (utf8ToCp437(p)) { w += 6 * sz; latino = true; }
+    }
+    return w ? w - (latino ? sz : 0) : 0;
+  } else
     for (const unsigned char *p = (const unsigned char *)s; *p;)
       if (utf8ToCp437(p)) n++;
   return n ? n * 6 * sz - sz : 0;
@@ -103,6 +168,11 @@ void text(int x, int y, uint8_t sz, uint16_t c, const char *s) {
   if (!ascii) {
     G->cp437(true);
     for (const unsigned char *p = (const unsigned char *)s; *p;) {
+      if (const uint16_t cp = uiPackNext(p)) {  // ideograma de 12 px centrado na linha de 8*sz
+        const uint8_t k = uiPackScale(sz);
+        x += uiPackGlyph(x, y + (8 * sz - 12 * k) / 2, k, c, cp);
+        continue;
+      }
       uint16_t ch = utf8ToCp437(p);
       if (!ch) continue;
       if (ch >= 0x100) uiDrawCyr(x, y, ch - 0x100, c, sz);
@@ -377,7 +447,9 @@ int displayHour(const UiState &s) {
 }
 
 void dateLabel(const UiState &s, char *out, size_t n) {
-  if (s.timeOk) snprintf(out, n, "%s %02d %s", WD[s.now.tm_wday], s.now.tm_mday, MO[s.now.tm_mon]);
+  if (s.timeOk && uiLang == LANG_PACK && langPackOrder() == 1)  // 12月16日 周三
+    snprintf_P(out, n, PSTR("%s%d%s %s"), MO[s.now.tm_mon], s.now.tm_mday, langPackDaySuffix(), WD[s.now.tm_wday]);
+  else if (s.timeOk) snprintf(out, n, "%s %02d %s", WD[s.now.tm_wday], s.now.tm_mday, MO[s.now.tm_mon]);
   else snprintf(out, n, "%s", tr("SINCRONIZANDO", "SYNCING", "SINCRONIZANDO"));
 }
 

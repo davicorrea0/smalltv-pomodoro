@@ -28,6 +28,7 @@ fs.writeFileSync(out, `#include <cstdint>
 enum { THEME_MATRIX, THEME_TOMATO, THEME_ANALOG, THEME_WEATHER, THEME_PACK, THEME_COUNT };
 enum { ACT_READ, ACT_COUNT = 5 };
 const uint8_t UI_VCOM_DEFAULT = 0x20;
+const uint8_t LANG_PACK = 6;  // lang_pack.h
 const int EE_SIZE = 512;
 ${strukt}
 ${consts}
@@ -48,11 +49,11 @@ int main() {
   memset(mem, 0xFF, sizeof mem);  // EEPROM de outro firmware (ex.: o original): lixo sem a magia dos ajustes
   for (int i = 0; i < EE_SIZE; i++) mem[i] = (uint8_t)(i * 37 + 11);
   assert(langAfterBoot() == 1);
-  for (int lang : {0, 1, 2, 3, 4, 5}) {  // quem já usa e atualiza: o idioma gravado continua (3 = alemão, 4 = russo e 5 = francês)
+  for (int lang : {0, 1, 2, 3, 4, 5, 6}) {  // quem já usa e atualiza: o idioma gravado continua (3 = alemão, 4 = russo, 5 = francês, 6 = pacote)
     defaultSettings(); cfg.lang = (uint8_t)lang; EEPROM.put(0, cfg);
     assert(langAfterBoot() == lang);
   }
-  for (int lixo : {6, 7, 100, 255}) {  // campo lido de uma versão antiga (nunca gravado) ou fora de 0..5: português, como sempre
+  for (int lixo : {7, 100, 255}) {  // campo lido de uma versão antiga (nunca gravado) ou fora de 0..6: português, como sempre
     defaultSettings(); cfg.lang = (uint8_t)lixo; EEPROM.put(0, cfg);
     assert(langAfterBoot() == 0);
   }

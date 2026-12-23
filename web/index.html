@@ -333,7 +333,7 @@ body.noscr{overflow:hidden}
  <div class="grp" data-cat="scr">
  <h2>Idioma</h2>
  <div class="card">
-  <label>Idioma do painel e do relógio<select data-k="lang"><option value="0">Português</option><option value="1">English</option><option value="2">Español</option><option value="3">Deutsch (beta)</option><option value="4">Русский (beta)</option><option value="5">Français (beta)</option></select></label>
+  <label>Idioma do painel e do relógio<select data-k="lang"><option value="0">Português</option><option value="1">English</option><option value="2">Español</option><option value="3">Deutsch (beta)</option><option value="4">Русский (beta)</option><option value="5">Français (beta)</option><option value="6:zh">中文 (beta)</option><option value="6:ko">한국어 (beta)</option></select></label>
  </div>
  </div>
  </div>
@@ -519,6 +519,16 @@ function loadI18n(){if(!LG)return;const warn=()=>{if(LG>=3&&!i18Fail){i18Fail=tr
  if(I18N._v!=I18V)get('i18n',I18V,I18I,'i18n.json',d=>{Object.assign(I18N,d.dict,{_v:I18V});BUILTIN=d.builtin;refresh()},warn);
  if(LG>=3){const l=LG,V=I18XV[l];if(I18X[l]._v!=V)get('i18n_'+LANGS[l],V,I18XI[l],'i18n-'+LANGS[l]+'.json',d=>{Object.assign(I18X[l],d.dict,{_v:V});BUILTINX[l]=d.builtin;refresh()},warn)}}
 // chamado por load() antes de desenhar o estado: não chama load de novo
+// Idioma da tela por pacote (cfg.lang 6): o painel baixa do site o pacote do idioma (panel/lang-<código>-<versão>.pack,
+// com SRI), envia ao relógio (/api/lang) e liga o idioma 6. O próprio painel fica em inglês. Se o pacote do site mudar
+// (CRC diferente do que o relógio informa em cfg.lp), envia o novo uma vez por sessão.
+const LPK={zh:['__LPZHV__','__LPZHI__','__LPZHC__'],ko:['__LPKOV__','__LPKOI__','__LPKOC__']};let lpSent=0;
+function lpCode(s){const c=s.cfg.lp&&s.cfg.lp.c;if(LPK[c])return c;let m='';try{m=localStorage.lpc||''}catch(e){}return LPK[m]?m:'zh'}
+function lpCheck(s){const lp=s.cfg.lp,k=lp&&LPK[lp.c];if(s.cfg.lang==6&&k&&k[2][0]!='_'&&lp.crc!=k[2]&&!lpSent)langPack(lp.c,1)}
+function langPack(c,quiet){const k=LPK[c];if(!k)return;lpSent=1;const dev=k[0][0]=='_';if(!quiet)toast(t('Baixando o idioma...'));
+ return fetch(dev?'/lang-'+c+'.pack':SITE+'panel/lang-'+c+'-'+k[0]+'.pack',dev?{}:{integrity:k[1]}).then(r=>{if(!r.ok)throw r.status;return r.blob()})
+  .then(b=>{const fd=new FormData();fd.append('p',b,'lang.pack');return fetch('/api/lang',{method:'POST',body:fd})}).then(r=>{if(!r.ok)throw r.status;try{localStorage.lpc=c}catch(e){}return save({lang:6})})
+  .then(()=>{if(!quiet)toast(t('Salvo'))},()=>{toast(t('Não foi possível instalar o idioma'));filled=false;if(st)load(st)})}
 function setLang(l){if(l==LG)return;LG=l;try{localStorage.lang=l}catch(e){}loadI18n();i18n();buildFaces();schips();drawGame();if($('upd').classList.contains('v')&&!updating)showUpdate();$('curimg').dataset.k='';if(curTab==2)files();if($('cat').children.length)catalog()}
 
 let FACES=[];  // vem do firmware (/api/faces): embutidos (faces_list.h) + pacotes instalados
@@ -1056,7 +1066,7 @@ function rngUi(){['bri','nbri','warm'].forEach(k=>{const e=document.querySelecto
 function nbriInfo(){const e=document.querySelector('[data-k=nbri]');$('nbrinfo').textContent=+e.value?'':t('Desligada: a tela apaga de vez à noite. Um comando, o fim do foco ou da pausa e a atualização acendem a tela por alguns segundos.')}
 document.querySelector('[data-k=nbri]').oninput=()=>{nbriInfo();rngUi()};
 ['bri','warm'].forEach(k=>document.querySelector('[data-k='+k+']').oninput=rngUi);
-document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='nbri')nbriInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='non')$('nightbox').hidden=!v;rngUi();save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
+document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='lang'&&e.value[0]=='6')return langPack(e.value.slice(2));if(e.dataset.k=='nbri')nbriInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='non')$('nightbox').hidden=!v;rngUi();save({[e.dataset.k]:v}).then(()=>{toast(t('Salvo'));if(e.dataset.k=='beta')checkUpdate()})}});
 // ---------- estado ----------
 function beep(){try{actx=actx||new AudioContext();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();
  o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);
@@ -1073,7 +1083,7 @@ function cmdSafe(c){if(st&&st.phase!='idle'){const m=c=='reset'?t('Zerar o timer
 function cmd(c){try{actx=actx||new AudioContext()}catch(e){}post('/api/cmd',new URLSearchParams({c})).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(load).catch(()=>toast(t('O relógio não respondeu')))}
 function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else return fetch('/api/state',o).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>load(d,o))}
  if(st&&s.cv!==st.cv)filled=false;
- if(s.cfg.lang!=null&&s.cfg.lang!=LG)setLang(s.cfg.lang);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
+ if(s.cfg.lang!=null&&(s.cfg.lang==6?1:s.cfg.lang)!=LG)setLang(s.cfg.lang==6?1:s.cfg.lang);lpCheck(s);if(lastPhase&&s.phase!=lastPhase&&s.phase!='idle'&&lastPhase!='idle')beep();lastPhase=s.phase;
  // fase que acabou de começar: o relógio desenha o anel e só depois mostra os números. O painel desenha o anel
  // dele e espera o relógio avisar que os números já estão na tela (pshown == pseq), perguntando a cada 100 ms:
  // assim o navegador nunca começa a contar antes do aparelho
@@ -1121,7 +1131,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  $('fsinfo').textContent=s.fs.ok?t('{0} usados de {1}',kb(s.fs.used),kb(s.fs.total)):t('Memória de arquivos indisponível');
  $('fsbar').style.width=(s.fs.total?s.fs.used/s.fs.total*100:0)+'%';$('fmt').hidden=!!s.fs.ok;$('mig').classList.toggle('v',!!s.fs.mig);
  document.querySelectorAll('#grid div').forEach(e=>e.classList.toggle('on',e.dataset.n==s.showing));
- sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{if(document.activeElement===e)return;const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});actUi(s.cfg.act);rngUi();nbriInfo();aclkInfo()}
+ sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{if(document.activeElement===e)return;const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});if(s.cfg.lang==6)document.querySelector('[data-k=lang]').value='6:'+lpCode(s);actUi(s.cfg.act);rngUi();nbriInfo();aclkInfo()}
  draw()}
 // anel do painel sendo desenhado em ms; com wait, só termina com o aviso do relógio (ou em 4 s, se ele não vier)
 function ringDraw(ms,rem,wait){holding=true;holdRem=rem;const r=document.querySelector('.ring');r.style.setProperty('--pd',ms+'ms');

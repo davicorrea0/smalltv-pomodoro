@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #define UI_ASSET_LIST  // assets.h inclui a lista com o nome de cada asset (para a folha de prévia)
 #include "../smalltv-pomodoro/ui_kit.h"
+#include "../smalltv-pomodoro/lang_pack.h"
 #include "../smalltv-pomodoro/utf8_pixel.h"
 #include "../smalltv-pomodoro/assets.h"
 #include "../smalltv-pomodoro/facepack.h"
@@ -1654,6 +1655,108 @@ static int testOrdemDataMundo() {
   return fails;
 }
 
+// Pacote de idioma (idioma 6, lang_pack.h) com o pacote chinês gerado pelo build.sh: dias, meses, data na ordem
+// do pacote, textos, especificadores de printf iguais aos do inglês, e as telas em chinês para conferir a olho.
+extern const char *langPackSimFile;
+static void telasPacote(const char *code) {  // out/idioma-<code>-*.raw: os mostradores embutidos, a matriz e o pomodoro
+  char nome[64];
+  for (size_t i = 0; i < sizeof TEMAS_IDIOMA / sizeof TEMAS_IDIOMA[0]; i++) {
+    UiState st = base(14, 37, 25);
+    st.now.tm_mon = 11; st.now.tm_mday = 16; st.now.tm_wday = 3; st.theme = TEMAS_IDIOMA[i];
+    snprintf(nome, sizeof nome, "idioma-%s-%s", code, NOMES_IDIOMA[i]);
+    shot(nome, st, false);
+  }
+  UiState m = base(14, 37, 25);
+  m.now.tm_mon = 11; m.now.tm_mday = 16; m.now.tm_wday = 3; m.theme = THEME_MATRIX;
+  snprintf(nome, sizeof nome, "idioma-%s-matriz", code);
+  shot(nome, m, false);
+  UiState p = m;
+  p.phase = PH_WORK; p.running = true; p.totalMs = 25 * 60000; p.remainingMs = 10 * 60000 + 12000; p.cycleDone = 2;
+  p.sessionFoci = 1; p.sessionCycles = 3;
+  snprintf(nome, sizeof nome, "idioma-%s-pomo-foco", code);
+  shot(nome, p, true);
+  UiState q = p;
+  q.phase = PH_LONG; q.totalMs = 15 * 60000; q.remainingMs = 14 * 60000; q.cycleDone = 4;
+  snprintf(nome, sizeof nome, "idioma-%s-pomo-pausa-longa", code);
+  shot(nome, q, true);
+}
+// Mostrador da galeria com o pacote ativo: {WD}/{MON} na fonte pixel saem no idioma do pacote (ideogramas na faixa
+// de 12 px, o latim no meio dela). Incremental igual ao desenho do zero.
+static int galeriaPacote(const char *code) {
+  std::string js = R"({"format":2,"bg":"#081018","layers":[)"
+                   R"({"type":"text","x":120,"y":40,"font":"pixel","size":1,"align":"center","color":"#9fb3c8","text":"{WD} {DD} {MON}"},)"
+                   R"({"type":"text","x":120,"y":70,"font":"pixel","size":2,"align":"center","color":"#ffffff","text":"{WD} {DD} {MON}"},)"
+                   R"({"type":"text","x":120,"y":110,"font":"pixel","size":3,"align":"center","color":"#ffb04a","text":"{WD}"},)"
+                   R"({"type":"text","x":120,"y":170,"font":"pixel","size":1,"align":"center","color":"#7fd1ff","text":"23\u00b0 {WD} 14:37"}]})";
+  char err[96] = "";
+  if (!facePackLoad((char *)js.c_str(), js.size(), err, sizeof err)) {
+    printf("galeria com pacote de idioma FALHOU ao carregar: %s\n", err);
+    return 1;
+  }
+  UiState st = base(14, 37, 0);
+  st.theme = THEME_PACK; st.now.tm_mon = 11; st.now.tm_mday = 16; st.now.tm_wday = 3;
+  Frame *inc = new Frame(), *fresh = new Frame();
+  uiBegin(inc);
+  facePackRender(st, true);
+  st.now.tm_mday++; st.now.tm_wday++;
+  facePackRender(st, false);
+  uiBegin(fresh);
+  facePackRender(st, true);
+  const int fails = memcmp(inc->px, fresh->px, sizeof inc->px) != 0;
+  if (fails) printf("galeria com pacote %s FALHOU no incremental\n", code);
+  char nome[64];
+  snprintf(nome, sizeof nome, "idioma-%s-galeria", code);
+  save(*fresh, nome);
+  delete inc;
+  delete fresh;
+  facePackUnload();
+  return fails;
+}
+static int testPacoteIdioma() {
+  int fails = 0;
+  langPackSimFile = "out/lang-zh.pack";
+  if (!langPackOpen()) {
+    printf("pacote de idioma: out/lang-zh.pack não abriu\n");
+    return 1;
+  }
+  uiSetLang(LANG_PACK);
+  fails += uiLang != LANG_PACK || strcmp(WD[3], u8"周三") || strcmp(MO[11], u8"12月") || strcmp(langPackCode(), "zh");
+  fails += strcmp(tr("FOCO", "FOCUS", "FOCO"), u8"专注") != 0;
+  fails += strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN") != 0;  // sem tradução: inglês
+  {
+    UiState st = base(14, 37, 25);
+    st.now.tm_mon = 11; st.now.tm_mday = 16; st.now.tm_wday = 3;
+    char d[24];
+    dateLabel(st, d, sizeof d);
+    fails += strcmp(d, u8"12月16日 周三") != 0;
+  }
+  // ideograma: 12 px no tamanho 1 e 2, 24 px do 3 em diante; latim segue 6*sz
+  fails += textW(u8"专注", 1) != 24 || textW(u8"专注", 3) != 48 || textW(u8"A专", 2) != 24 || textW(u8"专A", 2) != 22;
+  // estado do sanitizer: texto com caractere sem glifo desenha a caixa, sem ler fora
+  {
+    Frame f;
+    uiBegin(&f);
+    text(0, 0, 2, uiRgb(255, 255, 255), u8"\u4E01\uFFFF\u0800");
+  }
+  telasPacote("zh");
+  fails += galeriaPacote("zh");
+  langPackSimFile = "out/lang-ko.pack";  // coreano: outro pacote, o mesmo firmware
+  if (!langPackOpen()) {
+    printf("pacote de idioma: out/lang-ko.pack não abriu\n");
+    return fails + 1;
+  }
+  uiSetLang(LANG_PACK);
+  fails += strcmp(WD[3], u8"수") || strcmp(MO[11], u8"12월") || strcmp(langPackCode(), "ko") || strcmp(tr("FOCO", "FOCUS", "FOCO"), u8"집중");
+  telasPacote("ko");
+  fails += galeriaPacote("ko");
+  langPackClose();
+  uiSetLang(LANG_PACK);  // fechado: inglês
+  fails += uiLang != 1;
+  langPackSimFile = nullptr;
+  if (fails) printf("pacote de idioma FALHOU (%d)\n", fails);
+  return fails;
+}
+
 static int testIdiomaTela() {
   int fails = 0;
   const uint8_t lang = uiLang;
@@ -1681,8 +1784,11 @@ static int testIdiomaTela() {
   }
   uiSetLang(5);
   fails += uiLang != 5 || strcmp(WD[1], "LUN") || strcmp(MO[1], "FEV") || strcmp(MO[7], "AOU") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
-  uiSetLang(6);
+  uiSetLang(7);
   fails += uiLang != 0 || strcmp(WD[1], "SEG") || strcmp(MO[3], "ABR") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "PT");
+  uiSetLang(6);  // pacote de idioma sem o arquivo: inglês
+  fails += uiLang != 1 || strcmp(WD[1], "MON") || strcmp(MO[3], "APR") || strcmp(trP(PSTR("PT"), PSTR("EN"), PSTR("ES")), "EN");
+  fails += testPacoteIdioma();
 
   {  // sequências cortadas e bytes soltos: o sanitizer acusa qualquer leitura fora da string
     const char c3[] = {(char)0xC3, 0}, d0[] = {(char)0xD0, 0};

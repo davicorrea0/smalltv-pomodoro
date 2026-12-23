@@ -28,6 +28,7 @@
 #include <coredecls.h>  // settimeofday_cb: avisa quando o SNTP muda a hora
 #include "ui.h"
 #include "facepack.h"
+#include "lang_pack.h"
 #include "appdata.h"
 #include "src/AnimatedGIF/AnimatedGIF.h"
 extern "C" uint32_t _FS_start;
@@ -323,6 +324,7 @@ extern uint16_t packLoadMs;  // ms da última carga de pacote de mostrador (modu
 void defaultSettings();
 void crashLoad();
 void crashUpTick(uint32_t sec, uint32_t minHeap, uint32_t minBlk);  // segundos ligado e mínimos na RTC (diagLoop, 1x/s): valem no watchdog de hardware
+extern bool crashBoot;      // este início veio de uma queda (o pacote de idioma não abre: ver main.cpp)
 extern uint32_t crashMins;  // mínimos de heap/bloco antes da queda deste início (crashMinsPack; 0 = sem queda agora)
 void setBootCount(uint8_t n);
 void safeRestart();
