@@ -56,9 +56,10 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   html = html.replace(/__EDV__/g, edv);
   fs.writeFileSync(path.join(__dirname, 'out', `editor-${edv}.js`), edit);
   html = html.replace(/__EDI__/g, 'sha384-' + crypto.createHash('sha384').update(edit).digest('base64'));
-  // LQIP 8x8 RGB (12 bits por pixel) dos mostradores embutidos a partir de sim/out/face-*.raw: borrado instantâneo até o PNG chegar
-  const lqip = [];
-  for (let i = 0; ; i++) {
+  // LQIP 8x8 RGB (12 bits por pixel) dos mostradores embutidos (web/lqip.json, gerado a partir de sim/out/face-*.raw)
+  const lqipPath = path.join(__dirname, 'lqip.json');
+  const lqip = fs.existsSync(lqipPath) ? JSON.parse(fs.readFileSync(lqipPath, 'utf8')) : [];
+  if (!lqip.length) for (let i = 0; ; i++) {
     const rawPath = path.join(__dirname, '..', 'sim', 'out', `face-${i}.raw`);
     if (!fs.existsSync(rawPath)) break;
     const raw = fs.readFileSync(rawPath);
