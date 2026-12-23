@@ -1,0 +1,356 @@
+{
+  "format": 2,
+  "author": "davicorrea0",
+  "id": "barometro-lua",
+  "name": "Barometro e Lua",
+  "name_en": "Barometer & Moon",
+  "name_es": "Barometro y Luna",
+  "desc": "Relogio escuro com semana ISO, fase da Lua em pixel art e pressao atmosferica",
+  "desc_en": "Dark Bento clock with ISO week, pixel-art Moon phase and barometric pressure",
+  "desc_es": "Reloj oscuro con semana ISO, fase lunar en pixel art y presion atmosferica",
+  "bg": "#0b0f19",
+  "sprites": {
+    "m0": {
+      "pal": { "d": "#1c253b", "e": "#293552", "r": "#354469" },
+      "px": [
+        ".....rrrrrr.....",
+        "...rrddddddrr...",
+        "..rdddddddddd..",
+        ".rddddeddddddd.",
+        ".rdddeeddddddd.",
+        "rddddddddddeddr",
+        "rdddddddddeeddr",
+        "rdddddddddddddr",
+        "rdddddddddddddr",
+        "rdddedddddddddr",
+        "rdddeeddddddddr",
+        ".rdddddddddddd.",
+        ".rddddddeddddd.",
+        "..rdddddddddd..",
+        "...rrddddddrr...",
+        ".....rrrrrr....."
+      ]
+    },
+    "m1": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....dddddd.....",
+        "...dddddddcll...",
+        "..ddddddddclll..",
+        ".ddddeddddcllll.",
+        ".dddeeddddcllll.",
+        "dddddddddddclll",
+        "dddddddddddclll",
+        "dddddddddddclll",
+        "dddddddddddclll",
+        "dddedddddddclll",
+        "dddeeddddddclll",
+        ".dddddddddcllll.",
+        ".dddddedddcllll.",
+        "..ddddddddclll..",
+        "...dddddddcll...",
+        ".....dddddd....."
+      ]
+    },
+    "m2": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....dddlll.....",
+        "...dddddlllll...",
+        "..ddddddllclll..",
+        ".ddddeddllcllll.",
+        ".dddeeddlllllll.",
+        "ddddddddllllclll",
+        "ddddddddlllcccll",
+        "ddddddddllllllll",
+        "ddddddddllllllll",
+        "dddeddddllllllll",
+        "dddeedddllclllll",
+        ".dddddddllcllll.",
+        ".dddddedlllllll.",
+        "..ddddddllllll..",
+        "...dddddlllll...",
+        ".....dddlll....."
+      ]
+    },
+    "m3": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....dlllll.....",
+        "...ddllllllll...",
+        "..ddddllllclll..",
+        ".ddddlllllcllll.",
+        ".ddddllllllllll.",
+        "dddeelllllllclll",
+        "dddeellllllcccll",
+        "ddddllllllllllll",
+        "ddddllllllllllll",
+        "ddddllllclllllll",
+        "ddddlllcccllllll",
+        ".ddddllllclllll.",
+        ".ddddllllllllll.",
+        "..ddddllllllll..",
+        "...ddllllllll...",
+        ".....dlllll....."
+      ]
+    },
+    "m4": {
+      "pal": { "l": "#f5efd6", "c": "#d8ceb0", "h": "#fffbe8" },
+      "px": [
+        ".....llllll.....",
+        "...llhhllllll...",
+        "..llhhhlllclll..",
+        ".llhhlllllcllll.",
+        ".llllllllllllll.",
+        "llclllllllllclll",
+        "llcclllllllcccll",
+        "llllllllllllllll",
+        "llllllllllllllll",
+        "lllllllcllllllll",
+        "llllllccclllllll",
+        ".llllllllclllll.",
+        ".llllclllllllll.",
+        "..llllccllllll..",
+        "...llllllllll...",
+        ".....llllll....."
+      ]
+    },
+    "m5": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....llllld.....",
+        "...lllllllldd...",
+        "..lllclllldddd..",
+        ".llllcllllldddd.",
+        ".lllllllllldddd.",
+        "lllcllllllleeddd",
+        "llccclllllleeddd",
+        "lllllllllllldddd",
+        "lllllllllllldddd",
+        "lllllllclllldddd",
+        "llllllcccllldddd",
+        ".lllllclllldddd.",
+        ".lllllllllldddd.",
+        "..lllllllldddd..",
+        "...lllllllldd...",
+        ".....llllld....."
+      ]
+    },
+    "m6": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....lllddd.....",
+        "...lllllddddd...",
+        "..lllclldddddd..",
+        ".llllcllddedddd.",
+        ".lllllllddeeddd.",
+        "lllclllldddddddd",
+        "llcccllldddddddd",
+        "lllllllldddddddd",
+        "lllllllldddddddd",
+        "lllllllldddedddd",
+        "lllllclldddeeddd",
+        ".llllcllddddddd.",
+        ".llllllldeddddd.",
+        "..lllllldddddd..",
+        "...lllllddddd...",
+        ".....lllddd....."
+      ]
+    },
+    "m7": {
+      "pal": { "d": "#1c253b", "e": "#293552", "l": "#f5efd6", "c": "#d8ceb0" },
+      "px": [
+        ".....dddddd.....",
+        "...llcddddddd...",
+        "..lllcdddddddd..",
+        ".llllcddddedddd.",
+        ".llllcddddeeddd.",
+        "lllcddddddddddd",
+        "lllcddddddddddd",
+        "lllcddddddddddd",
+        "lllcddddddddddd",
+        "lllcdddddddeddd",
+        "lllcddddddeeddd",
+        ".llllcddddddddd.",
+        ".llllcdddeddddd.",
+        "..lllcdddddddd..",
+        "...llcddddddd...",
+        ".....dddddd....."
+      ]
+    }
+  },
+  "layers": [
+    {
+      "type": "rect",
+      "x": 10,
+      "y": 10,
+      "w": 220,
+      "h": 92,
+      "r": 14,
+      "color": "#131a2b",
+      "stroke": "#24304a"
+    },
+    {
+      "type": "text",
+      "x": 22,
+      "y": 21,
+      "font": "pixel",
+      "size": 1,
+      "color": "#8ea2c4",
+      "text": "{WD} {DD} {MON}"
+    },
+    {
+      "type": "rect",
+      "x": 168,
+      "y": 16,
+      "w": 50,
+      "h": 17,
+      "r": 6,
+      "color": "#1d2942",
+      "stroke": "#364b73"
+    },
+    {
+      "type": "text",
+      "x": 193,
+      "y": 21,
+      "font": "pixel",
+      "size": 1,
+      "align": "center",
+      "color": "#7dd3fc",
+      "text": {
+        "pt": "S{WK}",
+        "en": "W{WK}",
+        "es": "S{WK}"
+      }
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 42,
+      "font": "outfit",
+      "size": 46,
+      "align": "center",
+      "color": "#f4f7ff",
+      "bg": "#131a2b",
+      "text": "{HH}:{MM}"
+    },
+    {
+      "type": "rect",
+      "x": 10,
+      "y": 110,
+      "w": 106,
+      "h": 120,
+      "r": 14,
+      "color": "#131a2b",
+      "stroke": "#24304a"
+    },
+    {
+      "type": "text",
+      "x": 63,
+      "y": 120,
+      "font": "pixel",
+      "size": 1,
+      "align": "center",
+      "color": "#8ea2c4",
+      "text": {
+        "pt": "LUA",
+        "en": "MOON",
+        "es": "LUNA"
+      }
+    },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m0", "size": 3, "when": "time.moon=0" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m1", "size": 3, "when": "time.moon=1" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m2", "size": 3, "when": "time.moon=2" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m3", "size": 3, "when": "time.moon=3" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m4", "size": 3, "when": "time.moon=4" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m5", "size": 3, "when": "time.moon=5" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m6", "size": 3, "when": "time.moon=6" },
+    { "type": "sprite", "x": 39, "y": 137, "sprite": "m7", "size": 3, "when": "time.moon=7" },
+    {
+      "type": "text",
+      "x": 63,
+      "y": 199,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#fde68a",
+      "text": "{time.illum}%"
+    },
+    {
+      "type": "rect",
+      "x": 124,
+      "y": 110,
+      "w": 106,
+      "h": 120,
+      "r": 14,
+      "color": "#131a2b",
+      "stroke": "#24304a"
+    },
+    {
+      "type": "text",
+      "x": 177,
+      "y": 121,
+      "font": "pixel",
+      "size": 3,
+      "align": "center",
+      "color": "#f4f7ff",
+      "text": "{TEMP}°"
+    },
+    {
+      "type": "rect",
+      "x": 136,
+      "y": 152,
+      "w": 82,
+      "h": 1,
+      "color": "#24304a"
+    },
+    {
+      "type": "text",
+      "x": 177,
+      "y": 160,
+      "font": "pixel",
+      "size": 1,
+      "align": "center",
+      "color": "#7dd3fc",
+      "text": {
+        "pt": "PRESSAO",
+        "en": "PRESSURE",
+        "es": "PRESION"
+      }
+    },
+    {
+      "type": "text",
+      "x": 177,
+      "y": 174,
+      "font": "pixel",
+      "size": 2,
+      "align": "center",
+      "color": "#e2f1ff",
+      "text": "{PRESS}"
+    },
+    {
+      "type": "text",
+      "x": 177,
+      "y": 193,
+      "font": "pixel",
+      "size": 1,
+      "align": "center",
+      "color": "#6b7f9e",
+      "text": "hPa"
+    },
+    {
+      "type": "text",
+      "x": 177,
+      "y": 211,
+      "font": "pixel",
+      "size": 1,
+      "align": "center",
+      "color": "#94a3b8",
+      "text": {
+        "pt": "UMID {HUM}%",
+        "en": "HUM {HUM}%",
+        "es": "HUM {HUM}%"
+      }
+    }
+  ]
+}
