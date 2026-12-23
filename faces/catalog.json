@@ -58,6 +58,16 @@
       "size": 3419
     },
     {
+      "id": "barometro-lua",
+      "name": "Barometro e Lua",
+      "author": "davicorrea0",
+      "desc": "Relogio escuro com semana ISO, fase da Lua em pixel art e pressao atmosferica",
+      "file": "barometro-lua.json",
+      "preview": "barometro-lua.png",
+      "size": 8647,
+      "fw": "1.26.0"
+    },
+    {
       "id": "bauhaus",
       "name": "Bauhaus",
       "author": "davicorrea0",
