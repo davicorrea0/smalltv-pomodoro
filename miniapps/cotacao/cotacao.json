@@ -1,0 +1,647 @@
+{
+ "format": 2,
+ "author": "davicorrea0",
+ "id": "cotacao",
+ "name": "Cotação",
+ "name_en": "Exchange rates",
+ "name_es": "Cotización",
+ "desc": "Dólar, euro e bitcoin em reais, um por vez: verde quando subiu no dia, vermelho quando caiu",
+ "desc_en": "US dollar, euro and bitcoin in Brazilian reais, one at a time: green when up on the day, red when down",
+ "desc_es": "Dólar, euro y bitcoin en reales brasileños, uno a la vez: verde si subió en el día, rojo si bajó",
+ "bg": "#14202e",
+ "sprites": {
+  "usd": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#dfe6f3",
+    "h": "#ffffff",
+    "s": "#9fb0cc",
+    "d": "#b4c2da"
+   },
+   "frames": [
+    [
+     ".......oooooo.......",
+     ".....ooohhhaooo.....",
+     "....oohhhhaaaaoo....",
+     "...ohhhhhaaaaaaao...",
+     "..ohhhhddaaaaaaaao..",
+     ".oohhdddaooaaaaaaoo.",
+     ".ohhhddaooooooaaaao.",
+     "oohhddooaooaaaaaaaoo",
+     "ohhhdaooaooaaaaaaaao",
+     "ohhaaaaaooooaaaaaaso",
+     "ohaaaaaaaooaooaaasso",
+     "oaaaaaaaaooaooaassso",
+     "ooaaaaooooooaaaassoo",
+     ".oaaaaaaaooaaaassso.",
+     ".ooaaaaaaaaaaaassoo.",
+     "..oaaaaaaaaaasssso..",
+     "...oaaaaaaassssso...",
+     "....ooaaaassssoo....",
+     ".....oooasssooo.....",
+     ".......oooooo......."
+    ]
+   ]
+  },
+  "eur": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#ffc21f",
+    "h": "#fff0a0",
+    "s": "#e08312",
+    "d": "#e89a18"
+   },
+   "frames": [
+    [
+     ".......oooooo.......",
+     ".....ooohhhaooo.....",
+     "....oohhhhaaaaoo....",
+     "...ohhhhhaaaaaaao...",
+     "..ohhhhddaaaaaaaao..",
+     ".oohhdddaooooaaaaoo.",
+     ".ohhhddaooaaooaaaao.",
+     "oohhddaooaaaaaaaaaoo",
+     "ohhhdaoooooaaaaaaaao",
+     "ohhaaaaooaaaaaaaaaso",
+     "ohaaaaoooooaaaaaasso",
+     "oaaaaaaooaaaaaaassso",
+     "ooaaaaaaooaaooaassoo",
+     ".oaaaaaaaooooaassso.",
+     ".ooaaaaaaaaaaaassoo.",
+     "..oaaaaaaaaaasssso..",
+     "...oaaaaaaassssso...",
+     "....ooaaaassssoo....",
+     ".....oooasssooo.....",
+     ".......oooooo......."
+    ]
+   ]
+  },
+  "btc": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#ff9f43",
+    "h": "#ffd7a0",
+    "s": "#cf6a1c",
+    "d": "#de7a28"
+   },
+   "frames": [
+    [
+     ".......oooooo.......",
+     ".....ooohhhaooo.....",
+     "....oohhhhaaaaoo....",
+     "...ohhhhhaaaaaaao...",
+     "..ohhhhddaaaaaaaao..",
+     ".oohhddoaoaaaaaaaoo.",
+     ".ohhhdooooooaaaaaao.",
+     "oohhddaooaaooaaaaaoo",
+     "ohhhdaaooaaooaaaaaao",
+     "ohhaaaaoooooaaaaaaso",
+     "ohaaaaaooaaooaaaasso",
+     "oaaaaaaooaaooaaassso",
+     "ooaaaaooooooaaaassoo",
+     ".oaaaaaoaoaaaaassso.",
+     ".ooaaaaaaaaaaaassoo.",
+     "..oaaaaaaaaaasssso..",
+     "...oaaaaaaassssso...",
+     "....ooaaaassssoo....",
+     ".....oooasssooo.....",
+     ".......oooooo......."
+    ]
+   ]
+  },
+  "sem": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#9aa3b5",
+    "h": "#c3cad8",
+    "s": "#7c869b",
+    "d": "#868fa3"
+   },
+   "frames": [
+    [
+     ".......oooooo.......",
+     ".....ooohhhaooo.....",
+     "....oohhhhaaaaoo....",
+     "...ohhhhhaaaaaaao...",
+     "..ohhhhddaaaaaaaao..",
+     ".oohhdddaaaaaaaaaoo.",
+     ".ohhhddaooooaaaaaao.",
+     "oohhddaooaaooaaaaaoo",
+     "ohhhdaaaaaaooaaaaaao",
+     "ohhaaaaaaaooaaaaaaso",
+     "ohaaaaaaaooaaaaaasso",
+     "oaaaaaaaaaaaaaaassso",
+     "ooaaaaaaaooaaaaassoo",
+     ".oaaaaaaaaaaaaassso.",
+     ".ooaaaaaaaaaaaassoo.",
+     "..oaaaaaaaaaasssso..",
+     "...oaaaaaaassssso...",
+     "....ooaaaassssoo....",
+     ".....oooasssooo.....",
+     ".......oooooo......."
+    ]
+   ]
+  }
+ },
+ "layers": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ffd23f"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#b3bccd",
+   "when": "!x.ct_m"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#6fe08f",
+   "when": "x.ct_m=USD+"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#6fe08f",
+   "when": "x.ct_m=EUR+"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#6fe08f",
+   "when": "x.ct_m=BTC+"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ff8a7c",
+   "when": "x.ct_m=USD-"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ff8a7c",
+   "when": "x.ct_m=EUR-"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ff8a7c",
+   "when": "x.ct_m=BTC-"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#c9cedb",
+   "when": "x.ct_v=--"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "usd",
+   "size": 3,
+   "when": "x.ct_m=USD+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": {
+    "pt": "DOLAR",
+    "en": "DOLLAR",
+    "es": "DOLAR"
+   },
+   "when": "x.ct_m=USD+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SUBIU",
+    "en": "UP",
+    "es": "SUBE"
+   },
+   "when": "x.ct_m=USD+"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "usd",
+   "size": 3,
+   "when": "x.ct_m=USD-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": {
+    "pt": "DOLAR",
+    "en": "DOLLAR",
+    "es": "DOLAR"
+   },
+   "when": "x.ct_m=USD-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "CAIU",
+    "en": "DOWN",
+    "es": "BAJA"
+   },
+   "when": "x.ct_m=USD-"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "usd",
+   "size": 3,
+   "when": "x.ct_m=USD="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": {
+    "pt": "DOLAR",
+    "en": "DOLLAR",
+    "es": "DOLAR"
+   },
+   "when": "x.ct_m=USD="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "ESTAVEL",
+    "en": "FLAT",
+    "es": "ESTABLE"
+   },
+   "when": "x.ct_m=USD="
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "eur",
+   "size": 3,
+   "when": "x.ct_m=EUR+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "EURO",
+   "when": "x.ct_m=EUR+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SUBIU",
+    "en": "UP",
+    "es": "SUBE"
+   },
+   "when": "x.ct_m=EUR+"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "eur",
+   "size": 3,
+   "when": "x.ct_m=EUR-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "EURO",
+   "when": "x.ct_m=EUR-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "CAIU",
+    "en": "DOWN",
+    "es": "BAJA"
+   },
+   "when": "x.ct_m=EUR-"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "eur",
+   "size": 3,
+   "when": "x.ct_m=EUR="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "EURO",
+   "when": "x.ct_m=EUR="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "ESTAVEL",
+    "en": "FLAT",
+    "es": "ESTABLE"
+   },
+   "when": "x.ct_m=EUR="
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "btc",
+   "size": 3,
+   "when": "x.ct_m=BTC+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "BITCOIN",
+   "when": "x.ct_m=BTC+"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SUBIU",
+    "en": "UP",
+    "es": "SUBE"
+   },
+   "when": "x.ct_m=BTC+"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "btc",
+   "size": 3,
+   "when": "x.ct_m=BTC-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "BITCOIN",
+   "when": "x.ct_m=BTC-"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "CAIU",
+    "en": "DOWN",
+    "es": "BAJA"
+   },
+   "when": "x.ct_m=BTC-"
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "btc",
+   "size": 3,
+   "when": "x.ct_m=BTC="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "BITCOIN",
+   "when": "x.ct_m=BTC="
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "ESTAVEL",
+    "en": "FLAT",
+    "es": "ESTABLE"
+   },
+   "when": "x.ct_m=BTC="
+  },
+  {
+   "type": "sprite",
+   "x": 14,
+   "y": 16,
+   "sprite": "sem",
+   "size": 3,
+   "when": "!x.ct_m"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 26,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": {
+    "pt": "COTACAO",
+    "en": "RATES",
+    "es": "CAMBIO"
+   },
+   "when": "!x.ct_m"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM DADOS",
+    "en": "NO DATA",
+    "es": "SIN DATOS"
+   },
+   "when": "!x.ct_v"
+  },
+  {
+   "type": "rect",
+   "x": 16,
+   "y": 96,
+   "w": 212,
+   "h": 92,
+   "r": 12,
+   "color": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 12,
+   "y": 92,
+   "w": 212,
+   "h": 92,
+   "r": 12,
+   "color": "#fffaf0",
+   "stroke": "#14202e"
+  },
+  {
+   "type": "text",
+   "x": 26,
+   "y": 102,
+   "font": "pixel",
+   "size": 2,
+   "color": "#6b7488",
+   "text": "R$"
+  },
+  {
+   "type": "text",
+   "x": 118,
+   "y": 126,
+   "font": "pixel",
+   "size": 6,
+   "align": "center",
+   "color": "#14202e",
+   "text": "{x.ct_v}"
+  },
+  {
+   "type": "text",
+   "x": 88,
+   "y": 56,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM LEITURA",
+    "en": "NO READING",
+    "es": "SIN LECTURA"
+   },
+   "when": "x.ct_v=--"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 204,
+   "w": 240,
+   "h": 36,
+   "color": "#14202e"
+  },
+  {
+   "type": "text",
+   "x": 12,
+   "y": 219,
+   "font": "pixel",
+   "size": 1,
+   "color": "#aeb9cf",
+   "text": "AWESOMEAPI"
+  },
+  {
+   "type": "text",
+   "x": 228,
+   "y": 215,
+   "font": "pixel",
+   "size": 2,
+   "align": "right",
+   "color": "#f4f6ff",
+   "text": "{HH}:{MM}"
+  }
+ ]
+}
