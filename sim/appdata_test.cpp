@@ -573,8 +573,9 @@ static void exemplos(Tela *tela) {
     {"../docs/exemplos/musica-player.json", "miniapps-estados/musica-player.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
     {"../docs/exemplos/musica-vidro.json", "miniapps-estados/musica-vidro.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
     {"../docs/exemplos/musica-mini.json", "miniapps-estados/musica-mini.json", "mu_art,mu_dur,mu_pos,mu_st,mu_tit"},
+    {"../miniapps/cotacao/cotacao.json", "miniapps-estados/cotacao.json", "ct_m,ct_v"},
   };
-  std::vector<std::vector<std::string>> enviosCasos[6];
+  std::vector<std::vector<std::string>> enviosCasos[7];
   appDataClear();
   UiState st = estado();
   st.ms = 0xFFFF0000u;  // atravessa a volta do millis()

@@ -1,0 +1,109 @@
+{
+  "capa": 1,
+  "estados": [
+    {
+      "n": "Sem dados",
+      "en": "No data",
+      "es": "Sin datos",
+      "envios": []
+    },
+    {
+      "n": "Dólar subiu",
+      "en": "Dollar up",
+      "es": "Dólar sube",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "5,65",
+            "ct_m": "USD+"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Dólar caiu",
+      "en": "Dollar down",
+      "es": "Dólar baja",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "5,58",
+            "ct_m": "USD-"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Euro estável",
+      "en": "Euro flat",
+      "es": "Euro estable",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "6,05",
+            "ct_m": "EUR="
+          }
+        }
+      ]
+    },
+    {
+      "n": "Euro caiu",
+      "en": "Euro down",
+      "es": "Euro baja",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "6,02",
+            "ct_m": "EUR-"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Bitcoin subiu",
+      "en": "Bitcoin up",
+      "es": "Bitcoin sube",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "280K",
+            "ct_m": "BTC+"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Falha na leitura",
+      "en": "Read failed",
+      "es": "Fallo de lectura",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "--",
+            "ct_m": ""
+          }
+        }
+      ]
+    },
+    {
+      "n": "Pior caso",
+      "en": "Worst case",
+      "es": "Peor caso",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ct_v": "99,9K",
+            "ct_m": "BTC-"
+          }
+        }
+      ]
+    }
+  ]
+}
