@@ -383,6 +383,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(/fila\.sort\(\(a,b\)=>a\[0\]-b\[0\]\)\.forEach\(\(\[,i,u\]\)=>qload\(i,u,\(\)=>\{\},1\)\)/.test(html), 'files() enfileira as fotos com prioridade, por tamanho');
   const fsrc = html.slice(html.indexOf('function files()'), html.indexOf('function photoSheet('));
   assert(html.includes('.skel{') && html.includes('img.sk{') && fsrc.includes("class=\"sk\"") && fsrc.includes("d.className='skel'") && !fsrc.includes('loading="lazy"'), 'files() usa skeleton e img.sk sem loading=lazy na fila');
+  assert(/\.scr\{[^}]*aspect-ratio:1/.test(html), '.scr precisa de aspect-ratio:1 para os skeletons não colapsarem');
+  assert(/img\.sk\{[^}]*filter:blur\(/.test(html) && html.includes('.scr.lq::before{') && html.includes('__LQIP__'), 'blur-up LQIP esperado em web/index.html');
   assert(/function photoSheet[^\n]*i\.src=fsUrl\(x\)/.test(html), 'a foto aberta usa a mesma URL da grade');
   assert(/fetch\('\/fs\?f='\+encodeURIComponent\(fl\[i\]\.n\),\{cache:'no-cache'\}\)/.test(html), 'o backup baixa o arquivo atual, sem o cache de 30 dias');
   const portal = fs.readFileSync(path.join(__dirname, '../smalltv-pomodoro/modulos/web_portal.cpp'), 'utf8');
@@ -407,6 +409,12 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(bf.includes("si.src=SITE+'miniapps/'+encodeURIComponent(id)+'-estados.png'"), 'endereço da tira de estados');
   const apf = html.slice(html.indexOf("$('pkf').onchange=$('apf').onchange="), html.indexOf('// o pacote pede uma versão mínima'));
   assert(apf.indexOf("CATALOG+id+'.png'") < apf.indexOf("SITE+'miniapps/'+id+'.png'"), 'instalação só com JSON: catálogo antes da capa do miniapp');
+  const pvSrc = html.match(/const pvLang=([^\n]+);/)[1], flSrc = html.match(/const faceLangUrls=([^\n]+);/)[1];
+  const mkFl = (LG, st, lpCode) => new Function('LG', 'LANGS', 'st', 'lpCode', 'SITE', 'CATALOG', 'const pvLang=' + pvSrc + ';const faceLangUrls=' + flSrc + ';return faceLangUrls')(LG, ['pt','en','es','de','ru','fr'], st, lpCode, 'https://site/', 'https://catalog/');
+  assert.deepStrictEqual(mkFl(0, null, null)({ t: 3 }, ['https://site/img/faces/face-3.png', null]), ['https://site/img/faces/face-3.png', null], 'pt mantém a URL padrão');
+  assert.deepStrictEqual(mkFl(1, null, null)({ t: 3 }, ['https://site/img/faces/face-3.png', null]), ['https://site/img/faces/en/face-3.png', 'https://site/img/faces/face-3.png', null], 'en tenta prévia traduzida antes do fallback');
+  assert.deepStrictEqual(mkFl(1, null, null)({ src: 'https://catalog/koi.png' }, ['https://catalog/koi.png', null]), ['https://catalog/en/koi.png', 'https://catalog/koi.png', null], 'galeria tenta pasta do idioma antes do fallback');
+  assert.deepStrictEqual(mkFl(1, { cfg: { lang: 6 } }, () => 'ko')({ t: 3 }, ['https://site/img/faces/face-3.png', null]), ['https://site/img/faces/ko/face-3.png', 'https://site/img/faces/face-3.png', null], 'lang 6 usa código do pacote');
   const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
   assert.deepStrictEqual(dict['Lê'], ['Reads', 'Lee']);
   console.log('painel: miniapp reserva capa no site antes do catálogo, mostrador comum não; tira some no erro e "Lê" está traduzido');
@@ -462,7 +470,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
       pushState: (a, b, u) => { pilha.splice(++pos); pilha.push(u); location.pathname = u },
     };
     const voltar = () => { location.pathname = pilha[--pos]; ouvintes.popstate() };
-    const addEventListener = (n, f) => ouvintes[n] = f, poll = () => {};
+    const addEventListener = (n, f) => ouvintes[n] = f, poll = () => {}, sessLoad = () => {};
     let ABAS, abaUrl, abaPronta, tab;
     eval(abas.replace('const ', '').replace(',abaUrl=', ';abaUrl=').replace(';let abaPronta=0', ';abaPronta=0') +
       'tab=i=>{curTab=i;trocas.push(i);' + end + '};' + ini.replace(/localStorage/g, 'ls'));
