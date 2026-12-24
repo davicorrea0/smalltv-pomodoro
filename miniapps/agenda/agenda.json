@@ -1,0 +1,481 @@
+{
+ "format": 2,
+ "author": "davicorrea0",
+ "id": "agenda",
+ "name": "Agenda",
+ "name_en": "Agenda",
+ "name_es": "Agenda",
+ "desc": "O próximo compromisso de hoje, do Google Agenda, Outlook ou iCloud: conta os minutos que faltam e avisa na hora",
+ "desc_en": "Your next event today from Google Calendar, Outlook or iCloud: counts down the minutes and rings when it starts",
+ "desc_es": "Tu próximo evento de hoy de Google Calendar, Outlook o iCloud: cuenta los minutos y avisa cuando empieza",
+ "bg": "#14202e",
+ "sprites": {
+  "sino": {
+   "fps": 3,
+   "pal": {
+    "o": "#14202e",
+    "y": "#ffc21f",
+    "h": "#fff0a0",
+    "s": "#f08a1c",
+    "r": "#ff5a47"
+   },
+   "frames": [
+    [
+     "......oo......",
+     ".....oyyo.....",
+     "....ohyyyo....",
+     "...ohyyyyyo...",
+     "...ohyyyyyo...",
+     "...ohyyyyyo...",
+     "...ohyyyyso...",
+     "..ohyyyyysso..",
+     ".ohyyyyyyysso.",
+     ".oooooooooooo.",
+     ".....orro.....",
+     "......oo......"
+    ],
+    [
+     ".......oo.....",
+     "......oyyo....",
+     ".....ohyyyo...",
+     "....ohyyyyyo..",
+     "...ohyyyyyo...",
+     "...ohyyyyyo...",
+     "...ohyyyyso...",
+     "..ohyyyyysso..",
+     "ohyyyyyyysso..",
+     "oooooooooooo..",
+     "....orro......",
+     ".....oo......."
+    ]
+   ]
+  },
+  "cafe": {
+   "fps": 2,
+   "pal": {
+    "o": "#14202e",
+    "w": "#b9c9e4",
+    "c": "#6b3f24",
+    "b": "#ff7468",
+    "h": "#ffb0a6",
+    "s": "#d64f4f"
+   },
+   "frames": [
+    [
+     "...w...w......",
+     "....w...w.....",
+     "...w...w......",
+     "..............",
+     ".oooooooooo...",
+     ".occccccccooo.",
+     ".ohbbbbbbso.o.",
+     ".ohbbbbbbso.o.",
+     ".ohbbbbbbsoo..",
+     ".ohbbbbbsso...",
+     "..ossssssoo...",
+     ".oooooooooooo."
+    ],
+    [
+     "....w...w.....",
+     "...w...w......",
+     "....w...w.....",
+     "..............",
+     ".oooooooooo...",
+     ".occccccccooo.",
+     ".ohbbbbbbso.o.",
+     ".ohbbbbbbso.o.",
+     ".ohbbbbbbsoo..",
+     ".ohbbbbbsso...",
+     "..ossssssoo...",
+     ".oooooooooooo."
+    ]
+   ]
+  }
+ },
+ "layers": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#b3bccd"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#5fd6c9",
+   "when": "x.ag_h"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ffb020",
+   "when": "x.ag_h>=0"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#ff7468",
+   "when": "x.ag_h=AGORA"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#6fe08f",
+   "when": "x.ag_h=LIVRE"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#cda2ff",
+   "when": "x.ag_h=DIA"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 204,
+   "color": "#c9cedb",
+   "when": "x.ag_h=--"
+  },
+  {
+   "type": "rect",
+   "x": 22,
+   "y": 22,
+   "w": 204,
+   "h": 124,
+   "r": 12,
+   "color": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 18,
+   "w": 204,
+   "h": 124,
+   "r": 12,
+   "color": "#fffaf0",
+   "stroke": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 18,
+   "w": 204,
+   "h": 34,
+   "r": 12,
+   "color": "#d8404e",
+   "stroke": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 19,
+   "y": 40,
+   "w": 202,
+   "h": 12,
+   "color": "#d8404e"
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 51,
+   "w": 204,
+   "h": 2,
+   "color": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 52,
+   "y": 9,
+   "w": 8,
+   "h": 20,
+   "r": 4,
+   "color": "#e8edf8",
+   "stroke": "#14202e"
+  },
+  {
+   "type": "rect",
+   "x": 180,
+   "y": 9,
+   "w": 8,
+   "h": 20,
+   "r": 4,
+   "color": "#e8edf8",
+   "stroke": "#14202e"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 30,
+   "font": "pixel",
+   "size": 2,
+   "align": "center",
+   "color": "#fffaf0",
+   "text": "{WD} {DD} {MON}"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 66,
+   "font": "bebas",
+   "size": 62,
+   "align": "center",
+   "color": "#14202e",
+   "bg": "#fffaf0",
+   "text": "{x.ag_h}",
+   "when": "x.ag_h"
+  },
+  {
+   "type": "rect",
+   "x": 24,
+   "y": 56,
+   "w": 192,
+   "h": 80,
+   "color": "#fffaf0",
+   "when": "x.ag_h>=0"
+  },
+  {
+   "type": "text",
+   "x": 128,
+   "y": 66,
+   "font": "bebas",
+   "size": 62,
+   "align": "right",
+   "color": "#14202e",
+   "bg": "#fffaf0",
+   "text": "{x.ag_h}",
+   "when": "x.ag_h>=0"
+  },
+  {
+   "type": "text",
+   "x": 140,
+   "y": 104,
+   "font": "pixel",
+   "size": 3,
+   "color": "#14202e",
+   "text": "MIN",
+   "when": "x.ag_h>=0"
+  },
+  {
+   "type": "rect",
+   "x": 24,
+   "y": 56,
+   "w": 192,
+   "h": 80,
+   "color": "#fffaf0",
+   "when": "x.ag_h=AGORA"
+  },
+  {
+   "type": "sprite",
+   "x": 28,
+   "y": 72,
+   "sprite": "sino",
+   "size": 4,
+   "when": "x.ag_h=AGORA"
+  },
+  {
+   "type": "text",
+   "x": 94,
+   "y": 84,
+   "font": "pixel",
+   "size": 4,
+   "color": "#14202e",
+   "text": {
+    "pt": "AGORA",
+    "en": "NOW",
+    "es": "AHORA"
+   },
+   "when": "x.ag_h=AGORA"
+  },
+  {
+   "type": "rect",
+   "x": 24,
+   "y": 56,
+   "w": 192,
+   "h": 80,
+   "color": "#fffaf0",
+   "when": "x.ag_h=LIVRE"
+  },
+  {
+   "type": "sprite",
+   "x": 28,
+   "y": 72,
+   "sprite": "cafe",
+   "size": 4,
+   "when": "x.ag_h=LIVRE"
+  },
+  {
+   "type": "text",
+   "x": 94,
+   "y": 84,
+   "font": "pixel",
+   "size": 4,
+   "color": "#14202e",
+   "text": {
+    "pt": "LIVRE",
+    "en": "FREE",
+    "es": "LIBRE"
+   },
+   "when": "x.ag_h=LIVRE"
+  },
+  {
+   "type": "rect",
+   "x": 24,
+   "y": 56,
+   "w": 192,
+   "h": 80,
+   "color": "#fffaf0",
+   "when": "x.ag_h=DIA"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 82,
+   "font": "pixel",
+   "size": 4,
+   "align": "center",
+   "color": "#14202e",
+   "text": {
+    "pt": "HOJE",
+    "en": "TODAY",
+    "es": "HOY"
+   },
+   "when": "x.ag_h=DIA"
+  },
+  {
+   "type": "rect",
+   "x": 24,
+   "y": 56,
+   "w": 192,
+   "h": 80,
+   "color": "#fffaf0",
+   "when": "x.ag_h=--"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 78,
+   "font": "pixel",
+   "size": 6,
+   "align": "center",
+   "color": "#14202e",
+   "text": "--",
+   "when": "x.ag_h=--"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 78,
+   "font": "pixel",
+   "size": 6,
+   "align": "center",
+   "color": "#14202e",
+   "text": "--",
+   "when": "!x.ag_h"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 168,
+   "font": "pixel",
+   "size": 2,
+   "align": "center",
+   "color": "#14202e",
+   "text": "{x.ag_t}",
+   "when": "x.ag_t"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 168,
+   "font": "pixel",
+   "size": 2,
+   "align": "center",
+   "color": "#14202e",
+   "text": {
+    "pt": "NADA MAIS HOJE",
+    "en": "ALL DONE TODAY",
+    "es": "NADA MAS HOY"
+   },
+   "when": "x.ag_h=LIVRE"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 168,
+   "font": "pixel",
+   "size": 2,
+   "align": "center",
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM LEITURA",
+    "en": "NO READING",
+    "es": "SIN LECTURA"
+   },
+   "when": "x.ag_h=--"
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 168,
+   "font": "pixel",
+   "size": 2,
+   "align": "center",
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM DADOS",
+    "en": "NO DATA",
+    "es": "SIN DATOS"
+   },
+   "when": "!x.ag_h"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 204,
+   "w": 240,
+   "h": 36,
+   "color": "#14202e"
+  },
+  {
+   "type": "text",
+   "x": 12,
+   "y": 219,
+   "font": "pixel",
+   "size": 1,
+   "color": "#aeb9cf",
+   "text": {
+    "pt": "AGENDA DE HOJE",
+    "en": "TODAY",
+    "es": "AGENDA DE HOY"
+   }
+  },
+  {
+   "type": "text",
+   "x": 228,
+   "y": 215,
+   "font": "pixel",
+   "size": 2,
+   "align": "right",
+   "color": "#f4f6ff",
+   "text": "{HH}:{MM}"
+  }
+ ]
+}
