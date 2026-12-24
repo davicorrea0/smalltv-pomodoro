@@ -103,6 +103,16 @@
       "size": 2694
     },
     {
+      "id": "cafeteria",
+      "name": "Cafeteria na chuva",
+      "author": "davicorrea0",
+      "desc": "Uma cafeteria acesa numa noite de chuva, com o gato olhando pela vitrine",
+      "file": "cafeteria.json",
+      "preview": "cafeteria.png",
+      "size": 8419,
+      "fw": "1.26.0"
+    },
+    {
       "id": "cena-espacial",
       "name": "Cena espacial",
       "author": "SmallTV",
@@ -233,6 +243,16 @@
       "file": "koi.json",
       "preview": "koi.png",
       "size": 18279,
+      "fw": "1.26.0"
+    },
+    {
+      "id": "lareira",
+      "name": "Lareira de Natal",
+      "author": "davicorrea0",
+      "desc": "A noite de Natal dentro de casa: lareira acesa, meias, árvore com luzes e o gato dormindo no tapete",
+      "file": "lareira.json",
+      "preview": "lareira.png",
+      "size": 11282,
       "fw": "1.26.0"
     },
     {
@@ -410,6 +430,16 @@
       "fw": "1.26.0"
     },
     {
+      "id": "trem",
+      "name": "Trem ao entardecer",
+      "author": "davicorrea0",
+      "desc": "Uma locomotiva a vapor cruza o viaduto ao pôr do sol, e o gato assiste do morro",
+      "file": "trem.json",
+      "preview": "trem.png",
+      "size": 9908,
+      "fw": "1.26.0"
+    },
+    {
       "id": "vinil",
       "name": "Vinil",
       "author": "davicorrea0",
@@ -417,6 +447,16 @@
       "file": "vinil.json",
       "preview": "vinil.png",
       "size": 2280
+    },
+    {
+      "id": "virada",
+      "name": "Virada na praia",
+      "author": "davicorrea0",
+      "desc": "Fogos sobre a baía, com veleiro, coqueiro e dois gatos na areia",
+      "file": "virada.json",
+      "preview": "virada.png",
+      "size": 20689,
+      "fw": "1.26.0"
     }
   ]
 }
