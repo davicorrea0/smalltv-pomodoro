@@ -1,4 +1,4 @@
-# Testes dos programas Python do PC: todo miniapps/*/test_*.py, no Windows e no Linux. Só biblioteca padrão, sem rede.
+# Testes dos programas Python do PC: todo miniapps/*/test_*.py, no Windows e no Linux. Sem rede; só a capa da Música usa o Pillow.
 name: python
 
 on:
@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+
+      - name: Pillow (capa da Música)
+        run: python -m pip install --disable-pip-version-check pillow==12.3.0
 
       - name: Testes dos miniapps
         shell: bash
