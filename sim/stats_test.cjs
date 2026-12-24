@@ -22,21 +22,25 @@ fs.writeFileSync(out, `#include <cstdint>
 #define yield() ((void)0)
 using std::min;
 static std::map<std::string, std::vector<uint8_t>> disk;
+static size_t diskFree = (size_t)-1;  // bytes que ainda cabem (memória cheia)
+static bool loseOnClose = false;      // o close() falha sem avisar: o que foi escrito some
 struct File {
   std::vector<uint8_t> *d = nullptr; size_t pos = 0;
   operator bool() const { return d; }
   size_t size() const { return d->size(); }
   bool seek(size_t p) { if (p > d->size()) return false; pos = p; return true; }  // como o LittleFS do núcleo
-  size_t write(const uint8_t *b, size_t n) { if (pos + n > d->size()) d->resize(pos + n); memcpy(d->data() + pos, b, n); pos += n; return n; }
+  size_t write(const uint8_t *b, size_t n) { n = min(n, diskFree); if (diskFree != (size_t)-1) diskFree -= n; if (pos + n > d->size()) d->resize(pos + n); if (n) memcpy(d->data() + pos, b, n); pos += n; return n; }
   size_t write(uint8_t b) { return write(&b, 1); }
-  size_t read(uint8_t *b, size_t n) { n = min(n, d->size() - pos); memcpy(b, d->data() + pos, n); pos += n; return n; }
-  void close() { d = nullptr; }
+  size_t read(uint8_t *b, size_t n) { n = min(n, d->size() - pos); if (n) memcpy(b, d->data() + pos, n); pos += n; return n; }
+  void close() { if (loseOnClose && d) d->clear(); d = nullptr; }
 };
 struct { File open(const char *n, const char *m) {
   File f; std::string s = m;
   if (s[0] == 'w') disk[n].clear();
   else if (!disk.count(n)) return f;
-  f.d = &disk[n]; return f; } } LittleFS;
+  f.d = &disk[n]; return f; }
+  bool rename(const char *a, const char *b) { if (!disk.count(a)) return false; disk[b] = disk[a]; disk.erase(a); return true; }
+  bool remove(const char *n) { return disk.erase(n); } } LittleFS;
 static bool fsOk = true;
 struct { uint8_t dailyGoal = 2; } cfg;
 ${source.match(/struct StatsHead [^\n]*\n/)[0]}${source.match(/const uint32_t STATS_MAGIC[^\n]*\n/)[0]}${source.match(/const uint16_t STATS_DAYS[^\n]*\n/)[0]}StatsHead stats = {0, 0, 0, 0};
@@ -79,6 +83,7 @@ ${fn('void statsCompute(')}
 ${fn('void statsWrite(')}
 ${fn('void statsFlush() {')}
 ${fn('void sendStats() {')}
+${fn('static bool statsFileIs(')}
 ${fn('void handleStatsImport() {')}
 ${fn('void statsLoad(')}
 static void boot() { stats = {0, 0, 0, 0}; statsLoad(); }
@@ -154,10 +159,28 @@ int main() {
     // poucos dias (backup de versão antiga) e valores fora da faixa
     restore("3,-4,999", last); assert(sentCode == 200); boot();
     assert(statsRead(got) && got[STATS_DAYS - 1] == 255 && got[STATS_DAYS - 2] == 0 && got[STATS_DAYS - 3] == 3);
-    // pedido sem os campos ou vazio é recusado e não toca no histórico
+    // pedido sem os campos, vazio ou com day/best/total negativos é recusado e não toca no histórico
     std::vector<uint8_t> keep = disk["/stats.bin"];
     args.clear(); args["day"] = "1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "-1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "10"; args["best"] = "-1"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    args.clear(); args["days"] = "1,2"; args["day"] = "10"; args["total"] = "-5"; handleStatsImport(); assert(sentCode == 400 && disk["/stats.bin"] == keep);
+    statsWritePending = true;
+    restore(days, last); assert(sentCode == 200 && !statsWritePending);
     restore("", last); assert(sentCode == 400);
+    // gravação que falha (memória cheia, ou close() que perde os dados): 500, e o histórico de antes fica inteiro
+    restore(days, last); boot();
+    keep = disk["/stats.bin"];
+    for (int caso = 0; caso < 3; caso++) {
+      diskFree = caso == 0 ? 0 : caso == 1 ? 100 : (size_t)-1; loseOnClose = caso == 2;
+      statsWritePending = true; statsPendingDay = last; statsPendingCount = 7;
+      StatsHead antes = stats;
+      args["days"] = "1,2"; args["day"] = "10"; args["best"] = "1"; args["total"] = "3"; handleStatsImport();
+      diskFree = (size_t)-1; loseOnClose = false;
+      assert(sentCode == 500 && disk["/stats.bin"] == keep && !disk.count("/stats.tmp"));
+      assert(!memcmp(&antes, &stats, sizeof stats) && statsWritePending);  // o foco à espera não se perde
+    }
+    statsFlush(); boot(); assert(dayCount(last) == 7);
   }
   puts("stats: backup de 371 dias exportado por /api/stats volta inteiro pelo /api/statsimport");
   puts("stats: histórico sobrevive a reinícios, anel e formatação; escrita espera o upload terminar");

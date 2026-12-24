@@ -105,6 +105,12 @@ static bool safeHttpUrl(const char *s, size_t n) {
   }
   return true;
 }
+static bool outboundIpBad(uint8_t a, uint8_t b, uint32_t ip, uint32_t selfIp, uint32_t mask, bool publicOnly) {
+  if (a == 0 || a == 127 || a >= 224 || (a == 169 && b == 254) || ip == selfIp || ip == 0xFFFFFFFFu) return true;
+  if (mask && mask != 0xFFFFFFFFu && (ip & mask) == (selfIp & mask) && (!(ip & ~mask) || (ip | mask) == 0xFFFFFFFFu)) return true;
+  if (publicOnly && (a == 10 || (a == 172 && (b & 0xF0) == 16) || (a == 192 && b == 168) || (a == 100 && (b & 0xC0) == 64))) return true;
+  return false;
+}
 static bool safeIpv4Host(const char *s, size_t n) {
   if (!n || n > 21) return false;
   size_t i = 0;

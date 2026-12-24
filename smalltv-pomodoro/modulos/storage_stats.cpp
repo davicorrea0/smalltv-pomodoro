@@ -212,6 +212,21 @@ void sendStats() {
   jsonEnd(j);
 }
 
+// o arquivo tem exatamente este cabeçalho e estes dias?
+static bool statsFileIs(const char *path, const StatsHead &head, const uint8_t *ring) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+  StatsHead h;
+  bool same = f.size() == sizeof h + STATS_DAYS && f.read((uint8_t *)&h, sizeof h) == sizeof h && !memcmp(&h, &head, sizeof h);
+  uint8_t b[64];
+  for (int i = 0; same && i < STATS_DAYS; i += sizeof b) {
+    size_t n = min((int)sizeof b, STATS_DAYS - i);
+    same = (size_t)f.read(b, n) == n && !memcmp(b, ring + i, n);
+  }
+  f.close();
+  return same;
+}
+
 // restaura o histórico de um backup: "days" = contagens do mais antigo ao dia "day". Aceita tudo o que
 // /api/stats exporta (STATS_DAYS dias, inclusive). Com mais dias (backup de outra versão), guarda os STATS_DAYS
 // mais recentes: o anel não comporta mais, e recusar deixaria o painel sem restaurar nada.
@@ -222,7 +237,6 @@ void handleStatsImport() {
     return;
   }
   const String &d = server.arg("days");
-  uint16_t day = server.arg("day").toInt();
   std::vector<uint8_t> v;
   v.reserve(min((size_t)STATS_DAYS, d.length() / 2 + 1));
   for (int i = 0; i < (int)d.length();) {
@@ -233,21 +247,26 @@ void handleStatsImport() {
     v.push_back(n < 0 ? 0 : n > 255 ? 255 : n);
     i = e + 1;
   }
-  if (v.empty()) {
+  long rawDay = server.arg("day").toInt(), rawBest = server.arg("best").toInt(), rawTotal = server.arg("total").toInt();
+  if (v.empty() || rawDay < 0 || rawDay > 65535 || rawBest < 0 || rawBest > 65535 || rawTotal < 0) {
     server.send_P(400, PSTR("text/plain"), PSTR("Backup invalido"));
     return;
   }
-  stats = {STATS_MAGIC, day, (uint16_t)server.arg("best").toInt(), (uint32_t)server.arg("total").toInt()};
-  File fh = LittleFS.open("/stats.bin", "w");
-  bool saved = fh;  // close() zera o arquivo: o resultado precisa ser lido antes
-  if (fh) {
-    uint8_t ring[STATS_DAYS] = {0};
-    for (size_t i = 0; i < v.size(); i++) ring[(day - (v.size() - 1) + i) % STATS_DAYS] = v[i];
-    fh.write((const uint8_t *)&stats, sizeof stats);
-    fh.write(ring, STATS_DAYS);
-    fh.close();
-  }
-  statsCompute();
+  uint16_t day = (uint16_t)rawDay;
+  StatsHead head = {STATS_MAGIC, day, (uint16_t)rawBest, (uint32_t)rawTotal};
+  uint8_t ring[STATS_DAYS] = {0};
+  for (size_t i = 0; i < v.size(); i++) ring[(day - (v.size() - 1) + i) % STATS_DAYS] = v[i];
+  // Grava à parte, relê e só então troca: com a memória cheia (ou uma falha no close(), que não devolve erro) o
+  // histórico de antes continua inteiro no arquivo e na RAM, e o painel recebe a falha em vez de um "ok" falso.
+  File fh = LittleFS.open("/stats.tmp", "w");
+  bool saved = fh && fh.write((const uint8_t *)&head, sizeof head) == sizeof head && fh.write(ring, STATS_DAYS) == STATS_DAYS;
+  if (fh) fh.close();
+  saved = saved && statsFileIs("/stats.tmp", head, ring) && LittleFS.rename("/stats.tmp", "/stats.bin");
+  if (saved) {
+    stats = head;
+    statsWritePending = false;
+    statsCompute();
+  } else LittleFS.remove("/stats.tmp");
   server.send_P(saved ? 200 : 500, PSTR("text/plain"), saved ? PSTR("ok") : PSTR("falhou"));
 }
 
