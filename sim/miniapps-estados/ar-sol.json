@@ -1,0 +1,109 @@
+{
+  "capa": 3,
+  "estados": [
+    {
+      "n": "Sem dados",
+      "en": "No data",
+      "es": "Sin datos",
+      "envios": []
+    },
+    {
+      "n": "UV 2, ar 32",
+      "en": "UV 2, air 32",
+      "es": "UV 2, aire 32",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "2",
+            "as_ar": "32"
+          }
+        }
+      ]
+    },
+    {
+      "n": "UV 5, ar 78",
+      "en": "UV 5, air 78",
+      "es": "UV 5, aire 78",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "5",
+            "as_ar": "78"
+          }
+        }
+      ]
+    },
+    {
+      "n": "UV 7, ar 120",
+      "en": "UV 7, air 120",
+      "es": "UV 7, aire 120",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "7",
+            "as_ar": "120"
+          }
+        }
+      ]
+    },
+    {
+      "n": "UV 13, ar 168",
+      "en": "UV 13, air 168",
+      "es": "UV 13, aire 168",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "13",
+            "as_ar": "168"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Noite: UV 0",
+      "en": "Night: UV 0",
+      "es": "Noche: UV 0",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "0",
+            "as_ar": "18"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Falha no ar",
+      "en": "Air read failed",
+      "es": "Fallo del aire",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "9",
+            "as_ar": "--"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Pior caso",
+      "en": "Worst case",
+      "es": "Peor caso",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "as_uv": "11",
+            "as_ar": "500"
+          }
+        }
+      ]
+    }
+  ]
+}
