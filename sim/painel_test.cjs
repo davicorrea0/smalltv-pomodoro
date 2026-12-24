@@ -484,3 +484,34 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(!/hashchange|location\.hash/.test(html), 'sem endereço por #');
   console.log('painel: endereço por aba (/clock, /focus, /photos, /settings, /miniapps) vale mais que a aba guardada, e o voltar volta de aba');
 }
+
+// Restaurar backup: o mostrador que falta vem da galeria; se não está lá, da loja de miniapps; um download que falha conta como perdido
+(async () => {
+  const i = html.indexOf("$('rbk').onchange="), fim = html.indexOf('// ---------- avisos de fim de fase', i);
+  const j = html.indexOf('async function runSteps('), passos = html.slice(j, html.indexOf('\n', j));
+  const instalar = async (faces, falha) => {
+    const pedidos = [], avisos = [], rbk = {}, resp = (corpo, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => corpo, text: async () => '', blob: async () => new Blob([JSON.stringify(corpo)]) });
+    const rede = async (u, o) => {
+      if (o && o.method === 'POST') { pedidos.push(JSON.parse(await o.body.get('face').text()).id); return resp({}); }
+      if (u === 'G/index.json') return falha === 'galeria' ? Promise.reject(new TypeError('rede')) : resp({ faces: [{ id: 'gato', file: 'gato.json', preview: 'gato.png' }] });
+      if (u === 'L/index.json') return resp({ apps: [{ id: 'musica-mini', file: 'musica-mini.json', preview: 'musica-mini.png' }] });
+      return resp({ id: u.replace(/^.*\/|\.json$/g, '') }, u !== falha);
+    };
+    new Function('$', 'FACES', 'CATALOG', 'APPSCAT', 'fetch', 't', 'toast', 'alert', 'confirm', 'save', 'post', 'loadStats', 'loadFaces', 'sessLoad', 'files', 'st', 'filled', 'migDone', passos + html.slice(i, fim))(
+      () => rbk, [], 'G/', 'L/', rede, (s, ...a) => s.replace('{0}', a[0]), x => avisos.push(x), x => avisos.push(x), () => true, async () => {}, async () => resp({}), async () => {}, async () => {}, async () => {}, () => {}, null, false, () => {});
+    await rbk.onchange({ target: { value: '', files: [{ text: async () => JSON.stringify({ app: 'smalltv-pomodoro', cfg: { theme: 1 }, faces }) }] } });
+    return { pedidos, fim: avisos.pop() };
+  };
+  let r = await instalar(['gato', 'musica-mini']);
+  assert.deepStrictEqual(r.pedidos, ['gato', 'musica-mini']);
+  assert.strictEqual(r.fim, 'Backup restaurado');
+  r = await instalar(['gato', 'musica-mini'], 'galeria');   // sem a galeria, a loja continua valendo
+  assert.deepStrictEqual(r.pedidos, ['musica-mini']);
+  assert(r.fim.includes('1 mostrador(es)'), r.fim);
+  r = await instalar(['musica-mini'], 'L/musica-mini.json');   // 404 no arquivo: não instala a página de erro
+  assert.deepStrictEqual(r.pedidos, []);
+  assert(r.fim.includes('1 mostrador(es)'), r.fim);
+  r = await instalar(['feito-por-mim']);
+  assert(r.fim.includes('1 mostrador(es)'), r.fim);
+  console.log('painel: restaurar backup busca o que falta na galeria e na loja de miniapps');
+})().catch(e => { console.error(e); process.exit(1); });
