@@ -42,6 +42,11 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   // JavaScript minificado pelo terser, se estiver instalado (só renomeia o que é local: o HTML chama funções globais)
   let terser = null;
   try { terser = require('terser'); } catch (e) { console.log('aviso: sem o terser (npm install em web/), o painel fica ~1 KB maior'); }
+  // outra versão do terser gera outro painel: o web.h não bate com o do CI e o painel publicado fica sem dono
+  if (terser) {
+    const quer = require('./package.json').devDependencies.terser, tem = require('terser/package.json').version;
+    if (tem !== quer) { console.error(`ERRO: terser ${tem} instalado, o projeto usa ${quer}. Rode npm ci em web/.`); process.exit(1); }
+  }
   if (terser) share = (await terser.minify(share, { compress: { passes: 2 }, format: { comments: false } })).code;
   // nome pelo conteúdo publicado (depois do terser): build com e sem terser não disputam o mesmo panel/*.js no site
   const shv = crypto.createHash('sha1').update(share).digest('hex').slice(0, 10);
@@ -82,6 +87,10 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
     return g;
   };
   const gz = gzip(min);
+  // o relógio recusa em /api/panel um painel maior que isto (storage_stats.cpp): publicar assim deixaria todos sem painel
+  const TETO = 65536;
+  if (gz.length > TETO) { console.error(`ERRO: painel com ${gz.length} bytes comprimidos; o relógio aceita até ${TETO}. Nada foi gravado.`); process.exit(1); }
+  if (gz.length > TETO * 0.9) console.log(`aviso: painel com ${gz.length} de ${TETO} bytes: perto do limite do relógio`);
   // A partir da 1.19 o painel não vai na flash do programa: fica na memória de arquivos do relógio como
   // /www/<hash>.gz. O site publica panel/panel-<hash>.html.gz (nunca sobrescrever: cada firmware pede o seu)
   // e o firmware só serve o arquivo cujo SHA-256 bate com o PANEL_HASH abaixo.
