@@ -143,6 +143,7 @@ def baixar(url, abrir=None):
         with abrir(req, timeout=TIMEOUT_API) as r:
             corpo = r.read(MAX_CALENDARIO + 1)
     except urllib.error.HTTPError as e:
+        e.close()
         if 300 <= e.code < 400:
             raise Erro("o endereço do calendário redireciona para outro: copie o endereço final", ESPERA_DEFINITIVA) from None
         if e.code in (401, 403, 404, 410):
@@ -292,6 +293,7 @@ def enviar(host, corpo, chave, timeout=5, abrir=None):
             if "cheio" in detalhe:
                 texto += (" (o relógio guarda 30 campos, divididos entre todos os miniapps; este usa 2: pare de enviar "
                           "algum outro e espere os dados dele vencerem)")
+        e.close()
         return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400)
     except (urllib.error.URLError, OSError) as e:
         return Recusa("sem resposta do relógio (%s)" % type(getattr(e, "reason", e)).__name__)
