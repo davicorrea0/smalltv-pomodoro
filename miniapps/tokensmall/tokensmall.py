@@ -927,6 +927,7 @@ def enviar(host, corpo, chave, timeout=5):
         else:
             detalhe = e.read(80).decode("utf-8", "replace").strip().replace(chave, "[oculto]")
             texto = "recusado (%d): %s" % (e.code, detalhe)
+        e.close()
         return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400, e.code)
     except (urllib.error.URLError, OSError) as e:
         return Recusa("sem resposta do relógio (%s)" % getattr(e, "reason", e))

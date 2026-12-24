@@ -1,4 +1,4 @@
-# Testes dos programas Python do PC (miniapps/musica e miniapps/tokensmall). Só biblioteca padrão, sem rede.
+# Testes dos programas Python do PC: todo miniapps/*/test_*.py, no Windows e no Linux. Só biblioteca padrão, sem rede.
 name: python
 
 on:
@@ -18,7 +18,11 @@ permissions:
 
 jobs:
   testes:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -26,7 +30,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Testes do musica e do tokensmall
+      - name: Testes dos miniapps
+        shell: bash
         run: |
-          python -I miniapps/musica/test_musica.py
-          python -I miniapps/tokensmall/test_tokensmall.py
+          for t in miniapps/*/test_*.py; do
+            echo "== $t"
+            python -I "$t"
+          done
