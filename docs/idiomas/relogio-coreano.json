@@ -1,0 +1,200 @@
+{
+ "format": 1,
+ "id": "relogio-coreano",
+ "name": "Relógio coreano (exemplo)",
+ "desc": "Rótulos em coreano como sprites. Letras: Fusion Pixel e Galmuri (OFL)",
+ "author": "davicorrea0",
+ "bg": "#000000",
+ "sprites": {
+  "mes1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "..xxxx...x",
+    ".x....x..x",
+    "..xxxx...x",
+    "xxxxxxxx.x",
+    "...x...xxx",
+    "...x.....x",
+    ".xxxxxxxxx",
+    ".........x",
+    ".xxxxxxxxx",
+    ".x........",
+    ".xxxxxxxxx"
+   ]
+  },
+  "dia1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "..xxx....x",
+    ".x...x...x",
+    "x.....x..x",
+    "x.....x..x",
+    ".x...x...x",
+    "..xxx....x",
+    ".xxxxxxxxx",
+    ".........x",
+    ".xxxxxxxxx",
+    ".x........",
+    ".xxxxxxxxx"
+   ]
+  },
+  "foco1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "...xxxxx.....x.........",
+    "..x.....x....x.........",
+    ".x.......x...xxxxxxxxx.",
+    ".x.......x.............",
+    ".x.......x..xxxxxxxxxxx",
+    "..x.....x..............",
+    "...xxxxx.....xxxxxxxxx.",
+    ".....x...............x.",
+    ".....x.......xxxxxxxxx.",
+    "xxxxxxxxxxx..x.........",
+    ".............xxxxxxxxx."
+   ]
+  },
+  "foco2": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "xxxxxxx..x...xxxxxxxxx.",
+    "...x.....x.......x.....",
+    "...x.....x.....xx.xx...",
+    "..x.x....x...xx.....xx.",
+    ".x...x...x.............",
+    "x.....x..x..xxxxxxxxxxx",
+    ".................x.....",
+    ".x.......x....xxxxxxx..",
+    ".xxxxxxxxx...x.......x.",
+    ".x.......x...x.......x.",
+    ".xxxxxxxxx....xxxxxxx.."
+   ]
+  },
+  "seq1": {
+   "pal": {
+    "x": "#8e8e93"
+   },
+   "px": [
+    "..xxx....x.......x.....",
+    ".x...x...x.......x.....",
+    "x.....xxxx.....xx.xx...",
+    "x.....x..x...xx..x..xx.",
+    ".x...x.xxx.......x.....",
+    "..xxx....x..xxxxxxxxxxx",
+    ".........x.............",
+    ".x.......x...xxxxxxxxx.",
+    ".x...................x.",
+    ".x...................x.",
+    ".xxxxxxxxx...........x."
+   ]
+  }
+ },
+ "layers": [
+  {
+   "type": "text",
+   "x": 57,
+   "y": 12,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "{MO}"
+  },
+  {
+   "type": "sprite",
+   "sprite": "mes1",
+   "x": 94,
+   "y": 12,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 126,
+   "y": 12,
+   "font": "pixel",
+   "size": 3,
+   "color": "muted",
+   "text": "{DD}"
+  },
+  {
+   "type": "sprite",
+   "sprite": "dia1",
+   "x": 163,
+   "y": 12,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 120,
+   "y": 46,
+   "font": "bebas",
+   "size": 96,
+   "align": "center",
+   "color": "accent",
+   "text": "{HH}:{MM}"
+  },
+  {
+   "type": "rect",
+   "x": 20,
+   "y": 152,
+   "w": 200,
+   "h": 2,
+   "color": "card2"
+  },
+  {
+   "type": "sprite",
+   "sprite": "foco1",
+   "x": 20,
+   "y": 168,
+   "size": 2
+  },
+  {
+   "type": "sprite",
+   "sprite": "foco2",
+   "x": 80,
+   "y": 168,
+   "size": 2
+  },
+  {
+   "type": "sprite",
+   "sprite": "seq1",
+   "x": 20,
+   "y": 204,
+   "size": 2
+  },
+  {
+   "type": "text",
+   "x": 220,
+   "y": 162,
+   "font": "bebas",
+   "size": 30,
+   "align": "right",
+   "color": "text",
+   "text": "{FOCOS}"
+  },
+  {
+   "type": "text",
+   "x": 194,
+   "y": 198,
+   "font": "bebas",
+   "size": 30,
+   "align": "right",
+   "color": "text",
+   "text": "{STREAK}"
+  },
+  {
+   "type": "sprite",
+   "sprite": "dia1",
+   "x": 198,
+   "y": 206,
+   "size": 2
+  }
+ ]
+}
