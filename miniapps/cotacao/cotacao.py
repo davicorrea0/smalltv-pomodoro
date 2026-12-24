@@ -85,6 +85,7 @@ def ler(moedas, abrir=None):
         with abrir(req, timeout=TIMEOUT_API) as r:
             dados = json.loads(r.read(65536).decode("utf-8"))
     except urllib.error.HTTPError as e:
+        e.close()
         if e.code == 429:
             raise Erro("limite de uso da AwesomeAPI atingido", ESPERA_LIMITE) from None
         raise Erro("AwesomeAPI respondeu %d" % e.code) from None
@@ -193,6 +194,7 @@ def enviar(host, corpo, chave, timeout=5, abrir=None):
             if "cheio" in detalhe:
                 texto += (" (o relógio guarda 30 campos, divididos entre todos os miniapps; este usa 2: pare de enviar "
                           "algum outro e espere os dados dele vencerem)")
+        e.close()
         return Recusa(texto, e.code in (401, 403, 404, 429) or 300 <= e.code < 400)
     except (urllib.error.URLError, OSError) as e:
         return Recusa("sem resposta do relógio (%s)" % type(getattr(e, "reason", e)).__name__)
