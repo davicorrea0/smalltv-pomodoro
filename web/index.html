@@ -907,10 +907,10 @@ $('rbk').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!f
  const R=await runSteps([
   ['Mostradores',async()=>{let lost=0;
    const have=new Set(FACES.filter(f=>f.pkg).map(f=>f.pkg)),miss=(b.faces||[]).filter(id=>!have.has(id));
-   if(miss.length){const c=await (await fetch(CATALOG+'index.json',{cache:'no-store'})).json().catch(()=>({faces:[]}));
-    for(const id of miss){const e=(c.faces||[]).find(x=>x.id==id);if(!e){lost++;continue}
-     try{const fd=new FormData();fd.append('face',await (await fetch(CATALOG+e.file)).blob(),'face.json');
-      try{const r=await fetch(CATALOG+e.preview);if(r.ok)fd.append('preview',await r.blob(),'preview.png')}catch(x){}
+   if(miss.length){const pega=u=>fetch(u,{cache:'no-store'}).then(r=>r.json()).catch(()=>({})),[c,m]=await Promise.all([pega(CATALOG+'index.json'),pega(APPSCAT+'index.json')]);
+    for(const id of miss){let O=CATALOG,e=(c.faces||[]).find(x=>x.id==id);if(!e){O=APPSCAT;e=(m.apps||[]).find(x=>x.id==id)}if(!e){lost++;continue}   // galeria primeiro, depois a loja de miniapps
+     try{const fr=await fetch(O+e.file);if(!fr.ok)throw fr.status;const fd=new FormData();fd.append('face',await fr.blob(),'face.json');
+      try{const r=await fetch(O+e.preview);if(r.ok)fd.append('preview',await r.blob(),'preview.png')}catch(x){}
       await need(await fetch('/api/faceinstall',{method:'POST',body:fd}))}catch(x){lost++}}}
    if(lost)throw t('{0} mostrador(es) não estão na galeria e precisam ser instalados de novo pelo arquivo',lost)}],
   ['Ajustes',async()=>{const c={...b.cfg};delete c.lock;if(c.theme==200)delete c.theme;else delete c.pkg;   // pacote: escolhido pelo id
