@@ -1,0 +1,109 @@
+{
+  "capa": 2,
+  "estados": [
+    {
+      "n": "Sem dados",
+      "en": "No data",
+      "es": "Sin datos",
+      "envios": []
+    },
+    {
+      "n": "Às 15:00",
+      "en": "At 15:00",
+      "es": "A las 15:00",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "15:00",
+            "ag_t": "Dentista"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Faltam 12 min",
+      "en": "12 min left",
+      "es": "Faltan 12 min",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "12",
+            "ag_t": "Reunião de equipe"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Agora",
+      "en": "Now",
+      "es": "Ahora",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "AGORA",
+            "ag_t": "Reunião de equipe"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Livre",
+      "en": "Free",
+      "es": "Libre",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "LIVRE",
+            "ag_t": ""
+          }
+        }
+      ]
+    },
+    {
+      "n": "Dia inteiro",
+      "en": "All day",
+      "es": "Todo el día",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "DIA",
+            "ag_t": "Véspera de Natal"
+          }
+        }
+      ]
+    },
+    {
+      "n": "Falha na leitura",
+      "en": "Read failed",
+      "es": "Fallo de lectura",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "--",
+            "ag_t": ""
+          }
+        }
+      ]
+    },
+    {
+      "n": "Pior caso",
+      "en": "Worst case",
+      "es": "Peor caso",
+      "envios": [
+        {
+          "ttl": 60,
+          "values": {
+            "ag_h": "20:08",
+            "ag_t": "WWWWWWWWWWWWWWWWWW"
+          }
+        }
+      ]
+    }
+  ]
+}
