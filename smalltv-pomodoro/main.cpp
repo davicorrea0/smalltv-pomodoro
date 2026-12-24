@@ -28,6 +28,9 @@
 #include "modulos/album.cpp"
 #include "modulos/notify.cpp"
 #include "modulos/ota_update.cpp"
+#include "modulos/web_auth.cpp"
+#include "modulos/web_uploads.cpp"
+#include "modulos/wifi_manager.cpp"
 #include "modulos/web_portal.cpp"
 
 Adafruit_ST7789 tft(-1, PIN_DC, PIN_RST);

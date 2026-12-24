@@ -290,6 +290,7 @@ ${fnFrom(alb,'rebuildAlbum')}
 static int language;const char*tr(const char*a,const char*b,const char*c){return language==1?b:language==2?c:a;}
 File uploadFile;String uploadPath,uploadError,packUploadError;
 UploadGate photoGate,packGate;bool packFaceReady=false;
+${source.slice(source.indexOf('static bool uploadWriteChunk('),source.indexOf('\n}',source.indexOf('static bool uploadWriteChunk('))+2)}
 ${fn('handleUpload')}
 ${fn('handlePackUpload')}
 void reset(){jpgRes=JPG_OK;allowed=password=true;language=0;opens=writes=deletes=0;written=0;fsFiles.clear();fsDirs={"/image","/gif"};album.clear();albumListComplete=true;albumPushLimit=SIZE_MAX;uploadFile={};uploadPath="";uploadError="";packUploadError="";packFaceReady=false;photoGate={};packGate={};event={};}

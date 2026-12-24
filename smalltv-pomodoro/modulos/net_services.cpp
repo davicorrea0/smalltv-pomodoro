@@ -149,17 +149,14 @@ static bool hueOn(int i) {
 static void hueLight(String &j, int i) {
   uint8_t m[6];
   WiFi.macAddress(m);
-  char id[27];
-  snprintf_P(id, sizeof id, PSTR("%02X:%02X:%02X:%02X:%02X:%02X:00:11-%02X"), m[0], m[1], m[2], m[3], m[4], m[5], i + 1);
-  j += F("{\"state\":{\"on\":");
-  j += hueOn(i) ? F("true") : F("false");
-  j += F(",\"bri\":");
-  j += i ? 254 : alexaBri - 1;
-  j += F(",\"alert\":\"none\",\"mode\":\"homeautomation\",\"reachable\":true},\"type\":\"Dimmable light\",\"name\":\"");
-  j += i == 0 ? tr("Pomodoro", "Pomodoro", "Pomodoro") : i == 1 ? tr("Pausa", "Break", "Pausa") : tr("Pausa longa", "Long break", "Pausa larga");
-  j += F("\",\"modelid\":\"LWB010\",\"manufacturername\":\"Philips\",\"productname\":\"E1\",\"uniqueid\":\"");
-  j += id;
-  j += F("\",\"swversion\":\"espalexa-2.7.0\"}");
+  char b[160];
+  snprintf_P(b, sizeof b,
+             PSTR("{\"state\":{\"on\":%s,\"bri\":%u,\"alert\":\"none\",\"mode\":\"homeautomation\",\"reachable\":true},\"type\":\"Dimmable light\",\"name\":\"%s\",\"modelid\":\"LWB010\",\"manufacturername\":\"Philips\",\"productname\":\"E1\",\"uniqueid\":\"%02X:%02X:%02X:%02X:%02X:%02X:00:11-%02X\",\"swversion\":\"espalexa-2.7.0\"}"),
+             hueOn(i) ? "true" : "false",
+             (unsigned)(i ? 254 : alexaBri - 1),
+             i == 0 ? tr("Pomodoro", "Pomodoro", "Pomodoro") : i == 1 ? tr("Pausa", "Break", "Pausa") : tr("Pausa longa", "Long break", "Pausa larga"),
+             m[0], m[1], m[2], m[3], m[4], m[5], i + 1);
+  j += b;
 }
 
 // comando de uma lâmpada: ligar, desligar ou brilho (minutos)

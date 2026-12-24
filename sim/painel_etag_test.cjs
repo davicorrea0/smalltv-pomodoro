@@ -81,6 +81,7 @@ struct {
   void streamFile(File &f, const char *) { assert(!r.code && f); r.code = 200; r.streamed = true; }
 } server;
 static bool readOk() { if (logged) return true; r.code = 401; return false; }
+static void webStreamFile(File &f, const char *ct, bool = false) { server.streamFile(f, ct); }
 static ${secBody}
 static void panelGet() {${body}
 }

@@ -28,8 +28,12 @@ function fn(sig) {
     throw Error('/rec/wipe so pode gravar FS_MAGIC quando a formatacao der certo');
 }
 {
+  const purge = fn('static void purgeOldPanels(');
+  if (!purge.includes('LittleFS.remove("/www/" + n);')) throw Error('purgeOldPanels deve remover painéis antigos de /www');
+  if (!purge.includes('dir.isDirectory()') || !purge.includes('if (!removed) break;'))
+    throw Error('purgeOldPanels deve ignorar subpastas e parar quando nenhuma entrada puder ser removida');
   const up = fn('static void handlePanelUpload() {');
-  const rm = up.indexOf('LittleFS.remove("/www/" + n);'), op = up.indexOf('LittleFS.open(F("/www/_novo"), "w")');
+  const rm = up.indexOf('purgeOldPanels('), op = up.indexOf('LittleFS.open(F("/www/_novo"), "w")');
   if (rm < 0 || op < 0 || rm > op) throw Error('handlePanelUpload deve limpar /www antes de abrir /www/_novo');
   const a = source.indexOf('server.on(F("/api/panel"), HTTP_POST'), b = source.indexOf('\n  }, handlePanelUpload);', a);
   if (a < 0 || b < 0) throw Error('/api/panel esperado');

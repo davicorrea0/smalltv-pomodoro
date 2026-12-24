@@ -221,28 +221,40 @@ void handleStatsImport() {
     server.send_P(400, PSTR("text/plain"), PSTR("Backup invalido"));
     return;
   }
-  const String &d = server.arg("days");
-  uint16_t day = server.arg("day").toInt();
-  std::vector<uint8_t> v;
-  v.reserve(min((size_t)STATS_DAYS, d.length() / 2 + 1));
-  for (int i = 0; i < (int)d.length();) {
-    int e = d.indexOf(',', i);
-    if (e < 0) e = d.length();
-    int n = d.substring(i, e).toInt();
-    if (v.size() >= STATS_DAYS) v.erase(v.begin());
-    v.push_back(n < 0 ? 0 : n > 255 ? 255 : n);
-    i = e + 1;
+  const char *p = server.arg("days").c_str();
+  uint8_t tmp[STATS_DAYS];
+  size_t parsed = 0;
+  for (; *p;) {
+    const char *e = p;
+    while (*e && *e != ',') e++;
+    int n = 0;
+    bool neg = false;
+    const char *q = p;
+    while (q < e && (*q == ' ' || *q == '\t')) q++;
+    if (q < e && (*q == '-' || *q == '+')) neg = (*q++ == '-');
+    while (q < e && *q >= '0' && *q <= '9') {
+      if (n < 1000) n = n * 10 + (*q - '0');
+      q++;
+    }
+    if (neg) n = -n;
+    tmp[parsed % STATS_DAYS] = (uint8_t)(n < 0 ? 0 : n > 255 ? 255 : n);
+    parsed++;
+    if (!*e) break;
+    p = e + 1;
   }
-  if (v.empty()) {
+  if (!parsed) {
     server.send_P(400, PSTR("text/plain"), PSTR("Backup invalido"));
     return;
   }
+  uint16_t day = server.arg("day").toInt();
   stats = {STATS_MAGIC, day, (uint16_t)server.arg("best").toInt(), (uint32_t)server.arg("total").toInt()};
   File fh = LittleFS.open("/stats.bin", "w");
   bool saved = fh;  // close() zera o arquivo: o resultado precisa ser lido antes
   if (fh) {
     uint8_t ring[STATS_DAYS] = {0};
-    for (size_t i = 0; i < v.size(); i++) ring[(day - (v.size() - 1) + i) % STATS_DAYS] = v[i];
+    size_t cnt = min(parsed, (size_t)STATS_DAYS);
+    size_t start = parsed > STATS_DAYS ? parsed % STATS_DAYS : 0;
+    for (size_t i = 0; i < cnt; i++) ring[(day - (cnt - 1) + i) % STATS_DAYS] = tmp[(start + i) % STATS_DAYS];
     fh.write((const uint8_t *)&stats, sizeof stats);
     fh.write(ring, STATS_DAYS);
     fh.close();
@@ -306,10 +318,10 @@ uint32_t fsInfoAt = 0;  // quando o espaço livre foi medido para o painel (0 = 
 // (sem montar a lista inteira na RAM); /api/fsdelete apaga um arquivo ou uma pasta inteira, menos o que
 // o relógio precisa para funcionar (fsKeep).
 bool fsKeep(const String &p) {
-  if (p == "/stats.bin" || p == "/hooks.txt" || p == "/rotation.txt" || p == "/rotime.txt" || p == "/apps.key" ||
-      p == "/sessoes.txt" || p == "/sessoes.tmp" || p == "/live.tmp" || p == "/www" || p.startsWith("/www/")) return true;
-  if (p == "/image" || p == "/gif" || p == "/faces") return true;  // as pastas ficam; o que está dentro pode sair
-  return cfg.theme == THEME_PACK && p.startsWith(String("/faces/") + cfg.facePkg + ".");  // mostrador em uso
+  if (p == F("/stats.bin") || p == F("/hooks.txt") || p == F("/rotation.txt") || p == F("/rotime.txt") || p == F("/apps.key") ||
+      p == F("/sessoes.txt") || p == F("/sessoes.tmp") || p == F("/live.tmp") || p == F("/www") || p.startsWith(F("/www/"))) return true;
+  if (p == F("/image") || p == F("/gif") || p == F("/faces")) return true;  // as pastas ficam; o que está dentro pode sair
+  return cfg.theme == THEME_PACK && p.startsWith(String(F("/faces/")) + cfg.facePkg + ".");  // mostrador em uso
 }
 
 void sendStorage() {
@@ -317,10 +329,13 @@ void sendStorage() {
   static FSInfo fi;
   if (fsOk) LittleFS.info(fi);
   server.sendHeader("Cache-Control", F("no-store"));
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  server.send(200, PSTR("application/json"), "");
-  server.sendContent(String(F("{\"used\":")) + String(fsOk ? fi.usedBytes : 0) + F(",\"total\":") + String(fsOk ? fi.totalBytes : 0) +
-                     F(",\"block\":") + String(fsOk ? fi.blockSize : 0) + F(",\"files\":["));
+  jsonBegin();
+  char head[96];
+  snprintf_P(head, sizeof head, PSTR("{\"used\":%lu,\"total\":%lu,\"block\":%lu,\"files\":["),
+             (unsigned long)(fsOk ? fi.usedBytes : 0),
+             (unsigned long)(fsOk ? fi.totalBytes : 0),
+             (unsigned long)(fsOk ? fi.blockSize : 0));
+  server.sendContent(head);
   std::vector<String> dirs = {"/"};
   bool first = true;
   int n = 0;
