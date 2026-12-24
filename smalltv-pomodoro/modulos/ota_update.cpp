@@ -246,6 +246,7 @@ void setupUpdate() {
       if (!authOk() || !ota.authOk) return askLogin();
       if (!ota.err.length() && !ota.finished) ota.err = F("envio incompleto");
       if (ota.err.length()) {
+        if (!inAlbum) cpuSetMhz(80);
         if (ota.begun) otaFailScreen();
         server.send(400, "text/plain", "Update error: " + ota.err);
         return;
@@ -265,6 +266,7 @@ void setupUpdate() {
         }
         else {
           eboot_command_clear();  // nenhum comando de um envio anterior (ou de outra parte do mesmo POST) vale para este
+          cpuSetMhz(160);
           settingsFlush(true);
           diagBlkSample();  // minblk: o maior bloco antes de o OTA soltar o álbum e o pacote
           uiOffscreenRelease();
@@ -275,6 +277,7 @@ void setupUpdate() {
         if (!ota.begun) {  // primeiro pedaço: .gz vai para o fim da área (tamanho do envio); .bin, para o espaço livre
           ota.begun = true;
           wakeScreen(120000);
+          tftWake();
           otaFailUntil = 0;
           uiUpdateBegin();
           ota.gz = up.currentSize > 1 && up.buf[0] == 0x1F && up.buf[1] == 0x8B;
@@ -309,7 +312,10 @@ void setupUpdate() {
         if (ota.authOk) otaCancel();  // também depois do fim do arquivo: sem resposta nem reinício, a troca não pode ficar agendada
         ota.err = F("envio interrompido");
       }
-      if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) otaSigFree();
+      if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
+        otaSigFree();
+        if (ota.err.length() && !inAlbum) cpuSetMhz(80);
+      }
       if (ota.begun && ota.err.length()) otaFailScreen();
       yield();
     });
@@ -351,7 +357,7 @@ void startRecovery() {
                  "border:1px solid #333;background:#1c1c1c;color:#eee;font:inherit;text-decoration:none}.p{background:#ff5a47;border:0;font-weight:700}</style><h2>");
     p += tr("Modo de recuperacao", "Recovery mode", "Modo de recuperacion");
     p += F("</h2><p>v" FW_VERSION " &middot; ");
-    p += WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String(F("192.168.4.1"));
+    p += WiFi.status() == WL_CONNECTED ? ipString() : "192.168.4.1";
     p += F("</p><a class=p href=/update>");
     p += tr("Atualizar firmware", "Update firmware", "Actualizar firmware");
     p += F("</a><a href=/api/stats download=historico.json>");

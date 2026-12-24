@@ -6,7 +6,8 @@
 // ---------- tema 4: NEON ----------
 // Tubos de neon: halo largo e escuro + tubo na cor + núcleo claro. Horas rosa, minutos ciano.
 static const uint16_t NEON_A = uiRgb(255, 64, 190), NEON_B = uiRgb(40, 220, 255);
-static const int NEON_X[4] = {6, 60, 134, 188}, NEON_Y = 46;
+static const int16_t NEON_X[4] PROGMEM = {6, 60, 134, 188};
+static const int NEON_Y = 46;
 static const float NEON_S = 8.0f;  // dígito 48 x 80
 
 static void neonDigit(int x, int d, uint16_t c) {
@@ -28,8 +29,8 @@ static void neonDot(int y, bool on) {
 static void neonPair(int x0, int w, int v, int i, uint16_t c) {
   G->fillRect(x0, NEON_Y - 8, w, 80 + 16, BG);  // halo de 13 px passa 7 px do dígito
   if (v >= 0) {
-    neonDigit(NEON_X[i], v / 10, c);
-    neonDigit(NEON_X[i + 1], v % 10, c);
+    neonDigit((int16_t)pgm_read_word(&NEON_X[i]), v / 10, c);
+    neonDigit((int16_t)pgm_read_word(&NEON_X[i + 1]), v % 10, c);
   }
 }
 static void paintHours(void *v) { neonPair(0, 116, *(int *)v, 0, NEON_A); }
@@ -65,7 +66,7 @@ void themeNeon(const UiState &s, bool full) {
     lastWx = s.wx.version;
     lastWxOn = s.weatherOn;
   }
-  static int fk = -1 << 30;
+  static int fk = -(1 << 30);
   if (full || fk != focusKey(s)) {
     fk = focusKey(s);
     G->fillRect(0, 186, 240, 24, BG);

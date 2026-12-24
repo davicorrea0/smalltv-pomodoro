@@ -4,8 +4,11 @@
 Settings cfg;
 
 void defaultSettings() {
-  cfg = Settings{SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
-                 THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0};
+  static const Settings DEFAULT_CFG PROGMEM = {
+      SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
+      THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0};
+  uint8_t *d = (uint8_t *)&cfg;
+  for (size_t i = 0; i < sizeof cfg; i++) d[i] = pgm_read_byte((const uint8_t *)&DEFAULT_CFG + i);
 }
 
 uint8_t bootCount = 0;
@@ -17,6 +20,7 @@ FsMark fsMark;
 CrashRec crashRec;  // magic != CRASH_MAGIC: nenhuma queda guardada
 
 uint32_t crashMins;
+bool crashBoot = false;
 
 extern "C" {
 extern void *umm_last_fail_alloc_addr;  // core 3.1.2 (heap.cpp): chamador e tamanho da última alocação recusada
@@ -43,6 +47,7 @@ void crashLoad() {
   ESP.rtcUserMemoryRead(RTC_CRASHX_BLOCK, (uint32_t *)&x, sizeof x);
   uint8_t why = r ? crashReason(r->reason, x) : 0;
   if (why) {
+    crashBoot = true;
     ESP.rtcUserMemoryRead(RTC_CRASH_BLOCK, v, sizeof v);
     bool tagged = v[0] == CRASH_RTC_TAG;
     crashMins = tagged ? v[2] : 0;

@@ -92,7 +92,7 @@ static const int16_t FLIP_PT[588][2] PROGMEM = {
   {50, 216}, {130, 216}, {130, 296}, {50, 296}, {50, 424}, {130, 424}, {130, 504}, {50, 504},  // ':' (dois quadrados)
 };
 static const uint16_t FLIP_CEND[18] PROGMEM = {39, 58, 72, 138, 225, 237, 242, 301, 365, 384, 392, 455, 474, 497, 561, 580, 584, 588};  // fim (exclusivo) de cada contorno
-static const uint8_t FLIP_DIG[11] = {0, 2, 3, 4, 5, 7, 8, 10, 11, 14, 16};  // primeiro contorno de cada dígito
+static const uint8_t FLIP_DIG[11] PROGMEM = {0, 2, 3, 4, 5, 7, 8, 10, 11, 14, 16};  // primeiro contorno de cada dígito
 static const uint8_t BEBAS_GLYPH[12] PROGMEM = {0, 2, 3, 4, 5, 7, 8, 10, 11, 14, 16, 18};  // + ':'
 static const uint16_t BEBAS_ADV[11] PROGMEM = {400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 180};
 const VecFont VF_BEBAS = {FLIP_PT, FLIP_CEND, BEBAS_GLYPH, BEBAS_ADV};  // pacotes de mostrador (fonts.cpp)
@@ -108,7 +108,7 @@ static const int FL_X0 = 8, FL_X1 = 124;     // cartão das horas e dos minutos
 static const int16_t FL_X[2] PROGMEM = {FL_X0, FL_X1};
 static const float FL_D = 14.0f * FL_HALF;  // distância do observador (perspectiva sutil)
 static const uint16_t FL_TOP = uiRgb(46, 46, 52), FL_BOT = uiRgb(37, 37, 42), FL_FG = uiRgb(244, 242, 234);
-static const uint8_t FL_CORNER[10] = {7, 5, 3, 2, 2, 1, 1, 0, 0, 0};  // recuo dos cantos arredondados (raio 10)
+static const uint8_t FL_CORNER[10] PROGMEM = {7, 5, 3, 2, 2, 1, 1, 0, 0, 0};  // recuo dos cantos arredondados (raio 10)
 
 // Mistura inteira de cores RGB565: n/16 de b sobre a.
 uint16_t mix16(uint16_t a, uint16_t b, int n) {
@@ -139,7 +139,7 @@ static void flSpan(uint8_t *flCov, int a, int b) {
 static void flSubline(uint8_t *flCov, int d, int ox16, int sy, int sx16) {
   if (sy < 0 || sy >= FLIP_CH) return;
   int xs[24], n = 0;
-  for (int c = FLIP_DIG[d]; c < FLIP_DIG[d + 1]; c++) {
+  for (int c = pgm_read_byte(&FLIP_DIG[d]), ce = pgm_read_byte(&FLIP_DIG[d + 1]); c < ce; c++) {
     // tabelas em PROGMEM (flash): reutiliza prevY e só lê X quando a aresta cruza sy
     int s = c ? pgm_read_word(&FLIP_CEND[c - 1]) : 0, e = pgm_read_word(&FLIP_CEND[c]);
     if (e <= s) continue;
@@ -185,7 +185,7 @@ static void flRow(int cx, int yr, int value, float srcTop, float dy, int shade, 
   for (int i = 0; i <= 16; i++) pal[i] = mix16(b, f, i);
   // silhueta: cartão (com cantos arredondados da linha de origem) escalado em torno do centro
   int sr = (int)srcTop;
-  int inset = sr < 10 ? FL_CORNER[sr < 0 ? 0 : sr] : sr >= FL_H - 10 ? FL_CORNER[FL_H - 1 - sr] : 0;
+  int inset = sr < 10 ? pgm_read_byte(&FL_CORNER[sr < 0 ? 0 : sr]) : sr >= FL_H - 10 ? pgm_read_byte(&FL_CORNER[FL_H - 1 - sr]) : 0;
   float half = (FL_W / 2 - inset) * sx;
   int l = (int)(FL_BW / 2 - half + 0.5f), r = (int)(FL_BW / 2 + half + 0.5f);
   uint16_t *flRowBuf = uiRowBuf();  // FL_BW <= 240
@@ -315,7 +315,7 @@ static void paintFocusPill(void *c) {
   }
   mascot(FL_X1 + 8, PL_Y + PL_H / 2 - 16, 2, s.today >= s.dailyGoal ? FACE_CHEER : FACE_HAPPY);
   char f[16];
-  snprintf(f, sizeof f, "%u/%u", s.today, s.dailyGoal);
+  snprintf_P(f, sizeof f, PSTR("%u/%u"), s.today, s.dailyGoal);
   const uint8_t fs = textW(f, 3) <= 62 ? 3 : 2;  // "12/12" não cabe em 3
   textC(FL_X1 + 76, PL_Y + PL_H / 2 - 4 * fs + 1, fs, s.today >= s.dailyGoal ? SHORT : TEXT, f);
 }
@@ -349,7 +349,7 @@ void themeFlip(const UiState &s, bool full) {
     lastWxOn = s.weatherOn;
   } else if (s.weatherOn && s.wx.ok && wxAnimTick(s.ms, 150))
     uiOffscreen(WI_X, WI_GY, WI_W, WI_H, paintWxIcon, (void *)&s);  // sem memória: pula o passo
-  static int fk = -1 << 30;
+  static int fk = -(1 << 30);
   if (full || fk != focusKey(s)) {
     fk = focusKey(s);
     uiPaint(full, FL_X1, PL_Y, FL_W, PL_H, paintFocusPill, (void *)&s);

@@ -69,7 +69,7 @@ static int g_emptyScans = 0;              // as primeiras varreduras que voltam 
 // roteiro do SDK de mentira: em quanto tempo depois do begin chegam o estado GOT_IP e o IP (0 = nunca), se a rede está no ar
 static uint32_t g_got, g_ip;
 static uint32_t since() { return g_ms - g_beginAt; }
-static uint8_t bootWifiPath = 0, wifiLastReason = 201, wifiNormalReason = 0;
+static uint8_t bootWifiPath = 0, wifiLastReason = 201, wifiNormalReason = 0, wifiCurTpw = 82;
 static bool onAir() { return g_cur.size() && g_air.find("," + g_cur + ":" + g_ramPsk + ",") != std::string::npos; }
 struct IpStub { bool v; bool isSet() const { return v; } };
 static struct {

@@ -3,8 +3,7 @@
 // Registrado em faces_list.h; usa o kit de desenho de ui_kit.h.
 #include "ui_kit.h"
 
-// mesmas cores do LCD retrô (face_lcd.cpp)
-static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);
+// cores comuns do visor LCD (LCD_BG, LCD_ON, LCD_GHOST, LCD_EDGE) definidas em ui_kit.h
 static const int ROW_Y = 66, ROW_H = 36, PIC_X = 62;
 
 // Pictogramas de 14 x 10 (desenhados com pixels de 2 x 2), como os segmentos fixos de um LCD de verdade:
@@ -91,9 +90,8 @@ static void paintRows(void *c) {
     dsegTemp(152, cy - 6, 14, d.tmin);
     if (d.rain != 255) {
       char r[6];
-      snprintf(r, sizeof r, "%d%%", d.rain);
-      G->fillCircle(186, cy + 2, 2, LCD_ON);
-      G->fillTriangle(184, cy + 1, 188, cy + 1, 186, cy - 3, LCD_ON);
+      snprintf_P(r, sizeof r, PSTR("%d%%"), d.rain);
+      drawRainDrop(186, cy + 2, 2, cy - 3, LCD_ON);
       text(192, cy - 3, 1, d.rain >= 10 ? LCD_ON : uiRgb(110, 122, 94), r);
     }
     if (i < 3) G->drawFastHLine(18, y + ROW_H - 2, 204, uiRgb(140, 154, 116));
@@ -101,48 +99,36 @@ static void paintRows(void *c) {
 }
 
 const char *lcdLabel(uint8_t kind) {
-  if (kind == 2) return "TOMATE   WORLD   CHRONO";
-  if (kind == 3) return "TOMATE   CITY   CHRONO";
-  return kind ? tr("TOMATE   PREVISAO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONOSTICO   4 DIAS") : "TOMATE   ALARM   CHRONO";
+  static char b[28];
+  if (kind == 2) { strcpy_P(b, PSTR("TOMATE   WORLD   CHRONO")); return b; }
+  if (kind == 3) { strcpy_P(b, PSTR("TOMATE   CITY   CHRONO")); return b; }
+  if (kind == 0) { strcpy_P(b, PSTR("TOMATE   ALARM   CHRONO")); return b; }
+  return tr("TOMATE   PREVISAO   4 DIAS", "TOMATE   FORECAST   4 DAYS", "TOMATE   PRONOSTICO   4 DIAS");
 }
 
 void themeForecastLcd(const UiState &s, bool full) {
   if (full) {
-    textC(120, 9, 1, uiRgb(170, 170, 182), lcdLabel(1));
-    G->fillRoundRect(8, 24, 224, 186, 14, LCD_BG);
-    G->drawFastHLine(22, 25, 196, uiRgb(140, 154, 116));  // sombra interna
-    G->drawFastHLine(22, 26, 196, uiRgb(152, 165, 128));
+    lcdFrame(1);
     textC(119, 216, 1, uiRgb(170, 170, 182), "MAX");
     textC(161, 216, 1, uiRgb(170, 170, 182), "MIN");
   }
   // linha de cima: cidade e hora em DSEG7 (segmentos fantasma: troca sem apagar)
   char t[24];
-  snprintf(t, sizeof t, "%.13s", s.city && s.city[0] ? s.city : tr("PREVISAO", "FORECAST", "PRONOSTICO"));
+  snprintf_P(t, sizeof t, PSTR("%.13s"), s.city && s.city[0] ? s.city : tr("PREVISAO", "FORECAST", "PRONOSTICO"));
   for (char *p = t; *p; p++)
     if (*p >= 'a' && *p <= 'z') *p -= 32;
   if (changed(cB, t)) {
     G->fillRect(16, 34, 132, 16, LCD_BG);
     text(20, 38, 1, LCD_ON, t);
   }
-  int v[4] = {-1, -1, -1, -1};
-  if (s.timeOk) {
-    int h = displayHour(s);
-    v[0] = h >= 10 ? h / 10 : -1; v[1] = h % 10; v[2] = s.now.tm_min / 10; v[3] = s.now.tm_min % 10;
-  }
   const int X[4] = {144, 161, 186, 203};  // dígitos de 22 px (13,6 de largura); dois-pontos em x=181
-  for (int i = 0; i < 4; i++)
-    if (full || lastDig[i] != v[i]) {
-      dsegDigit(X[i], 32, 22, v[i], LCD_ON, LCD_GHOST);
-      lastDig[i] = v[i];
-    }
+  drawDsegTime4(X, 32, 22, s, full);
   if (full) {
     G->fillRect(181, 37, 2, 2, LCD_ON);
     G->fillRect(181, 46, 2, 2, LCD_ON);
     G->drawFastHLine(18, 58, 204, LCD_ON);
   }
-  char key[24];
-  snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) {
+  if (!wxForecastChanged(cA, s) && !full) {
     if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 400))
       for (int i = 0; i < 4 && i < s.wx.nd; i++) picto(PIC_X, ROW_Y + i * ROW_H + ROW_H / 2 - 12, picFor(s.wx.d[i].code), picPhase(s));
     return;

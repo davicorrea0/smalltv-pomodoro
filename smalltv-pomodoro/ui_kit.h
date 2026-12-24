@@ -37,6 +37,10 @@ int textW(const char *s, uint8_t sz);
 void text(int x, int y, uint8_t sz, uint16_t c, const char *s);
 void textC(int cx, int y, uint8_t sz, uint16_t c, const char *s);  // centralizado em cx
 void textR(int rx, int y, uint8_t sz, uint16_t c, const char *s);  // alinhado à direita em rx
+inline void uiDrawPixelGlyph(Adafruit_GFX *g, int x, int y, uint16_t ch, uint16_t fg, uint8_t sz) {
+  if (ch >= 0x100) uiDrawCyr(x, y, ch - 0x100, fg, sz);
+  else g->drawChar(x, y, ch, fg, fg, sz);
+}
 void degree(int x, int y, uint8_t sz, uint16_t c);                 // símbolo de grau desenhado
 void tempText(int cx, int y, uint8_t sz, uint16_t c, float v);     // "23°" centralizado
 void tempDesc(int cy, uint8_t sz, uint16_t ct, uint16_t cd, float t, const char *desc);  // "23° Chuva"
@@ -59,8 +63,16 @@ void dmDigit(int x, int y, int d, int p, uint16_t on, uint16_t off, bool drawOff
 struct TimeLayout { int x[4]; int y; int p; int colonX; };
 void drawTime4(const TimeLayout &L, int a, int b, int c, int d, bool colon, uint16_t on, uint16_t off);
 // DSEG7 (relógio LCD): dígito de 0,618h x h; segmentos apagados em "off"; d = 10 desenha "-", d < 0 só os apagados
+static const uint16_t LCD_BG    = uiRgb(166, 180, 140);
+static const uint16_t LCD_ON    = uiRgb(18, 24, 16);
+static const uint16_t LCD_GHOST = uiRgb(161, 175, 136);
+static const uint16_t LCD_EDGE  = uiRgb(140, 154, 116);
 void dsegDigit(int x, int y, int h, int d, uint16_t on, uint16_t off);
 const char *lcdLabel(uint8_t kind);  // rótulo de cima dos mostradores LCD: 0 LCD retrô, 1 Previsão LCD, 2 Mundo, 3 Mundo relógio (face_previsao_lcd.cpp)
+void lcdFrame(uint8_t kind);         // moldura comum dos 4 mostradores LCD (face_lcd.cpp)
+void drawDsegTime4(const int x[4], int y, int h, const UiState &s, bool full, bool blankLeadZero = true);
+void drawDsegSec(int x0, int x1, int y, int h, const UiState &s, bool full);
+void drawDsegDate(int x, int y, int h, int step, int dashY, int dashW, int dashH, int dashAdv, const UiState &s);
 // Fontes vetoriais suavizadas sobre bg (só dígitos, ':' e espaço), altura h (fonts.cpp)
 struct VecFont {
   const int16_t (*pt)[2];  // pontos dos contornos (célula de 720 de altura)
@@ -93,6 +105,11 @@ void humText(const UiState &s, char *b, size_t n);   // "44%" ou "--" sem clima
 bool wxAnimTick(uint32_t ms, uint16_t periodMs);  // true quando a animação do clima deu mais um passo
 static const uint16_t WX_STILL = 0xFFFF;  // passo do wxPixIcon para o quadro fixo (animação desligada)
 void wxPixIcon(int x, int y, uint8_t sc, int code, bool day, uint16_t step);  // ícone em pixel art 24 x 24 x sc
+void wxEmptyTexts(const UiState &s, const char *&title, const char *&sub);   // mensagens de clima desligado/indisponível/buscando
+struct Cache;
+bool wxForecastChanged(Cache &c, const UiState &s);                          // chave de versão/estado/dia para previsão
+inline uint16_t wxForecastStep(const UiState &s, int i) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150 + i * 7); }
+void drawRainDrop(int cx, int cy, int r, int tipY, uint16_t c);
 const char *weatherText(int code);                                          // "Chuva", "Nublado"...
 const char *rainSoonText(uint8_t minutes);  // "chuva 15 min" / "chuva logo" (UiWeather::rainIn); "" se 0
 void cloudShape(int cx, int cy, float s, uint16_t c);

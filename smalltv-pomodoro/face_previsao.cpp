@@ -24,7 +24,7 @@ static uint16_t tempColor(int t) {
 static void dayIcon(int x, int y, int c, uint16_t step) { wxPixIcon(x, y, 1, c, true, step); }
 
 // passo da animação: 150 ms, defasado por linha
-static uint16_t iconStep(const UiState &s, int i) { return uiAnimPaused ? WX_STILL : (uint16_t)(s.ms / 150 + i * 7); }
+static uint16_t iconStep(const UiState &s, int i) { return wxForecastStep(s, i); }
 
 static void paintDays(void *c) {
   const UiState &s = *(const UiState *)c;
@@ -45,12 +45,12 @@ static void paintDays(void *c) {
     dayIcon(ICON_X + 1, cy - 12, d.code, iconStep(s, i));
     if (d.rain != 255 && d.rain >= 10) {
       char r[6];
-      snprintf(r, sizeof r, "%d%%", d.rain);
+      snprintf_P(r, sizeof r, PSTR("%d%%"), d.rain);
       text(100, cy - 3, 1, RAIN, r);
     }
     char a[6], b[6];
-    snprintf(a, sizeof a, "%d", d.tmin);
-    snprintf(b, sizeof b, "%d", d.tmax);
+    snprintf_P(a, sizeof a, PSTR("%d"), d.tmin);
+    snprintf_P(b, sizeof b, PSTR("%d"), d.tmax);
     textR(BAR_X - 6, cy - 7, 2, MUTED, a);
     text(BAR_X + BAR_W + 6, cy - 7, 2, TEXT, b);
     // trilho e o trecho do dia, colorido pela temperatura de cada ponto
@@ -86,7 +86,7 @@ static void paintIcons(void *c) {
 
 void themeForecast(const UiState &s, bool full) {
   char hm[8] = "--:--";
-  if (s.timeOk) snprintf(hm, sizeof hm, "%02d:%02d", displayHour(s), s.now.tm_min);
+  if (s.timeOk) snprintf_P(hm, sizeof hm, PSTR("%02d:%02d"), displayHour(s), s.now.tm_min);
   char l[24];
   dateLabel(s, l, sizeof l);
   if (changed(cStatL, l)) {
@@ -99,7 +99,7 @@ void themeForecast(const UiState &s, bool full) {
   }
   // título: cidade (ou "Previsão") e as colunas
   char t[28];
-  snprintf(t, sizeof t, "%.20s", s.city && s.city[0] ? s.city : tr("Previsao", "Forecast", "Pronostico"));
+  snprintf_P(t, sizeof t, PSTR("%.20s"), s.city && s.city[0] ? s.city : tr("Previsao", "Forecast", "Pronostico"));
   if (changed(cB, t)) {
     G->fillRect(0, 26, 240, 12, BG);
     text(10, 28, 1, TEXT, t);
@@ -107,21 +107,17 @@ void themeForecast(const UiState &s, bool full) {
     text(BAR_X + BAR_W + 6, 28, 1, MUTED, tr("MAX", "HIGH", "MAX"));
   }
   // dias: só quando o clima muda, o dia vira ou o clima liga/desliga
-  char key[24];
-  snprintf(key, sizeof key, "%u %d %d %d", (unsigned)s.wx.version, s.weatherOn, s.wx.ok, s.timeOk ? s.now.tm_wday : -1);
-  if (!changed(cA, key) && !full) {
+  if (!wxForecastChanged(cA, s) && !full) {
     if (s.weatherOn && s.wx.ok && s.wx.nd && wxAnimTick(s.ms, 150))
       uiOffscreen(ICON_X, ROW_Y, ICON_W, s.wx.nd * ROW_H - 1, paintIcons, (void *)&s);  // sem memória: pula o passo
     return;
   }
   if (!(s.weatherOn && s.wx.ok && s.wx.nd)) {
     G->fillRect(0, ROW_Y - 4, 240, 240 - ROW_Y + 4, BG);
-    const char *m = !s.weatherOn ? tr("Clima desligado", "Weather off", "Clima apagado")
-                    : s.wx.fail  ? tr("Clima indisponivel", "Weather unavailable", "Clima no disponible")
-                                 : tr("Buscando clima", "Fetching weather", "Buscando clima");
+    const char *m, *sub;
+    wxEmptyTexts(s, m, sub);
     textC(120, 112, textW(m, 2) <= 236 ? 2 : 1, MUTED, m);
-    if (!s.weatherOn) textC(120, 140, 1, MUTED, tr("defina a cidade no painel", "set the city in the panel", "elige la ciudad en el panel"));
-    else if (s.wx.fail) textC(120, 140, 1, MUTED, tr("tentando de novo", "retrying", "reintentando"));
+    if (sub) textC(120, 140, 1, MUTED, sub);
     return;
   }
   uiPaint(full, 0, ROW_Y - 4, 240, 240 - ROW_Y + 4, paintDays, (void *)&s);

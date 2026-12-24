@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <string.h>
 #include "appdata.h"
+#include "json_cap.h"
 
 // em vetores separados, sem enchimento entre nome, valor e prazo: 30 × (9 + 25 + 4) = 1140 B
 static char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
@@ -239,7 +240,8 @@ const char *appShowParse(const char *body, size_t len, char *pkg, size_t pkgCap,
 const char *appDataPut(const char *body, size_t len, uint32_t now) {
   if (len > APPDATA_BODY_MAX) return PSTR("corpo grande demais");
   // no máximo 3 níveis: raiz -> values/live -> vetor [passo, min, max] de "live"
-  JsonDocument doc;
+  JsonCapAlloc jcap(4096);
+  JsonDocument doc(&jcap);
   if (deserializeJson(doc, body, len, DeserializationOption::NestingLimit(3))) return PSTR("JSON invalido");
   if (!doc.is<JsonObject>()) return PSTR("esperado objeto");
   JsonObject root = doc.as<JsonObject>();

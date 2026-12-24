@@ -5,7 +5,7 @@
 
 // ---------- tema 6: LCD RETRÔ ----------
 // Relógio de pulso dos anos 80: tela verde-acinzentada, 7 segmentos com os apagados visíveis.
-static const uint16_t LCD_BG = uiRgb(166, 180, 140), LCD_ON = uiRgb(18, 24, 16), LCD_GHOST = uiRgb(161, 175, 136);  // fantasma = só um vestígio, como no LCD real
+// Cores compartilhadas (LCD_BG, LCD_ON, LCD_GHOST, LCD_EDGE) definidas em ui_kit.h.
 
 // DSEG7 Classic Bold (keshikan, SIL Open Font License 1.1) — os 7 segmentos do "8",
 // em unidades da fonte: x 0..618, y 0..1000 (de cima para baixo). Ordem a b c d e f g.
@@ -66,42 +66,74 @@ void dsegDigit(int x, int y, int h, int d, uint16_t on, uint16_t off) {
   }
 }
 
-static int lastFk = -1 << 30;  // focos do dia (ou umidade, com a chave desligada) desenhados
-void themeLcd(const UiState &s, bool full) {
-  if (full) {
-    textC(120, 9, 1, uiRgb(170, 170, 182), lcdLabel(0));
-    G->fillRoundRect(8, 24, 224, 186, 14, LCD_BG);
-    G->drawFastHLine(22, 25, 196, uiRgb(140, 154, 116));  // sombra interna
-    G->drawFastHLine(22, 26, 196, uiRgb(152, 165, 128));
+// Moldura e relógios DSEG7 compartilhados pelos 4 mostradores LCD.
+void lcdFrame(uint8_t kind) {
+  textC(120, 9, 1, uiRgb(170, 170, 182), lcdLabel(kind));
+  G->fillRoundRect(8, 24, 224, 186, 14, LCD_BG);
+  G->drawFastHLine(22, 25, 196, LCD_EDGE);  // sombra interna
+  G->drawFastHLine(22, 26, 196, uiRgb(152, 165, 128));
+}
+
+void drawDsegTime4(const int x[4], int y, int h, const UiState &s, bool full, bool blankLeadZero) {
+  int v[4] = {-1, -1, -1, -1};
+  if (s.timeOk) {
+    int hr = displayHour(s);
+    v[0] = (blankLeadZero && hr < 10) ? -1 : hr / 10;
+    v[1] = hr % 10;
+    v[2] = s.now.tm_min / 10;
+    v[3] = s.now.tm_min % 10;
   }
+  for (int i = 0; i < 4; i++)
+    if (full || lastDig[i] != v[i]) {
+      dsegDigit(x[i], y, h, v[i], LCD_ON, LCD_GHOST);
+      lastDig[i] = v[i];
+    }
+}
+
+void drawDsegSec(int x0, int x1, int y, int h, const UiState &s, bool full) {
+  int sec = s.timeOk ? s.now.tm_sec : -1;
+  if (full || sec != lastSecW) {
+    dsegDigit(x0, y, h, sec < 0 ? -1 : sec / 10, LCD_ON, LCD_GHOST);
+    dsegDigit(x1, y, h, sec < 0 ? -1 : sec % 10, LCD_ON, LCD_GHOST);
+    lastSecW = sec;
+  }
+}
+
+void drawDsegDate(int x, int y, int h, int step, int dashY, int dashW, int dashH, int dashAdv, const UiState &s) {
+  int a = s.timeOk ? s.now.tm_mday : -1, b = s.timeOk ? s.now.tm_mon + 1 : -1;
+  if (uiLang == 1) { int t = a; a = b; b = t; }  // mês-dia em inglês
+  for (int k = 0; k < 2; k++) {
+    int v = k ? b : a;
+    dsegDigit(x, y, h, v >= 10 ? v / 10 : -1, LCD_ON, LCD_GHOST);
+    dsegDigit(x + step, y, h, v < 0 ? 10 : v % 10, LCD_ON, LCD_GHOST);
+    x += 2 * step;
+    if (!k) {
+      G->fillRect(x, dashY, dashW, dashH, LCD_ON);  // traço, como o "6-30" do relógio de pulso
+      x += dashAdv;
+    }
+  }
+}
+
+static int lastFk = -(1 << 30);  // focos do dia (ou umidade, com a chave desligada) desenhados
+void themeLcd(const UiState &s, bool full) {
+  if (full) lcdFrame(0);
   // linha de cima: dia da semana + data
   char a[8] = "---", b[8] = "--.--";
   if (s.timeOk) {
-    snprintf(a, sizeof a, "%s", WD[s.now.tm_wday]);
-    snprintf(b, sizeof b, "%02d.%02d", s.now.tm_mday, s.now.tm_mon + 1);
+    snprintf_P(a, sizeof a, PSTR("%s"), WD[s.now.tm_wday]);
+    snprintf_P(b, sizeof b, PSTR("%02d.%02d"), s.now.tm_mday, s.now.tm_mon + 1);
   }
   char ab[24];
-  snprintf(ab, sizeof ab, "%s|%s|%d", a, b, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0);
+  snprintf_P(ab, sizeof ab, PSTR("%s|%s|%d"), a, b, s.hour12 && s.timeOk ? (s.now.tm_hour < 12 ? 1 : 2) : 0);
   if (changed(cStatL, ab)) {
     G->fillRect(18, 34, 204, 18, LCD_BG);
     text(22, 36, 2, LCD_ON, a);
     textR(218, 36, 2, LCD_ON, b);
     if (s.hour12 && s.timeOk) text(66, 40, 1, LCD_ON, s.now.tm_hour < 12 ? "AM" : "PM");
   }
-  // horas e minutos grandes, em itálico
-  int v[4] = {-1, -1, -1, -1};
-  if (s.timeOk) {
-    int h = displayHour(s);
-    v[0] = h / 10; v[1] = h % 10; v[2] = s.now.tm_min / 10; v[3] = s.now.tm_min % 10;
-    if (v[0] == 0) v[0] = -1;  // sem zero à esquerda, como nos relógios de pulso
-  }
   // dígitos DSEG7 de 78 px (48 de largura), centrados nos dois-pontos em x=120
   const int X[4] = {10, 65, 127, 182}, Y = 62, H = 78;
-  for (int i = 0; i < 4; i++)
-    if (full || lastDig[i] != v[i]) {
-      dsegDigit(X[i], Y, H, v[i], LCD_ON, LCD_GHOST);
-      lastDig[i] = v[i];
-    }
+  drawDsegTime4(X, Y, H, s, full);
   bool colon = !s.timeOk || s.now.tm_sec % 2 == 0;
   if (full || colon != lastColon) {
     G->fillCircle(120, Y + 24, 4, colon ? LCD_ON : LCD_GHOST);
@@ -109,12 +141,7 @@ void themeLcd(const UiState &s, bool full) {
     lastColon = colon;
   }
   // segundos pequenos
-  int sec = s.timeOk ? s.now.tm_sec : -1;
-  if (full || sec != lastSecW) {
-    dsegDigit(172, 158, 36, sec < 0 ? -1 : sec / 10, LCD_ON, LCD_GHOST);
-    dsegDigit(198, 158, 36, sec < 0 ? -1 : sec % 10, LCD_ON, LCD_GHOST);
-    lastSecW = sec;
-  }
+  drawDsegSec(172, 198, 158, 36, s, full);
   // temperatura (7 segmentos médios) e focos com o tomate monocromático
   if (full || lastWx != s.wx.version || lastWxOn != (int)s.weatherOn || lastFk != focusKey(s)) {
     lastFk = focusKey(s);
@@ -126,7 +153,7 @@ void themeLcd(const UiState &s, bool full) {
         dsegDigit(46, 158, 36, t % 10, LCD_ON, LCD_GHOST);
       } else {
         char n[8];
-        snprintf(n, sizeof n, "%d", t);
+        snprintf_P(n, sizeof n, PSTR("%d"), t);
         text(20, 160, 3, LCD_ON, n);
       }
       degree(74, 156, 1, LCD_ON);
@@ -139,7 +166,7 @@ void themeLcd(const UiState &s, bool full) {
       text(104, 172, 2, LCD_ON, f);
     } else {
       uiSprite(&SPR_TOMATE_LCD, 96, 158, 2, 0, LCD_BG);  // tomate monocromático, no estilo do LCD
-      snprintf(f, sizeof f, "x%u", s.today);
+      snprintf_P(f, sizeof f, PSTR("x%u"), s.today);
       text(132, 172, 2, LCD_ON, f);
     }
     lastWx = s.wx.version;
