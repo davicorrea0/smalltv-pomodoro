@@ -82,6 +82,10 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
     return g;
   };
   const gz = gzip(min);
+  // o relógio recusa em /api/panel um painel maior que isto (storage_stats.cpp): publicar assim deixaria todos sem painel
+  const TETO = 65536;
+  if (gz.length > TETO) { console.error(`ERRO: painel com ${gz.length} bytes comprimidos; o relógio aceita até ${TETO}. Nada foi gravado.`); process.exit(1); }
+  if (gz.length > TETO * 0.9) console.log(`aviso: painel com ${gz.length} de ${TETO} bytes: perto do limite do relógio`);
   // A partir da 1.19 o painel não vai na flash do programa: fica na memória de arquivos do relógio como
   // /www/<hash>.gz. O site publica panel/panel-<hash>.html.gz (nunca sobrescrever: cada firmware pede o seu)
   // e o firmware só serve o arquivo cujo SHA-256 bate com o PANEL_HASH abaixo.
