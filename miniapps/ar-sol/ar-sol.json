@@ -1,0 +1,677 @@
+{
+ "format": 2,
+ "author": "davicorrea0",
+ "id": "ar-sol",
+ "name": "Ar e Sol",
+ "name_en": "Air & Sun",
+ "name_es": "Aire y Sol",
+ "desc": "Índice UV e qualidade do ar da sua cidade: o sol põe óculos quando o UV sobe, a nuvem põe máscara quando o ar piora",
+ "desc_en": "UV index and air quality for your city: the sun wears shades when UV is high, the cloud wears a mask when the air is bad",
+ "desc_es": "Índice UV y calidad del aire de tu ciudad: el sol se pone gafas cuando sube el UV y la nube mascarilla cuando el aire empeora",
+ "bg": "#14202e",
+ "sprites": {
+  "sol": {
+   "fps": 2,
+   "pal": {
+    "o": "#14202e",
+    "a": "#ffc21f",
+    "h": "#fff0a0",
+    "s": "#f08a1c",
+    "r": "#fff6cf",
+    "w": "#ffffff",
+    "b": "#ff7d5e"
+   },
+   "frames": [
+    [
+     "...........o............",
+     "..........oro...........",
+     "..........oro...........",
+     "..........oro...........",
+     ".....o..oooooooo..o.....",
+     "....oroohhhhhaaaooro....",
+     ".....oohhhhhaaaaaoo.....",
+     ".....ohhhhhaaaaaaao.....",
+     "....ohhhhhaaaaaaaaao....",
+     "....ohhhhaaaaaaaaaao....",
+     "....ohhhwoaaaawoaaao....",
+     ".oooohhaooaaaaooaasoooo.",
+     "orrrohaaaaaaaaaaassorrro",
+     ".ooooaaaaaaaaaaasssoooo.",
+     "....oaabaaaaaaasbsso....",
+     "....oaaaaaoaaossssso....",
+     ".....oaaaaaoossssso.....",
+     ".....ooaaaaasssssoo.....",
+     "....orooaaasssssooro....",
+     ".....o..oooooooo..o.....",
+     "...........oro..........",
+     "...........oro..........",
+     "...........oro..........",
+     "............o..........."
+    ],
+    [
+     "........................",
+     "...........o............",
+     "..........oro...........",
+     "....o.....oro......o....",
+     "...oro..oooooooo..oro...",
+     "....oroohhhhhaaaooro....",
+     ".....oohhhhhaaaaaoo.....",
+     ".....ohhhhhaaaaaaao.....",
+     "....ohhhhhaaaaaaaaao....",
+     "....ohhhhaaaaaaaaaao....",
+     "....ohhhwoaaaawoaaao....",
+     "..ooohhaooaaaaooaasooo..",
+     ".orrohaaaaaaaaaaassorro.",
+     "..oooaaaaaaaaaaasssooo..",
+     "....oaabaaaaaaasbsso....",
+     "....oaaaaaoaaossssso....",
+     ".....oaaaaaoossssso.....",
+     ".....ooaaaaasssssoo.....",
+     "....orooaaasssssooro....",
+     "...oro..oooooooo..oro...",
+     "....o......oro.....o....",
+     "...........oro..........",
+     "............o...........",
+     "........................"
+    ]
+   ]
+  },
+  "sol0": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#9aa3b5",
+    "h": "#c3cad8",
+    "s": "#7c869b",
+    "r": "#dfe4ee",
+    "w": "#ffffff",
+    "b": "#9aa3b5"
+   },
+   "frames": [
+    [
+     "...........o............",
+     "..........oro...........",
+     "..........oro...........",
+     "..........oro...........",
+     ".....o..oooooooo..o.....",
+     "....oroohhhhhaaaooro....",
+     ".....oohhhhhaaaaaoo.....",
+     ".....ohhhhhaaaaaaao.....",
+     "....ohhhhhaaaaaaaaao....",
+     "....ohhhhaaaaaaaaaao....",
+     "....ohhhwoaaaawoaaao....",
+     ".oooohhaooaaaaooaasoooo.",
+     "orrrohaaaaaaaaaaassorrro",
+     ".ooooaaaaaaaaaaasssoooo.",
+     "....oaabaaaaaaasbsso....",
+     "....oaaaaaoaaossssso....",
+     ".....oaaaaaoossssso.....",
+     ".....ooaaaaasssssoo.....",
+     "....orooaaasssssooro....",
+     ".....o..oooooooo..o.....",
+     "...........oro..........",
+     "...........oro..........",
+     "...........oro..........",
+     "............o..........."
+    ]
+   ]
+  },
+  "oculos": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "p": "#2b3f63",
+    "q": "#8fc0ff"
+   },
+   "frames": [
+    [
+     "oooooooooooo",
+     "opqppoopqppo",
+     "oppppooppppo",
+     ".oooo..oooo."
+    ]
+   ]
+  },
+  "nuvem": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#eef4ff",
+    "h": "#ffffff",
+    "s": "#b9c9e4",
+    "b": "#ff9d9d"
+   },
+   "frames": [
+    [
+     "...........oooo.........",
+     ".........oohhhhoo.......",
+     "........ohhaaaahho......",
+     ".......ohaaaaaaaaho.....",
+     "......ooaaaaaaaaaao.....",
+     "....oohhaaaaaaaaaaho....",
+     "...ohhaaaaaaaaaaaaaho...",
+     "..ohaaaaaaaaaaaaaaaaho..",
+     "..oaaaaaaoaaaaoaaaaaaho.",
+     ".ohaaaaaaoaaaaoaaaaaaaho",
+     ".oaaaaaaaaaaaaaaaaaaaaao",
+     ".oaaaaabaaoaaoaabaaaaaao",
+     "..oaaaaaaaaooaaaaaaaaaao",
+     "..ossssssssssssssssssso.",
+     "...osssssssoooosssssso..",
+     "....ooooooo....oooooo...",
+     "........................"
+    ]
+   ]
+  },
+  "nuvem0": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "a": "#9aa3b5",
+    "h": "#c3cad8",
+    "s": "#7c869b",
+    "b": "#9aa3b5"
+   },
+   "frames": [
+    [
+     "...........oooo.........",
+     ".........oohhhhoo.......",
+     "........ohhaaaahho......",
+     ".......ohaaaaaaaaho.....",
+     "......ooaaaaaaaaaao.....",
+     "....oohhaaaaaaaaaaho....",
+     "...ohhaaaaaaaaaaaaaho...",
+     "..ohaaaaaaaaaaaaaaaaho..",
+     "..oaaaaaaoaaaaoaaaaaaho.",
+     ".ohaaaaaaoaaaaoaaaaaaaho",
+     ".oaaaaaaaaaaaaaaaaaaaaao",
+     ".oaaaaabaaoaaoaabaaaaaao",
+     "..oaaaaaaaaooaaaaaaaaaao",
+     "..ossssssssssssssssssso.",
+     "...osssssssoooosssssso..",
+     "....ooooooo....oooooo...",
+     "........................"
+    ]
+   ]
+  },
+  "mascara": {
+   "fps": 1,
+   "pal": {
+    "o": "#14202e",
+    "m": "#7fe0ea",
+    "n": "#4fb4c6"
+   },
+   "frames": [
+    [
+     "oo......oo",
+     "ommmmmmmmo",
+     "omnnnnnnmo",
+     "ommmmmmmmo",
+     ".omnnnnmo.",
+     "..oooooo.."
+    ]
+   ]
+  }
+ },
+ "layers": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#c9cedb"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#6fe08f",
+   "when": "x.as_uv>=0"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#ffd23f",
+   "when": "x.as_uv>=3"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#ff9f43",
+   "when": "x.as_uv>=6"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#ff7468",
+   "when": "x.as_uv>=8"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 240,
+   "h": 122,
+   "color": "#cda2ff",
+   "when": "x.as_uv>=11"
+  },
+  {
+   "type": "sprite",
+   "x": 12,
+   "y": 22,
+   "sprite": "sol0",
+   "size": 3,
+   "when": "!x.as_uv>=0"
+  },
+  {
+   "type": "sprite",
+   "x": 12,
+   "y": 22,
+   "sprite": "sol",
+   "size": 3,
+   "when": "x.as_uv>=0"
+  },
+  {
+   "type": "sprite",
+   "x": 30,
+   "y": 49,
+   "sprite": "oculos",
+   "size": 3,
+   "when": "x.as_uv>=6"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 14,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SOL UV",
+    "en": "SUN UV",
+    "es": "SOL UV"
+   }
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 34,
+   "font": "bebas",
+   "size": 52,
+   "color": "#14202e",
+   "text": "{x.as_uv}",
+   "overlay": true,
+   "when": "x.as_uv>=0"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 46,
+   "font": "pixel",
+   "size": 6,
+   "color": "#14202e",
+   "text": "--",
+   "when": "!x.as_uv>=0"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM DADOS",
+    "en": "NO DATA",
+    "es": "SIN DATOS"
+   },
+   "when": "!x.as_uv>=0"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "BAIXO",
+    "en": "LOW",
+    "es": "BAJO"
+   },
+   "when": "x.as_uv>=0"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 97,
+   "w": 130,
+   "h": 16,
+   "color": "#ffd23f",
+   "when": "x.as_uv>=3"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "MODERADO",
+    "en": "MODERATE",
+    "es": "MODERADO"
+   },
+   "when": "x.as_uv>=3"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 97,
+   "w": 130,
+   "h": 16,
+   "color": "#ff9f43",
+   "when": "x.as_uv>=6"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "ALTO",
+    "en": "HIGH",
+    "es": "ALTO"
+   },
+   "when": "x.as_uv>=6"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 97,
+   "w": 130,
+   "h": 16,
+   "color": "#ff7468",
+   "when": "x.as_uv>=8"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "MUITO ALTO",
+    "en": "VERY HIGH",
+    "es": "MUY ALTO"
+   },
+   "when": "x.as_uv>=8"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 97,
+   "w": 130,
+   "h": 16,
+   "color": "#cda2ff",
+   "when": "x.as_uv>=11"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 98,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "EXTREMO",
+    "en": "EXTREME",
+    "es": "EXTREMO"
+   },
+   "when": "x.as_uv>=11"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 122,
+   "w": 240,
+   "h": 82,
+   "color": "#b3bccd"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 122,
+   "w": 240,
+   "h": 82,
+   "color": "#8fe6da",
+   "when": "x.as_ar>=0"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 122,
+   "w": 240,
+   "h": 82,
+   "color": "#ffe48f",
+   "when": "x.as_ar>=51"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 122,
+   "w": 240,
+   "h": 82,
+   "color": "#ffb987",
+   "when": "x.as_ar>=101"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 122,
+   "w": 240,
+   "h": 82,
+   "color": "#ff94a4",
+   "when": "x.as_ar>=151"
+  },
+  {
+   "type": "sprite",
+   "x": 12,
+   "y": 138,
+   "sprite": "nuvem0",
+   "size": 3,
+   "when": "!x.as_ar>=0"
+  },
+  {
+   "type": "sprite",
+   "x": 12,
+   "y": 138,
+   "sprite": "nuvem",
+   "size": 3,
+   "when": "x.as_ar>=0"
+  },
+  {
+   "type": "sprite",
+   "x": 33,
+   "y": 165,
+   "sprite": "mascara",
+   "size": 3,
+   "when": "x.as_ar>=101"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 132,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "AR",
+    "en": "AIR",
+    "es": "AIRE"
+   }
+  },
+  {
+   "type": "text",
+   "x": 228,
+   "y": 127,
+   "font": "bebas",
+   "size": 44,
+   "align": "right",
+   "color": "#14202e",
+   "text": "{x.as_ar}",
+   "overlay": true,
+   "when": "x.as_ar>=0"
+  },
+  {
+   "type": "text",
+   "x": 228,
+   "y": 134,
+   "font": "pixel",
+   "size": 4,
+   "align": "right",
+   "color": "#14202e",
+   "text": "--",
+   "when": "!x.as_ar>=0"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 180,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "SEM DADOS",
+    "en": "NO DATA",
+    "es": "SIN DATOS"
+   },
+   "when": "!x.as_ar>=0"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 180,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "BOM",
+    "en": "GOOD",
+    "es": "BUENO"
+   },
+   "when": "x.as_ar>=0"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 179,
+   "w": 130,
+   "h": 16,
+   "color": "#ffe48f",
+   "when": "x.as_ar>=51"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 180,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "MODERADO",
+    "en": "MODERATE",
+    "es": "MODERADO"
+   },
+   "when": "x.as_ar>=51"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 179,
+   "w": 130,
+   "h": 16,
+   "color": "#ffb987",
+   "when": "x.as_ar>=101"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 180,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "ATENCAO",
+    "en": "CAUTION",
+    "es": "CUIDADO"
+   },
+   "when": "x.as_ar>=101"
+  },
+  {
+   "type": "rect",
+   "x": 100,
+   "y": 179,
+   "w": 130,
+   "h": 16,
+   "color": "#ff94a4",
+   "when": "x.as_ar>=151"
+  },
+  {
+   "type": "text",
+   "x": 100,
+   "y": 180,
+   "font": "pixel",
+   "size": 2,
+   "color": "#14202e",
+   "text": {
+    "pt": "RUIM",
+    "en": "UNHEALTHY",
+    "es": "MALO"
+   },
+   "when": "x.as_ar>=151"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 204,
+   "w": 240,
+   "h": 36,
+   "color": "#14202e"
+  },
+  {
+   "type": "text",
+   "x": 12,
+   "y": 219,
+   "font": "pixel",
+   "size": 1,
+   "color": "#aeb9cf",
+   "text": "OPEN-METEO"
+  },
+  {
+   "type": "text",
+   "x": 228,
+   "y": 215,
+   "font": "pixel",
+   "size": 2,
+   "align": "right",
+   "color": "#f4f6ff",
+   "text": "{HH}:{MM}"
+  }
+ ]
+}
