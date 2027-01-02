@@ -784,6 +784,60 @@ static int testSemClima() {
   return fails;
 }
 
+// Texto que corre (fonte pixel com "scroll"): anda e volta, nunca sai da janela, texto que cabe fica parado e o desenho
+// incremental é igual ao completo, com e sem as faixas do overlay e nos três alinhamentos.
+static int testTextoCorre() {
+  int fails = 0;
+  char err[96];
+  static const char *const AL[3] = {"left", "center", "right"};
+  static const int X[3] = {40, 105, 170};  // a mesma janela: 40 a 169
+  for (int ov = 0; ov < 2; ov++)
+    for (int a = 0; a < 3; a++)
+      for (int cabe = 0; cabe < 2; cabe++) {
+        std::string js = std::string(R"({"format":2,"bg":"#102030","layers":[{"type":"rect","x":0,"y":96,"w":240,"h":30,"color":"#203040"},)") +
+                         (ov ? R"({"type":"text","x":20,"y":20,"font":"outfit","size":50,"overlay":true,"text":"{HH}:{MM}"},)" : "") +
+                         R"({"type":"text","y":100,"font":"pixel","size":2,"scroll":130,"color":"#ffffff","align":")" + AL[a] + R"(","x":)" + std::to_string(X[a]) +
+                         R"(,"text":")" + (cabe ? "CURTO" : "UMA FRASE LONGA QUE NAO CABE") + R"("}]})";
+        if (!facePackLoad((char *)js.c_str(), js.size(), err, sizeof err)) { printf("texto que corre: recusado (%s)\n", err); return 1; }
+        Frame *inc = new Frame(), *fresh = new Frame();
+        UiState s = base(14, 37, 0);
+        s.theme = THEME_PACK;
+        s.ms = 0;
+        uiBegin(inc);
+        facePackRender(s, true);
+        int diff = 0, fora = 0, mudou = 0;
+        uint16_t ini[240 * 30], fundo = uiRgb(0x20, 0x30, 0x40);
+        memcpy(ini, inc->px + 96 * 240, sizeof ini);
+        for (int k = 1; k <= 300; k++) {
+          s.ms = k * 70;
+          uiBegin(inc);
+          facePackRender(s, false);
+          uiBegin(fresh);
+          facePackRender(s, true);
+          if (memcmp(inc->px, fresh->px, sizeof inc->px)) diff++;
+          if (memcmp(ini, inc->px + 96 * 240, sizeof ini)) mudou++;
+          for (int y = 96; y < 126; y++)
+            for (int x = 0; x < 240; x++)
+              if ((x < 40 || x >= 170) && inc->px[y * 240 + x] != fundo) fora++;
+        }
+        if (diff || fora || (cabe ? mudou != 0 : mudou < 100 || mudou == 300)) {
+          printf("texto que corre FALHOU (%s, overlay %d, cabe %d): %d diferentes, %d px fora, mudou em %d de 300\n", AL[a], ov, cabe, diff, fora, mudou);
+          fails++;
+        }
+        facePackUnload();
+        delete inc;
+        delete fresh;
+      }
+  for (const char *ruim : {R"("font":"outfit","scroll":100)", R"("font":"pixel","scroll":7)", R"("font":"pixel","scroll":241)", R"("font":"pixel","scroll":"x")"}) {
+    std::string js = std::string(R"({"format":1,"layers":[{"type":"text","text":"A",)") + ruim + "}]}";
+    err[0] = 0;
+    if (facePackLoad((char *)js.c_str(), js.size(), err, sizeof err) || !strstr(err, "scroll")) { printf("texto que corre: %s devia ser recusado (%s)\n", ruim, err); fails++; }
+    facePackUnload();
+  }
+  if (!fails) printf("texto que corre: ok (ida e volta dentro da janela, texto curto parado, incremental igual ao completo em 12 casos)\n");
+  return fails;
+}
+
 // Texto "overlay" sobre sprites (formato 2): o desenho incremental (só o que mudou, em faixas) fica igual ao completo quadro
 // a quadro, e os dígitos misturam a borda com o fundo. "world3d" (retirado da 1.26.0) é recusado com mensagem: um pacote
 // de terceiros com cena 3D não pode ser aceito pela metade.
@@ -2391,6 +2445,7 @@ int main() {
   fails += testSpriteOracle(2000, 16, 10, 2);
   fails += testOverlay();
   fails += testMenosFontes();
+  fails += testTextoCorre();
   fails += testMetaLonga();
   fails += testAlemao();
   fails += testRusso();

@@ -869,6 +869,32 @@ void uiClipEnd() {
   G = realG;
 }
 
+// Janela dentro do que já está sendo desenhado (direto, com recorte ou em faixa): só estreita o recorte, e o end
+// devolve tudo como estava. false = nada da janela aparece agora (e não há o que devolver).
+bool uiWindowBegin(UiWindow &w, int x0, int y0, int x1, int y1) {
+  const UiClip c = uiClip.on ? uiClip : UiClip{true, 0, 0, 240, 240};
+  if (x0 < c.x0) x0 = c.x0;
+  if (y0 < c.y0) y0 = c.y0;
+  if (x1 > c.x1) x1 = c.x1;
+  if (y1 > c.y1) y1 = c.y1;
+  if (x0 >= x1 || y0 >= y1) return false;
+  w = {G, clipGfx.t, uiClip};
+  if (!uiClip.on) realG = G;
+  uiClip = {true, (int16_t)x0, (int16_t)y0, (int16_t)x1, (int16_t)y1};
+  if (G != &clipGfx) {
+    clipGfx.t = G;
+    clipGfx.setTextWrap(false);
+    G = &clipGfx;
+  }
+  return true;
+}
+
+void uiWindowEnd(const UiWindow &w) {
+  G = w.g;
+  clipGfx.t = w.t;
+  uiClip = w.c;
+}
+
 // ---------- desenho fora da tela (uiOffscreen) ----------
 // Sem frame buffer (240x240 x 2 bytes não cabe na RAM): G passa a ser esta faixa de memória, que
 // recorta tudo para (bx, by, bw, bh). Os blits (fontes vetoriais, imagens) também caem nela.
