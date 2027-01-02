@@ -448,6 +448,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert.strictEqual(mkLg('ko')({ cfg: { lang: 6, lp: { c: 'tr' } } }), 8);
   assert.strictEqual(mkLg('tr')({ cfg: { lang: 6 } }), 8);
   assert.deepStrictEqual([mkLg()({ cfg: { lang: 6, lp: { c: 'zh' } } }), mkLg('zh')({ cfg: { lang: 6, lp: { c: 'ko' } } }), mkLg('ko')({ cfg: { lang: 6 } }), mkLg()({ cfg: { lang: 6 } }), mkLg('ko')({ cfg: { lang: 4 } }), mkLg()({ cfg: { lang: 0 } })], [6, 7, 7, 1, 4, 0]);
+  // pacote que este painel não conhece (de uma versão mais nova): inglês, mesmo com outra escolha guardada
+  assert.deepStrictEqual([mkLg()({ cfg: { lang: 6, lp: { c: 'xx' } } }), mkLg('ko')({ cfg: { lang: 6, lp: { c: 'xx' } } })], [1, 1]);
   const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
   assert.deepStrictEqual(dict['Reads'], ['Lê', 'Lee']);
   console.log('painel: miniapp reserva capa no site antes do catálogo, mostrador comum não; tira some no erro e "Reads" está traduzido');
