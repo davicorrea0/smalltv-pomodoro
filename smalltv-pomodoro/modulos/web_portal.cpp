@@ -544,15 +544,15 @@ static void sendState() {
     j += F(",\"city\":\"");
     jsonEscapeAppend(j, cfg.city);
     {
-      char cb[256];
+      char cb[304];
       snprintf_P(cb, sizeof cb,
-                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u"),
+                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u,\"rk\":%u"),
                  cfg.bgr, cfg.invert, cfg.flip, cfg.vcom, (unsigned)wifiDowngrades,
                  timeGuard.confirmed ? 1u : 0u, (unsigned)timeGuard.undone,
                  cfg.theme == THEME_PACK ? cfg.facePkg : "",
                  cfg.dailyGoal, cfg.activity, cfg.lang, cfg.nightSun, cfg.warm,
                  cfg.lcdGreen, cfg.animOff, cfg.focusHide, cfg.alexa, cfg.rotMin,
-                 cfg.albumClock, cfg.albumInfo);
+                 cfg.albumClock, cfg.albumInfo, cfg.rank == RANK_SIM ? 1u : cfg.rank == RANK_NAO ? 2u : 0u);
       j += cb;
       if (langPackOn()) {  // pacote de idioma aberto: o painel compara o CRC com o do site e oferece atualizar
         char lp[40];
@@ -1241,7 +1241,8 @@ void setupWeb() {
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
     static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
-    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15};
+    static const char Q16[] PROGMEM = "rk";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16};
     cfg.work = argRange(F("work"), cfg.work, 1, 99);
     cfg.shortBreak = argRange(F("short"), cfg.shortBreak, 1, 99);
     cfg.longBreak = argRange(F("long"), cfg.longBreak, 1, 99);
@@ -1301,6 +1302,10 @@ void setupWeb() {
     uint8_t focusHide = argRange(FPSTR(Q15), cfg.focusHide, 0, 1);
     if (focusHide != cfg.focusHide) uiInvalidate();  // a contagem de focos e a umidade trocam na hora
     cfg.focusHide = focusHide;
+    if (server.hasArg(FPSTR(Q16))) {
+      uint8_t rk = argRange(FPSTR(Q16), 0, 0, 2);
+      cfg.rank = rk == 1 ? RANK_SIM : rk == 2 ? RANK_NAO : 0;
+    }
     cfg.rotMin = argRange(FPSTR(Q10), cfg.rotMin, 0, 240);
     cfg.alexa = argRange(FPSTR(Q9), cfg.alexa, 0, 1);
     alexaBegin();  // ligada agora: começa a responder à descoberta sem reiniciar

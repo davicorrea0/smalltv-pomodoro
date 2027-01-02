@@ -138,7 +138,7 @@ void loadSettings() {
   if (cfg.albumShuffle != ALBUM_SHUFFLE_ON) cfg.albumShuffle = 0;
   if (cfg.animOff > 1) cfg.animOff = 0;
   if (cfg.focusHide > 1) cfg.focusHide = 0;
-  cfg.spi80 = 0;  // quem ligou no teste volta aos 40 MHz
+  if (cfg.rank != RANK_SIM && cfg.rank != RANK_NAO) cfg.rank = 0;  // inclui o 1 de quem ligou os 80 MHz no teste
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip
   // na primeira vez (ou se a memória tiver lixo) e mostrada na tela quando a rede está no ar

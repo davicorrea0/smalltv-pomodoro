@@ -258,13 +258,15 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
   {  // ranking: só conta com o sim, uma vez por mostrador por dia; GPC, DNT e catálogo de teste nem perguntam
     const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// mudar de ideia', i)) + ';return{rankPref,rankConta}';
-    const mk = (ls, nav, cai) => { const p = []; return { p, ...new Function('localStorage', 'navigator', 'fetch', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }) } };
-    const a = mk({}, {}); assert.strictEqual(a.rankPref(), ''); assert.strictEqual(a.rankPref('0'), '0'); assert.strictEqual(a.rankPref('1'), '1');
+    const mk = (ls, nav, cai, rk = 0) => { const p = [], g = [], st = { cfg: { rk } }; return { p, g, st, ...new Function('localStorage', 'navigator', 'fetch', 'st', 'save', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }, st, o => { g.push(o.rk); return Promise.reject(1) }) } };
+    const a = mk({}, {}); assert.strictEqual(a.rankPref(), 0); assert.strictEqual(a.rankPref(2), 2); assert.strictEqual(a.rankPref(1), 1);
+    assert.deepStrictEqual(a.g, [2, 1], 'ranking: a resposta vai para o relógio'); assert.strictEqual(mk({}, {}, false, 1).rankPref(), 1);
+    const velho = mk({}, {}); delete velho.st.cfg.rk; assert.strictEqual(velho.rankPref(), 'x', 'ranking: firmware sem rk não pergunta');
     a.rankConta('koi'); a.rankConta('koi'); a.rankConta('duna');
     assert.deepStrictEqual(a.p.map(x => x[0].split('/').pop()), ['koi.txt', 'duna.txt'], 'ranking: um por mostrador por dia');
     assert(a.p.every(([u, o]) => u.startsWith('https://github.com/davicorrea0/smalltv-pomodoro/releases/download/contador-mostradores/') && o.credentials == 'omit' && o.referrerPolicy == 'no-referrer' && o.mode == 'no-cors'));
     const v = mk({ rankd: JSON.stringify({ d: '2020-01-01', i: ['koi'] }) }, {}, true); v.rankConta('koi'); assert.strictEqual(v.p.length, 1, 'ranking: outro dia conta, e GitHub fora do ar não quebra');
-    for (const [ls, nav] of [[{}, { globalPrivacyControl: true }], [{}, { doNotTrack: '1' }], [{ catalog: 'x' }, {}], [{ site: 'x' }, {}], [null, {}]]) assert.strictEqual(mk(ls, nav).rankPref('1'), 'x');
+    for (const [ls, nav] of [[{}, { globalPrivacyControl: true }], [{}, { doNotTrack: '1' }], [{ catalog: 'x' }, {}], [{ site: 'x' }, {}], [null, {}]]) assert.strictEqual(mk(ls, nav).rankPref(1), 'x');
     const ligacao = [...html.matchAll(/rankConta\(|rankAsk\(/g)].length;
     assert.strictEqual(ligacao, 5, 'ranking: só a ficha da galeria conta (arquivo, editor e backup não)');
     assert.strictEqual(html.split("t('Count in the ranking')").length, 1, 'ranking: a ficha do mostrador não repete a opção');

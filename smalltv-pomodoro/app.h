@@ -79,7 +79,8 @@ struct Settings {
   uint8_t fahr;         // 1 = temperaturas em °F; lixo vira 0
   uint8_t rainAlert;    // 1 = avisa na tela quando vai chover na próxima hora; lixo vira 1
   uint8_t beta;         // 1 = o painel oferece também as versões de teste (firmware/beta.json); lixo vira 0
-  uint8_t spi80;        // reservado: era a opção de 80 MHz de um teste (o ST7789 não aguenta e a imagem vira lixo); sempre 0
+  uint8_t rank;         // resposta à pergunta do ranking no painel: RANK_SIM, RANK_NAO ou 0 (não respondida); lixo vira 0. Era o spi80 de um
+                        // teste (1.23.0), que as versões antigas zeram ao ligar: por isso nunca gravar 1 aqui
   uint8_t warm;         // cor quente à noite: 0 = desligada, 1..100 = quanto do azul sai (gama digital do ST7789V); lixo vira 0
   uint8_t lcdGreen;     // 1 = tom verde de LCD antigo nos mostradores LCD retrô, Previsão LCD, Mundo e Mundo relógio (warm.h); lixo vira 1
   uint8_t cycles;       // focos por sessão; 0 = sem fim; lixo vira 0
@@ -91,6 +92,8 @@ struct Settings {
 };
 static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
+const uint8_t RANK_SIM = 0xA1, RANK_NAO = 0xA2;
+static_assert(offsetof(Settings, rank) + 1 == offsetof(Settings, warm), "rank mudou de lugar: unidades atualizadas leriam outro byte");
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
