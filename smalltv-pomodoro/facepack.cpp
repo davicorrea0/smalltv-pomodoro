@@ -36,7 +36,7 @@ static const char MOODS[] PROGMEM = "feliz\0dormindo\0focado\0relax\0comemorando
 // chaves das camadas lidas no formato 2 (filtro da carga, sem "text", "file" e "motion", lidos à parte); fora da função-modelo, senão o PROGMEM não vale
 static const char LAYER_KEYS[] PROGMEM = "type\0x\0y\0w\0h\0r\0max\0x2\0y2\0len\0tail\0count\0size\0font\0align\0when\0mood\0value\0"
     "color\0color2\0track\0off\0stroke\0bg\0glow\0spread\0base\0pulse\0sprite\0overlay\0fps\0"
-    "period\0";
+    "period\0scroll\0";
 static const int32_t C_NONE = -1, C_ACCENT = -2;
 // Formato 2 (1.26.0): até 16 quadros e 8.192 B crus, "motion" e "overlay". O formato 1 continua com 8 quadros
 // e 6.144 B, e o firmware recusa no formato 1 o que só o 2 tem (a 1.25.0 recusaria o pacote com outra mensagem).
@@ -746,6 +746,15 @@ static bool loadFrom(In &in, Rew rewind, size_t size, char *err, size_t errLen) 
       facePackUnload();
       return false;
     }
+    if (L.type == L_TEXT) {
+      const int sc = l[JK("scroll")] | 0;
+      if (L.font == F_PIXEL) L.w = sc;  // na fonte pixel o "w" não vale nada
+      if (!l[JK("scroll")].isNull() && (L.font != F_PIXEL || sc < 8 || sc > 240)) {
+        snprintf_P(err, errLen, PSTR("camada %d: \"scroll\" so em texto pixel, de 8 a 240"), nLay + 1);
+        facePackUnload();
+        return false;
+      }
+    }
     if (l[JK("overlay")] | false) {  // dígitos com borda suave por cima do que já está desenhado, sem fundo
       if (L.type != L_TEXT || (L.font != F_BEBAS && L.font != F_OUTFIT && L.font != F_RIGHTEOUS)) {
         snprintf_P(err, errLen, PSTR("camada %d: \"overlay\" so em texto bebas, outfit ou righteous"), nLay + 1);
@@ -1221,6 +1230,18 @@ static int fontHeight(const Layer &L) {
   }
 }
 
+// Texto que corre: fonte pixel com "scroll" (a largura da janela) e maior que ela vai de um lado ao outro, com pausa nas pontas.
+// Passos de 2 px, recortado na janela. Firmware antigo ignora o "scroll" e mostra o texto parado. A largura fica em L.w.
+static int scrollDx(const Layer &L, const UiState &s, int w) {
+  const int over = w - L.w;
+  if (L.font != F_PIXEL || L.w <= 0 || over <= 0) return 0;
+  const uint32_t go = over * 33u, rest = 1500;
+  uint32_t t = s.ms % (2 * (go + rest));
+  if (t >= go + rest) t = t < 2 * go + rest ? 2 * go + rest - t : 0;
+  else if (t > go) t = go;
+  return (int)(t / 33u) & ~1;
+}
+
 // ---------- caixa, assinatura e desenho de cada camada ----------
 static uint32_t fnv(uint32_t h, const void *data, size_t n) {
   const uint8_t *b = (const uint8_t *)data;
@@ -1247,6 +1268,10 @@ static Box measure(const Layer &L, const UiState &s, const char *txt) {
     case L_TEXT: {
       int w = runText(L, txt, 0, 0, false, 0, C_NONE), h = fontHeight(L);
       int x = L.align == A_CENTER ? L.x - w / 2 : L.align == A_RIGHT ? L.x - w : L.x;
+      if (L.font == F_PIXEL && L.w > 0 && w > L.w) {  // a janela do texto que corre
+        x = L.align == A_CENTER ? L.x - L.w / 2 : L.align == A_RIGHT ? L.x - L.w : L.x;
+        w = L.w;
+      }
       int pad = (L.font == F_GEO ? (L.w > 0 ? L.w : L.size / 10 + 2) : 2) + (L.gl ? L.gs : 0);
       // maiúscula com sinal na fonte pixel: o sinal fica acima da célula e a caixa sobe junto (redesenho sem resto)
       const int acima = L.font == F_PIXEL && textSinalAcima(txt) ? UTF8_SINAL_ACIMA * L.size : 0;
@@ -1319,6 +1344,7 @@ static uint32_t signature(const Layer &L, const UiState &s, char *txt, size_t n)
     case L_TEXT: {
       resolve(L, s, txt, n);
       h = fnv(h, txt, strlen(txt));
+      if (L.w > 0 && L.font == F_PIXEL) { int d = scrollDx(L, s, runText(L, txt, 0, 0, false, 0, C_NONE)); h = fnv(h, &d, sizeof d); }
       if (L.gl) { uint8_t g = glowLevel(L, s); h = fnv(h, &g, 1); }  // o pulso redesenha só a área do texto
       break;
     }
@@ -1406,6 +1432,14 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
     case L_TEXT: {
       int w = runText(L, txt, 0, 0, false, 0, C_NONE);
       int x = L.align == A_CENTER ? L.x - w / 2 : L.align == A_RIGHT ? L.x - w : L.x;
+      if (L.font == F_PIXEL && L.w > 0 && w > L.w) {
+        x = L.align == A_CENTER ? L.x - L.w / 2 : L.align == A_RIGHT ? L.x - L.w : L.x;
+        UiWindow win;
+        if (!uiWindowBegin(win, x, L.y - 4 * L.size, x + L.w, L.y + fontHeight(L) + L.size)) break;
+        runText(L, txt, x - scrollDx(L, s, w), L.y, true, c1, L.c2);
+        uiWindowEnd(win);
+        break;
+      }
       if (L.gl) {  // anéis de fora para dentro, cada um mais forte que o anterior
         static const int8_t D[8][2] PROGMEM = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
         int a = 96 + glowLevel(L, s) * 20;

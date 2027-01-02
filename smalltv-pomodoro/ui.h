@@ -113,6 +113,9 @@ struct UiClip { bool on; int16_t x0, y0, x1, y1; };
 extern UiClip uiClip;
 void uiClipBegin(int x0, int y0, int x1, int y1);
 void uiClipEnd();
+struct UiWindow { Adafruit_GFX *g, *t; UiClip c; };
+bool uiWindowBegin(UiWindow &w, int x0, int y0, int x1, int y1);
+void uiWindowEnd(const UiWindow &w);
 // Desenha a área (x, y, w, h) fora da tela, em faixas de alguns KB, e manda cada faixa pronta para a
 // tela de uma vez: a tela nunca mostra o fundo apagado entre o "limpar" e o "desenhar de novo" (o que
 // piscava nos ponteiros). draw(ctx) desenha a cena inteira em G, que recorta para a faixa da vez; pode

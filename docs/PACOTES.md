@@ -209,7 +209,7 @@ diferentes por pacote em `when`/`value`/`max` (a mesma usada em várias camadas,
 | `rect` | `x`, `y`, `w`, `h`, `r` (cantos), `color` (preenchimento), `stroke` (contorno) |
 | `circle` | `x`, `y` (centro), `r`, `color`, `stroke` |
 | `line` | `x`, `y`, `x2`, `y2`, `size` (espessura), `color` |
-| `text` | `x`, `y`, `text`, `font`, `size`, `align` (`left`/`center`/`right`; `x` é o ponto de alinhamento), `color`, e conforme a fonte `off` ou `bg`; opcionais `glow`, `pulse`, `spread`, `base` (veja "Brilho pulsante") |
+| `text` | `x`, `y`, `text`, `font`, `size`, `align` (`left`/`center`/`right`; `x` é o ponto de alinhamento), `color`, e conforme a fonte `off` ou `bg`; opcionais `glow`, `pulse`, `spread`, `base` (veja "Brilho pulsante"). Na fonte `pixel`, `scroll` é a largura da janela em pixels (8 a 240): o texto que não cabe nela corre de um lado ao outro, com pausa nas pontas (firmware 1.28.3+; nos anteriores fica parado e pode passar da janela) |
 | `sprite` | `x`, `y`, `sprite` (nome em `sprites`), `size` (ampliação inteira) |
 | `mascot` | o tomate do projeto: `x`, `y`, `size`, `mood`: `auto` (dorme à noite, guarda-chuva na chuva, comemora a meta, cachecol no frio, óculos no calor), `feliz`, `dormindo`, `focado`, `relax`, `comemorando`, `guarda-chuva`, `cachecol`, `oculos` |
 | `plant` | a planta do tomate, que cresce com a sequência (semente, broto, flor, tomate verde, maduro, dourado com 7+ dias): `x`, `y`, `size` (ampliação do desenho de 16×16) (requer firmware 1.8.0+) |
