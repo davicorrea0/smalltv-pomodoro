@@ -494,6 +494,7 @@ void uiInvalidate() {
   screen = -1;
   slideOn = false;
 }
+bool uiNeedsFull() { return screen < 0; }
 static int8_t slidePrev = -1;  // mostrador que estava na tela quando pediram a troca animada
 void uiInvalidateSlide() {
   bool was = screen >= 0 && screen < THEME_COUNT;
@@ -516,16 +517,18 @@ static const uint8_t DM[11][7] PROGMEM = {
 // (traço contínuo); com drawOff, as apagadas recebem "off" (a cor do fundo), o que
 // substitui o dígito anterior sem limpar a área antes (sem flicker).
 void dmDigit(int x, int y, int d, int p, uint16_t on, uint16_t off, bool drawOff) {
+  G->startWrite();
   for (int row = 0; row < 7; row++) {
     uint8_t bits = d < 0 ? 0 : pgm_read_byte(&DM[d][row]);
     for (int col = 0; col < 5;) {
       bool lit = bits & (0x10 >> col);
       int run = 1;  // junta células vizinhas iguais num retângulo só (menos chamadas SPI)
       while (col + run < 5 && (bool)(bits & (0x10 >> (col + run))) == lit) run++;
-      if (lit || drawOff) G->fillRect(x + col * p, y + row * p, run * p, p, lit ? on : off);
+      if (lit || drawOff) G->writeFillRect(x + col * p, y + row * p, run * p, p, lit ? on : off);
       col += run;
     }
   }
+  G->endWrite();
 }
 
 
@@ -747,13 +750,15 @@ void uiSprite(const UiSprite *sp, int x, int y, uint8_t sc, uint8_t frame, int32
   memcpy_P(&s, sp, sizeof s);
   const uint8_t *px = s.px + (frame % s.frames) * ((s.w * s.h + 1) / 2);
   auto at = [&](int i) { uint8_t b = pgm_read_byte(px + i / 2); return i & 1 ? b & 15 : b >> 4; };
+  G->startWrite();
   for (int r = 0; r < s.h; r++)
     for (int c = 0; c < s.w;) {
       int i = r * s.w + c, v = at(i), run = 1;  // junta pixels vizinhos iguais num retângulo só
       while (c + run < s.w && at(i + run) == v) run++;
-      if (v || bg >= 0) G->fillRect(x + c * sc, y + r * sc, run * sc, sc, v ? pgm_read_word(s.pal + v - 1) : (uint16_t)bg);
+      if (v || bg >= 0) G->writeFillRect(x + c * sc, y + r * sc, run * sc, sc, v ? pgm_read_word(s.pal + v - 1) : (uint16_t)bg);
       c += run;
     }
+  G->endWrite();
 }
 
 uint8_t uiSpriteFrame(const UiSprite *sp, uint32_t ms) {
@@ -801,6 +806,7 @@ static void notifyLcdView(bool lcd) {
 }
 uint32_t (*uiMillis)() = nullptr;    // relógio em ms (firmware: millis); sem ele, passos fixos de 20 ms
 void (*uiBlit)(int16_t, int16_t, uint16_t *, int16_t, int16_t) = nullptr;
+void (*uiBlitSwap)(int16_t, int16_t, uint16_t *, int16_t, int16_t) = nullptr;
 
 // ---------- rolagem vertical por hardware (ver ui.h) ----------
 void (*uiScrollHw)(int16_t, int16_t) = nullptr;
@@ -1019,7 +1025,8 @@ bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx) {
     G = g0;
     offscreen = false;
     uiClip = c0;
-    rawBlit(x, sy, offBuf, w, sh);
+    if (uiBlitSwap) uiBlitSwap(x, sy, offBuf, w, sh);
+    else rawBlit(x, sy, offBuf, w, sh);
     if (uiFrameHook) uiFrameHook();  // cede tempo ao Wi-Fi entre as faixas
   }
   return true;
@@ -1370,6 +1377,28 @@ static void ringDot(int deg, uint16_t c) {
   G->fillCircle(AX + cosf(a) * 110, AY + sinf(a) * 110, 6, c);
 }
 
+// Trilho completo do anel em scanlines (substitui 360 círculos sobrepostos / ~4.600 transações SPI).
+static void ringTrack(uint16_t c) {
+  const int R = 110, W = 6, RO = R + W, RI = R - W;
+  const int RO2 = RO * RO, RI2 = RI * RI;
+  G->startWrite();
+  for (int dy = -RO; dy <= RO; dy++) {
+    int y = AY + dy;
+    int ox = (int)sqrtf((float)(RO2 - dy * dy));
+    if (dy >= -RI && dy <= RI) {
+      int ix = (int)sqrtf((float)(RI2 - dy * dy));
+      int lw = ox - ix;
+      if (lw > 0) {
+        G->writeFillRect(AX - ox, y, lw, 1, c);
+        G->writeFillRect(AX + ix + 1, y, lw, 1, c);
+      }
+    } else {
+      G->writeFillRect(AX - ox, y, 2 * ox + 1, 1, c);
+    }
+  }
+  G->endWrite();
+}
+
 void uiRenderPomodoro(const UiState &s) {
   TimeLayout pomo;
   memcpy_P(&pomo, &TL_POMO, sizeof pomo);
@@ -1379,7 +1408,7 @@ void uiRenderPomodoro(const UiState &s) {
   // anel: trilho apagado + progresso na cor da fase, desenhado só no trecho novo (totalMs <= 99 min cabe em 32 bits x 360)
   int target = (s.totalMs && s.remainingMs < s.totalMs) ? (int)((uint32_t)(s.totalMs - s.remainingMs) * 360u / s.totalMs) : 0;
   if (full || target < lastRing) {
-    for (int d = 0; d < 360; d += 1) ringDot(d, DIM);
+    ringTrack(DIM);
     lastRing = 0;
     ringDot(0, col);
   }
@@ -1496,9 +1525,16 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
     const int box = 123, scale = 3, quiet = 4, modules = qrcodegen_getSize(qr);
     int side = (modules + 2 * quiet) * scale, x0 = 10 + (box - side) / 2, y0 = 96 + (box - side) / 2;
     G->fillRect(x0, y0, side, side, 0xFFFF);
+    G->startWrite();
     for (int y = 0; y < modules; y++)
-      for (int x = 0; x < modules; x++)
-        if (qrcodegen_getModule(qr, x, y)) G->fillRect(x0 + (x + quiet) * scale, y0 + (y + quiet) * scale, scale, scale, 0);
+      for (int x = 0; x < modules; ) {
+        if (!qrcodegen_getModule(qr, x, y)) { x++; continue; }
+        int run = 1;
+        while (x + run < modules && qrcodegen_getModule(qr, x + run, y)) run++;
+        G->writeFillRect(x0 + (x + quiet) * scale, y0 + (y + quiet) * scale, run * scale, scale, 0);
+        x += run;
+      }
+    G->endWrite();
   } else {
     textC(71, 140, 1, MUTED, tr("Use os dados", "Use the details", "Usa los datos"));
     textC(71, 152, 1, MUTED, tr("ao lado", "on the right", "de al lado"));
@@ -1591,13 +1627,16 @@ void uiVcomTest(uint8_t vcom, bool full) {
     screen = SCR_VCOM;
     G->fillScreen(BG);
     textC(120, 6, 1, TEXT, tr("ANTI-FANTASMA", "ANTI-GHOSTING", "ANTIFANTASMA"));
+    uint16_t *row = uiRowBuf();
     for (int q = 0; q < 4; q++) {
       const int x0 = 8 + (q % 2) * 116, y0 = 40 + (q / 2) * 92;
-      for (int y = 0; y < 84; y++)
+      for (int y = 0; y < 84; y++) {
         for (int x = 0; x < 108; x++) {
           bool on = q == 0 ? ((x + y) & 1) : q == 1 ? (y & 1) : q == 2 ? (x & 1) : true;
-          if (on) G->drawPixel(x0 + x, y0 + y, GRAY);
+          row[x] = on ? GRAY : BG;
         }
+        blit(x0, y0 + y, row, 108, 1);
+      }
     }
     textC(120, 218, 1, MUTED, tr("mova até a estampa parar", "move until the pattern stops", "mueve hasta que no tiemble"));
     textC(120, 228, 1, MUTED, tr("de tremer", "flickering", "el patrón"));

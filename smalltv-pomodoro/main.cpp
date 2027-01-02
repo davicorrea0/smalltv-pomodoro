@@ -33,10 +33,65 @@
 #include "modulos/wifi_manager.cpp"
 #include "modulos/web_portal.cpp"
 
+// Diagnóstico de fonte/cabo USB ruim: opt-in (-DSMALLTV_ADC_VCC) até confirmar na placa física
+// que o pino ADC (TOUT) do SmallTV Ultra está flutuante.
+#ifdef SMALLTV_ADC_VCC
+ADC_MODE(ADC_VCC);
+uint16_t bootVccMv = 0;
+#endif
+
+// ---------- energia dinâmica da CPU (80 <-> 160 MHz) ----------
+// Sobrescreve o hook fraco do core 3.1.2 para que o loop não force 160 MHz em toda volta.
+extern "C" void preloop_update_frequency() {}
+
+static uint8_t curCpuMhz = 0;
+static uint32_t cpuBoostUntil = 0;
+static bool cpuBoostOn = false;
+
+static void setCpuFreq(uint8_t mhz) {
+  if (mhz == curCpuMhz) return;
+  if (system_update_cpu_freq(mhz)) curCpuMhz = mhz;
+}
+
+void cpuBoost(uint32_t holdMs) {
+  setCpuFreq(160);
+  uint32_t until = millis() + holdMs;
+  if (!cpuBoostOn || (int32_t)(until - cpuBoostUntil) > 0) cpuBoostUntil = until;
+  cpuBoostOn = true;
+}
+
+// ---------- taxa de atualização adaptativa (FRCTRL2 0xC6) e anti-retenção ----------
+static constexpr uint8_t FR_FAST = 0x09;  // ~75 Hz: GIF / Q565 anim / rolagem por hardware
+static constexpr uint8_t FR_NORM = 0x0F;  // 60 Hz: boot, teste VCOM e cores
+static constexpr uint8_t FR_CALM = 0x17;  // ~48 Hz: relógio estático / foto parada
+static uint8_t curFr = FR_NORM;
 static bool tftAsleep = false;
 static uint32_t tftSleepAt = 0;
+static uint32_t darkWashStart = 0, lastWashAt = 0, lastWashStep = 0;
+static bool darkWashInv = false;
+static uint8_t burnShift = 0;
+static uint32_t burnShiftAt = 0;
+
+static void setRefresh(uint8_t fr) {
+  if (!tftReady || tftAsleep || fr == curFr) return;
+  curFr = fr;
+  tft.sendCommand(0xC6, &fr, 1);
+}
+
+static void tftScroll(int16_t rows, int16_t offset);
+
+static void tftSetShift(uint8_t px) {
+  if (px == burnShift) return;
+  burnShift = px;
+  if (!uiScrollActive()) tftScroll(px ? 320 : 0, px);
+}
 
 void tftWake() {
+  if (darkWashStart) {
+    darkWashStart = 0;
+    darkWashInv = false;
+    tft.invertDisplay(cfg.invert);
+  }
   if (!tftAsleep || !tftReady) return;
   uint32_t el = millis() - tftSleepAt;
   if (el < 120) delay(120 - el);  // ST7789V: mínimo de 120 ms após SLPIN antes de SLPOUT
@@ -45,9 +100,12 @@ void tftWake() {
   tft.sendCommand(ST77XX_DISPON);
   tftAsleep = false;
   tftSleepAt = millis();
+  curFr = 0xFF;
+  burnShift = 0;
   warmSent = -1;
   warmFlush();
   uiInvalidate();
+  viewUntil = 0;
 }
 
 static void tftSleepSync() {
@@ -56,34 +114,95 @@ static void tftSleepSync() {
     return;
   }
   if (!tftReady || tftAsleep || vcomTestUntil || colorTestUntil) return;
-  if ((uint32_t)(millis() - tftSleepAt) < 120) return;  // mínimo entre SLPOUT e SLPIN
+  if (inAlbum) stopAlbum();
+  uint32_t now = millis();
+  // "Lavagem" silenciosa anti-retenção (1,6 s com backlight já apagado), no máx. 1x por hora.
+  if (!darkWashStart && (!lastWashAt || (uint32_t)(now - lastWashAt) >= 3600000UL)) {
+    tftSetShift(0);
+    darkWashStart = now | 1;
+    lastWashStep = now;
+    darkWashInv = false;
+  }
+  if (darkWashStart) {
+    if ((uint32_t)(now - darkWashStart) < 1600UL) {
+      if ((uint32_t)(now - lastWashStep) >= 100UL) {
+        lastWashStep = now;
+        darkWashInv = !darkWashInv;
+        tft.invertDisplay(darkWashInv);
+      }
+      return;
+    }
+    darkWashStart = 0;
+    darkWashInv = false;
+    tft.invertDisplay(cfg.invert);
+    lastWashAt = now | 1;
+  }
+  if ((uint32_t)(now - tftSleepAt) < 120) return;  // mínimo entre SLPOUT e SLPIN
+  tftSetShift(0);
   tft.sendCommand(ST77XX_DISPOFF);
   tft.sendCommand(ST77XX_SLPIN);
   tftAsleep = true;
-  tftSleepAt = millis();
+  tftSleepAt = now;
 }
 
 Adafruit_ST7789 tft(-1, PIN_DC, PIN_RST);
 
-// Linhas de pixels para a tela. A Adafruit GFX 1.13 manda cada linha pelo SPI.writeBytes, que lê a
-// memória de 4 em 4 bytes: com a linha num endereço que não é múltiplo de 4 (texto da fonte vetorial,
-// recortes, faixas de largura ímpar) o ESP8266 dá exceção de alinhamento e reinicia (issue #4).
-// Toda linha passa por aqui: desalinhada, vai por uma cópia alinhada.
-// A cópia alinhada usa uiRowBuf(), o mesmo buffer do gifDraw e do Flip (nunca em uso ao mesmo tempo): quem já
-// o entrega alinhado nem é copiado. Um buffer só em vez de três (RAM fixa).
-void tftPixels(uint16_t *px, int n) {
-  if (!((uintptr_t)px & 3)) {
-    tft.writePixels(px, n);
-    return;
-  }
+// FIFO assíncrona de 64 bytes (SPI1W0..15): empacota/faz swap dos próximos 32 pixels enquanto o hardware
+// transmite os 64 bytes anteriores a 40 MHz (~12,8 us = ~2.048 ciclos de CPU a 160 MHz). Aceita px alinhado em 2 ou 4 B.
+static void spiWritePixelsFast(const uint16_t *px, int n, bool swapLe) {
+  if (n <= 0) return;
+  uint32_t lastBits = 0;
+  uint32_t blk[16];
+  const uint32_t u1Mask = ~(((uint32_t)SPIMMOSI << SPILMOSI) | ((uint32_t)SPIMMISO << SPILMISO));
   while (n > 0) {
-    int k = n < 240 ? n : 240;
-    memmove(uiRowBuf(), px, k * 2);  // px pode estar dentro do próprio buffer (linha do Flip recortada)
-    tft.writePixels(uiRowBuf(), k);
-    px += k;
-    n -= k;
+    int chunk = n > 32 ? 32 : n;
+    int words = (chunk + 1) >> 1;
+    if (!((uintptr_t)px & 3)) {
+      const uint32_t *src = (const uint32_t *)px;
+      int pairs = chunk >> 1;
+      if (swapLe) {
+        for (int i = 0; i < pairs; i++) {
+          uint32_t v = src[i];
+          blk[i] = ((v & 0x00FF00FFu) << 8) | ((v & 0xFF00FF00u) >> 8);
+        }
+      } else {
+        for (int i = 0; i < pairs; i++) blk[i] = src[i];
+      }
+      if (chunk & 1) {
+        uint16_t p0 = px[chunk - 1];
+        if (swapLe) p0 = __builtin_bswap16(p0);
+        blk[pairs] = p0;
+      }
+    } else {
+      for (int i = 0; i < words; i++) {
+        uint16_t p0 = px[i * 2];
+        if (swapLe) p0 = __builtin_bswap16(p0);
+        uint32_t w = p0;
+        if (i * 2 + 1 < chunk) {
+          uint16_t p1 = px[i * 2 + 1];
+          if (swapLe) p1 = __builtin_bswap16(p1);
+          w |= (uint32_t)p1 << 16;
+        }
+        blk[i] = w;
+      }
+    }
+    uint32_t bits = (uint32_t)chunk * 16u;
+    while (SPI1CMD & SPIBUSY) {}
+    if (bits != lastBits) {
+      SPI1U1 = (SPI1U1 & u1Mask) | (((bits - 1u) << SPILMOSI) | ((bits - 1u) << SPILMISO));
+      lastBits = bits;
+    }
+    volatile uint32_t *fifo = &SPI1W0;
+    for (int i = 0; i < words; i++) fifo[i] = blk[i];
+    __sync_synchronize();
+    SPI1CMD |= SPIBUSY;
+    px += chunk;
+    n -= chunk;
   }
+  while (SPI1CMD & SPIBUSY) {}
 }
+
+void tftPixels(uint16_t *px, int n) { spiWritePixelsFast(px, n, true); }
 
 // drawRGBBitmap com o recorte da tela feito antes, para cada linha passar por tftPixels
 void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h) {
@@ -91,31 +210,29 @@ void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h) {
   if (x1 <= x0 || y1 <= y0) return;
   tft.startWrite();
   tft.setAddrWindow(x0, y0, x1 - x0, y1 - y0);
-  for (int r = y0; r < y1; r++) tftPixels(px + (r - y) * w + (x0 - x), x1 - x0);
+  for (int r = y0; r < y1; r++) spiWritePixelsFast(px + (r - y) * w + (x0 - x), x1 - x0, true);
   tft.endWrite();
 }
 
 // Versão para pixels já em Big-Endian (ST7789 nativo): evita os dois swapBytes() da Adafruit_SPITFT em fotos/GIFs.
-void tftPixelsBE(uint16_t *px, int n) {
-  if (!((uintptr_t)px & 3)) {
-    tft.writePixels(px, n, true, true);
-    return;
-  }
-  while (n > 0) {
-    int k = n < 240 ? n : 240;
-    memmove(uiRowBuf(), px, k * 2);
-    tft.writePixels(uiRowBuf(), k, true, true);
-    px += k;
-    n -= k;
-  }
-}
+void tftPixelsBE(uint16_t *px, int n) { spiWritePixelsFast(px, n, false); }
 
 void tftBitmapBE(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h) {
   int x0 = max<int>(x, 0), y0 = max<int>(y, 0), x1 = min<int>(x + w, tft.width()), y1 = min<int>(y + h, tft.height());
   if (x1 <= x0 || y1 <= y0) return;
   tft.startWrite();
   tft.setAddrWindow(x0, y0, x1 - x0, y1 - y0);
-  for (int r = y0; r < y1; r++) tftPixelsBE(px + (r - y) * w + (x0 - x), x1 - x0);
+  for (int r = y0; r < y1; r++) spiWritePixelsFast(px + (r - y) * w + (x0 - x), x1 - x0, false);
+  tft.endWrite();
+}
+
+// Para buffers descartáveis (uiOffscreen): envia diretamente em BE pela FIFO sem swap de ida e volta.
+void tftBitmapSwapOnce(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h) {
+  int x0 = max<int>(x, 0), y0 = max<int>(y, 0), x1 = min<int>(x + w, tft.width()), y1 = min<int>(y + h, tft.height());
+  if (x1 <= x0 || y1 <= y0) return;
+  tft.startWrite();
+  tft.setAddrWindow(x0, y0, x1 - x0, y1 - y0);
+  for (int r = y0; r < y1; r++) spiWritePixelsFast(px + (r - y) * w + (x0 - x), x1 - x0, true);
   tft.endWrite();
 }
 
@@ -151,6 +268,7 @@ static void applyPanelGamma() {
     p += n;
     tft.sendCommand(cmd, buf, n);
   }
+  curFr = FR_NORM;
 }
 
 uint32_t vcomTestUntil = 0;  // teste na tela até este millis()
@@ -174,6 +292,10 @@ int8_t vcomDraw = 0;         // 2 = desenhar a estampa toda, 1 = só o valor
 static int16_t scrollDef = 0;  // VSA enviado por último (0 = ainda não)
 
 static void tftScroll(int16_t rows, int16_t offset) {
+  if (uiScrollActive()) {
+    burnShift = 0;
+    setRefresh(FR_FAST);
+  }
   int16_t r = rows ? rows : 320;
   if (r != scrollDef) {
     uint8_t d[6] = {0, 0, (uint8_t)(r >> 8), (uint8_t)r, (uint8_t)((320 - r) >> 8), (uint8_t)(320 - r)};
@@ -199,7 +321,9 @@ static void tftClearMargin() {
 }
 
 void applyPanel() {
+  tftWake();
   uiScrollEnd();
+  burnShift = 0;
   tft.setRotation(cfg.flip ? 0 : 2);  // Adafruit: 2 = sem espelhamento/offsets 0; 0 = 180° (offset 80 já tratado)
   uint8_t madctl = (cfg.flip ? (ST77XX_MADCTL_MX | ST77XX_MADCTL_MY) : 0) | (cfg.bgr ? 0x08 : 0);
   tft.sendCommand(ST77XX_MADCTL, &madctl, 1);
@@ -213,11 +337,21 @@ void applyPanel() {
 }
 
 static void checkDayRollover(const struct tm &t) {
+  static bool daySynced = false;
+  if (!daySynced) {
+    daySynced = true;
+    int16_t sc = statsCountForDay(t);
+    if (sc >= 0) {
+      cfg.todayCount = t.tm_yday == cfg.todayYday ? max<uint16_t>(cfg.todayCount, (uint16_t)sc) : (uint16_t)sc;
+      cfg.todayYday = t.tm_yday;
+      return;
+    }
+  }
   if (t.tm_yday == cfg.todayYday) return;
   // na primeira sincronização só registra o dia, sem zerar o que já foi feito
   if (cfg.todayYday >= 0) cfg.todayCount = 0;
   cfg.todayYday = t.tm_yday;
-  saveSettings();
+  if (!fsOk) saveSettings();  // com LittleFS, /stats.bin guarda o dia com wear-leveling
   statsRollover(t);
 }
 
@@ -310,8 +444,14 @@ uint16_t fullDrawMs = 0;
 
 struct DrawProbe {
   uint32_t n0 = uiEnters, t0 = millis();
+  DrawProbe() {
+    if (uiNeedsFull()) cpuBoost(1500);
+  }
   ~DrawProbe() {
-    if (uiEnters != n0) fullDrawMs = min<uint32_t>(millis() - t0, 65535);
+    if (uiEnters != n0) {
+      fullDrawMs = min<uint32_t>(millis() - t0, 65535);
+      cpuBoost(1500);
+    }
   }
 };
 
@@ -369,7 +509,7 @@ static void renderAlert() {
   tft.invertDisplay(flash ? !cfg.invert : cfg.invert);
 }
 
-void message(const char *a, const char *b, const char *c, const char *d) { uiMessage(a, b, c, d); }
+void message(const char *a, const char *b, const char *c, const char *d) { tftWake(); uiMessage(a, b, c, d); }
 
 // Barra da tela de início: done = etapas concluídas (0 Wi-Fi, 1 hora, 2 pronto); anima a cada ~60 ms
 void bootAnim(uint8_t done) {
@@ -398,6 +538,10 @@ static void bootConnectedScreen() {
 }
 
 void setup() {
+  setCpuFreq(160);
+#ifdef SMALLTV_ADC_VCC
+  bootVccMv = ESP.getVcc();
+#endif
   snprintf(netName, sizeof netName, HOSTNAME "-%04x", (unsigned)(ESP.getChipId() & 0xFFFF));
   pinMode(PIN_BL, OUTPUT);
   sigmaDeltaEnable();  // backlight: sigma-delta em hardware (modulos/backlight.cpp), pronto antes do updateBrightness
@@ -428,6 +572,7 @@ void setup() {
   uiMillis = [] { return (uint32_t)millis(); };
   // linhas de pixels pelo caminho rápido do ST7789 (drawRGBBitmap não é virtual no Adafruit_GFX)
   uiBlit = tftBitmap;
+  uiBlitSwap = tftBitmapSwapOnce;
   uiScrollHw = tftScroll;
   applyPanel();
   // A tela de início aparece já: montar a memória de arquivos, o histórico, o mostrador e a lista de fotos leva
@@ -533,6 +678,12 @@ void loop() {
     rtcTimeSave();
   }
   briFade();
+  if (cpuBoostOn && (int32_t)(now - cpuBoostUntil) >= 0) cpuBoostOn = false;
+  // Alerta periférico via sigma-delta no backlight (0% CPU): fim de fase (1) ou pausado (2).
+  uint8_t blMode = 0;
+  if (alertUntil && (int32_t)(now - alertUntil) < 0) blMode = 1;
+  else if (phase != IDLE && !running && !tftAsleep && !screenDark()) blMode = 2;
+  briAlertTick(now, blMode);
   tftSleepSync();
   // O SNTP não respondeu: pergunta de novo (com outro servidor na frente) em vez de esperar o lwIP, que leva ~15 s
   if (ntpAskAt && !bootNtpMs && ntpTries < 4 && now - ntpAskAt > 6000 && WiFi.status() == WL_CONNECTED) {
@@ -597,7 +748,29 @@ void loop() {
     viewUntil = 0;
   }
 
-  if (tftAsleep) return;  // display dormindo (SLPIN): zero tráfego SPI
+  if (tftAsleep) { setCpuFreq(cpuBoostOn ? 160 : 80); return; }  // display dormindo (SLPIN): zero tráfego SPI e 80 MHz
+
+  // Anti-retenção ativa (pixel-shift 0 <-> 1 px via VSCSAD a cada 10 min em mostrador parado).
+  bool shiftOk = telaLivre() && !lcdViewActive && !inAlbum && !uiScrollActive() && !notifyActive(now);
+  if (!shiftOk) {
+    tftSetShift(0);
+    burnShiftAt = now;
+  } else if (!burnShiftAt) {
+    burnShiftAt = now | 1;
+  } else if ((uint32_t)(now - burnShiftAt) >= 600000UL) {
+    burnShiftAt = now | 1;
+    tftSetShift(burnShift ? 0 : 1);
+  }
+
+  // Frequência dinâmica da CPU e refresh adaptativo do ST7789V.
+  bool needFast = cpuBoostOn || recoveryMode || portalMode || bootHoldUntil || vcomTestUntil || colorTestUntil ||
+                  previewActive() || alertUntil || (inAlbum && (gif != nullptr || qoiAnim)) || (phase != IDLE && running) ||
+                  uiScrollActive() || uiNeedsFull() || (!inAlbum && phase == IDLE && cfg.theme == THEME_PACK);
+  setCpuFreq(needFast ? 160 : 80);
+  uint8_t wantFr = (vcomTestUntil || colorTestUntil || bootHoldUntil) ? FR_NORM
+                   : ((inAlbum && (gif || qoiAnim)) || uiScrollActive()) ? FR_FAST : FR_CALM;
+  setRefresh(wantFr);
+
   if (now - lastRender < 100) return;
   lastRender = now;
 

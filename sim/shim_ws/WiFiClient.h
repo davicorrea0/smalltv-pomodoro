@@ -32,6 +32,15 @@ struct WiFiClient {
     }
     return -1;
   }
+  int read(uint8_t* dst, size_t size) {
+    size_t n = 0;
+    while (n < size) {
+      int c = read();
+      if (c < 0) break;
+      dst[n++] = (uint8_t)c;
+    }
+    return (int)n;
+  }
   int timedRead() {  // Stream::timedRead do core: tenta, cede (yield) e desiste no prazo
     uint32_t t0 = wsNow;
     do {

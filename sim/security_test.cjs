@@ -282,6 +282,8 @@ struct{bool exists(const String&p){return std::find(fsFiles.begin(),fsFiles.end(
  void info(FSInfo&){}void remove(const String&p){deletes++;fsFiles.erase(std::remove(fsFiles.begin(),fsFiles.end(),p),fsFiles.end());}Dir openDir(const char*p){return {p};}}LittleFS;
 bool isJpg(String s){s.toLowerCase();return s.endsWith(".jpg")||s.endsWith(".jpeg");}
 bool isGif(String s){s.toLowerCase();return s.endsWith(".gif");}
+bool isQoi565(String s){s.toLowerCase();return s.endsWith(".q565");}
+bool validQoi565(const String&){return true;}
 bool validGif(const String&){return true;}enum JpgResult:uint8_t{JPG_OK,JPG_BAD,JPG_NOMEM};static JpgResult jpgRes=JPG_OK;JpgResult validJpg(const String&){return jpgRes;}
 uint32_t fsInfoAt;static size_t albumPushLimit=SIZE_MAX;
 struct AlbumList{

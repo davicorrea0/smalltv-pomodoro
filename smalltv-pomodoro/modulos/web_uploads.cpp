@@ -69,8 +69,8 @@ static void handleUpload() {
       if (isalnum(c) || c == '-' || c == '_' || c == '.') name += c;
     while (name.indexOf("..") >= 0) name.replace("..", ".");  // mediaPath recusa "..": o arquivo não poderia ser apagado
     if (name.length() > 28) name = name.substring(name.length() - 28);
-    if (!isJpg(name) && !isGif(name)) {
-      uploadError = F("Use JPG ou GIF");
+    if (!isJpg(name) && !isGif(name) && !isQoi565(name)) {
+      uploadError = F("Use JPG, GIF ou Q565");
       return;
     }
     const String target = String(F("/image/")) + name;  // só vira uploadPath depois das recusas: abortar não pode apagar um arquivo que existia
@@ -107,6 +107,9 @@ static void handleUpload() {
     if (up.status == UPLOAD_FILE_END && !uploadError.length() && isGif(uploadPath) && !validGif(uploadPath)) {
       LittleFS.remove(uploadPath);
       uploadError = tr("GIF fora do padrão", "Unsupported GIF", "GIF fuera de norma");
+    } else if (up.status == UPLOAD_FILE_END && !uploadError.length() && isQoi565(uploadPath) && !validQoi565(uploadPath)) {
+      LittleFS.remove(uploadPath);
+      uploadError = tr("Q565 fora do padrão", "Unsupported Q565", "Q565 fuera de norma");
     } else if (up.status == UPLOAD_FILE_END && !uploadError.length() && isJpg(uploadPath)) {
       JpgResult r = validJpg(uploadPath);
       if (r == JPG_NOMEM) {  // falta de RAM não prova nada sobre o arquivo: a foto fica e o álbum a confere ao desenhar

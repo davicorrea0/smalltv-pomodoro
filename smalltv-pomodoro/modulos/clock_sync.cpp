@@ -18,6 +18,7 @@ uint8_t bootTimeSrc = 0;   // de onde veio a primeira hora: 1 SNTP, 2 memória R
 uint8_t bootWifiPath = 0;  // boot.wf (diag): 0 sem rede salva, 1 rede salva do zero (connectStored), 2 o SDK já tinha conectado; + 8: conectou pelo IP com o SDK dizendo que não (waitWifi); + 32: conectou pela rede anterior (connectPrev). Até a 1.26.9 havia 3 a 6 (dica de canal e contorno em 11g) e +16
 
 uint32_t ntpAskAt = 0;  // quando o SNTP foi (re)configurado; 0 = ainda não
+uint32_t lastSntpRxMs = 0;  // última resposta SNTP (recuperação de Wi-Fi zumbi)
 
 uint8_t ntpTries = 0;
 
@@ -126,6 +127,7 @@ void timeGuardBegin() {
   settimeofday_cb([](bool fromSntp) {
     if (!fromSntp) return;  // a própria correção abaixo (e a do clima) também chamam este aviso
     timeSoft = false;
+    lastSntpRxMs = millis() | 1;
     bootNote(1);
     if (!bootNtpMs) bootNtpMs = millis() | 1;
     timeval tv;

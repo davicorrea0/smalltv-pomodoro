@@ -1425,14 +1425,16 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
       const uint8_t *p = spr + L.str, n = p[2], bits = sprBits(n), *pal = p + 4;
       uint8_t f = sprFrame(L, s);
       const uint8_t *q = p + (p[4 + n * 2 + f * 2] << 8 | p[5 + n * 2 + f * 2]), x0 = q[0], y0 = q[1], cw = q[2], ch = q[3];
+      G->startWrite();
       for (int r = 0, i = 0; r < ch; r++)
         for (int c = 0; c < cw;) {
           uint8_t v = sprPixel(q + 4, bits, i), run = 1;
           while (c + run < cw && sprPixel(q + 4, bits, i + run) == v) run++;
-          if (v) G->fillRect(L.x + (x0 + c) * L.size, L.y + (y0 + r) * L.size, run * L.size, L.size, pal[v * 2 - 2] << 8 | pal[v * 2 - 1]);
+          if (v) G->writeFillRect(L.x + (x0 + c) * L.size, L.y + (y0 + r) * L.size, run * L.size, L.size, pal[v * 2 - 2] << 8 | pal[v * 2 - 1]);
           c += run;
           i += run;
         }
+      G->endWrite();
       break;
     }
     case L_MASCOT: mascot(L.x, L.y, L.size, L.var == 8 ? autoMood(s) : L.var); break;
@@ -1590,3 +1592,177 @@ void facePackRender(const UiState &s, bool full) {
     uiClipEnd();
   }
 }
+
+// ---------- cache binário pré-compilado (.fpk) ----------
+// Cabeçalho + Layer[] (bx/by/bw/bh/sig zerados) + pool + spr + motPool + xref, protegido por CRC32.
+struct FpkHead {
+  uint32_t magic;      // "FPK1"
+  uint16_t ver;        // 2 (v1.28: XRef com op/num, XREF_MAX=12)
+  uint16_t layerSize;  // sizeof(Layer)
+  uint16_t motSize;    // sizeof(Motion)
+  uint16_t xrefSize;   // sizeof(XRef)
+  uint32_t srcSize;    // tamanho do .json original (invalidação automática)
+  uint32_t crc;        // CRC32 do cabeçalho (com crc=0) + corpo
+  uint16_t bgColor;
+  uint16_t poolUsed;
+  uint16_t sprUsed;
+  uint16_t sprRaw;
+  uint8_t nLay, nMot, nXref, pad;
+  char id[sizeof pkId];
+  char name[sizeof pkName];
+  char desc[sizeof pkDesc];
+  char author[sizeof pkAuthor];
+};
+static const uint32_t FPK_MAGIC = 0x314B5046u;  // "FPK1"
+static const uint16_t FPK_VER = 2;
+
+static uint32_t fpkCrcUpdate(uint32_t crc, const void *data, size_t n) {
+  static const uint32_t T[16] PROGMEM = {
+    0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu,
+    0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
+    0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu,
+    0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu
+  };
+  const uint8_t *p = (const uint8_t *)data;
+  for (size_t i = 0; i < n; i++) {
+    crc ^= p[i];
+    crc = (crc >> 4) ^ pgm_read_dword(&T[crc & 0x0Fu]);
+    crc = (crc >> 4) ^ pgm_read_dword(&T[crc & 0x0Fu]);
+  }
+  return crc;
+}
+
+static uint8_t countMotionSlots() {
+  if (!motPool || !lay) return 0;
+  uint8_t mc = 0;
+  for (uint8_t i = 0; i < nLay; i++)
+    if (lay[i].mot != 0xFF && lay[i].mot + 1 > mc) mc = (uint8_t)(lay[i].mot + 1);
+  return mc;
+}
+
+bool facePackSaveBin(size_t (*writeFn)(const void *, size_t, void *), void *ctx, uint32_t srcSize) {
+  if (!lay || !writeFn) return false;
+  uint8_t nMot = countMotionSlots();
+  if (nMot > MAX_MOTION) return false;
+  FpkHead h;
+  memset(&h, 0, sizeof h);
+  h.magic = FPK_MAGIC;
+  h.ver = FPK_VER;
+  h.layerSize = sizeof(Layer);
+  h.motSize = sizeof(Motion);
+  h.xrefSize = sizeof(XRef);
+  h.srcSize = srcSize;
+  h.bgColor = bgColor;
+  h.poolUsed = poolUsed;
+  h.sprUsed = sprUsed;
+  h.sprRaw = sprRaw;
+  h.nLay = nLay;
+  h.nMot = nMot;
+  h.nXref = nXref;
+  memcpy(h.id, pkId, sizeof pkId);
+  memcpy(h.name, pkName, sizeof pkName);
+  memcpy(h.desc, pkDesc, sizeof pkDesc);
+  memcpy(h.author, pkAuthor, sizeof pkAuthor);
+
+  uint32_t crc = fpkCrcUpdate(0xFFFFFFFFu, &h, sizeof h);
+  for (uint8_t i = 0; i < nLay; i++) {
+    Layer copy = lay[i];
+    copy.bx = copy.by = copy.bw = copy.bh = 0;
+    copy.sig = 0;
+    crc = fpkCrcUpdate(crc, &copy, sizeof copy);
+  }
+  if (poolUsed && pool) crc = fpkCrcUpdate(crc, pool, poolUsed);
+  if (sprUsed && spr) crc = fpkCrcUpdate(crc, spr, sprUsed);
+  if (nMot && motPool) crc = fpkCrcUpdate(crc, motPool, (size_t)nMot * sizeof(Motion));
+  if (nXref && xref) crc = fpkCrcUpdate(crc, xref, (size_t)nXref * sizeof(XRef));
+  h.crc = ~crc;
+
+  if (writeFn(&h, sizeof h, ctx) != sizeof h) return false;
+  for (uint8_t i = 0; i < nLay; i++) {
+    Layer copy = lay[i];
+    copy.bx = copy.by = copy.bw = copy.bh = 0;
+    copy.sig = 0;
+    if (writeFn(&copy, sizeof copy, ctx) != sizeof copy) return false;
+  }
+  if (poolUsed && pool && writeFn(pool, poolUsed, ctx) != poolUsed) return false;
+  if (sprUsed && spr && writeFn(spr, sprUsed, ctx) != sprUsed) return false;
+  if (nMot && motPool) {
+    size_t mb = (size_t)nMot * sizeof(Motion);
+    if (writeFn(motPool, mb, ctx) != mb) return false;
+  }
+  if (nXref && xref) {
+    size_t xb = (size_t)nXref * sizeof(XRef);
+    if (writeFn(xref, xb, ctx) != xb) return false;
+  }
+  return true;
+}
+
+bool facePackLoadBin(size_t (*readFn)(void *, size_t, void *), void *ctx, uint32_t wantSrcSize) {
+  if (!readFn) return false;
+  FpkHead h;
+  if (readFn(&h, sizeof h, ctx) != sizeof h) return false;
+  if (h.magic != FPK_MAGIC || h.ver != FPK_VER || h.layerSize != sizeof(Layer) ||
+      h.motSize != sizeof(Motion) || h.xrefSize != sizeof(XRef) ||
+      h.srcSize != wantSrcSize || h.nLay == 0 || h.nLay > MAX_LAYERS ||
+      h.nMot > MAX_MOTION || h.nXref > XREF_MAX ||
+      h.poolUsed > MAX_POOL || h.sprUsed > MAX_SPR_BYTES) return false;
+  facePackUnload();
+  size_t layBytes = (size_t)h.nLay * sizeof(Layer);
+  lay = (Layer *)malloc(layBytes);
+  if (!lay) return false;
+  if (h.poolUsed && !(pool = (char *)malloc(h.poolUsed))) { facePackUnload(); return false; }
+  if (h.sprUsed && !(spr = (uint8_t *)malloc(h.sprUsed))) { facePackUnload(); return false; }
+  if (h.nMot && !(motPool = (Motion *)malloc((size_t)h.nMot * sizeof(Motion)))) { facePackUnload(); return false; }
+  if (h.nXref && !(xref = (XRef *)malloc((size_t)h.nXref * sizeof(XRef)))) { facePackUnload(); return false; }
+
+  if (readFn(lay, layBytes, ctx) != layBytes) { facePackUnload(); return false; }
+  if (h.poolUsed && readFn(pool, h.poolUsed, ctx) != h.poolUsed) { facePackUnload(); return false; }
+  if (h.sprUsed && readFn(spr, h.sprUsed, ctx) != h.sprUsed) { facePackUnload(); return false; }
+  if (h.nMot) {
+    size_t mb = (size_t)h.nMot * sizeof(Motion);
+    if (readFn(motPool, mb, ctx) != mb) { facePackUnload(); return false; }
+  }
+  if (h.nXref) {
+    size_t xb = (size_t)h.nXref * sizeof(XRef);
+    if (readFn(xref, xb, ctx) != xb) { facePackUnload(); return false; }
+  }
+  uint32_t wantCrc = h.crc;
+  h.crc = 0;
+  uint32_t crc = fpkCrcUpdate(0xFFFFFFFFu, &h, sizeof h);
+  crc = fpkCrcUpdate(crc, lay, layBytes);
+  if (h.poolUsed) crc = fpkCrcUpdate(crc, pool, h.poolUsed);
+  if (h.sprUsed) crc = fpkCrcUpdate(crc, spr, h.sprUsed);
+  if (h.nMot) crc = fpkCrcUpdate(crc, motPool, (size_t)h.nMot * sizeof(Motion));
+  if (h.nXref) crc = fpkCrcUpdate(crc, xref, (size_t)h.nXref * sizeof(XRef));
+  if (~crc != wantCrc) { facePackUnload(); return false; }
+  for (uint8_t i = 0; i < h.nLay; i++) {
+    if (lay[i].mot != 0xFF && lay[i].mot >= h.nMot) { facePackUnload(); return false; }
+  }
+
+  bgColor = h.bgColor;
+  poolUsed = poolCap = h.poolUsed;
+  sprUsed = h.sprUsed;
+  sprRaw = h.sprRaw;
+  nLay = h.nLay;
+  nXref = h.nXref;
+  memcpy(pkId, h.id, sizeof pkId);
+  pkId[sizeof pkId - 1] = 0;
+  memcpy(pkName, h.name, sizeof pkName);
+  pkName[sizeof pkName - 1] = 0;
+  memcpy(pkDesc, h.desc, sizeof pkDesc);
+  pkDesc[sizeof pkDesc - 1] = 0;
+  memcpy(pkAuthor, h.author, sizeof pkAuthor);
+  pkAuthor[sizeof pkAuthor - 1] = 0;
+  return true;
+}
+
+#ifdef ESP8266
+static size_t fpkFileWrite(const void *p, size_t n, void *ctx) {
+  return ((File *)ctx)->write((const uint8_t *)p, n);
+}
+static size_t fpkFileRead(void *p, size_t n, void *ctx) {
+  return ((File *)ctx)->read((uint8_t *)p, n);
+}
+bool facePackSaveBinFile(File &f, uint32_t srcSize) { return facePackSaveBin(fpkFileWrite, &f, srcSize); }
+bool facePackLoadBinFile(File &f, uint32_t wantSrcSize) { return facePackLoadBin(fpkFileRead, &f, wantSrcSize); }
+#endif

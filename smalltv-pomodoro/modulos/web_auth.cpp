@@ -74,8 +74,10 @@ void tcpTwPurge() {
 bool hostOk() {
   const String &h = server.hostHeader();
   // IPv4 de verdade (4 partes até 255, porta opcional) ou o nome exato deste relógio em .local
-  return safeIpv4Host(h.c_str(), h.length()) || safeOwnHost(h.c_str(), h.length(), netName) ||
-         (lanName[0] && safeOwnHost(h.c_str(), h.length(), lanName));
+  bool ok = safeIpv4Host(h.c_str(), h.length()) || safeOwnHost(h.c_str(), h.length(), netName) ||
+            (lanName[0] && safeOwnHost(h.c_str(), h.length(), lanName));
+  if (ok) noteLanActivity();
+  return ok;
 }
 
 bool panelOk() { return hostOk() && server.header("X-SmallTV") == "1"; }

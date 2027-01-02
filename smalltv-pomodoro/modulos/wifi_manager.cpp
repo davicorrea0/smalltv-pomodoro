@@ -33,6 +33,12 @@ static WiFiEventHandler wifiAuthHandler, wifiDiscHandler;
 
 
 static volatile bool wifiDowngrade = false;
+static uint32_t lastLanRxMs = 0, lastZombieRetryMs = 0;
+
+void noteLanActivity() {
+  lastLanRxMs = millis() | 1;
+  cpuBoost(1500);
+}
 
 static int authRank(uint8_t m) { return m == AUTH_OPEN ? 0 : m == AUTH_WEP ? 1 : 2; }  // WPA, WPA2 e misto: 2
 
@@ -64,14 +70,26 @@ void wifiGuardBegin() {
 }
 
 void wifiGuardLoop() {
-  if (wifiScanAt && millis() - wifiScanAt > 30000 && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {  // ninguém buscou a lista
+  uint32_t now = millis();
+  if (wifiScanAt && now - wifiScanAt > 30000 && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {  // ninguém buscou a lista
     WiFi.scanDelete();
     wifiScanAt = 0;
   }
-  if (!wifiDowngrade) return;
-  wifiDowngrade = false;
-  wifiDowngrades++;
-  WiFi.reconnect();
+  if (wifiDowngrade) {
+    wifiDowngrade = false;
+    wifiDowngrades++;
+    WiFi.reconnect();
+    return;
+  }
+  // Recuperação de "Wi-Fi zumbi": associado (WL_CONNECTED), mas clima falhando >= 3× e sem tráfego SNTP/LAN há 20 min.
+  const uint32_t ZOMBIE_MS = 1200000UL;
+  if (WiFi.status() == WL_CONNECTED && wxBack.fails >= 3 && now > ZOMBIE_MS &&
+      (!lastSntpRxMs || (uint32_t)(now - lastSntpRxMs) >= ZOMBIE_MS) &&
+      (!lastLanRxMs || (uint32_t)(now - lastLanRxMs) >= ZOMBIE_MS) &&
+      (!lastZombieRetryMs || (uint32_t)(now - lastZombieRetryMs) >= ZOMBIE_MS)) {
+    lastZombieRetryMs = now | 1;
+    WiFi.reconnect();
+  }
 }
 
 // Estação no ar (só para o waitWifi do boot): o estado do SDK diz "conectado" OU a estação já tem endereço IP (o DHCP terminou). O estado do SDK

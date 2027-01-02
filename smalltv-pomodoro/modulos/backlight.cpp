@@ -91,16 +91,69 @@ void briFade() {
   blOut(lvl);
 }
 
+// Alerta periférico via sigma-delta em hardware (0% CPU):
+//   mode 0 = normal, mode 1 = pulso de fim de fase (2–3 ciclos em ~3 s), mode 2 = respiração lenta quando pausado.
+static uint8_t blAlertMode = 0;
+static uint32_t blAlertT0 = 0;
+static uint16_t blAlertOut = 0;
+
+static uint8_t blTri(uint32_t ph, uint32_t period) {
+  uint32_t half = period >> 1;
+  uint32_t p = ph % period;
+  return (uint8_t)(p < half ? (p * 255u) / half : ((period - p) * 255u) / half);
+}
+
+void briAlertTick(uint32_t now, uint8_t mode) {
+  if (mode != blAlertMode) {
+    if (blAlertMode && !mode) {
+      blAlertMode = 0;
+      blAlertOut = 0;
+      blOut(blNow);
+      return;
+    }
+    blAlertMode = mode;
+    blAlertT0 = now;
+    blAlertOut = 0;
+  }
+  if (!mode || blNow != blTo) return;
+  uint32_t el = now - blAlertT0;
+  uint16_t lvl = blNow;
+  if (mode == 1) {
+    if (el < 3000u) {
+      uint8_t wave = blTri(el, 1000u);  // 3 pulsos suaves em 3 s
+      uint16_t hi = BL_FULL;
+      uint16_t lo = blNow > 40 ? (uint16_t)(blNow / 4) : 10;
+      if (lo > hi) lo = hi;
+      lvl = (uint16_t)(lo + ((uint32_t)(hi - lo) * wave) / 255u);
+    }
+  } else if (mode == 2 && blNow > 0) {
+    uint8_t wave = blTri(el, 4000u);  // respiração lenta e sutil (~4 s)
+    uint16_t delta = (uint16_t)(((uint32_t)blNow * 30u * wave) / 25500u);
+    uint16_t floorLvl = blNow > 16 ? 16 : blNow;
+    lvl = blNow > floorLvl + delta ? (uint16_t)(blNow - delta) : floorLvl;
+  }
+  if (lvl != blAlertOut) {
+    blAlertOut = lvl;
+    blOut(lvl);
+  }
+}
+
 void updateBrightness(bool force) {
   int b = cfg.brightness;
   struct tm t;
-  bool night = false, preview = warmPreviewUntil && (int32_t)(millis() - warmPreviewUntil) < 0;
+  uint8_t stage = 0;
+  bool preview = warmPreviewUntil && (int32_t)(millis() - warmPreviewUntil) < 0;
   if (cfg.nightOn && localNow(t)) {
-    int h = t.tm_hour, m = h * 60 + t.tm_min, s = cfg.nightStart, e = cfg.nightEnd;
-    if (cfg.nightSun && sunRise >= 0 && sunSet > sunRise) night = m < sunRise || m >= sunSet;  // do pôr ao nascer
-    else if (s != e) night = s < e ? (h >= s && h < e) : (h >= s || h < e);  // horário fixo (ou sem o sol ainda)
+    int m = t.tm_hour * 60 + t.tm_min;
+    bool useSun = cfg.nightSun && sunRise >= 0 && sunSet > sunRise;
+    int startMin = useSun ? sunSet : cfg.nightStart * 60;
+    int endMin = useSun ? sunRise : cfg.nightEnd * 60;
+    stage = nightStage(m, startMin, endMin, cfg.nightOffOn != 0, cfg.nightOffStart);
   }
-  if (night || preview) b = cfg.nightBri;
+  bool night = stage > 0;
+  if (preview) b = cfg.nightBri;
+  else if (stage == 2) b = 0;
+  else if (stage == 1) b = cfg.nightBri;
   b = briEfetivo(b, preview || recoveryMode || portalMode || wakeAtivo(wakeUntil, millis()));  // tela apagada, mas algo precisa ser visto
   uint8_t wt = warmTarget(night, preview, cfg.warm, warmPreview);
   if (b == curBri && wt == curWarm && !force) return;

@@ -75,13 +75,27 @@ void drawDsegTime4(const int x[4], int y, int h, const UiState &s, bool full, bo
 void drawDsegSec(int x0, int x1, int y, int h, const UiState &s, bool full);
 void drawDsegDate(int x, int y, int h, int step, int dashY, int dashW, int dashH, int dashAdv, const UiState &s);
 // Fontes vetoriais suavizadas sobre bg (só dígitos, ':' e espaço), altura h (fonts.cpp)
+// Contornos comprimidos em deltas int8_t (0x80 = escape para ponto absoluto empacotado em 3 bytes, offset +512).
 struct VecFont {
-  const int16_t (*pt)[2];  // pontos dos contornos (célula de 720 de altura)
-  const uint16_t *cend;    // fim (exclusivo) de cada contorno
+  const uint8_t *pt;       // stream de contornos comprimido (PROGMEM)
+  const uint16_t *cend;    // fim (exclusivo, em bytes) de cada contorno no stream
   const uint8_t *glyph;    // primeiro contorno de 0-9 e ':' (+ fim)
   const uint16_t *adv;     // avanço de 0-9 e ':'
   const char *chars = nullptr;  // fonte de texto: caracteres na ordem de glyph/adv (PROGMEM); nullptr = só dígitos
 };
+static inline void vfDecAbs(const uint8_t *p, int &off, int &x, int &y) {
+  uint8_t b0 = pgm_read_byte(p + off), b1 = pgm_read_byte(p + off + 1), b2 = pgm_read_byte(p + off + 2);
+  off += 3;
+  x = (int)(b0 | ((b1 & 0x0Fu) << 8)) - 512;
+  y = (int)((b1 >> 4) | ((uint16_t)b2 << 4)) - 512;
+}
+static inline void vfDecNext(const uint8_t *p, int &off, int &x, int &y) {
+  uint8_t b0 = pgm_read_byte(p + off++);
+  if (b0 == 0x80) { vfDecAbs(p, off, x, y); return; }
+  uint8_t b1 = pgm_read_byte(p + off++);
+  x += (int)(int8_t)b0;
+  y += (int)(int8_t)b1;
+}
 extern const VecFont VF_BEBAS, VF_OUTFIT, VF_RIGHTEOUS;
 // Outfit com letras, dígitos, espaço, ':', '-' e '%': célula de 720 = topo das maiúsculas até o fim
 // das descendentes (h é a altura da linha inteira). Caracteres fora da lista avançam meio espaço.

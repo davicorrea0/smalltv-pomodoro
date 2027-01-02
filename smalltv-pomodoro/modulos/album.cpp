@@ -3,6 +3,7 @@
 #include "../src/JPEGDEC/JPEGDEC.h"
 #include "../src/AnimatedGIF/AnimatedGIF.h"
 #include "../gifcheck.h"
+#include "../qoi565.h"
 #include "../album_clock_overlay.h"
 #include "../album_gif_renderer.h"
 #include "../album_shuffle.h"
@@ -112,6 +113,8 @@ bool isGif(const String &n) { return endsWithIgnoreCase(n, ".gif"); }
 
 bool isJpg(const String &n) { return endsWithIgnoreCase(n, ".jpg") || endsWithIgnoreCase(n, ".jpeg"); }
 
+bool isQoi565(const String &n) { return endsWithIgnoreCase(n, ".q565"); }
+
 // Pastas usadas pelo firmware original: /image (fotos e GIFs) e /gif.
 static const char *MEDIA_DIRS[] = {"/image", "/gif"};
 
@@ -146,7 +149,7 @@ void rebuildAlbum() {
       if (d.isDirectory()) continue;
       String n = String(dir) + "/" + d.fileName();
       // a animação de boot do firmware original não entra no álbum
-      if ((isJpg(n) || isGif(n)) && d.fileName() != "boot.gif" && d.fileName() != "boot.jpg") {
+      if ((isJpg(n) || isGif(n) || isQoi565(n)) && d.fileName() != "boot.gif" && d.fileName() != "boot.jpg") {
         if (!nova.push_back(n)) {
           falhou = true;
           break;
@@ -419,11 +422,121 @@ static void gifDraw(GIFDRAW *p) {
                albumClk.active ? &albumClk : nullptr, albumClk.viewY0, albumClk.viewY1);
 }
 
+bool qoiAnim = false;
+static uint16_t qoiW = 0, qoiH = 0, qoiFrames = 0, qoiFrame = 0;
+static int qoiOffX = 0, qoiOffY = 0;
+static uint32_t qoiNextAt = 0;
+// Alocado no heap apenas enquanto uma animação "QA65" está na tela (4 B de .bss em vez de 272 B fixos).
+static Qoi565Reader *qoiRd = nullptr;
+
+static int qoiRead(void *ctx, uint8_t *buf, int n) {
+  yield();
+  return ((File *)ctx)->read(buf, n);
+}
+
+bool validQoi565(const String &path) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+  bool ok = qoi565Validate(qoiRead, &f);
+  f.close();
+  return ok;
+}
+
+static bool qoiPlayNextFrame() {
+  if (!qoiRd) return false;
+  if (qoiFrame >= qoiFrames) {
+    if (!mediaFile.seek(10)) return false;
+    qoiRd->pos = qoiRd->len = 0;
+    qoiFrame = 0;
+  }
+  uint16_t delayMs = 0;
+  bool started = false;
+  auto drawRectRow = [&](uint16_t fx, uint16_t fy, uint16_t fw, uint16_t fh, uint16_t, uint16_t *row, uint16_t rw) {
+    if (!started) {
+      tft.startWrite();
+      tft.setAddrWindow(qoiOffX + fx, qoiOffY + fy, fw, fh);
+      started = true;
+    }
+    tftPixelsBE(row, rw);
+  };
+  bool ok = qoi565DecodeFrame(*qoiRd, qoiW, qoiH, uiRowBuf(), drawRectRow, delayMs, true);
+  if (started) tft.endWrite();
+  if (!ok) return false;
+  qoiFrame++;
+  uint32_t alvo = qoiNextAt + max<uint32_t>(delayMs, 20);
+  uint32_t minimo = millis() + 5;
+  qoiNextAt = (int32_t)(alvo - minimo) < 0 ? minimo : alvo;
+  return true;
+}
+
+static bool drawQoi565(const String &path) {
+  mediaFile = LittleFS.open(path, "r");
+  if (!mediaFile) return false;
+  Qoi565Reader stackRd{qoiRead, &mediaFile};
+  bool isAnim = false;
+  uint16_t w = 0, h = 0, frames = 0;
+  if (!qoi565ReadHeader(stackRd, isAnim, w, h, frames)) {
+    mediaFile.close();
+    return false;
+  }
+  qoiW = w;
+  qoiH = h;
+  int viewY0 = inAlbum ? albumClk.viewY0 : 0;
+  int viewY1 = inAlbum ? albumClk.viewY1 : 240;
+  int viewH = viewY1 - viewY0;
+  qoiOffX = max(0, (240 - (int)w) / 2);
+  qoiOffY = viewY0 + max(0, (viewH - (int)h) / 2);
+  if (!isAnim) {
+    bool started = false;
+    auto drawRow = [&](uint16_t, uint16_t *row, uint16_t rw) {
+      if (!started) {
+        tft.startWrite();
+        tft.setAddrWindow(qoiOffX, qoiOffY, w, h);
+        started = true;
+      }
+      tftPixelsBE(row, rw);
+    };
+    bool ok = qoi565DecodePixels(stackRd, w, h, uiRowBuf(), drawRow, true);
+    if (started) tft.endWrite();
+    mediaFile.close();
+    if (ok && inAlbum) {
+      AlbumGifDisplay out;
+      if (albumClk.active) albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000, qoiOffX, qoiOffY, qoiOffX + w, qoiOffY + h);
+      else if (albumClk.isBar()) albumBarPaint(out, uiRowBuf(), albumClk);
+    }
+    return ok;
+  }
+  qoiRd = new (std::nothrow) Qoi565Reader(stackRd);
+  if (!qoiRd) {
+    mediaFile.close();
+    return false;
+  }
+  qoiRd->ctx = &mediaFile;
+  qoiFrames = frames;
+  qoiFrame = 0;
+  qoiAnim = true;
+  qoiNextAt = millis();
+  if (!qoiPlayNextFrame()) {
+    qoiAnim = false;
+    delete qoiRd;
+    qoiRd = nullptr;
+    mediaFile.close();
+    return false;
+  }
+  return true;
+}
+
 static void releaseGif() {
   if (gif) {
     gif->close();
     delete gif;
     gif = nullptr;
+  }
+  if (qoiAnim || qoiRd) {
+    qoiAnim = false;
+    delete qoiRd;
+    qoiRd = nullptr;
+    mediaClose(nullptr);
   }
   gifNoMemTries = 0;
   albumGifRenderFree(gifRender);  // tabela de cores do filtro (768 B no heap)
@@ -461,6 +574,7 @@ static_assert(GIF_WORK_TOTAL == GIF_TABLE_BYTES + GIF_PIXELS_BYTES + FILE_BUF_SI
               "os temporários do GIF mudaram: refaça a conta acima (e a do sim/jpg_nomem_test.cjs)");
 
 bool showAlbumItem(const String &f) {
+  cpuBoost(3000);
   stopAlbum();
   if (!LittleFS.exists(f)) return false;
   if (!albumKeepStyleSeq) albumStyleSeq++;
@@ -472,6 +586,11 @@ bool showAlbumItem(const String &f) {
   uiInvalidate();
   inAlbum = true;
   curFile = f;
+  if (isQoi565(f)) {
+    albumClockSync();
+    if (!drawQoi565(f)) uiError(tr("Q565 inválido", "Invalid Q565", "Q565 inválido"));
+    return true;
+  }
   if (isGif(f)) {
     if (!gifOk) {
       uiError(tr("GIF fora do padrão", "Unsupported GIF", "GIF fuera de norma"));
@@ -535,6 +654,10 @@ uint32_t gifCronoDelay = 0, gifCronoGap = 0, gifCronoLast = 0;  // atraso pedido
 #endif
 
 void albumLoop() {
+  if (qoiAnim) {
+    if ((int32_t)(millis() - qoiNextAt) >= 0 && !qoiPlayNextFrame()) stopAlbum();
+    return;
+  }
   if (!gif || (int32_t)(millis() - nextFrameAt) < 0) return;
   albumMakeRoom(GIF_WORK_TOTAL, GIF_WORK_MAX_BLOCK);
   int delayMs = 0;
@@ -637,6 +760,13 @@ void albumClockRefresh(bool full) {
     }
     return;
   }
+  if (isQoi565(curFile)) {
+    if (!qoiAnim && albumClk.active) {
+      AlbumGifDisplay out;
+      albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000, qoiOffX, qoiOffY, qoiOffX + qoiW, qoiOffY + qoiH);
+    }
+    return;
+  }
   albumMakeRoom(sizeof(JPEGDEC) + 1024 + 8192, sizeof(JPEGDEC) + 1024);
   jpgClockOnly = true;
   drawJpg(curFile);
@@ -713,10 +843,38 @@ bool loadPackFile(const String &path, String &msg) {
     return false;
   }
   char err[96];
+  // Cache binário pré-compilado (.fpk): só para /faces/<id>.json (nunca _novo.json).
+  // Sem chamada extra a diagBlkSample() no caminho rápido (sim/telemetria_test.cjs).
+  String fpkPath;
+  bool useFpk = path.startsWith(F("/faces/")) && path.endsWith(F(".json")) && !path.startsWith(F("/faces/_"));
+  if (useFpk) {
+    fpkPath = path.substring(0, path.length() - 5) + F(".fpk");
+    File cf = fsOk ? LittleFS.open(fpkPath, "r") : File();
+    if (cf) {
+      uint32_t t0 = millis();
+      bool cok = facePackLoadBinFile(cf, n);
+      cf.close();
+      if (cok) {
+        packLoadMs = min<uint32_t>(millis() - t0, 65535);
+        f.close();
+        uiInvalidate();
+        return true;
+      }
+    }
+  }
   diagBlkSample();  // minblk: o maior bloco antes de o pacote ocupar a RAM
   uint32_t t0 = millis();
   bool ok = facePackLoadFile(f, err, sizeof err);  // em passadas: o JSON não cabe inteiro na RAM
-  if (ok) packLoadMs = min<uint32_t>(millis() - t0, 65535);  // diag.pack
+  if (ok) {
+    packLoadMs = min<uint32_t>(millis() - t0, 65535);  // diag.pack
+    if (useFpk && fsOk && !fsWriterBusy()) {
+      File wf = LittleFS.open(fpkPath, "w");
+      if (wf) {
+        if (!facePackSaveBinFile(wf, n)) { wf.close(); LittleFS.remove(fpkPath); }
+        else wf.close();
+      }
+    }
+  }
   f.close();
   if (!ok) msg = err;
   uiInvalidate();

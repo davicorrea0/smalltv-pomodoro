@@ -27,7 +27,12 @@
 // C4 completo: além do prazo sem bytes, o multipart exige taxa média depois da carência e tem teto total. Os handlers
 // fecham o socket ao recusar no START, para o analisador não consumir um corpo que já foi rejeitado.
 #pragma once
+#include <string.h>
 #include <ESP8266WebServer.h>
+
+#ifdef ESP8266
+extern void cpuBoost(uint32_t holdMs);
+#endif
 
 #ifndef ARDUINO_ESP8266_RELEASE_3_1_2
 #error "ws_parse.h copia o Parsing-impl.h do core 3.1.2: revise a cópia contra o core novo (ou tire-a se ele já corrige C1-C14)"
@@ -165,11 +170,64 @@ inline int ESP8266WebServerTemplate<WiFiServer>::_uploadReadByte(ClientType& cli
 template <>
 inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client, const String& boundary, uint32_t len) {
   (void)len;
+#ifdef ESP8266
+  cpuBoost(3000);
+#endif
   // PATCH C5: o boundary vira um array na pilha (fastBoundary) e vem do cabeçalho, sem limite
   if (boundary.length() > WS_BOUNDARY_MAX) return false;
   // PATCH C4: o prazo cobre arquivos, cabeçalhos das partes e campos comuns.
   const uint32_t formStarted = millis();
   uint32_t formReceived = 0;
+  // Buffer de bloco compartilhado entre readLine e o corpo do arquivo: evita perder bytes lidos além do boundary
+  // (ex.: /api/faceinstall manda "face" + "preview" no mesmo POST) e acelera uploads de OTA/fotos/GIFs.
+  struct WsFormBuf {
+    ClientType& client;
+    uint32_t formStarted;
+    uint32_t& formReceived;
+    uint32_t left;
+    bool hasLen;
+    uint8_t buf[256];
+    size_t pos = 0, len = 0;
+    bool fill() {
+      pos = len = 0;
+      if (hasLen && left == 0) return false;
+      size_t want = sizeof buf;
+      if (hasLen && left < want) want = left;
+      uint32_t last = millis();
+      for (;;) {
+        int got = client.read(buf, want);
+        if (got > 0) {
+          len = (size_t)got;
+          if (hasLen) left -= (uint32_t)got;
+          formReceived += (uint32_t)got;
+#ifdef ESP8266
+          cpuBoost(1500);
+#endif
+          return true;
+        }
+        if (!client.connected()) return false;
+        uint32_t now = millis();
+        if ((uint32_t)(now - last) >= WS_IDLE_MS || wsFormExpired(formStarted, formReceived)) return false;
+        yield();
+      }
+    }
+    bool readLine(String& out, size_t maxLen) {
+      out.clear();
+      out.reserve(maxLen < 64 ? maxLen : 64);
+      for (;;) {
+        if (pos >= len && !fill()) return false;
+        while (pos < len) {
+          uint8_t ch = buf[pos++];
+          if (ch == '\n') {
+            if (out.length() && out.charAt(out.length() - 1) == '\r') out.remove(out.length() - 1);
+            return true;
+          }
+          if (out.length() >= maxLen) return false;
+          out += (char)ch;
+        }
+      }
+    }
+  } fb{client, formStarted, formReceived, len, len > 0};
   auto bail = [&]() -> bool {  // libera os campos e recusa a requisição (o servidor fecha o socket)
     if (_postArgs) delete[] _postArgs;
     _postArgs = nullptr;
@@ -187,14 +245,14 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
   // PATCH C1/C2: lê uma linha; false = o cliente foi embora, parou de enviar ou mandou texto demais fora dos arquivos
   size_t used = 0;
   auto readLine = [&](String& out) -> bool {
-    if (!wsReadLine(client, out, WS_LINE_MAX, WS_IDLE_MS, 0, false, formStarted, &formReceived)) return false;
+    if (!fb.readLine(out, WS_LINE_MAX)) return false;
     used += out.length() + 2;
     return used <= WS_FORM_MAX;
   };
   String line;
   int retry = 0;
   do {
-    if (!wsReadLine(client, line, WS_LINE_MAX, WS_IDLE_MS, 0, false, formStarted, &formReceived)) return fail();
+    if (!fb.readLine(line, WS_LINE_MAX)) return fail();
     ++retry;
   } while (line.length() == 0 && retry < 3);
   //start reading the form
@@ -265,16 +323,52 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
             int fastBoundaryLen = 4 /* \r\n-- */ + boundary.length() + 1 /* \0 */;
             char fastBoundary[ fastBoundaryLen ];
             snprintf(fastBoundary, fastBoundaryLen, "\r\n--%s", boundary.c_str());
+            auto writeBytes = [&](const uint8_t* src, size_t count) {
+              while (count > 0) {
+                if (_currentUpload->currentSize == HTTP_UPLOAD_BUFLEN) {
+                  if (_currentHandler && _currentHandler->canUpload(_currentUri))
+                    _currentHandler->upload(*this, _currentUri, *_currentUpload);
+                  _currentUpload->totalSize += _currentUpload->currentSize;
+                  _currentUpload->currentSize = 0;
+                }
+                size_t space = HTTP_UPLOAD_BUFLEN - _currentUpload->currentSize;
+                size_t take = count < space ? count : space;
+                memcpy(_currentUpload->buf + _currentUpload->currentSize, src, take);
+                _currentUpload->currentSize += take;
+                src += take;
+                count -= take;
+              }
+            };
             int boundaryPtr = 0;
             uint32_t fileBytes = 0;
             while ( true ) {
-                int ret = _uploadReadByte(client);
-                if (ret >= 0) formReceived++;
-                if (ret < 0 || ++fileBytes > WS_UPLOAD_MAX || wsFormExpired(formStarted, formReceived)) {
+                if (fb.pos >= fb.len && !fb.fill()) {
+                    return abortUpload();
+                }
+                if (boundaryPtr == 0) {
+                  size_t avail = fb.len - fb.pos;
+                  const uint8_t* p = fb.buf + fb.pos;
+                  const uint8_t* cr = (const uint8_t*)memchr(p, '\r', avail);
+                  if (!cr) {
+                    if (avail > WS_UPLOAD_MAX - fileBytes || wsFormExpired(formStarted, formReceived)) return abortUpload();
+                    fileBytes += (uint32_t)avail;
+                    writeBytes(p, avail);
+                    fb.pos = fb.len;
+                    continue;
+                  }
+                  size_t prefix = (size_t)(cr - p);
+                  if (prefix) {
+                    if (prefix > WS_UPLOAD_MAX - fileBytes || wsFormExpired(formStarted, formReceived)) return abortUpload();
+                    fileBytes += (uint32_t)prefix;
+                    writeBytes(p, prefix);
+                    fb.pos += prefix;
+                  }
+                }
+                if (++fileBytes > WS_UPLOAD_MAX || wsFormExpired(formStarted, formReceived)) {
                     // Unexpected, we should have had data available per above
                     return abortUpload();
                 }
-                char in = (char) ret;
+                char in = (char) fb.buf[fb.pos++];
                 if (in == fastBoundary[ boundaryPtr ]) {
                     // The input matched the current expected character, advance and possibly exit this file
                     boundaryPtr++;
@@ -284,15 +378,14 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
                     }
                 } else {
                     // The char doesn't match what we want, so dump whatever matches we had, the read in char, and reset ptr to start
-                    for (int i = 0; i < boundaryPtr; i++) {
-                        _uploadWriteByte( fastBoundary[ i ] );
-                    }
+                    if (boundaryPtr) writeBytes((const uint8_t*)fastBoundary, (size_t)boundaryPtr);
                     if (in == fastBoundary[ 0 ]) {
                        // This could be the start of the real end, mark it so and don't emit/skip it
                        boundaryPtr = 1;
                     } else {
                       // Not the 1st char of our pattern, so emit and ignore
-                      _uploadWriteByte( in );
+                      uint8_t ch = (uint8_t)in;
+                      writeBytes(&ch, 1);
                       boundaryPtr = 0;
                     }
                 }
@@ -304,7 +397,7 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
             _currentUpload->status = UPLOAD_FILE_END;
             if (_currentHandler && _currentHandler->canUpload(_currentUri))
                 _currentHandler->upload(*this, _currentUri, *_currentUpload);
-            if (!client.connected()) return abortUpload();
+            if (fb.pos >= fb.len && !client.connected()) return abortUpload();
             if (!readLine(line)) return fail();  // PATCH C2: cada linha pós-arquivo usa seu próprio idle timeout (WS_IDLE_MS)
             if (line == "--") {     // extra two dashes mean we reached the end of all form fields
                 break;
@@ -342,6 +435,9 @@ inline bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(ClientType& client,
 
 template <>
 inline ESP8266WebServerTemplate<WiFiServer>::ClientFuture ESP8266WebServerTemplate<WiFiServer>::_parseRequest(ClientType& client) {
+#ifdef ESP8266
+  cpuBoost(3000);
+#endif
   const uint32_t hdrDeadline = millis() + WS_HDR_MS;
   // Read the first line of HTTP request
   String req;

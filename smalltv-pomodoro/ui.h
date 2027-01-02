@@ -107,6 +107,7 @@ extern uint32_t (*uiMillis)();
 // Envia um bloco de pixels RGB565 para a tela. O firmware aponta para o método rápido do
 // display (uma transação SPI por bloco); sem isso cai no genérico do Adafruit_GFX, pixel a pixel.
 extern void (*uiBlit)(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
+extern void (*uiBlitSwap)(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 // Recorte ativo (pacotes de mostrador redesenham só a área que mudou). O firmware respeita
 // isto ao desenhar imagens JPEG por conta própria.
 struct UiClip { bool on; int16_t x0, y0, x1, y1; };
@@ -119,7 +120,8 @@ void uiClipEnd();
 // ser chamada várias vezes. Devolve false sem memória para a faixa (aí quem chamou desenha direto).
 bool uiOffscreen(int x, int y, int w, int h, void (*draw)(void *), void *ctx);
 void uiOffscreenRelease();                   // libera a faixa reaproveitável antes de foto, GIF ou OTA
-void uiInvalidate();                         // redesenha tudo na próxima chamada
+void uiInvalidate();
+bool uiNeedsFull();                         // redesenha tudo na próxima chamada
 // Igual a uiInvalidate(), mas, se um mostrador do firmware está na tela e o próximo também é um, a
 // troca é uma rolagem vertical por hardware (o antigo sobe e sai, o novo entra por baixo) em vez de
 // apagar e redesenhar na frente da pessoa. Sem uiScrollHw (simulador), vira uiInvalidate().

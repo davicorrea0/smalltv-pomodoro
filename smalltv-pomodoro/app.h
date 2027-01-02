@@ -87,10 +87,14 @@ struct Settings {
   uint8_t albumInfo;    // o que mostrar nas fotos/GIFs: 0 = hora, dia e clima, 1 = só a hora; lixo vira 0
   uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
   uint8_t animOff;      // 1 = ícones do clima parados num quadro fixo; 0 = animados (padrão); lixo vira 0
-  uint8_t focusHide;    // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
+  uint8_t focusHide;      // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
+  uint8_t nightOffOn;     // 1 = após nightOffStart (dentro da noite) apaga a tela de vez; 0 = só 1 estágio (padrão); lixo vira 0
+  uint8_t nightOffStart;  // hora (0..23) em que a tela quente passa a desligada; lixo vira 23
 };
 static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, nightOffOn) == 202, "nightOffOn mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, nightOffStart) == 203, "nightOffStart mudou de lugar: unidades atualizadas leriam outro byte");
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4
@@ -349,8 +353,15 @@ int32_t localOffset();
 void warmFlush();
 void setLcdView(bool lcd);
 void briFade();
+void briAlertTick(uint32_t now, uint8_t mode);
 bool backlightOff();
 void tftWake();
+void cpuBoost(uint32_t holdMs = 1500);
+void noteLanActivity();
+extern uint32_t lastSntpRxMs;
+#ifdef SMALLTV_ADC_VCC
+extern uint16_t bootVccMv;
+#endif
 void updateBrightness(bool force = false);
 void startPhase(Phase p, bool run);
 void tickPomodoro();
@@ -381,6 +392,7 @@ void statsLoad();
 void statsFocus();
 void statsFlush(const struct tm &t);
 void statsRollover(const struct tm &t);
+int16_t statsCountForDay(const struct tm &t);
 bool fsKeep(const String &p);
 void sendStorage();
 bool fsRemoveAll(const String &p, int depth);
@@ -388,6 +400,9 @@ bool fsWriterBusy();
 void statsFlush();
 bool isGif(const String &n);
 bool isJpg(const String &n);
+bool isQoi565(const String &n);
+bool validQoi565(const String &path);
+extern bool qoiAnim;
 void rebuildAlbum();
 void gifOkForget();
 JpgResult validJpg(const String &path);
@@ -454,6 +469,7 @@ void tftPixels(uint16_t *px, int n);
 void tftBitmap(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 void tftPixelsBE(uint16_t *px, int n);
 void tftBitmapBE(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
+void tftBitmapSwapOnce(int16_t x, int16_t y, uint16_t *px, int16_t w, int16_t h);
 void applyVcom(uint8_t v);
 void applyPanel();
 static const char *ipString();

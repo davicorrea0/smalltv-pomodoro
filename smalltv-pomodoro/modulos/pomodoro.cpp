@@ -45,7 +45,7 @@ static void advance(bool completed) {
       cycleDone++;
       if (sessionFoci < 255) sessionFoci++;
       cfg.todayCount++;
-      saveSettings();
+      if (!fsOk) saveSettings();  // com LittleFS, /stats.bin guarda o dia com wear-leveling (evita erase na EEPROM a cada foco)
       statsFocus();
     }
     bool last = cfg.cycles && sessionFoci >= cfg.cycles;

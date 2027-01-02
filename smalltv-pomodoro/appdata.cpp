@@ -5,48 +5,58 @@
 #include "appdata.h"
 #include "json_cap.h"
 
-// em vetores separados, sem enchimento entre nome, valor e prazo: 30 × (9 + 25 + 4) = 1140 B
-static char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
-static char vl[APPDATA_FIELDS][APPDATA_VALUE + 1];
-static uint32_t until[APPDATA_FIELDS];             // millis() em que o campo vence
-
+// Alocado sob demanda no primeiro appDataPut(): 0 B de RAM fixa quando nenhum miniapp usa /api/apps/data.
 struct LiveEntry { uint8_t slot; int8_t step; int32_t base, lo, hi; uint32_t t0; };
-static LiveEntry live[APPDATA_LIVE_MAX] = {{0xFF}, {0xFF}, {0xFF}, {0xFF}};
-static char liveBuf[16];
+struct AppDataStore {
+  char nm[APPDATA_FIELDS][APPDATA_NAME + 1];  // "" = livre
+  char vl[APPDATA_FIELDS][APPDATA_VALUE + 1];
+  uint32_t until[APPDATA_FIELDS];             // millis() em que o campo vence
+  LiveEntry live[APPDATA_LIVE_MAX];
+  char liveBuf[16];
+};
+static AppDataStore *store = nullptr;
 
 // vale enquanto até o vencimento falta mais que zero, em aritmética com sinal: sobrevive à volta do millis() (49,7 dias)
-static bool alive(int i, uint32_t now) { return nm[i][0] && (int32_t)(until[i] - now) > 0; }
+static bool alive(int i, uint32_t now) { return store && store->nm[i][0] && (int32_t)(store->until[i] - now) > 0; }
 
 static const char *slotVal(int i, uint32_t now) {
   for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
-    if (live[m].slot != (uint8_t)i) continue;
-    const LiveEntry &L = live[m];
+    if (store->live[m].slot != (uint8_t)i) continue;
+    const LiveEntry &L = store->live[m];
     uint32_t dtSec = (uint32_t)(now - L.t0) / 1000u;
     int64_t raw = (int64_t)L.base + (L.step > 0 ? (int64_t)dtSec : -(int64_t)dtSec);
     int32_t cur = raw < L.lo ? L.lo : raw > L.hi ? L.hi : (int32_t)raw;
-    snprintf_P(liveBuf, sizeof liveBuf, PSTR("%ld"), (long)cur);
-    return liveBuf;
+    snprintf_P(store->liveBuf, sizeof store->liveBuf, PSTR("%ld"), (long)cur);
+    return store->liveBuf;
   }
-  return vl[i];
+  return store->vl[i];
 }
 
 void appDataClear() {
-  memset(nm, 0, sizeof nm);
-  memset(vl, 0, sizeof vl);
-  memset(until, 0, sizeof until);
-  for (int m = 0; m < APPDATA_LIVE_MAX; m++) live[m].slot = 0xFF;
+  if (!store) return;
+  delete store;
+  store = nullptr;
 }
 
 void appDataExpire(uint32_t now) {
-  for (int i = 0; i < APPDATA_FIELDS; i++)
-    if (nm[i][0] && !alive(i, now)) nm[i][0] = vl[i][0] = 0;
+  if (!store) return;
+  bool any = false;
+  for (int i = 0; i < APPDATA_FIELDS; i++) {
+    if (store->nm[i][0] && !alive(i, now)) store->nm[i][0] = store->vl[i][0] = 0;
+    else if (store->nm[i][0]) any = true;
+  }
   for (int m = 0; m < APPDATA_LIVE_MAX; m++)
-    if (live[m].slot < APPDATA_FIELDS && !alive(live[m].slot, now)) live[m].slot = 0xFF;
+    if (store->live[m].slot < APPDATA_FIELDS && !alive(store->live[m].slot, now)) store->live[m].slot = 0xFF;
+  if (!any) {
+    delete store;
+    store = nullptr;
+  }
 }
 
 static int find(const char *name, uint32_t now) {
+  if (!store) return -1;
   for (int i = 0; i < APPDATA_FIELDS; i++)
-    if (alive(i, now) && !strcmp(nm[i], name)) return i;
+    if (alive(i, now) && !strcmp(store->nm[i], name)) return i;
   return -1;
 }
 
@@ -56,11 +66,12 @@ const char *appDataGet(const char *name, uint32_t now) {
 }
 
 bool appDataAt(int k, uint32_t now, const char **name, const char **value, uint32_t *leftS) {
+  if (!store) return false;
   for (int i = 0; i < APPDATA_FIELDS; i++)
     if (alive(i, now) && k-- == 0) {
-      *name = nm[i];
+      *name = store->nm[i];
       *value = slotVal(i, now);
-      *leftS = (until[i] - now + 999) / 1000;
+      *leftS = (store->until[i] - now + 999) / 1000;
       return true;
     }
   return false;
@@ -330,35 +341,43 @@ const char *appDataPut(const char *body, size_t len, uint32_t now) {
 
   // os slots de contadores vivos que ficam ocupados (outros campos vivos não tocados neste envio) + os novos != 0 cabem?
   int keptLive = 0;
-  for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
-    uint8_t s = live[m].slot;
-    if (s >= APPDATA_FIELDS || !alive(s, now)) continue;
-    bool touched = false;
-    for (int j = 0; j < n; j++)
-      if (slot[j] == s) { touched = true; break; }
-    if (!touched) keptLive++;
+  if (store) {
+    for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
+      uint8_t s = store->live[m].slot;
+      if (s >= APPDATA_FIELDS || !alive(s, now)) continue;
+      bool touched = false;
+      for (int j = 0; j < n; j++)
+        if (slot[j] == s) { touched = true; break; }
+      if (!touched) keptLive++;
+    }
   }
   if (keptLive + newActiveLive > APPDATA_LIVE_MAX) return PSTR("live cheio");
 
+  if (!store) {
+    store = new (std::nothrow) AppDataStore();
+    if (!store) return PSTR("sem memoria");
+    memset(store, 0, sizeof *store);
+    for (int m = 0; m < APPDATA_LIVE_MAX; m++) store->live[m].slot = 0xFF;
+  }
   // aplica: só os campos do envio, todos com o ttl dele
   uint32_t fim = now + (uint32_t)ttl * 1000u;
   for (int j = 0; j < n; j++) {
-    strcpy(nm[slot[j]], name[j]);
-    strcpy(vl[slot[j]], val[j]);
-    until[slot[j]] = fim;
+    strcpy(store->nm[slot[j]], name[j]);
+    strcpy(store->vl[slot[j]], val[j]);
+    store->until[slot[j]] = fim;
   }
   for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
-    uint8_t s = live[m].slot;
-    if (s >= APPDATA_FIELDS || !alive(s, now)) { live[m].slot = 0xFF; continue; }
+    uint8_t s = store->live[m].slot;
+    if (s >= APPDATA_FIELDS || !alive(s, now)) { store->live[m].slot = 0xFF; continue; }
     for (int j = 0; j < n; j++)
-      if (slot[j] == s) { live[m].slot = 0xFF; break; }
+      if (slot[j] == s) { store->live[m].slot = 0xFF; break; }
   }
   for (int k = 0; k < nLive; k++) {
     if (pendLive[k].step == 0) continue;
     for (int m = 0; m < APPDATA_LIVE_MAX; m++) {
-      if (live[m].slot < APPDATA_FIELDS) continue;
+      if (store->live[m].slot < APPDATA_FIELDS) continue;
       int vi = pendLive[k].valIdx;
-      live[m] = {(uint8_t)slot[vi], pendLive[k].step, intVal[vi], pendLive[k].lo, pendLive[k].hi, now};
+      store->live[m] = {(uint8_t)slot[vi], pendLive[k].step, intVal[vi], pendLive[k].lo, pendLive[k].hi, now};
       break;
     }
   }

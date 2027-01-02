@@ -358,6 +358,23 @@ void statsFlush(const struct tm &t) {
   statsCompute();
 }
 
+int16_t statsCountForDay(const struct tm &t) {
+  if (!fsOk || stats.magic != STATS_MAGIC) return -1;
+  uint16_t day = dayNumber(t);
+  if (stats.lastDay < day) return 0;
+  if (day + STATS_DAYS <= stats.lastDay) return -1;
+  File f = LittleFS.open("/stats.bin", "r");
+  if (!f || f.size() != sizeof(StatsHead) + STATS_DAYS) {
+    if (f) f.close();
+    return -1;
+  }
+  uint8_t v = 0;
+  f.seek(sizeof(StatsHead) + day % STATS_DAYS);
+  int got = f.read(&v, 1);
+  f.close();
+  return got == 1 ? (int16_t)v : -1;
+}
+
 void statsRollover(const struct tm &t) {
   statsWrite(dayNumber(t), cfg.todayCount > 255 ? 255 : cfg.todayCount);
   if (!statsWritePending) statsCompute();

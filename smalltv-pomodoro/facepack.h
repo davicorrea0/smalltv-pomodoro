@@ -8,10 +8,15 @@ static const uint8_t THEME_PACK = 200;  // cfg.theme quando o mostrador ativo é
 // Carrega um pacote a partir do JSON em memória (o buffer pode ser alterado durante a leitura).
 // Em caso de erro devolve false e uma mensagem em err.
 bool facePackLoad(char *json, size_t len, char *err, size_t errLen);
+// Cache binário pré-compilado (.fpk): evita múltiplas passadas de deserializeJson na troca de mostrador.
+bool facePackSaveBin(size_t (*writeFn)(const void *, size_t, void *), void *ctx, uint32_t srcSize);
+bool facePackLoadBin(size_t (*readFn)(void *, size_t, void *), void *ctx, uint32_t wantSrcSize);
 #ifdef ESP8266
 #include <FS.h>
 // Idem, lendo o arquivo em passadas (sem carregá-lo inteiro na memória). A posição do arquivo é redefinida.
 bool facePackLoadFile(File &f, char *err, size_t errLen);
+bool facePackSaveBinFile(File &f, uint32_t srcSize);
+bool facePackLoadBinFile(File &f, uint32_t wantSrcSize);
 #endif
 void facePackUnload();
 bool facePackLoaded();

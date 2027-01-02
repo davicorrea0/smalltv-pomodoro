@@ -13,6 +13,13 @@ static void addTr(String &o, PGM_P pt, PGM_P en, PGM_P es);  // web_portal.cpp
 static void otaErrTr(PGM_P pt, PGM_P en, PGM_P es) { ota.err = String(); addTr(ota.err, pt, en, es); }
 #define OTA_ERR(pt, en, es) otaErrTr(PSTR(pt), PSTR(en), PSTR(es))
 
+static const uint32_t CRC_NIB[16] PROGMEM = {
+  0x00000000, 0x04C11DB7, 0x09823B6E, 0x0D4326D9,
+  0x130476DC, 0x17C56B6B, 0x1A864DB2, 0x1E475005,
+  0x2608EDB8, 0x22C9F00F, 0x2F8AD6D6, 0x2B4BCB61,
+  0x350C9B64, 0x31CD86D3, 0x3C8EA00A, 0x384FBDBD
+};
+
 static void otaConsume(const uint8_t *p, size_t n) {
   for (size_t i = 0; i < n && !ota.err.length(); i++, ota.got++) {
     uint32_t o = ota.got;
@@ -29,8 +36,10 @@ static void otaConsume(const uint8_t *p, size_t n) {
       }
     }
     if (ota.size && o >= ota.size) OTA_ERR("arquivo maior que o indicado", "file larger than declared", "archivo mayor que lo indicado");
-    ota.crc ^= (uint32_t)v << 24;
-    for (int k = 0; k < 8; k++) ota.crc = (ota.crc << 1) ^ (ota.crc & 0x80000000 ? 0x04C11DB7 : 0);
+    uint32_t c = ota.crc;
+    c = (c << 4) ^ pgm_read_dword(&CRC_NIB[((c >> 28) ^ (v >> 4)) & 0xF]);
+    c = (c << 4) ^ pgm_read_dword(&CRC_NIB[((c >> 28) ^ v) & 0xF]);
+    ota.crc = c;
   }
 }
 

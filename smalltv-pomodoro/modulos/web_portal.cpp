@@ -521,13 +521,14 @@ static void sendState() {
     j += F(",\"city\":\"");
     jsonEscapeAppend(j, cfg.city);
     {
-      char cb[256];
+      char cb[288];
       snprintf_P(cb, sizeof cb,
-                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u"),
+                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"noffon\":%u,\"noff\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u"),
                  cfg.bgr, cfg.invert, cfg.flip, cfg.vcom, (unsigned)wifiDowngrades,
                  timeGuard.confirmed ? 1u : 0u, (unsigned)timeGuard.undone,
                  cfg.theme == THEME_PACK ? cfg.facePkg : "",
                  cfg.dailyGoal, cfg.activity, cfg.lang, cfg.nightSun, cfg.warm,
+                 cfg.nightOffOn, cfg.nightOffStart,
                  cfg.lcdGreen, cfg.animOff, cfg.focusHide, cfg.alexa, cfg.rotMin,
                  cfg.albumClock, cfg.albumInfo);
       j += cb;
@@ -1218,7 +1219,8 @@ void setupWeb() {
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
     static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
-    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15};
+    static const char Q16[] PROGMEM = "noffon", Q17[] PROGMEM = "noff";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17};
     cfg.work = argRange(F("work"), cfg.work, 1, 99);
     cfg.shortBreak = argRange(F("short"), cfg.shortBreak, 1, 99);
     cfg.longBreak = argRange(F("long"), cfg.longBreak, 1, 99);
@@ -1226,7 +1228,7 @@ void setupWeb() {
     uint8_t cycles = argRange("cycles", cfg.cycles, 0, 99);
     if (cycles != cfg.cycles) sessionFoci = 0;
     cfg.cycles = cycles;
-    cfg.brightness = argRange(FPSTR(Q0), cfg.brightness, 5, 100);  // mínimo 5: com 0 a tela apagaria
+    cfg.brightness = argRange(FPSTR(Q0), cfg.brightness, 0, 100);  // 0 apaga a tela de vez
     cfg.autoStart = argRange(F("auto"), cfg.autoStart, 0, 1);
     cfg.hour12 = argRange(F("h12"), cfg.hour12, 0, 1);
     if (server.hasArg(F("theme")) && server.arg(F("theme")).length()) {  // embutido: libera o motor de pacotes
@@ -1271,6 +1273,8 @@ void setupWeb() {
     cfg.nightBri = argRange(FPSTR(Q4), cfg.nightBri, 0, 100);
     cfg.nightSun = argRange(FPSTR(Q5), cfg.nightSun, 0, 1);
     cfg.warm = argRange(FPSTR(Q6), cfg.warm, 0, 100);
+    cfg.nightOffOn = argRange(FPSTR(Q16), cfg.nightOffOn, 0, 1);
+    cfg.nightOffStart = argRange(FPSTR(Q17), cfg.nightOffStart, 0, 23);
     cfg.lcdGreen = argRange(FPSTR(Q7), cfg.lcdGreen, 0, 1);
     uint8_t animOff = argRange(FPSTR(Q14), cfg.animOff, 0, 1);
     if (animOff != cfg.animOff) uiInvalidate();  // o mostrador troca na hora entre animado e o quadro fixo
@@ -1358,6 +1362,17 @@ void setupWeb() {
       // em que a queda de energia deixava o mostrador sem nenhuma das duas versões
       renamed = LittleFS.rename("/faces/_novo.json", "/faces/" + id + ".json");
       if (renamed) {
+        String fpkPath = "/faces/" + id + ".fpk";
+        if (fsOk && !fsWriterBusy()) {
+          File wf = LittleFS.open(fpkPath, "w");
+          if (wf) {
+            File jf = LittleFS.open("/faces/" + id + ".json", "r");
+            uint32_t srcSz = jf ? jf.size() : 0;
+            if (jf) jf.close();
+            if (!srcSz || !facePackSaveBinFile(wf, srcSz)) { wf.close(); LittleFS.remove(fpkPath); }
+            else wf.close();
+          }
+        }
         LittleFS.remove("/faces/" + id + ".png");
         if (LittleFS.exists("/faces/_novo.png")) LittleFS.rename("/faces/_novo.png", "/faces/" + id + ".png");
         File t = LittleFS.open("/faces/" + id + ".txt", "w");  // metadados para a lista do painel
@@ -1402,6 +1417,7 @@ void setupWeb() {
     }
     LittleFS.remove("/faces/" + id + ".png");
     LittleFS.remove("/faces/" + id + ".txt");
+    LittleFS.remove("/faces/" + id + ".fpk");
     if (cfg.theme == THEME_PACK && id == cfg.facePkg) {  // era o ativo: volta ao primeiro embutido
       cfg.theme = THEME_MATRIX;
       cfg.facePkg[0] = 0;
@@ -1516,7 +1532,7 @@ void setupWeb() {
     }
     server.sendHeader("Cache-Control", F("max-age=2592000"));  // 30 dias: o painel põe &v=<tamanho> na URL
     secHeaders();
-    webStreamFile(file, isGif(f) ? PSTR("image/gif") : PSTR("image/jpeg"));
+    webStreamFile(file, isGif(f) ? PSTR("image/gif") : isQoi565(f) ? PSTR("application/octet-stream") : PSTR("image/jpeg"));
   });
   // Troca a senha do /update. Se já houver senha, exige a atual.
   server.on(F("/api/otapass"), HTTP_POST, [] {
@@ -1608,6 +1624,14 @@ void setupWeb() {
     safeRestart();
   });
   setupUpdate();
+#ifdef SMALLTV_ADC_VCC
+  server.on(F("/api/vcc"), HTTP_GET, [] {
+    if (!readOk()) return;
+    char j[40];
+    snprintf_P(j, sizeof j, PSTR("{\"boot\":%u,\"now\":%u}"), (unsigned)bootVccMv, (unsigned)ESP.getVcc());
+    server.send(200, PSTR("application/json"), j);
+  });
+#endif
   server.on(F("/description.xml"), HTTP_GET, sendHueDescription);  // Alexa (ponte Hue)
   server.onNotFound(webNotFound);                                // abas do painel (/focus...) e Alexa (/api/<usuário>/lights...)
   server.begin();

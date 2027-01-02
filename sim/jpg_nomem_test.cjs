@@ -88,7 +88,17 @@ AnimatedGIF *gif = nullptr; static int gifOffX, gifOffY, gifScale = 1; static ui
 static std::string lastErr; static bool inAlbum = false; static String curFile;
 void uiError(const char *m) { lastErr = m; }
 void uiInvalidate() {} void setLcdView(bool) {}
+bool isQoi565(const String &) { return false; }
+static bool drawQoi565(const String &) { return false; }
+static void cpuBoost(uint32_t) {}
+static bool qoiAnim = false;
+static uint32_t qoiNextAt = 0;
+static struct QoiDummy {} *qoiRd = nullptr;
+static bool qoiPlayNextFrame() { return false; }
+static void qoiMediaCloseStub(void *) {}
+#define mediaClose qoiMediaCloseStub
 ${fn('static void releaseGif(')}
+#undef mediaClose
 ${fn('void stopAlbum(')}
 static bool g_black = false;
 struct { void fillScreen(int) { g_black = true; } } tft;

@@ -44,6 +44,7 @@ struct Settings { uint8_t work, shortBreak, longBreak, longEvery, cycles, autoSt
 static uint32_t simMs = 0;
 static uint32_t millis() { return simMs; }
 static int saves = 0, focos = 0, wakes = 0;
+static bool fsOk = false;
 static void dayRolloverTick() {}
 static void saveSettings() { saves++; }
 static void statsFocus() { focos++; }
