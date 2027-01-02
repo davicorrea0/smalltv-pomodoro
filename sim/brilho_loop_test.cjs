@@ -41,7 +41,7 @@ ${fs.readFileSync(path.join(dir, 'noite.h'), 'utf8')}
 #define PIN_BL 5
 ${consts}
 // ---- o que o backlight.cpp usa do resto do firmware ----
-struct { uint8_t brightness = 60, nightOn = 0, nightStart = 22, nightEnd = 7, nightBri = 10, nightSun = 0, warm = 0, lcdGreen = 1; } cfg;
+struct { uint8_t brightness = 60, nightOn = 0, nightStart = 22, nightEnd = 7, nightBri = 10, nightSun = 0, warm = 0, lcdGreen = 1, nightOffOn = 0, nightOffStart = 23; } cfg;
 int16_t sunRise = -1, sunSet = -1;
 bool recoveryMode = false, portalMode = false;  // brilho noturno 0: recuperação e portal sempre acesos
 static uint32_t simMs = 0;
@@ -108,7 +108,7 @@ static int inversoes(size_t i0) {
 // Liga do zero (boot) com a hora local h:m
 static void boot(int h, int m) {
   simMs = 0; daySec0 = h * 3600 + m * 60; lastBriCheck = 0;
-  curBri = -1; curWarm = -1; blFrom = blTo = blNow = 0; blT0 = 0; blBoot = true;
+  curBri = -1; curWarm = -1; blFrom = blTo = blNow = 0; blT0 = 0; blBoot = true; wakeUntil = 0;
   warmFrom = warmTo = warmNow = 0; warmSent = -1; warmPreviewUntil = 0; warmConj = false; lcdViewActive = false;
   tftReady = false; sdPreso = false; pinoAlto = 0; sdAlvo = 0;  // pinMode(OUTPUT): baixo = aceso
   updateBrightness(true);  // setup(): antes da tela
@@ -222,6 +222,47 @@ int main() {
   size_t n0 = pwm.size();
   cfg.nightBri = 60; updateBrightness(true); roda(2000);
   CONFERE(pwm.size() - n0 > 3 && pwm.back().v == duty(60), "depois de acordar, 10 -> 60 com %d escritas (esperada uma rampa), termina em %d", (int)(pwm.size() - n0), pwm.back().v);
+
+  // 7g) Duas etapas (fixo): 19:00 -> 23:00 quente (nbri=10, warm=80), 23:00 -> 07:00 apagado (mantendo warm=80 ao acordar), 07:00 -> dia
+  cena = "noite em 2 etapas (fixo)";
+  cfg = {}; cfg.brightness = 60; cfg.nightOn = 1; cfg.nightStart = 19; cfg.nightEnd = 7; cfg.nightBri = 10; cfg.warm = 80; cfg.nightOffOn = 1; cfg.nightOffStart = 23;
+  boot(18, 55);
+  roda(10 * 60000);  // 19:05: etapa 1 (quente)
+  CONFERE(curBri == 10 && curWarm == 80 && gamaCmds > 0 && !pwm.empty() && pwm.back().v == duty(10), "19:05: bri=%d warm=%d gama=%d", curBri, curWarm, gamaCmds);
+  roda(4 * 3600000);  // 23:05: etapa 2 (apagado, mas warm preservado)
+  CONFERE(curBri == 0 && curWarm == 80 && !sdPreso && pinoAlto && pwm.back().v == 0, "23:05: bri=%d warm=%d sd=%d alto=%d", curBri, curWarm, sdPreso, pinoAlto);
+  wakeScreen(10000); roda(2000);  // aviso às 02:00 / 23:05 acorda quente em 10 %
+  CONFERE(curBri == NIGHT_WAKE_BRI && curWarm == 80 && sdPreso && BL_FULL - sdAlvo == duty(NIGHT_WAKE_BRI), "acordar etapa 2: bri=%d warm=%d", curBri, curWarm);
+  roda(20000);
+  CONFERE(curBri == 0 && !sdPreso && pinoAlto, "voltou a apagar no etapa 2");
+  roda(8 * 3600000);  // ~07:05: dia
+  CONFERE(curBri == 60 && curWarm == 0 && pwm.back().v == duty(60), "07:05 dia: bri=%d warm=%d", curBri, curWarm);
+
+  // 7h) Duas etapas cruzando a meia-noite (20 -> 01 -> 07) e pelo sol (pôr 17:30 -> 23 -> nascer 06:10)
+  cena = "noite em 2 etapas (meia-noite e sol)";
+  cfg = {}; cfg.brightness = 70; cfg.nightOn = 1; cfg.nightStart = 20; cfg.nightEnd = 7; cfg.nightBri = 12; cfg.warm = 60; cfg.nightOffOn = 1; cfg.nightOffStart = 1;
+  boot(23, 30); CONFERE(curBri == 12 && curWarm == 60, "23:30 etapa 1: bri=%d warm=%d", curBri, curWarm);
+  roda(2 * 3600000); CONFERE(curBri == 0 && curWarm == 60, "01:30 etapa 2: bri=%d warm=%d", curBri, curWarm);
+  roda(6 * 3600000); CONFERE(curBri == 70 && curWarm == 0, "07:30 dia: bri=%d warm=%d", curBri, curWarm);
+  cfg = {}; cfg.brightness = 70; cfg.nightOn = 1; cfg.nightSun = 1; cfg.nightBri = 15; cfg.warm = 90; cfg.nightOffOn = 1; cfg.nightOffStart = 23;
+  sunRise = 6 * 60 + 10; sunSet = 17 * 60 + 30;
+  boot(17, 25); CONFERE(curBri == 70 && curWarm == 0, "sol 17:25 dia");
+  roda(10 * 60000); CONFERE(curBri == 15 && curWarm == 90, "sol 17:35 etapa 1: bri=%d warm=%d", curBri, curWarm);
+  roda(5 * 3600000 + 30 * 60000); CONFERE(curBri == 0 && curWarm == 90, "sol 23:05 etapa 2: bri=%d warm=%d", curBri, curWarm);
+  roda(7 * 3600000 + 10 * 60000); CONFERE(curBri == 70 && curWarm == 0, "sol 06:15 dia: bri=%d warm=%d", curBri, curWarm);
+  // Verão em alta latitude: pôr do sol após offHour (ex.: 23:15 > 23:00) já entra desligado
+  sunSet = 23 * 60 + 15;
+  boot(23, 20); CONFERE(curBri == 0 && curWarm == 90, "sol alto verão 23:20 etapa 2: bri=%d warm=%d", curBri, curWarm);
+  sunRise = sunSet = -1;
+
+  // 7i) nightStage minuto a minuto: desligada, é igual à regra antiga; ligada, só apaga dentro da noite
+  cena = "nightStage";
+  for (int s = 0; s < 24; s++) for (int e = 0; e < 24; e++) for (int m = 0; m < 1440; m += 7) {
+    int h = m / 60; bool antes = s != e && (s < e ? (h >= s && h < e) : (h >= s || h < e));
+    CONFERE(nightStage(m, s * 60, e * 60, false, 23) == (antes ? 1 : 0), "s %d e %d m %d", s, e, m);
+    for (int o = 0; o < 24; o++) CONFERE((nightStage(m, s * 60, e * 60, true, o) > 0) == antes, "ligada: s %d e %d m %d o %d", s, e, m, o);
+  }
+  CONFERE(nightStage(23 * 60, 22 * 60, 7 * 60, true, 12) == 1 && nightStage(23 * 60, 22 * 60, 7 * 60, true, 20) == 2, "hora de apagar fora da noite");
 
   // 8) Mostrador LCD com verde ligado: entrar na tela manda o gama uma vez; ficar nela não reenvia
   cena = "verde LCD";

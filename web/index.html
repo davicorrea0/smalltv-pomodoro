@@ -306,6 +306,8 @@ body.noscr{overflow:hidden}
    <label>Warm color at night<span class="rng"><input data-k="warm" type="range" min="0" max="100"><span class="rv"></span></span></label>
    <details class="how"><summary>How it works</summary><small>0 turns it off. At night the screen loses some blue (along with night brightness), without changing the image.</small></details>
    <p style="margin-bottom:0"><button class="btn" onclick="warmPrev()">Show now for 15 s</button></p>
+   <label>Turn the screen off later at night<input data-k="noffon" type="checkbox"></label>
+   <div id="noffbox"><label>Turn off from (hour)<input data-k="noff" type="number" min="0" max="23"></label><small id="noffinfo"></small></div>
   </div>
  </div>
  </div>
@@ -1134,10 +1136,13 @@ const actUi=v=>document.querySelectorAll('#actbar button').forEach(b=>b.classLis
 function setAct(v){actUi(v);save({act:v}).then(()=>toast(t('Saved')))}
 const aclkInfo=()=>{$('ainforow').style.display=document.querySelector('[data-k=aclk]').value=='0'?'none':''};
 function rngUi(){['bri','nbri','warm'].forEach(k=>{const e=document.querySelector('[data-k='+k+']'),v=e&&e.nextElementSibling;if(v)v.textContent=e.value+'%'})}
+// noite em duas etapas: mesma conta do nightStage (noite.h), para avisar quando a hora não cai na noite de horário fixo
+function noffInfo(){const v=k=>document.querySelector('[data-k='+k+']'),n=k=>+v(k).value,fora=(a,b,o)=>{const l=(b-a+24)%24,p=(o-a+24)%24;return p>=l&&24-p>4};$('noffbox').hidden=!v('noffon').checked;
+ $('noffinfo').textContent=!v('nsun').checked&&fora(n('nstart'),n('nend'),n('noff'))?t('This hour is outside the night, so the screen will not turn off.'):t('From this hour until the end of the night the screen is fully dark. A command, the end of a focus or break, and an update light it for a few seconds.')}
 function nbriInfo(){const e=document.querySelector('[data-k=nbri]');$('nbrinfo').textContent=+e.value?'':t('Off: the screen goes fully dark at night. A command, the end of a focus or break, and an update light it for a few seconds.')}
 document.querySelector('[data-k=nbri]').oninput=()=>{nbriInfo();rngUi()};
 ['bri','warm'].forEach(k=>document.querySelector('[data-k='+k+']').oninput=rngUi);
-document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='lang'&&e.value[0]=='6')return langPack(e.value.slice(2));if(e.dataset.k=='nbri')nbriInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='non')$('nightbox').hidden=!v;rngUi();save({[e.dataset.k]:v}).then(()=>{toast(t('Saved'));if(e.dataset.k=='beta')checkUpdate()})}});
+document.querySelectorAll('[data-k]').forEach(e=>{e.onchange=()=>{if(e.dataset.k=='lang'&&e.value[0]=='6')return langPack(e.value.slice(2));if(e.dataset.k=='nbri')nbriInfo();if(/^n(off|offon|start|end|sun)$/.test(e.dataset.k))noffInfo();if(e.dataset.k=='aclk')aclkInfo();const v=e.type=='checkbox'?(e.checked!=e.hasAttribute('data-neg')?1:0):e.value;if(e.dataset.k=='non')$('nightbox').hidden=!v;rngUi();save({[e.dataset.k]:v}).then(()=>{toast(t('Saved'));if(e.dataset.k=='beta')checkUpdate()})}});
 // ---------- estado ----------
 function beep(){try{actx=actx||new AudioContext();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();
  o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);
@@ -1204,7 +1209,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  $('fsinfo').textContent=s.fs.ok?t('{0} used of {1}',kb(s.fs.used),kb(s.fs.total)):t('File storage unavailable');
  $('fsbar').style.width=(s.fs.total?s.fs.used/s.fs.total*100:0)+'%';$('fmt').hidden=!!s.fs.ok;$('mig').classList.toggle('v',!!s.fs.mig);
  document.querySelectorAll('#grid div').forEach(e=>e.classList.toggle('on',e.dataset.n==s.showing));
- sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{if(document.activeElement===e&&e.dataset.k!='lang')return;const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});if(s.cfg.lang==6)document.querySelector('[data-k=lang]').value=panelLg(s)==1?'1':'6:'+lpCode(s);actUi(s.cfg.act);rngUi();nbriInfo();aclkInfo()}
+ sessionRender(s);if(!filled){filled=true;document.querySelectorAll('[data-k]').forEach(e=>{if(document.activeElement===e&&e.dataset.k!='lang')return;const v=s.cfg[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=!!v!=e.hasAttribute('data-neg');else e.value=v});if(s.cfg.lang==6)document.querySelector('[data-k=lang]').value=panelLg(s)==1?'1':'6:'+lpCode(s);actUi(s.cfg.act);rngUi();nbriInfo();noffInfo();aclkInfo()}
  draw()}
 // anel do painel sendo desenhado em ms; com wait, só termina com o aviso do relógio (ou em 4 s, se ele não vier)
 function ringDraw(ms,rem,wait){holding=true;holdRem=rem;const r=document.querySelector('.ring');r.style.setProperty('--pd',ms+'ms');

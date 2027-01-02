@@ -89,9 +89,13 @@ struct Settings {
   uint32_t albumShuffle;  // 0 ou ALBUM_SHUFFLE_ON, após o fim do registro anterior
   uint8_t animOff;      // 1 = ícones do clima parados num quadro fixo; 0 = animados (padrão); lixo vira 0
   uint8_t focusHide;    // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
+  uint8_t nightOffOn;   // 1 = a partir de nightOffStart, dentro da noite, a tela apaga; 0 = a noite inteira no brilho noturno (padrão); lixo vira 0
+  uint8_t nightOffStart;  // hora (0..23) em que a tela apaga; lixo vira 23
 };
 static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, nightOffOn) == 202 && offsetof(Settings, nightOffStart) == 203, "noite em duas etapas mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(sizeof(Settings) == 204, "os 2 últimos bytes livres já foram usados: campo novo aumenta o registro");
 const uint8_t RANK_SIM = 0xA1, RANK_NAO = 0xA2;
 static_assert(offsetof(Settings, rank) + 1 == offsetof(Settings, warm), "rank mudou de lugar: unidades atualizadas leriam outro byte");
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
