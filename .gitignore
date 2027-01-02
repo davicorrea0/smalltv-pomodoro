@@ -28,3 +28,6 @@ sim/gif-album/
 # bytecode Python
 __pycache__/
 *.pyc
+
+# simulador do site: gerado por sim/wasm/build.sh e publicado no gh-pages
+sim/wasm/smalltv-sim.wasm
