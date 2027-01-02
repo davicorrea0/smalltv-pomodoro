@@ -542,9 +542,9 @@ addEventListener('online',()=>{i18Fail=-1;loadI18n()});
 // com SRI), envia ao relógio (/api/lang) e liga o idioma 6; o painel usa o dicionário do mesmo idioma. Se o pacote do site mudar
 // (CRC diferente do que o relógio informa em cfg.lp), envia o novo uma vez por sessão.
 const LPK={zh:['__LPZHV__','__LPZHI__','__LPZHC__'],ko:['__LPKOV__','__LPKOI__','__LPKOC__'],tr:['__LPTRV__','__LPTRI__','__LPTRC__']};let lpSent=0;
-function lpCode(s){const c=s.cfg.lp&&s.cfg.lp.c;if(LPK[c])return c;let m='';try{m=localStorage.lpc||''}catch(e){}return LPK[m]?m:'zh'}
+function lpCode(s){const c=s.cfg.lp&&s.cfg.lp.c;if(c)return c;let m='';try{m=localStorage.lpc||''}catch(e){}return LPK[m]?m:'zh'}
 // idioma do painel para o estado do relógio; 6 sem pacote aberto e sem escolha guardada: inglês, como a tela
-function panelLg(s){if(s.cfg.lang!=6)return LANGS[s.cfg.lang]?s.cfg.lang:1;let m='';try{m=localStorage.lpc||''}catch(e){}return s.cfg.lp||LPK[m]?LANGS.indexOf(lpCode(s)):1}
+function panelLg(s){if(s.cfg.lang!=6)return LANGS[s.cfg.lang]?s.cfg.lang:1;let m='';try{m=localStorage.lpc||''}catch(e){}const i=s.cfg.lp||LPK[m]?LANGS.indexOf(lpCode(s)):1;return i<0?1:i}
 // pacote guardado no relógio: em uso (cfg.lp) ou só guardado (cfg.lpk), com o botão de apagar embaixo da lista de idiomas
 const LPN={zh:'中文',ko:'한국어',tr:'Türkçe'},lpHave=s=>s.cfg.lp?s.cfg.lp.c:s.cfg.lpk||'';
 function lpRow(s){const c=lpHave(s),r=$('lprow');r.hidden=!c;if(c)r.firstElementChild.textContent=t('Language stored on the clock: {0}',LPN[c]||c)}
