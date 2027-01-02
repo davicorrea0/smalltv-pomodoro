@@ -516,16 +516,18 @@ static const uint8_t DM[11][7] PROGMEM = {
 // (traço contínuo); com drawOff, as apagadas recebem "off" (a cor do fundo), o que
 // substitui o dígito anterior sem limpar a área antes (sem flicker).
 void dmDigit(int x, int y, int d, int p, uint16_t on, uint16_t off, bool drawOff) {
+  G->startWrite();  // um lote só: uma transação SPI para todos os retângulos
   for (int row = 0; row < 7; row++) {
     uint8_t bits = d < 0 ? 0 : pgm_read_byte(&DM[d][row]);
     for (int col = 0; col < 5;) {
       bool lit = bits & (0x10 >> col);
       int run = 1;  // junta células vizinhas iguais num retângulo só (menos chamadas SPI)
       while (col + run < 5 && (bool)(bits & (0x10 >> (col + run))) == lit) run++;
-      if (lit || drawOff) G->fillRect(x + col * p, y + row * p, run * p, p, lit ? on : off);
+      if (lit || drawOff) G->writeFillRect(x + col * p, y + row * p, run * p, p, lit ? on : off);
       col += run;
     }
   }
+  G->endWrite();
 }
 
 
@@ -747,13 +749,15 @@ void uiSprite(const UiSprite *sp, int x, int y, uint8_t sc, uint8_t frame, int32
   memcpy_P(&s, sp, sizeof s);
   const uint8_t *px = s.px + (frame % s.frames) * ((s.w * s.h + 1) / 2);
   auto at = [&](int i) { uint8_t b = pgm_read_byte(px + i / 2); return i & 1 ? b & 15 : b >> 4; };
+  G->startWrite();
   for (int r = 0; r < s.h; r++)
     for (int c = 0; c < s.w;) {
       int i = r * s.w + c, v = at(i), run = 1;  // junta pixels vizinhos iguais num retângulo só
       while (c + run < s.w && at(i + run) == v) run++;
-      if (v || bg >= 0) G->fillRect(x + c * sc, y + r * sc, run * sc, sc, v ? pgm_read_word(s.pal + v - 1) : (uint16_t)bg);
+      if (v || bg >= 0) G->writeFillRect(x + c * sc, y + r * sc, run * sc, sc, v ? pgm_read_word(s.pal + v - 1) : (uint16_t)bg);
       c += run;
     }
+  G->endWrite();
 }
 
 uint8_t uiSpriteFrame(const UiSprite *sp, uint32_t ms) {
@@ -1496,9 +1500,15 @@ void uiWifiSetup(const char *ssid, const char *pass, const char *ip, bool connec
     const int box = 123, scale = 3, quiet = 4, modules = qrcodegen_getSize(qr);
     int side = (modules + 2 * quiet) * scale, x0 = 10 + (box - side) / 2, y0 = 96 + (box - side) / 2;
     G->fillRect(x0, y0, side, side, 0xFFFF);
+    G->startWrite();
     for (int y = 0; y < modules; y++)
-      for (int x = 0; x < modules; x++)
-        if (qrcodegen_getModule(qr, x, y)) G->fillRect(x0 + (x + quiet) * scale, y0 + (y + quiet) * scale, scale, scale, 0);
+      for (int x = 0; x < modules;) {
+        int run = 0;  // módulos escuros vizinhos num retângulo só
+        while (x + run < modules && qrcodegen_getModule(qr, x + run, y)) run++;
+        if (run) G->writeFillRect(x0 + (x + quiet) * scale, y0 + (y + quiet) * scale, run * scale, scale, 0);
+        x += run + 1;
+      }
+    G->endWrite();
   } else {
     textC(71, 140, 1, MUTED, tr("Use os dados", "Use the details", "Usa los datos"));
     textC(71, 152, 1, MUTED, tr("ao lado", "on the right", "de al lado"));

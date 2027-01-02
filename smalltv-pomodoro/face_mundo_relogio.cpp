@@ -125,8 +125,33 @@ struct WatchMap { const UiState *s; int c0, r0, c1, r1; bool tick; };
 static void paintMap(void *p) {
   WatchMap *m = (WatchMap *)p;
   WatchSun u = sunNow(*m->s);
-  for (int r = m->r0; r <= m->r1; r++)
-    for (int c = m->c0; c <= m->c1; c++) cell(u, c, r);
+  uint16_t *row = uiRowBuf();
+  const int nc = m->c1 - m->c0 + 1;
+  const int w = nc * 2;
+  const int x0 = MAP_X + m->c0 * 2;
+  uint16_t bgRow[MAP_W];
+  uint8_t landRow[MAP_W / 8 + 1];
+  for (int r = m->r0; r <= m->r1; r++) {
+    const int y = MAP_Y + r * 2;
+    if (uiClip.on && (y + 2 <= uiClip.y0 || y >= uiClip.y1)) continue;
+    memset(landRow, 0, sizeof landRow);
+    for (int j = 0; j < nc; j++) {
+      int c = m->c0 + j;
+      bool land = pgm_read_byte(&MAP[r][c >> 3]) >> (7 - (c & 7)) & 1;
+      bool night = isNight(u, c, r);
+      if (land) landRow[j >> 3] |= (uint8_t)(1u << (j & 7));
+      bgRow[j] = land ? (night ? LCD_NLAND : LCD_LAND) : (night ? LCD_NIGHT : LCD_BG);
+      row[j * 2] = land ? LCD_ON : (night ? LCD_NDOT : LCD_GHOST);
+      row[j * 2 + 1] = bgRow[j];
+    }
+    blit(x0, y, row, w, 1);
+    for (int j = 0; j < nc; j++) {
+      bool land = (landRow[j >> 3] >> (j & 7)) & 1;
+      row[j * 2] = bgRow[j];
+      row[j * 2 + 1] = land ? LCD_ON : bgRow[j];
+    }
+    blit(x0, y + 1, row, w, 1);
+  }
   if (m->tick) dot(*m->s);
 }
 
