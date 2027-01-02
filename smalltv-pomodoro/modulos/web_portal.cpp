@@ -432,7 +432,7 @@ static void sendState() {
   snprintf_P(color, sizeof(color), PSTR("#%02x%02x%02x"), cfg.colR, cfg.colG, cfg.colB);
   const FSInfo &fi = fsInfoCached();
   String j;
-  j.reserve(744);
+  j.reserve(800);
   server.sendHeader("Cache-Control", F("no-store"));  // cidade, rede e ajustes: o navegador não guarda
   jsonBegin();
   j += F("{\"phase\":\"");

@@ -849,14 +849,14 @@ function faixaUI(c){let g={};try{g=JSON.parse(localStorage.faixa||'{}')}catch(x)
 // fica no relógio (rk: 0 não respondida, 1 sim, 2 não), para valer em qualquer celular. Catálogo trocado (testes), GPC e DNT não contam nem perguntam
 const RANK='https://github.com/davicorrea0/smalltv-pomodoro/releases/download/contador-mostradores/';
 const rankPref=v=>{try{if(!st||st.cfg.rk===undefined||localStorage.site||localStorage.catalog||navigator.globalPrivacyControl||navigator.doNotTrack=='1')return'x'}catch(e){return'x'}
- if(v!=null){st.cfg.rk=+v;save({rk:v}).catch(()=>{})}return st.cfg.rk};
+ return v==null?st.cfg.rk:(st.cfg.rk=v,save({rk:v}))};
 function rankConta(id){try{const d=new Date().toISOString().slice(0,10);let v=JSON.parse(localStorage.rankd||'{}');if(v.d!=d)v={d,i:[]};if(v.i.includes(id))return;v.i.push(id);localStorage.rankd=JSON.stringify(v);
  fetch(RANK+encodeURIComponent(id)+'.txt',{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
 // mudar de ideia: só em Ajustes > Segurança, numa seção fechada
-$('rkd').ontoggle=()=>$('rkc').checked=rankPref()==1;$('rkc').onchange=e=>rankPref(e.target.checked?1:2);
+$('rkd').ontoggle=()=>$('rkc').checked=rankPref()==1;$('rkc').onchange=e=>rankPref(e.target.checked?1:2).catch(()=>{$('rkc').checked=rankPref()==1});
 // pergunta uma vez só; fechar a folha vale como não, por isso o não é gravado antes
-function rankAsk(id){rankPref(2);const c=$('sheetc'),r=el('div','row');c.innerHTML='';c.append(el('h3',null,t('Count your installs in the ranking?')),el('p',null,t('Only the face name is sent to GitHub, which also sees your IP address, as in any download. You can change this later in Settings › Security.')));
- for(const[x,y]of[["Don't count",0],['Count',1]]){const b=el('button','btn',t(x));b.onclick=()=>{if(y){rankPref(1);rankConta(id)}closeSheet()};r.appendChild(b)}c.appendChild(r);openSheet()}
+function rankAsk(id){const g=rankPref(2).catch(()=>{});const c=$('sheetc'),r=el('div','row');c.innerHTML='';c.append(el('h3',null,t("Count this clock's installs in the ranking?")),el('p',null,t('Only the face name is sent to GitHub, which also sees your IP address, as in any download. You can change this later in Settings › Security.')));
+ for(const[x,y]of[["Don't count",0],['Count',1]]){const b=el('button','btn',t(x));b.onclick=()=>{closeSheet();if(y)g.then(()=>rankPref(1)).then(()=>rankConta(id)).catch(()=>{})};r.appendChild(b)}c.appendChild(r);openSheet()}
 function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('by')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('This face needs firmware {0} or newer (the clock is on {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Update firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
@@ -964,7 +964,7 @@ const unb64=d=>{const o=atob(d),u=new Uint8Array(o.length);for(let i=0;i<o.lengt
 async function backup(){const btn=document.querySelector('button[onclick="backup()"]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;try{
  const pega=async(u,f,o,n=0)=>{try{const r=await fetch(u,o);if(!r.ok)throw r.status;return await f(r)}catch(x){if(x==404||n>=2)throw x;await new Promise(r=>setTimeout(r,800*(n+1)));return pega(u,f,o,n+1)}};
  const json=r=>r.json(),falta=[],parte=(nome,u,f)=>pega(u,async r=>f(await r.json())).catch(x=>{if(x!=404)falta.push(t(nome));return null});
- const s=await pega('/api/state',json),c={...s.cfg};delete c.lock;
+ const s=await pega('/api/state',json),c={...s.cfg};delete c.lock;delete c.rk;
  const h=await parte('History','/api/stats',j=>j),sj=await parte('Focus plans','/api/sessoes',j=>j.set===1?sessionCheck(j.l).lista:null),hk=await parte('Notifications','/api/hooks',j=>j),
   fc=await parte('Faces','/api/faces',j=>j.filter(f=>f.pkg).map(f=>f.pkg)),fl=await parte('Photos and GIFs','/api/files',j=>j.files)||[],media=[],ruins=[];let mudo=0;
  for(let i=0;i<fl.length;i++){if(mudo>2){ruins.push(...fl.slice(i).map(x=>x.n.split('/').pop()));break}toast(t('Saving {0} of {1}...',i+1,fl.length));
@@ -994,7 +994,7 @@ $('rbk').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!f
       try{const r=await fetch(O+e.preview);if(r.ok)fd.append('preview',await r.blob(),'preview.png')}catch(x){}
       await need(await fetch('/api/faceinstall',{method:'POST',body:fd}))}catch(x){lost++}}}
    if(lost)throw t('{0} face(s) are not in the gallery and must be installed again from the file',lost)}],
-  ['Settings',async()=>{const c={...b.cfg};delete c.lock;if(c.theme==200)delete c.theme;else delete c.pkg;   // pacote: escolhido pelo id
+  ['Settings',async()=>{const c={...b.cfg};delete c.lock;delete c.rk;if(c.theme==200)delete c.theme;else delete c.pkg;   // pacote: escolhido pelo id
    if(!c.city||!c.lat||!c.lon){delete c.lat;delete c.lon;delete c.city}
    await save(c)}],
   ['History',async()=>{if(!(b.stats&&b.stats.days))return;
