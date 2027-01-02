@@ -6,7 +6,7 @@ Settings cfg;
 void defaultSettings() {
   static const Settings DEFAULT_CFG PROGMEM = {
       SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
-      THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0};
+      THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0, /*nightOffOn*/ 0, /*nightOffStart*/ 23};
   uint8_t *d = (uint8_t *)&cfg;
   for (size_t i = 0; i < sizeof cfg; i++) d[i] = pgm_read_byte((const uint8_t *)&DEFAULT_CFG + i);
 }
@@ -109,6 +109,8 @@ void loadSettings() {
     cfg.albumShuffle = 0;
     cfg.animOff = 0;
     cfg.focusHide = 0;
+    cfg.nightOffOn = 0;
+    cfg.nightOffStart = 23;
     cfg.magic = SETTINGS_MAGIC;
   } else if (cfg.magic != SETTINGS_MAGIC) {
     defaultSettings();
@@ -138,6 +140,8 @@ void loadSettings() {
   if (cfg.albumShuffle != ALBUM_SHUFFLE_ON) cfg.albumShuffle = 0;
   if (cfg.animOff > 1) cfg.animOff = 0;
   if (cfg.focusHide > 1) cfg.focusHide = 0;
+  if (cfg.nightOffOn > 1) cfg.nightOffOn = 0;
+  if (!cfg.nightOffOn || cfg.nightOffStart > 23) cfg.nightOffStart = 23;  // desligada: o byte pode ser o 0 de um relógio antigo, não meia-noite escolhida
   if (cfg.rank != RANK_SIM && cfg.rank != RANK_NAO) cfg.rank = 0;  // inclui o 1 de quem ligou os 80 MHz no teste
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip

@@ -94,13 +94,14 @@ void briFade() {
 void updateBrightness(bool force) {
   int b = cfg.brightness;
   struct tm t;
-  bool night = false, preview = warmPreviewUntil && (int32_t)(millis() - warmPreviewUntil) < 0;
+  uint8_t etapa = 0;
+  bool preview = warmPreviewUntil && (int32_t)(millis() - warmPreviewUntil) < 0;
   if (cfg.nightOn && localNow(t)) {
-    int h = t.tm_hour, m = h * 60 + t.tm_min, s = cfg.nightStart, e = cfg.nightEnd;
-    if (cfg.nightSun && sunRise >= 0 && sunSet > sunRise) night = m < sunRise || m >= sunSet;  // do pôr ao nascer
-    else if (s != e) night = s < e ? (h >= s && h < e) : (h >= s || h < e);  // horário fixo (ou sem o sol ainda)
+    bool sol = cfg.nightSun && sunRise >= 0 && sunSet > sunRise;  // do pôr ao nascer; senão, horário fixo (ou sem o sol ainda)
+    etapa = nightStage(t.tm_hour * 60 + t.tm_min, sol ? sunSet : cfg.nightStart * 60, sol ? sunRise : cfg.nightEnd * 60, cfg.nightOffOn, cfg.nightOffStart);
   }
-  if (night || preview) b = cfg.nightBri;
+  bool night = etapa > 0;
+  if (night || preview) b = etapa == 2 && !preview ? 0 : cfg.nightBri;
   b = briEfetivo(b, preview || recoveryMode || portalMode || wakeAtivo(wakeUntil, millis()));  // tela apagada, mas algo precisa ser visto
   uint8_t wt = warmTarget(night, preview, cfg.warm, warmPreview);
   if (b == curBri && wt == curWarm && !force) return;

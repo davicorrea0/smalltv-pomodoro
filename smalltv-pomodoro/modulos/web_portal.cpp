@@ -546,13 +546,14 @@ static void sendState() {
     {
       char cb[304];
       snprintf_P(cb, sizeof cb,
-                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u,\"rk\":%u"),
+                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u,\"rk\":%u,\"noffon\":%u,\"noff\":%u"),
                  cfg.bgr, cfg.invert, cfg.flip, cfg.vcom, (unsigned)wifiDowngrades,
                  timeGuard.confirmed ? 1u : 0u, (unsigned)timeGuard.undone,
                  cfg.theme == THEME_PACK ? cfg.facePkg : "",
                  cfg.dailyGoal, cfg.activity, cfg.lang, cfg.nightSun, cfg.warm,
                  cfg.lcdGreen, cfg.animOff, cfg.focusHide, cfg.alexa, cfg.rotMin,
-                 cfg.albumClock, cfg.albumInfo, cfg.rank == RANK_SIM ? 1u : cfg.rank == RANK_NAO ? 2u : 0u);
+                 cfg.albumClock, cfg.albumInfo, cfg.rank == RANK_SIM ? 1u : cfg.rank == RANK_NAO ? 2u : 0u,
+                 cfg.nightOffOn, cfg.nightOffStart);
       j += cb;
       if (langPackOn()) {  // pacote de idioma aberto: o painel compara o CRC com o do site e oferece atualizar
         char lp[40];
@@ -1241,8 +1242,8 @@ void setupWeb() {
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
     static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
-    static const char Q16[] PROGMEM = "rk";
-    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16};
+    static const char Q16[] PROGMEM = "rk", Q17[] PROGMEM = "noffon", Q18[] PROGMEM = "noff";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17, Q18};
     cfg.work = argRange(F("work"), cfg.work, 1, 99);
     cfg.shortBreak = argRange(F("short"), cfg.shortBreak, 1, 99);
     cfg.longBreak = argRange(F("long"), cfg.longBreak, 1, 99);
@@ -1295,6 +1296,8 @@ void setupWeb() {
     cfg.nightBri = argRange(FPSTR(Q4), cfg.nightBri, 0, 100);
     cfg.nightSun = argRange(FPSTR(Q5), cfg.nightSun, 0, 1);
     cfg.warm = argRange(FPSTR(Q6), cfg.warm, 0, 100);
+    cfg.nightOffOn = argRange(FPSTR(Q17), cfg.nightOffOn, 0, 1);
+    cfg.nightOffStart = argRange(FPSTR(Q18), cfg.nightOffStart, 0, 23);
     cfg.lcdGreen = argRange(FPSTR(Q7), cfg.lcdGreen, 0, 1);
     uint8_t animOff = argRange(FPSTR(Q14), cfg.animOff, 0, 1);
     if (animOff != cfg.animOff) uiInvalidate();  // o mostrador troca na hora entre animado e o quadro fixo

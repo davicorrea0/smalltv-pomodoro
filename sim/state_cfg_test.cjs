@@ -143,7 +143,7 @@ int main() {
   memset(cfg.apPass, 'Y', sizeof cfg.apPass); CHECK(cfgVersion() == base); cfg = saved;
   for (int v = 0; v < 256; v++) { cfg.rank = v; CHECK(number(response(false), "rk") == (v == RANK_SIM ? 1u : v == RANK_NAO ? 2u : 0u)); } cfg = saved;  // ranking: só os dois valores com marca valem
   // pior caso do bloco do cfg: todo número de um byte em 255, sem cortar o JSON
-  cfg.bgr = cfg.invert = cfg.flip = cfg.vcom = cfg.dailyGoal = cfg.activity = cfg.lang = cfg.nightSun = cfg.warm = cfg.lcdGreen = cfg.animOff = cfg.focusHide = cfg.alexa = cfg.rotMin = cfg.albumClock = cfg.albumInfo = 255; cfg.rank = RANK_NAO;
+  cfg.bgr = cfg.invert = cfg.flip = cfg.vcom = cfg.dailyGoal = cfg.activity = cfg.lang = cfg.nightSun = cfg.warm = cfg.lcdGreen = cfg.animOff = cfg.focusHide = cfg.alexa = cfg.rotMin = cfg.albumClock = cfg.albumInfo = 255; cfg.nightOffOn = cfg.nightOffStart = 255; cfg.rank = RANK_NAO;
   worstValues = true; text(cfg.tz, sizeof cfg.tz, 'T'); text(cfg.city, sizeof cfg.city, 'C'); text(cfg.facePkg, sizeof cfg.facePkg, 'P'); cfg.theme = THEME_PACK; cfg.todayCount = 65535; cfg.lat = -89.9999f; cfg.lon = 179.9999f;
   rotList = std::string(300, 'R'); rotTimes = std::string(300, 'T'); wifiDowngrades = 65535; timeGuard.undone = 65535; g_now = 4294967295u; remainingMs = totalMs = 4294967295u; statsStreak = statsBest = 65535; fsInfoAt = 0;
   const std::string worstFull = response(false), worstLean = response(true);

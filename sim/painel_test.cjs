@@ -256,6 +256,14 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const isApp = new Function('return ' + html.match(/const isApp=(f=>[^;]*);/)[1])();
   assert(isApp({ x: 'lv_est,lv_pct' }) && !isApp({ x: '' }) && !isApp({}), 'isApp: só com campos de fora');
   assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
+  {  // noite em duas etapas: o aviso do painel segue a mesma conta do relógio (noite.h), em toda combinação de horas
+    const fora = new Function('return ' + html.match(/fora=(\(a,b,o\)=>\{[^}]*\})/)[1])();
+    const etapa = (cur, s, e, o) => { if (s == e) return 0; const l = (e - s + 1440) % 1440, p = (cur - s + 1440) % 1440; if (p >= l) return 0; const f = (o * 60 - s + 1440) % 1440; return f < l ? (p >= f ? 2 : 1) : 1440 - f <= 240 ? 2 : 1 };
+    for (let s = 0; s < 24; s++) for (let e = 0; e < 24; e++) for (let o = 0; o < 24; o++) {
+      let apaga = false; for (let h = 0; h < 24; h++) apaga = apaga || etapa(h * 60, s * 60, e * 60, o) == 2;
+      assert.strictEqual(fora(s, e, o), !apaga, `noite ${s}-${e}, apagar às ${o}`);
+    }
+  }
   {  // ranking: só conta com o sim, uma vez por mostrador por dia; GPC, DNT e catálogo de teste nem perguntam
     const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// mudar de ideia', i)) + ';return{rankPref,rankConta}';
     const mk = (ls, nav, cai, rk = 0) => { const p = [], g = [], st = { cfg: { rk } }; return { p, g, st, ...new Function('localStorage', 'navigator', 'fetch', 'st', 'save', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }, st, o => { g.push(o.rk); return Promise.reject(1) }) } };
