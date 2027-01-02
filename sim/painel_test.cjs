@@ -257,7 +257,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(isApp({ x: 'lv_est,lv_pct' }) && !isApp({ x: '' }) && !isApp({}), 'isApp: só com campos de fora');
   assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
   {  // ranking: só conta com o sim, uma vez por mostrador por dia; GPC, DNT e catálogo de teste nem perguntam
-    const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// pergunta uma vez só', i)) + ';return{rankPref,rankConta}';
+    const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// mudar de ideia', i)) + ';return{rankPref,rankConta}';
     const mk = (ls, nav, cai) => { const p = []; return { p, ...new Function('localStorage', 'navigator', 'fetch', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }) } };
     const a = mk({}, {}); assert.strictEqual(a.rankPref(), ''); assert.strictEqual(a.rankPref('0'), '0'); assert.strictEqual(a.rankPref('1'), '1');
     a.rankConta('koi'); a.rankConta('koi'); a.rankConta('duna');
@@ -267,6 +267,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     for (const [ls, nav] of [[{}, { globalPrivacyControl: true }], [{}, { doNotTrack: '1' }], [{ catalog: 'x' }, {}], [{ site: 'x' }, {}], [null, {}]]) assert.strictEqual(mk(ls, nav).rankPref('1'), 'x');
     const ligacao = [...html.matchAll(/rankConta\(|rankAsk\(/g)].length;
     assert.strictEqual(ligacao, 5, 'ranking: só a ficha da galeria conta (arquivo, editor e backup não)');
+    assert.strictEqual(html.split("t('Count in the ranking')").length, 1, 'ranking: a ficha do mostrador não repete a opção');
+    assert(/<h2>Security<[^]*?id="rkd"><summary>[^]*?id="rkc"[^]*?<h2>Updates</.test(html), 'ranking: a opção de tirar fica em Ajustes > Segurança');
     assert(html.includes("await loadFaces();return true}).catch(e=>{toast(t(String(e)));return false})"), 'install diz se deu certo');
   }
   {  // faixa do Metrô: o texto escolhido entra no pacote antes de instalar

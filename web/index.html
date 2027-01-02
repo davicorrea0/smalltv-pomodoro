@@ -410,6 +410,7 @@ body.noscr{overflow:hidden}
   <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Back up</button><button class="btn" onclick="$('rbk').click()">Restore backup</button></div>
   <small>The backup includes the alert addresses, which may contain service keys: keep the file somewhere safe and don't share it.</small>
   <input id="rbk" type="file" accept=".json,application/json" hidden>
+  <details class="how" id="rkd"><summary>Gallery ranking</summary><label>Count in the ranking<input id="rkc" type="checkbox"></label></details>
  </div>
  </div>
  <div class="grp" data-cat="sys">
@@ -849,14 +850,15 @@ const RANK='https://github.com/davicorrea0/smalltv-pomodoro/releases/download/co
 const rankPref=v=>{try{if(localStorage.site||localStorage.catalog||navigator.globalPrivacyControl||navigator.doNotTrack=='1')return'x';if(v!=null)localStorage.rank=v;return localStorage.rank||''}catch(e){return'x'}};
 function rankConta(id){try{const d=new Date().toISOString().slice(0,10);let v=JSON.parse(localStorage.rankd||'{}');if(v.d!=d)v={d,i:[]};if(v.i.includes(id))return;v.i.push(id);localStorage.rankd=JSON.stringify(v);
  fetch(RANK+encodeURIComponent(id)+'.txt',{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
+// mudar de ideia: só em Ajustes > Segurança, numa seção fechada
+$('rkd').hidden=rankPref()=='x';$('rkd').ontoggle=()=>$('rkc').checked=rankPref()=='1';$('rkc').onchange=e=>rankPref(e.target.checked?'1':'0');
 // pergunta uma vez só; fechar a folha vale como não, por isso o não é gravado antes
-function rankAsk(id){rankPref('0');const c=$('sheetc'),r=el('div','row');c.innerHTML='';c.append(el('h3',null,t('Count your installs in the ranking?')),el('p',null,t('Only the face name is sent to GitHub, which also sees your IP address, as in any download. You can change this later on any gallery face.')));
+function rankAsk(id){rankPref('0');const c=$('sheetc'),r=el('div','row');c.innerHTML='';c.append(el('h3',null,t('Count your installs in the ranking?')),el('p',null,t('Only the face name is sent to GitHub, which also sees your IP address, as in any download. You can change this later in Settings › Security.')));
  for(const[x,y]of[["Don't count",0],['Count',1]]){const b=el('button','btn',t(x));b.onclick=()=>{if(y){rankPref('1');rankConta(id)}closeSheet()};r.appendChild(b)}c.appendChild(r);openSheet()}
 function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('by')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('This face needs firmware {0} or newer (the clock is on {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Update firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
  const fx=e.id=='metro'&&faixaUI(c),b=el('button','btn p',inst?t('Reinstall and use'):t('Install and use on the clock'));
- if(/^[01]$/.test(rankPref())){const l=el('label','fx'),k=el('input');k.type='checkbox';k.checked=rankPref()=='1';k.onchange=()=>rankPref(k.checked?'1':'0');l.append(el('span',null,t('Count in the ranking')),k);c.appendChild(l)}
  b.onclick=()=>busy(b,async()=>{try{const nova=FACES.length&&!FACES.some(f=>f.pkg==e.id);toast(t('Downloading...'));let j=await (await fetch(CATALOG+e.file)).blob();if(fx)j=new Blob([fx(await j.text())]);let p=null;const pl=pvLang();for(const u of pl?[CATALOG+pl+'/'+e.preview,CATALOG+e.preview]:[CATALOG+e.preview]){try{const r=await fetch(u);if(r.ok){p=await r.blob();break}}catch(x){}}
   const ok=await install(j,p),k=ok&&nova?rankPref():'x';if(k=='')rankAsk(e.id);else{if(k=='1')rankConta(e.id);closeSheet()}catalog()}catch(x){toast(t('Download failed'))}});c.appendChild(b);openSheet()}
 // Editor de mostrador (web/editor.js): fica no site e só é baixado ao abrir, como o cartão de compartilhar.
