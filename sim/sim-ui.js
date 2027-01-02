@@ -9,7 +9,7 @@
 
   function getSim() {
     if (!simPromise && window.SmallTVSim) {
-      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=82f2a221');
+      simPromise = window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=73c8e517');
     }
     return simPromise || Promise.reject(new Error('SmallTVSim unavailable'));
   }

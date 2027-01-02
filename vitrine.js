@@ -95,7 +95,7 @@
     return true;
   }
 
-  window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=82f2a221').then(function (s) {
+  window.SmallTVSim.create(root + 'sim/smalltv-sim.wasm?v=73c8e517').then(function (s) {
     sim = s;
     var t0 = performance.now();
     if (still) {
