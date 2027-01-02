@@ -36,6 +36,39 @@
   var cache = {};
   function texto(url) { return cache[url] || (cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.text(); })); }
 
+  // ---------- ranking ----------
+  // Cada mostrador tem um arquivinho num release fixo do GitHub, e o GitHub soma quantas vezes ele foi baixado. Ao
+  // baixar um mostrador, a loja também busca o arquivinho dele: sem cookie, sem identificador e sem dizer de que página veio.
+  // Conta uma vez por navegador, por dia. A loja mostra só a ordem, e só com downloads suficientes.
+  var RANK_REPO = 'davicorrea0/smalltv-pomodoro', RANK_TAG = 'contador-mostradores', RANK_MIN = 20, RANK_TOP = 3;
+  var rank = {};
+  function contaDownload(id) {
+    try {
+      if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+      var hoje = new Date().toISOString().slice(0, 10), v = JSON.parse(localStorage.getItem('lj-baixados') || '{}');
+      if (v.dia !== hoje) v = { dia: hoje, ids: [] };
+      if (v.ids.indexOf(id) >= 0) return;
+      v.ids.push(id);
+      localStorage.setItem('lj-baixados', JSON.stringify(v));
+      fetch('https://github.com/' + RANK_REPO + '/releases/download/' + RANK_TAG + '/' + encodeURIComponent(id) + '.txt',
+        { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true }).catch(function () {});
+    } catch (e) { /* sem localStorage ou sem rede: o download segue normal */ }
+  }
+  function leRanking() {
+    return fetch('https://api.github.com/repos/' + RANK_REPO + '/releases/tags/' + RANK_TAG)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (rel) {
+        var l = (rel.assets || []).map(function (a) { return { id: a.name.replace(/\.txt$/, ''), n: a.download_count }; })
+          .filter(function (a) { return a.n >= RANK_MIN && packs.some(function (p) { return p.id === a.id; }); })
+          .sort(function (a, b) { return b.n - a.n || (a.id < b.id ? -1 : 1); });
+        if (l.length < RANK_TOP) return;  // poucos dados: uma ordem com dois ou três downloads não diz nada
+        l.forEach(function (a, i) { rank[a.id] = i + 1; });
+        var o = el('option', null, T('Mais baixados', 'Most downloaded')); o.value = 'baixados';
+        $('lj-ord').appendChild(o);
+        desenha();
+      }).catch(function () {});
+  }
+
   // ---------- prévia ao vivo ----------
   var simP = null, SIM = null;
   function getSim() {
@@ -178,7 +211,7 @@
     var ins = el('a', 'btn primary small', it.builtin ? T('Escolher no painel', 'Pick it in the panel') : T('Instalar pelo painel', 'Install from the panel')); ins.href = 'http://smalltv.local/'; ins.target = '_blank'; ins.rel = 'noopener';
     ac.appendChild(ins);
     if (it.doc) { var how = el('a', 'btn small', T('Como configurar', 'How to set it up')); how.href = it.doc; ac.appendChild(how); }
-    if (!it.builtin) { var d = el('a', 'btn small ghost', T('Baixar .json', 'Download .json')); d.href = it.file; d.download = it.id + '.json'; ac.appendChild(d); }
+    if (!it.builtin) { var d = el('a', 'btn small ghost', T('Baixar .json', 'Download .json')); d.href = it.file; d.download = it.id + '.json'; if (it.kind === 'face') d.addEventListener('click', function () { contaDownload(it.id); }); ac.appendChild(d); }
     $('lj-s-note').textContent = (it.builtin ? T('Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. Escolha na aba Relógio.', 'Opens your clock\'s panel (smalltv.local), on the same Wi-Fi network. Pick it in the Clock tab.') : T('Abre o painel do seu relógio (smalltv.local), na mesma rede Wi-Fi. ', 'Opens your clock\'s panel (smalltv.local), on the same Wi-Fi network. ') + (it.kind === 'app' ? T('Instale na aba Miniapps.', 'Install it in the Miniapps tab.') : T('Instale na aba Relógio, sem baixar nada.', 'Install it in the Clock tab, nothing to download.'))) + (it.credit ? ' ' + it.credit : '');
     parecidos(it);
     $('lj-ctl').hidden = true;
@@ -208,7 +241,8 @@
   function faceCard(f) {
     var c = el('button', 'lj-card'); c.type = 'button';
     var pvw = el('div', 'pv'); var cb = el('div', 'cubo'); cb.appendChild(img(f.anim && !still ? f.anim : f.preview, T('Prévia de ', 'Preview of ') + f.name)); pvw.appendChild(cb);
-    if (f.novo) pvw.appendChild(el('span', 'lj-flag', T('NOVO', 'NEW')));
+    if (rank[f.id] <= RANK_TOP) pvw.appendChild(el('span', 'lj-flag', 'TOP ' + rank[f.id]));
+    else if (f.novo) pvw.appendChild(el('span', 'lj-flag', T('NOVO', 'NEW')));
     pvw.appendChild(el('span', 'play', T('Testar', 'Try it'))); c.appendChild(pvw);
     var bd = el('div', 'bd');
     bd.appendChild(el('h3', null, f.name));
@@ -256,6 +290,7 @@
   var ORD = {
     novos: function (a, b) { return (b.novo - a.novo) || ((b.anim ? 1 : 0) - (a.anim ? 1 : 0)) || ((a.builtin ? 1 : 0) - (b.builtin ? 1 : 0)); },
     nome: function (a, b) { return a.name.localeCompare(b.name, en ? 'en' : 'pt'); },
+    baixados: function (a, b) { return (rank[a.id] || 1e6) - (rank[b.id] || 1e6) || ORD.novos(a, b); },
     leves: function (a, b) { return (a.size || 0) - (b.size || 0); }
   };
   function desenha() {
@@ -317,6 +352,7 @@
     if (ia.length) $('lj-pc').appendChild(appCard({ nome: T('Uso de IA', 'AI usage'), desc: T('Quanto do limite do Claude, do Codex e do Antigravity você já usou, com mascotes.', 'How much of your Claude, Codex and Antigravity limits you have used, with mascots.'), itens: ia, precisa: T('TokenSmall no PC', 'TokenSmall on the PC') }));
     $('n-apps').textContent = casa.length + (mus.length ? 1 : 0) + (ia.length ? 1 : 0);
     desenha();
+    leRanking();
     var h = decodeURIComponent(location.hash.slice(1));
     if (h) {
       var f = faces.concat(apps).filter(function (x) { return x.id === h; })[0];
