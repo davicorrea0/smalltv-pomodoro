@@ -11,7 +11,9 @@ const cut = sig => {
 };
 const sa = source.indexOf('struct Settings {'), sb = source.indexOf('\n};', sa);
 assert(sa >= 0 && sb > sa, 'struct Settings');
-const settings = source.slice(sa, sb + 3);
+const rankConst = source.match(/const uint8_t RANK_SIM = [^;]*;/);
+assert(rankConst, 'RANK_SIM e RANK_NAO');
+const settings = source.slice(sa, sb + 3) + '\n' + rankConst[0];
 const fnv = source.slice(source.indexOf('static void fnvMix('), source.indexOf('static void sendState() {'));
 const sendState = cut('static void sendState() {');
 assert(fnv.includes('ota + sizeof cfg.otaPass') && fnv.includes('ap + sizeof cfg.apPass'), 'as duas senhas precisam ser puladas pelo hash');
@@ -139,6 +141,9 @@ int main() {
   packCrc = 1; CHECK(cfgVersion() != base); packCrc = 0xFFFFFFFFu;  // pacote de idioma trocado
   Settings saved = cfg; memset(cfg.otaPass + 1, 'X', sizeof cfg.otaPass - 1); CHECK(cfgVersion() == base); cfg = saved;
   memset(cfg.apPass, 'Y', sizeof cfg.apPass); CHECK(cfgVersion() == base); cfg = saved;
+  for (int v = 0; v < 256; v++) { cfg.rank = v; CHECK(number(response(false), "rk") == (v == RANK_SIM ? 1u : v == RANK_NAO ? 2u : 0u)); } cfg = saved;  // ranking: só os dois valores com marca valem
+  // pior caso do bloco do cfg: todo número de um byte em 255, sem cortar o JSON
+  cfg.bgr = cfg.invert = cfg.flip = cfg.vcom = cfg.dailyGoal = cfg.activity = cfg.lang = cfg.nightSun = cfg.warm = cfg.lcdGreen = cfg.animOff = cfg.focusHide = cfg.alexa = cfg.rotMin = cfg.albumClock = cfg.albumInfo = 255; cfg.rank = RANK_NAO;
   worstValues = true; text(cfg.tz, sizeof cfg.tz, 'T'); text(cfg.city, sizeof cfg.city, 'C'); text(cfg.facePkg, sizeof cfg.facePkg, 'P'); cfg.theme = THEME_PACK; cfg.todayCount = 65535; cfg.lat = -89.9999f; cfg.lon = 179.9999f;
   rotList = std::string(300, 'R'); rotTimes = std::string(300, 'T'); wifiDowngrades = 65535; timeGuard.undone = 65535; g_now = 4294967295u; remainingMs = totalMs = 4294967295u; statsStreak = statsBest = 65535; fsInfoAt = 0;
   const std::string worstFull = response(false), worstLean = response(true);
