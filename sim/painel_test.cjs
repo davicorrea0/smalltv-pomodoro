@@ -256,6 +256,19 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const isApp = new Function('return ' + html.match(/const isApp=(f=>[^;]*);/)[1])();
   assert(isApp({ x: 'lv_est,lv_pct' }) && !isApp({ x: '' }) && !isApp({}), 'isApp: só com campos de fora');
   assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
+  {  // ranking: só conta com o sim, uma vez por mostrador por dia; GPC, DNT e catálogo de teste nem perguntam
+    const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// pergunta uma vez só', i)) + ';return{rankPref,rankConta}';
+    const mk = (ls, nav, cai) => { const p = []; return { p, ...new Function('localStorage', 'navigator', 'fetch', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }) } };
+    const a = mk({}, {}); assert.strictEqual(a.rankPref(), ''); assert.strictEqual(a.rankPref('0'), '0'); assert.strictEqual(a.rankPref('1'), '1');
+    a.rankConta('koi'); a.rankConta('koi'); a.rankConta('duna');
+    assert.deepStrictEqual(a.p.map(x => x[0].split('/').pop()), ['koi.txt', 'duna.txt'], 'ranking: um por mostrador por dia');
+    assert(a.p.every(([u, o]) => u.startsWith('https://github.com/davicorrea0/smalltv-pomodoro/releases/download/contador-mostradores/') && o.credentials == 'omit' && o.referrerPolicy == 'no-referrer' && o.mode == 'no-cors'));
+    const v = mk({ rankd: JSON.stringify({ d: '2020-01-01', i: ['koi'] }) }, {}, true); v.rankConta('koi'); assert.strictEqual(v.p.length, 1, 'ranking: outro dia conta, e GitHub fora do ar não quebra');
+    for (const [ls, nav] of [[{}, { globalPrivacyControl: true }], [{}, { doNotTrack: '1' }], [{ catalog: 'x' }, {}], [{ site: 'x' }, {}], [null, {}]]) assert.strictEqual(mk(ls, nav).rankPref('1'), 'x');
+    const ligacao = [...html.matchAll(/rankConta\(|rankAsk\(/g)].length;
+    assert.strictEqual(ligacao, 5, 'ranking: só a ficha da galeria conta (arquivo, editor e backup não)');
+    assert(html.includes("await loadFaces();return true}).catch(e=>{toast(t(String(e)));return false})"), 'install diz se deu certo');
+  }
   {  // faixa do Metrô: o texto escolhido entra no pacote antes de instalar
     const i = html.indexOf('const faixaTxt='), [txt, faixa] = new Function(html.slice(i, html.indexOf('\nfunction faixaUI', i)) + ';return[faixaTxt,tarja]')();
     const novo = JSON.stringify({ layers: [{ type: 'rect' }, { type: 'text', text: { pt: 'LINHA' }, scroll: 200 }, { type: 'text', text: 'B' }] }), velho = JSON.stringify({ layers: [{ type: 'rect' }, { type: 'text', text: 'LINHA' }, { type: 'text', text: 'B' }] });
