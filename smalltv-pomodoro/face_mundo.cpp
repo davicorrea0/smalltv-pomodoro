@@ -210,25 +210,19 @@ static void paintMap(void *p) {
     }
     nightRow(u, cosH, r + 1, nb[2]);
     const int y = MAP_Y + r;
-    G->drawFastHLine(MAP_X + m->x0, y, m->x1 - m->x0 + 1, LCD_BG);
-    int run = -1;  // início da sequência acesa
-    for (int c = m->x0; c <= m->x1 + 1; c++) {
-      bool on = false;
-      if (c <= m->x1) {
-        const bool land = pgm_read_byte(&MAP[r][c >> 3]) >> (7 - (c & 7)) & 1, n = nightAt(nb[1], c);
-        on = land ? n || !((c + r) & 1) : n && !(c & 1) && !(r & 1);
-        if (n) {
-          const bool side = !nightAt(nb[1], c ? c - 1 : MAP_W - 1) || !nightAt(nb[1], c < MAP_W - 1 ? c + 1 : 0);
-          const bool vert = !nightAt(nb[0], c) || !nightAt(nb[2], c);
-          if ((side && !(r & 1)) || (vert && !(c & 1))) on = !land;
-        }
+    uint16_t *row = uiRowBuf();
+    int w = m->x1 - m->x0 + 1;
+    for (int c = m->x0; c <= m->x1; c++) {
+      const bool land = pgm_read_byte(&MAP[r][c >> 3]) >> (7 - (c & 7)) & 1, n = nightAt(nb[1], c);
+      bool on = land ? n || !((c + r) & 1) : n && !(c & 1) && !(r & 1);
+      if (n) {
+        const bool side = !nightAt(nb[1], c ? c - 1 : MAP_W - 1) || !nightAt(nb[1], c < MAP_W - 1 ? c + 1 : 0);
+        const bool vert = !nightAt(nb[0], c) || !nightAt(nb[2], c);
+        if ((side && !(r & 1)) || (vert && !(c & 1))) on = !land;
       }
-      if (on && run < 0) run = c;
-      if (!on && run >= 0) {
-        G->drawFastHLine(MAP_X + run, y, c - run, LCD_ON);
-        run = -1;
-      }
+      row[c - m->x0] = on ? LCD_ON : LCD_BG;
     }
+    blit(MAP_X + m->x0, y, row, w, 1);
   }
   if (u.ok) {  // sol (11 x 11 com margem clara)
     int sx, sy;

@@ -1425,14 +1425,16 @@ static void drawLayer(const Layer &L, const UiState &s, const char *txt) {
       const uint8_t *p = spr + L.str, n = p[2], bits = sprBits(n), *pal = p + 4;
       uint8_t f = sprFrame(L, s);
       const uint8_t *q = p + (p[4 + n * 2 + f * 2] << 8 | p[5 + n * 2 + f * 2]), x0 = q[0], y0 = q[1], cw = q[2], ch = q[3];
+      G->startWrite();
       for (int r = 0, i = 0; r < ch; r++)
         for (int c = 0; c < cw;) {
           uint8_t v = sprPixel(q + 4, bits, i), run = 1;
           while (c + run < cw && sprPixel(q + 4, bits, i + run) == v) run++;
-          if (v) G->fillRect(L.x + (x0 + c) * L.size, L.y + (y0 + r) * L.size, run * L.size, L.size, pal[v * 2 - 2] << 8 | pal[v * 2 - 1]);
+          if (v) G->writeFillRect(L.x + (x0 + c) * L.size, L.y + (y0 + r) * L.size, run * L.size, L.size, pal[v * 2 - 2] << 8 | pal[v * 2 - 1]);
           c += run;
           i += run;
         }
+      G->endWrite();
       break;
     }
     case L_MASCOT: mascot(L.x, L.y, L.size, L.var == 8 ? autoMood(s) : L.var); break;
