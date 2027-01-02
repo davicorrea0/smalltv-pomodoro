@@ -255,6 +255,19 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
 {
   const isApp = new Function('return ' + html.match(/const isApp=(f=>[^;]*);/)[1])();
   assert(isApp({ x: 'lv_est,lv_pct' }) && !isApp({ x: '' }) && !isApp({}), 'isApp: só com campos de fora');
+  assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
+  {  // faixa do Metrô: o texto escolhido entra no pacote antes de instalar
+    const i = html.indexOf('const faixaTxt='), [txt, faixa] = new Function(html.slice(i, html.indexOf('\nfunction faixaUI', i)) + ';return[faixaTxt,tarja]')();
+    const novo = JSON.stringify({ layers: [{ type: 'rect' }, { type: 'text', text: { pt: 'LINHA' }, scroll: 200 }, { type: 'text', text: 'B' }] }), velho = JSON.stringify({ layers: [{ type: 'rect' }, { type: 'text', text: 'LINHA' }, { type: 'text', text: 'B' }] });
+    const L = (j, k, s) => JSON.parse(faixa(j, k, s)).layers;
+    assert.deepStrictEqual(L(novo, '', ''), JSON.parse(novo).layers, 'faixa: padrão não muda o pacote');
+    assert.deepStrictEqual(L(novo, 'own', '   '), JSON.parse(novo).layers, 'faixa: frase vazia fica com o padrão');
+    assert.strictEqual(L(novo, 'own', 'Café "às" 10 {HH} \\ \u{1F600}')[1].text, 'Café "às" 10 HH \\', 'faixa: aspas e acentos ficam; chaves e emoji saem');
+    assert.strictEqual(L(novo, 'wx', '')[1].text, '{TEMP}° {WX}');
+    assert(/\{FOCOS\}.*\{META\}/.test(L(novo, 'foco', '')[1].text.pt) && L(novo, 'foco', '')[2].text === 'B');
+    assert(L(velho, 'own', 'OI')[1].scroll === 212 && L(novo, 'own', 'OI')[1].scroll === 200, 'faixa: pacote antigo ganha a janela');
+    assert(Buffer.byteLength(txt('ç'.repeat(60))) <= 47 && txt('a'.repeat(60)).length === 47, 'faixa: até 47 bytes');
+  }
   const bf = html.slice(html.indexOf('function buildFaces()'), html.indexOf('const rotKeys='));
   assert(bf.includes("(isApp(f)?a:f.pkg?d:g).appendChild(b)"), 'buildFaces: miniapp vai para #apps, não para Relógio');
   assert(html.includes("x:f.x||''"), 'loadFaces guarda os campos de fora de cada pacote');
