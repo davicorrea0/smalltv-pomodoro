@@ -70,7 +70,9 @@ struct AnimatedGIF {
 };
 struct AlbumGifRenderState { uint8_t *rgb = nullptr; int16_t prevX = 0, prevY = 0, prevW = 0, prevH = 0; };  // tabela de cores do filtro (album_gif_renderer.h)
 static AlbumGifRenderState gifRender;
-static AlbumClockOverlay albumClk;
+static AlbumClockOverlay *albumClkPtr = nullptr;
+static AlbumClockOverlay *albumClkEnsure() { if (!albumClkPtr) albumClkPtr = new (std::nothrow) AlbumClockOverlay(); return albumClkPtr; }
+static void albumClkFree() { delete albumClkPtr; albumClkPtr = nullptr; }
 static bool jpgClockOnly = false;
 static int16_t jpgImgX0 = 0, jpgImgY0 = 0, jpgImgX1 = 0, jpgImgY1 = 0;
 static int16_t jpgShiftY = 0, jpgClipY0 = 0, jpgClipY1 = 240;
@@ -123,7 +125,7 @@ ${fn('bool showAlbumItem(')}
 ${fn('void albumLoop(')}
 ${fn('void packEnsureLoaded(')}
 #define CHECK(c) do { if (!(c)) { printf("FALHA linha %d: %s (msg='%s')\\n", __LINE__, #c, lastErr.c_str()); return 1; } } while (0)
-static void reset() { releaseGif(); g_err = 0; g_unloads = g_loads = 0; g_packLoaded = g_packAtAlloc = g_isGif = g_preview = g_recoverOnUnload = false; g_loadOk = true; g_now = 100000; packRetryAt = 0; packRetryWait = false; cfg.theme = THEME_MATRIX; cfg.albumClock = 0; cfg.albumInfo = 0; albumClk = AlbumClockOverlay(); jpgClockOnly = false; jpgImgX0 = jpgImgY0 = jpgImgX1 = jpgImgY1 = 0; jpgShiftY = 0; jpgClipY0 = 0; jpgClipY1 = 240; gifClkMode = 0; gifClkAt = 0; albumStyleSeq = 255; albumKeepStyleSeq = false; albumPillSlot = 0; albumPillAt = 0; g_alloc = g_open = g_decode = true; g_maxBlock = g_freeHeap = 100000; lastErr.clear(); g_decodes = 0; g_nomem[0] = g_nomem[1] = 0; g_samples = 0; g_gifPlayR = 1; g_gifErr = 0; g_gifResets = 0; g_gifDelay = 50; inAlbum = false; curFile.clear(); }
+static void reset() { releaseGif(); g_err = 0; g_unloads = g_loads = 0; g_packLoaded = g_packAtAlloc = g_isGif = g_preview = g_recoverOnUnload = false; g_loadOk = true; g_now = 100000; packRetryAt = 0; packRetryWait = false; cfg.theme = THEME_MATRIX; cfg.albumClock = 0; cfg.albumInfo = 0; albumClkFree(); jpgClockOnly = false; jpgImgX0 = jpgImgY0 = jpgImgX1 = jpgImgY1 = 0; jpgShiftY = 0; jpgClipY0 = 0; jpgClipY1 = 240; gifClkMode = 0; gifClkAt = 0; albumStyleSeq = 255; albumKeepStyleSeq = false; albumPillSlot = 0; albumPillAt = 0; g_alloc = g_open = g_decode = true; g_maxBlock = g_freeHeap = 100000; lastErr.clear(); g_decodes = 0; g_nomem[0] = g_nomem[1] = 0; g_samples = 0; g_gifPlayR = 1; g_gifErr = 0; g_gifResets = 0; g_gifDelay = 50; inAlbum = false; curFile.clear(); }
 int main() {
   reset(); CHECK(showAlbumItem("/a.jpg") && lastErr.empty() && g_decodes == 1);                    // arquivo bom: sem aviso
   reset(); g_alloc = false; CHECK(drawJpg("/a.jpg") == JPG_NOMEM);                                // new nothrow nulo

@@ -90,11 +90,13 @@ struct Settings {
   uint8_t focusHide;      // 1 = Flip, Matriz, LCD retrô e Neon trocam os focos do dia pela umidade; 0 = mostra (padrão); lixo vira 0
   uint8_t nightOffOn;     // 1 = após nightOffStart (dentro da noite) apaga a tela de vez; 0 = só 1 estágio (padrão); lixo vira 0
   uint8_t nightOffStart;  // hora (0..23) em que a tela quente passa a desligada; lixo vira 23
+  uint8_t briAlertOff;    // 1 = desliga o pulso de brilho no fim de fase/pausa; 0 = ligado (padrão); lixo vira 0
 };
 static_assert(offsetof(Settings, animOff) == 200, "animOff mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, focusHide) == 201, "focusHide mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, nightOffOn) == 202, "nightOffOn mudou de lugar: unidades atualizadas leriam outro byte");
 static_assert(offsetof(Settings, nightOffStart) == 203, "nightOffStart mudou de lugar: unidades atualizadas leriam outro byte");
+static_assert(offsetof(Settings, briAlertOff) == 204, "briAlertOff mudou de lugar: unidades atualizadas leriam outro byte");
 const uint32_t ALBUM_SHUFFLE_ON = 0x414C4253;  // "ALBS": só uma gravação explícita ativa a opção
 const uint32_t SETTINGS_MAGIC = 0x504F4D34;     // "POM4"
 const uint32_t SETTINGS_MAGIC_V3 = 0x504F4D33;  // "POM3": mesmos campos, sem os do v4

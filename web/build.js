@@ -75,6 +75,13 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   html = html.replace(/__EDV__/g, edv);
   fs.writeFileSync(path.join(__dirname, 'out', `editor-${edv}.js`), edit);
   html = html.replace(/__EDI__/g, 'sha384-' + crypto.createHash('sha384').update(edit).digest('base64'));
+  // codec QOI-565/QA65: web/qoi.js vai para o site como panel/qoi-<código>.js, baixado sob demanda com SRI
+  let qoiJs = fs.readFileSync(path.join(__dirname, 'qoi.js'), 'utf8');
+  if (terser) qoiJs = (await terser.minify(qoiJs, { compress: { passes: 2 }, format: { comments: false } })).code;
+  const qov = crypto.createHash('sha1').update(qoiJs).digest('hex').slice(0, 10);
+  html = html.replace(/__QOV__/g, qov);
+  fs.writeFileSync(path.join(__dirname, 'out', `qoi-${qov}.js`), qoiJs);
+  html = html.replace(/__QOI__/g, 'sha384-' + crypto.createHash('sha384').update(qoiJs).digest('base64'));
   // LQIP 8x8 RGB (12 bits por pixel) dos mostradores embutidos (web/lqip.json, gerado a partir de sim/out/face-*.raw)
   const lqipPath = path.join(__dirname, 'lqip.json');
   const lqip = fs.existsSync(lqipPath) ? JSON.parse(fs.readFileSync(lqipPath, 'utf8')) : [];
@@ -151,6 +158,6 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   fs.writeFileSync(out, h);
   // para o latest.json e o scripts/publicar.sh ("site": os arquivos que vão para panel/ no site)
   fs.writeFileSync(path.join(__dirname, 'out', 'panel.json'), JSON.stringify({ panel: file, psri: sri, psize: gz.length,
-    site: [file, `i18n-${ver}.json`, ...extraI18n, `tz-${tzv}.json`, `share-${shv}.js`, `editor-${edv}.js`] }) + '\n');
-  console.log(`painel: ${(fs.statSync(src).size / 1024).toFixed(1)} KB -> ${(gz.length / 1024).toFixed(1)} KB (gzip) em ${file}; carregador na flash: ${loader.length} bytes; dicionário i18n-${ver}.json, fusos tz-${tzv}.json, cartão share-${shv}.js, editor editor-${edv}.js (${edit.length} bytes)`);
+    site: [file, `i18n-${ver}.json`, ...extraI18n, `tz-${tzv}.json`, `share-${shv}.js`, `editor-${edv}.js`, `qoi-${qov}.js`] }) + '\n');
+  console.log(`painel: ${(fs.statSync(src).size / 1024).toFixed(1)} KB -> ${(gz.length / 1024).toFixed(1)} KB (gzip) em ${file}; carregador na flash: ${loader.length} bytes; dicionário i18n-${ver}.json, fusos tz-${tzv}.json, cartão share-${shv}.js, editor editor-${edv}.js (${edit.length} bytes), qoi qoi-${qov}.js (${qoiJs.length} bytes)`);
 })();

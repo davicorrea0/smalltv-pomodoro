@@ -11,7 +11,7 @@ static bool uploadWriteChunk(UploadGate &gate, HTTPUpload &up, bool &tooBig) {
 
 static void purgeOldPanels(const char *keepHex) {
   for (uint8_t pass = 0; pass < 8; pass++) {
-    Dir dir = LittleFS.openDir("/www");
+    Dir dir = LittleFS.openDir(F("/www"));
     char old[4][32];
     uint8_t nOld = 0;
     while (dir.next() && nOld < 4) {
@@ -26,7 +26,7 @@ static void purgeOldPanels(const char *keepHex) {
     bool removed = false;
     for (uint8_t i = 0; i < nOld; i++) {
       String n = old[i];
-      removed |= LittleFS.remove("/www/" + n);
+      removed |= LittleFS.remove(String(F("/www/")) + n);
     }
     yield();
     if (!removed) break;
@@ -223,11 +223,16 @@ static void handlePanelUpload() {
       return;
     }
     if (!fsOk) { panelErr = 1; return; }
-    if (LittleFS.exists("/www")) purgeOldPanels(nullptr);
-    else LittleFS.mkdir("/www");
+    if (LittleFS.exists(F("/www"))) purgeOldPanels(nullptr);
+    else LittleFS.mkdir(F("/www"));
     uploadFile = LittleFS.open(F("/www/_novo"), "w");
     if (!uploadFile) { panelErr = 2; return; }
-    br_sha256_init(&uploadSha);
+    if (!uploadShaBegin()) {
+      uploadFile.close();
+      LittleFS.remove(F("/www/_novo"));
+      panelErr = 2;
+      return;
+    }
     panelGate.begin(true, 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!panelGate.active) return;
@@ -235,27 +240,30 @@ static void handlePanelUpload() {
     if (!uploadWriteChunk(panelGate, up, lim)) {
       panelErr = lim ? 3 : 2;
       panelGate.stop();
+      uploadShaFree();
       uploadFile.close();
       LittleFS.remove(F("/www/_novo"));
       return;
     }
-    br_sha256_update(&uploadSha, up.buf, up.currentSize);
+    if (uploadSha) br_sha256_update(uploadSha, up.buf, up.currentSize);
   } else if (up.status == UPLOAD_FILE_END || up.status == UPLOAD_FILE_ABORTED) {
     bool wasActive = panelGate.active;
-    bool ok = wasActive && up.status == UPLOAD_FILE_END && panelGate.bytes > 18;
+    bool ok = wasActive && up.status == UPLOAD_FILE_END && panelGate.bytes > 18 && uploadSha != nullptr;
     panelGate.stop();
     if (uploadFile) uploadFile.close();
     if (!ok) {
+      uploadShaFree();
       if (wasActive) LittleFS.remove(F("/www/_novo"));
       if (up.status == UPLOAD_FILE_ABORTED) panelResult = "";
       if (!panelErr) panelErr = 3;
       return;
     }
     uint8_t d[32];
-    br_sha256_out(&uploadSha, d);
+    br_sha256_out(uploadSha, d);
+    uploadShaFree();
     char hex[25];
     for (int i = 0; i < 12; i++) snprintf(hex + i * 2, 3, "%02x", d[i]);
-    String name = String("/www/") + hex + ".gz";
+    String name = String(F("/www/")) + hex + F(".gz");
     LittleFS.remove(name);
     if (!LittleFS.rename(F("/www/_novo"), name)) {
       LittleFS.remove(F("/www/_novo"));

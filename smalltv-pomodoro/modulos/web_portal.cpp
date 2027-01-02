@@ -521,14 +521,14 @@ static void sendState() {
     j += F(",\"city\":\"");
     jsonEscapeAppend(j, cfg.city);
     {
-      char cb[288];
+      char cb[304];
       snprintf_P(cb, sizeof cb,
-                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"noffon\":%u,\"noff\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u"),
+                 PSTR("\",\"bgr\":%u,\"inv\":%u,\"flip\":%u,\"vcom\":%u,\"wdown\":%u,\"tok\":%u,\"tund\":%u,\"pkg\":\"%s\",\"goal\":%u,\"act\":%u,\"lang\":%u,\"nsun\":%u,\"warm\":%u,\"noffon\":%u,\"noff\":%u,\"balertoff\":%u,\"lcdg\":%u,\"animoff\":%u,\"focushide\":%u,\"alexa\":%u,\"rotmin\":%u,\"aclk\":%u,\"ainfo\":%u"),
                  cfg.bgr, cfg.invert, cfg.flip, cfg.vcom, (unsigned)wifiDowngrades,
                  timeGuard.confirmed ? 1u : 0u, (unsigned)timeGuard.undone,
                  cfg.theme == THEME_PACK ? cfg.facePkg : "",
                  cfg.dailyGoal, cfg.activity, cfg.lang, cfg.nightSun, cfg.warm,
-                 cfg.nightOffOn, cfg.nightOffStart,
+                 cfg.nightOffOn, cfg.nightOffStart, cfg.briAlertOff,
                  cfg.lcdGreen, cfg.animOff, cfg.focusHide, cfg.alexa, cfg.rotMin,
                  cfg.albumClock, cfg.albumInfo);
       j += cb;
@@ -728,8 +728,8 @@ static void sendPanel() {
     else webStreamFile(f, PSTR("text/html"), true);  // .gz: Content-Encoding: gzip em blocos de 512 B
     return;
   }
-  server.sendHeader("Content-Encoding", "gzip");
-  server.send_P(200, "text/html", (PGM_P)LOADER_HTML_GZ, sizeof(LOADER_HTML_GZ));
+  server.sendHeader(F("Content-Encoding"), F("gzip"));
+  server.send_P(200, PSTR("text/html"), (PGM_P)LOADER_HTML_GZ, sizeof(LOADER_HTML_GZ));
 }
 
 // Endereço de cada aba do painel (/focus etc.): o painel é o mesmo do "/", e ele abre na aba do caminho. Mesmos nomes e
@@ -1219,8 +1219,8 @@ void setupWeb() {
     static const char Q4[] PROGMEM = "nbri", Q5[] PROGMEM = "nsun", Q6[] PROGMEM = "warm", Q7[] PROGMEM = "lcdg";
     static const char Q8[] PROGMEM = "beta", Q9[] PROGMEM = "alexa", Q10[] PROGMEM = "rotmin", Q11[] PROGMEM = "cycles";
     static const char Q12[] PROGMEM = "aclk", Q13[] PROGMEM = "ainfo", Q14[] PROGMEM = "animoff", Q15[] PROGMEM = "focushide";
-    static const char Q16[] PROGMEM = "noffon", Q17[] PROGMEM = "noff";
-    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17};
+    static const char Q16[] PROGMEM = "noffon", Q17[] PROGMEM = "noff", Q18[] PROGMEM = "balertoff";
+    static const char *const QUIET[] PROGMEM = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17, Q18};
     cfg.work = argRange(F("work"), cfg.work, 1, 99);
     cfg.shortBreak = argRange(F("short"), cfg.shortBreak, 1, 99);
     cfg.longBreak = argRange(F("long"), cfg.longBreak, 1, 99);
@@ -1275,6 +1275,7 @@ void setupWeb() {
     cfg.warm = argRange(FPSTR(Q6), cfg.warm, 0, 100);
     cfg.nightOffOn = argRange(FPSTR(Q16), cfg.nightOffOn, 0, 1);
     cfg.nightOffStart = argRange(FPSTR(Q17), cfg.nightOffStart, 0, 23);
+    cfg.briAlertOff = argRange(FPSTR(Q18), cfg.briAlertOff, 0, 1);
     cfg.lcdGreen = argRange(FPSTR(Q7), cfg.lcdGreen, 0, 1);
     uint8_t animOff = argRange(FPSTR(Q14), cfg.animOff, 0, 1);
     if (animOff != cfg.animOff) uiInvalidate();  // o mostrador troca na hora entre animado e o quadro fixo
@@ -1351,7 +1352,7 @@ void setupWeb() {
     packFaceReady = false;
     if (!guard()) return;
     String msg;
-    bool ok = ready && !packUploadError.length() && loadPackFile("/faces/_novo.json", msg), renamed = false;
+    bool ok = ready && !packUploadError.length() && loadPackFile(F("/faces/_novo.json"), msg), renamed = false;
     String id = ok ? facePackId() : "", name = ok ? facePackName() : "";
     if (ok && id[0] == '_') {  // "_novo" e afins são os temporários do envio
       ok = false;
@@ -1360,7 +1361,7 @@ void setupWeb() {
     if (ok) {
       // sem remove antes: o rename do LittleFS (lfs_rename) troca o destino num commit só; apagar antes abria uma janela
       // em que a queda de energia deixava o mostrador sem nenhuma das duas versões
-      renamed = LittleFS.rename("/faces/_novo.json", "/faces/" + id + ".json");
+      renamed = LittleFS.rename(F("/faces/_novo.json"), "/faces/" + id + ".json");
       if (renamed) {
         String fpkPath = "/faces/" + id + ".fpk";
         if (fsOk && !fsWriterBusy()) {
@@ -1374,7 +1375,7 @@ void setupWeb() {
           }
         }
         LittleFS.remove("/faces/" + id + ".png");
-        if (LittleFS.exists("/faces/_novo.png")) LittleFS.rename("/faces/_novo.png", "/faces/" + id + ".png");
+        if (LittleFS.exists(F("/faces/_novo.png"))) LittleFS.rename(F("/faces/_novo.png"), "/faces/" + id + ".png");
         File t = LittleFS.open("/faces/" + id + ".txt", "w");  // metadados para a lista do painel
         if (t) {
           char campos[100];  // 4ª linha: os campos de fora que ele lê (miniapp); firmware antigo lê só as 3 primeiras
@@ -1385,8 +1386,8 @@ void setupWeb() {
       }
     }
     if (!renamed) {
-      LittleFS.remove("/faces/_novo.json");
-      LittleFS.remove("/faces/_novo.png");
+      LittleFS.remove(F("/faces/_novo.json"));
+      LittleFS.remove(F("/faces/_novo.png"));
     }
     // o teste carregou o pacote novo no motor; volta ao que estava ativo. Se o novo É o ativo e já está no disco, ele
     // fica: recarregar o mesmo arquivo custava outra carga (~0,3 s) e, sem memória nesse instante, trocava o mostrador
@@ -1585,7 +1586,7 @@ void setupWeb() {
     }
     j += F("]}");
     server.sendHeader(F("Cache-Control"), F("no-store"));
-    server.send(200, "application/json", j);
+    server.send(200, PSTR("application/json"), j);
   });
   server.on(F("/api/wificonnect"), HTTP_POST, [] {
     if (!guard()) return;

@@ -214,7 +214,7 @@ void alexaApi() {
     return;
   }
   const HTTPMethod m = server.method();
-  const String &clh = server.header("Content-Length");
+  const String &clh = server.header(F("Content-Length"));
   const bool isWrite = (m == HTTP_PUT || m == HTTP_POST) && clh.length() && clh.toInt() > 0;
   if (!isWrite && (m != HTTP_GET || req.indexOf("state") > 0)) {
     server.send(405, "text/plain", "");

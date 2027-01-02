@@ -130,8 +130,21 @@ extern "C" uint32_t thunk_br_rsa_i15_pkcs1_vrfy(const unsigned char *x, size_t x
 
 make_stack_thunk(br_rsa_i15_pkcs1_vrfy);
 
-// Compartilhado com o envio do painel (web_portal.cpp): um envio por vez, ver uploadFile.
-static br_sha256_context uploadSha;
+// Compartilhado com o envio do painel (web_uploads.cpp): um envio por vez, ver uploadFile.
+// Alocado apenas durante o envio OTA ou de painel (economiza 112 B de .bss permanente).
+static br_sha256_context *uploadSha = nullptr;
+
+static bool uploadShaBegin() {
+  if (!uploadSha) uploadSha = (br_sha256_context *)malloc(sizeof(br_sha256_context));
+  if (!uploadSha) return false;
+  br_sha256_init(uploadSha);
+  return true;
+}
+
+static void uploadShaFree() {
+  free(uploadSha);
+  uploadSha = nullptr;
+}
 
 // A assinatura (256 bytes) só existe durante o envio: alocada aqui e liberada no fim (ou ao abortar), em vez de
 // ocupar a RAM fixa o tempo todo.
@@ -143,12 +156,16 @@ static void otaSigFree() {
   free(otaSig);
   otaSig = nullptr;
   otaSigGiven = false;
+  uploadShaFree();
 }
 
 static void otaSigBegin() {
-  br_sha256_init(&uploadSha);
   otaSigFree();
-  const String &b64 = server.header("X-Firmware-Sig");
+  if (!uploadShaBegin()) {
+    OTA_ERR("sem memória", "out of memory", "sin memoria");
+    return;
+  }
+  const String &b64 = server.header(F("X-Firmware-Sig"));
   if (b64.length() < 340 || b64.length() > 348) return;  // 256 bytes = 344 caracteres
   char buf[264];
   base64_decodestate st;
@@ -174,7 +191,11 @@ static bool otaSigOk() {
   memcpy_P(n, OTA_KEY_N, sizeof n);  // o BearSSL lê a chave byte a byte: precisa estar na RAM
   memcpy_P(e, OTA_KEY_E, sizeof e);
   br_rsa_public_key key = {n, sizeof n, e, sizeof e};
-  br_sha256_out(&uploadSha, want);
+  if (!uploadSha) {
+    OTA_ERR("sem memória", "out of memory", "sin memoria");
+    return false;
+  }
+  br_sha256_out(uploadSha, want);
   stack_thunk_add_ref();
   bool ok = thunk_br_rsa_i15_pkcs1_vrfy(otaSig, 256, BR_HASH_OID_SHA256, sizeof got, &key, got) &&
             !memcmp(got, want, sizeof got);
@@ -303,7 +324,7 @@ void setupUpdate() {
           if (!size || !Update.begin(size, U_FLASH)) { if (size) ota.err = Update.getErrorString(); else OTA_ERR("tamanho desconhecido", "unknown size", "tamaño desconocido"); }
         }
         if (!ota.gz) otaConsume(up.buf, up.currentSize);
-        br_sha256_update(&uploadSha, up.buf, up.currentSize);
+        if (uploadSha) br_sha256_update(uploadSha, up.buf, up.currentSize);
         if (!ota.err.length() && Update.write(up.buf, up.currentSize) != up.currentSize) ota.err = Update.getErrorString();
         if (ota.err.length()) otaCancel();  // desiste: o firmware atual continua
         else if (up.contentLength > 0)  // o pedido inteiro (multipart): termina umas centenas de bytes antes de 100 %

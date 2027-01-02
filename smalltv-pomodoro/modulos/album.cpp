@@ -62,7 +62,18 @@ static int gifOffX = 0, gifOffY = 0, gifScale = 1;
 static uint32_t nextFrameAt = 0;
 static uint8_t gifNoMemTries = 0;
 static AlbumGifRenderState gifRender;
-static AlbumClockOverlay albumClk;
+// Alocado no heap apenas durante o álbum (economiza 316 B de .data permanente).
+static AlbumClockOverlay *albumClkPtr = nullptr;
+
+static AlbumClockOverlay *albumClkEnsure() {
+  if (!albumClkPtr) albumClkPtr = new (std::nothrow) AlbumClockOverlay();
+  return albumClkPtr;
+}
+
+static void albumClkFree() {
+  delete albumClkPtr;
+  albumClkPtr = nullptr;
+}
 static bool jpgClockOnly = false;
 static int16_t jpgImgX0 = 0, jpgImgY0 = 0, jpgImgX1 = 0, jpgImgY1 = 0;
 static int16_t jpgShiftY = 0, jpgClipY0 = 0, jpgClipY1 = 240;
@@ -74,6 +85,13 @@ static uint8_t albumPillSlot = 0;
 static uint32_t albumPillAt = 0;
 
 static bool albumClockSync() {
+  if (cfg.albumClock < 1 || cfg.albumClock > ALBUM_ACLK_MAX) {
+    bool had = albumClkPtr && albumClkPtr->kind != ALBUM_OV_NONE;
+    albumClkFree();
+    return had;
+  }
+  AlbumClockOverlay *c = albumClkEnsure();
+  if (!c) return false;
   struct tm t;
   bool timeOk = localNow(t);
   AlbumOverlayData d;
@@ -95,7 +113,7 @@ static bool albumClockSync() {
   d.temp = (int16_t)tp;
   d.wxCode = (uint8_t)wx.code;
   d.wxDay = wx.day;
-  return albumOverlayPrepare(albumClk, d);
+  return albumOverlayPrepare(*c, d);
 }
 
 static bool endsWithIgnoreCase(const String &s, const char *suffix) {
@@ -254,7 +272,8 @@ static int jpgDraw(JPEGDRAW *p) {
       int rowStart = max(0, (int)jpgClipY0 - sy0);
       int rowEnd = min(p->iHeight, (int)jpgClipY1 - sy0);
       if (rowStart >= rowEnd) return 1;
-      if (albumClk.active) {
+      if (albumClkPtr && albumClkPtr->active) {
+        AlbumClockOverlay &albumClk = *albumClkPtr;
         if (jpgClockOnly &&
             (sy0 + rowEnd <= albumClk.y || sy0 + rowStart >= albumClk.y + ALBUM_CLK_H ||
              p->x + p->iWidth <= albumClk.x || p->x >= albumClk.x + ALBUM_CLK_W)) {
@@ -369,8 +388,8 @@ static JpgResult drawJpg(const String &f) {
     int opt = sc == 2 ? JPEG_SCALE_HALF : sc == 4 ? JPEG_SCALE_QUARTER : sc == 8 ? JPEG_SCALE_EIGHTH : 0;
     int dw = w / sc, dh = h / sc;
     if (inAlbum && !jpgClockOnly) albumClockSync();
-    int viewY0 = inAlbum ? albumClk.viewY0 : 0;
-    int viewY1 = inAlbum ? albumClk.viewY1 : 240;
+    int viewY0 = (inAlbum && albumClkPtr) ? albumClkPtr->viewY0 : 0;
+    int viewY1 = (inAlbum && albumClkPtr) ? albumClkPtr->viewY1 : 240;
     int viewH = viewY1 - viewY0;
     int ox = max(0, (240 - dw) / 2);
     int oy = viewY0 + (viewH - dh) / 2;
@@ -383,10 +402,10 @@ static JpgResult drawJpg(const String &f) {
     jpgImgY1 = (int16_t)min(viewY1, oy + dh);
     jpg->setPixelType(RGB565_BIG_ENDIAN);
     ok = jpg->decode(ox, 0, opt);
-    if (ok && inAlbum) {
+    if (ok && inAlbum && albumClkPtr) {
       AlbumGifDisplay out;
-      if (albumClk.active) albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000, jpgImgX0, jpgImgY0, jpgImgX1, jpgImgY1);
-      else if (albumClk.isBar()) albumBarPaint(out, uiRowBuf(), albumClk);
+      if (albumClkPtr->active) albumClockPaintBox(out, uiRowBuf(), *albumClkPtr, 0x0000, jpgImgX0, jpgImgY0, jpgImgX1, jpgImgY1);
+      else if (albumClkPtr->isBar()) albumBarPaint(out, uiRowBuf(), *albumClkPtr);
     }
   }
   bool noMem = !ok && jpg->getLastError() == JPEG_ERROR_MEMORY;
@@ -419,7 +438,8 @@ bool validGif(const String &path) {
 static void gifDraw(GIFDRAW *p) {
   AlbumGifDisplay out;
   albumGifDraw(gifRender, out, uiRowBuf(), gifOffX, gifOffY, gifScale, p,
-               albumClk.active ? &albumClk : nullptr, albumClk.viewY0, albumClk.viewY1);
+               (albumClkPtr && albumClkPtr->active) ? albumClkPtr : nullptr,
+               albumClkPtr ? albumClkPtr->viewY0 : 0, albumClkPtr ? albumClkPtr->viewY1 : 240);
 }
 
 bool qoiAnim = false;
@@ -481,8 +501,8 @@ static bool drawQoi565(const String &path) {
   }
   qoiW = w;
   qoiH = h;
-  int viewY0 = inAlbum ? albumClk.viewY0 : 0;
-  int viewY1 = inAlbum ? albumClk.viewY1 : 240;
+  int viewY0 = (inAlbum && albumClkPtr) ? albumClkPtr->viewY0 : 0;
+  int viewY1 = (inAlbum && albumClkPtr) ? albumClkPtr->viewY1 : 240;
   int viewH = viewY1 - viewY0;
   qoiOffX = max(0, (240 - (int)w) / 2);
   qoiOffY = viewY0 + max(0, (viewH - (int)h) / 2);
@@ -499,10 +519,10 @@ static bool drawQoi565(const String &path) {
     bool ok = qoi565DecodePixels(stackRd, w, h, uiRowBuf(), drawRow, true);
     if (started) tft.endWrite();
     mediaFile.close();
-    if (ok && inAlbum) {
+    if (ok && inAlbum && albumClkPtr) {
       AlbumGifDisplay out;
-      if (albumClk.active) albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0000, qoiOffX, qoiOffY, qoiOffX + w, qoiOffY + h);
-      else if (albumClk.isBar()) albumBarPaint(out, uiRowBuf(), albumClk);
+      if (albumClkPtr->active) albumClockPaintBox(out, uiRowBuf(), *albumClkPtr, 0x0000, qoiOffX, qoiOffY, qoiOffX + w, qoiOffY + h);
+      else if (albumClkPtr->isBar()) albumBarPaint(out, uiRowBuf(), *albumClkPtr);
     }
     return ok;
   }
@@ -547,7 +567,7 @@ void stopAlbum() {
   releaseGif();
   inAlbum = false;
   curFile = "";
-  albumClk = AlbumClockOverlay();
+  albumClkFree();
   jpgClockOnly = false;
   jpgShiftY = 0;
   jpgClipY0 = 0;
@@ -617,6 +637,8 @@ bool showAlbumItem(const String &f) {
       return false;
     }
     albumClockSync();
+    AlbumClockOverlay emptyClk;
+    AlbumClockOverlay &albumClk = albumClkPtr ? *albumClkPtr : emptyClk;
     int viewH = albumClk.viewY1 - albumClk.viewY0;
     gifScale = min(240 / gif->getCanvasWidth(), viewH / gif->getCanvasHeight());
     if (gifScale < 2) gifScale = 1;
@@ -664,7 +686,7 @@ void albumLoop() {
 #ifdef GIF_CRONO  // build de medição: tempo de cada quadro (decodificar + mandar à tela), lido no diag
   uint32_t cronoT0 = micros();
 #endif
-  albumClk.touched = false;
+  if (albumClkPtr) albumClkPtr->touched = false;
   int r = gif->playFrame(false, &delayMs);
 #ifdef GIF_CRONO
   uint32_t cronoDt = micros() - cronoT0;
@@ -699,7 +721,8 @@ void albumLoop() {
     return;
   }
   gifNoMemTries = 0;
-  if (gifClkMode && albumClk.active) {
+  if (gifClkMode && albumClkPtr && albumClkPtr->active) {
+    AlbumClockOverlay &albumClk = *albumClkPtr;
     if (gifClkMode == 1) {
       AlbumGifDisplay out;
       if (albumClk.touched) {
@@ -725,20 +748,28 @@ void albumLoop() {
 
 void albumClockRefresh(bool full) {
   if (!inAlbum || !curFile.length()) return;
-  int16_t prevY0 = albumClk.viewY0, prevY1 = albumClk.viewY1;
-  bool wasPill = albumClk.active, wasBar = albumClk.isBar();
-  int16_t prevX = albumClk.x, prevY = albumClk.y;
+  int16_t prevY0 = albumClkPtr ? albumClkPtr->viewY0 : 0;
+  int16_t prevY1 = albumClkPtr ? albumClkPtr->viewY1 : 240;
+  bool wasPill = albumClkPtr && albumClkPtr->active;
+  bool wasBar = albumClkPtr && albumClkPtr->isBar();
+  int16_t prevX = albumClkPtr ? albumClkPtr->x : 0;
+  int16_t prevY = albumClkPtr ? albumClkPtr->y : 0;
   bool changed = albumClockSync();
   if (!changed && !full) return;
-
-  bool viewChanged = (albumClk.viewY0 != prevY0 || albumClk.viewY1 != prevY1);
-  if (viewChanged || (wasPill && !albumClk.active) || (wasBar && albumClk.kind == ALBUM_OV_NONE) ||
-      (wasPill && albumClk.active && (prevX != albumClk.x || prevY != albumClk.y))) {
+  int16_t curY0 = albumClkPtr ? albumClkPtr->viewY0 : 0;
+  int16_t curY1 = albumClkPtr ? albumClkPtr->viewY1 : 240;
+  bool curPill = albumClkPtr && albumClkPtr->active;
+  bool curBar = albumClkPtr && albumClkPtr->isBar();
+  bool viewChanged = (curY0 != prevY0 || curY1 != prevY1);
+  if (viewChanged || (wasPill && !curPill) || (wasBar && !curBar && !curPill) ||
+      (wasPill && curPill && (prevX != albumClkPtr->x || prevY != albumClkPtr->y))) {
     albumKeepStyleSeq = true;
     showAlbumItem(curFile);
     albumKeepStyleSeq = false;
     return;
   }
+  if (!albumClkPtr) return;
+  AlbumClockOverlay &albumClk = *albumClkPtr;
   if (albumClk.isBar()) {
     AlbumGifDisplay out;
     albumBarPaint(out, uiRowBuf(), albumClk);
@@ -776,10 +807,10 @@ void albumClockRefresh(bool full) {
 void albumClockTick() {
   if (!inAlbum || !curFile.length()) return;
   if (cfg.albumClock < 1 || cfg.albumClock > ALBUM_ACLK_MAX) {
-    if (albumClk.kind != ALBUM_OV_NONE) albumClockRefresh(true);
+    if (albumClkPtr && albumClkPtr->kind != ALBUM_OV_NONE) albumClockRefresh(true);
     return;
   }
-  if (albumClk.active && cfg.albumInfo == 0) {
+  if (albumClkPtr && albumClkPtr->active && cfg.albumInfo == 0) {
     uint8_t maxSlots = (wx.ok && cfg.weatherOn && cfg.city[0]) ? 3 : 2;
     uint32_t dur = (albumPillSlot == 0) ? 5000UL : 4000UL;
     if ((uint32_t)(millis() - albumPillAt) >= dur) {
@@ -790,10 +821,10 @@ void albumClockTick() {
     albumPillSlot = 0;
   }
   albumClockRefresh(false);
-  if (isGif(curFile) && gifClkMode && albumClk.active) {
+  if (isGif(curFile) && gifClkMode && albumClkPtr && albumClkPtr->active) {
     if (gifClkMode == 2 && (int32_t)(millis() - gifClkAt) >= 400) {
       AlbumGifDisplay out;
-      albumClockPaintBox(out, uiRowBuf(), albumClk, 0x0842);
+      albumClockPaintBox(out, uiRowBuf(), *albumClkPtr, 0x0842);
       gifClkMode = 0;
     }
   }
@@ -941,9 +972,9 @@ void handlePackUpload() {
       packUploadError = F("Sistema de arquivos indisponivel");
       return;
     }
-    if (!LittleFS.exists("/faces")) LittleFS.mkdir("/faces");
-    if (up.name == "face") { LittleFS.remove("/faces/_novo.json"); LittleFS.remove("/faces/_novo.png"); }
-    uploadFile = LittleFS.open(up.name == "preview" ? "/faces/_novo.png" : "/faces/_novo.json", "w");
+    if (!LittleFS.exists(F("/faces"))) LittleFS.mkdir(F("/faces"));
+    if (up.name == "face") { LittleFS.remove(F("/faces/_novo.json")); LittleFS.remove(F("/faces/_novo.png")); }
+    uploadFile = LittleFS.open(up.name == "preview" ? String(F("/faces/_novo.png")) : String(F("/faces/_novo.json")), "w");
     if (!uploadFile) { packUploadError = F("Falha ao criar arquivo"); return; }
     packGate.begin(true, up.name == "face" ? 24576 : 65536);
   } else if (up.status == UPLOAD_FILE_WRITE) {
@@ -955,8 +986,8 @@ void handlePackUpload() {
     if (uploadFile) uploadFile.close();
     if (up.status == UPLOAD_FILE_ABORTED) {
       if (packGate.active || packFaceReady) {
-        LittleFS.remove("/faces/_novo.json");
-        LittleFS.remove("/faces/_novo.png");
+        LittleFS.remove(F("/faces/_novo.json"));
+        LittleFS.remove(F("/faces/_novo.png"));
       }
       packUploadError = F("Envio interrompido");
     }

@@ -681,8 +681,10 @@ void loop() {
   if (cpuBoostOn && (int32_t)(now - cpuBoostUntil) >= 0) cpuBoostOn = false;
   // Alerta periférico via sigma-delta no backlight (0% CPU): fim de fase (1) ou pausado (2).
   uint8_t blMode = 0;
-  if (alertUntil && (int32_t)(now - alertUntil) < 0) blMode = 1;
-  else if (phase != IDLE && !running && !tftAsleep && !screenDark()) blMode = 2;
+  if (!cfg.briAlertOff) {
+    if (alertUntil && (int32_t)(now - alertUntil) < 0) blMode = 1;
+    else if (phase != IDLE && !running && !tftAsleep && !screenDark()) blMode = 2;
+  }
   briAlertTick(now, blMode);
   tftSleepSync();
   // O SNTP não respondeu: pergunta de novo (com outro servidor na frente) em vez de esperar o lwIP, que leva ~15 s

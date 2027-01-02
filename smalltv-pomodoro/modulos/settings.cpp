@@ -6,7 +6,7 @@ Settings cfg;
 void defaultSettings() {
   static const Settings DEFAULT_CFG PROGMEM = {
       SETTINGS_MAGIC, 25, 5, 15, 4, 80, 0, 0, "<-03>3", "", 0, -1,
-      THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0, /*nightOffOn*/ 0, /*nightOffStart*/ 23};
+      THEME_MATRIX, 0, 10, 0, 22, 7, 15, 1, 242, 242, 242, 0, 0, "", 0, 1, 0, 8, ACT_READ, "", /*lang*/ 1, 0, 0, 1, "", UI_VCOM_DEFAULT, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, /*albumShuffle*/ 0, /*animOff*/ 0, /*focusHide*/ 0, /*nightOffOn*/ 0, /*nightOffStart*/ 23, /*briAlertOff*/ 0};
   uint8_t *d = (uint8_t *)&cfg;
   for (size_t i = 0; i < sizeof cfg; i++) d[i] = pgm_read_byte((const uint8_t *)&DEFAULT_CFG + i);
 }
@@ -111,6 +111,7 @@ void loadSettings() {
     cfg.focusHide = 0;
     cfg.nightOffOn = 0;
     cfg.nightOffStart = 23;
+    cfg.briAlertOff = 0;
     cfg.magic = SETTINGS_MAGIC;
   } else if (cfg.magic != SETTINGS_MAGIC) {
     defaultSettings();
@@ -143,6 +144,7 @@ void loadSettings() {
   if (cfg.brightness > 100) cfg.brightness = 80;
   if (cfg.nightOffOn > 1) cfg.nightOffOn = 0;
   if (cfg.nightOffStart > 23) cfg.nightOffStart = 23;
+  if (cfg.briAlertOff > 1) cfg.briAlertOff = 0;
   cfg.spi80 = 0;  // quem ligou no teste volta aos 40 MHz
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip

@@ -166,7 +166,7 @@ if(!update.includes('long cl = h.length() ? h.toInt() : 0;')||!update.includes('
 const sigOk=source.slice(source.indexOf('static bool otaSigOk() {'),source.indexOf('\n}',source.indexOf('static bool otaSigOk() {')));
 if(!sigOk.includes('if (recoveryMode) return true;')||!sigOk.includes('stack_thunk_add_ref();')||!sigOk.includes('getMaxFreeBlockSize()'))
  throw Error('otaSigOk: recovery escape, thunk stack and heap check are required');
-if(!update.includes('br_sha256_update(&uploadSha, up.buf, up.currentSize);')||!update.includes('otaSigBegin();'))throw Error('upload must hash every byte');
+if(!update.includes('br_sha256_update(uploadSha, up.buf, up.currentSize);')||!update.includes('otaSigBegin();'))throw Error('upload must hash every byte');
 // 1.26.1: prazos em millis() guardados com 0 inicial parecem "no futuro" depois de 24,8 dias ligado (conta com sinal)
 const alb=fs.readFileSync(path.join(__dirname,'../smalltv-pomodoro/modulos/album.cpp'),'utf8');
 const albumLimits=(alb.match(/static constexpr size_t ALBUM_MAX_UPLOAD = \d+;/)||[])[0]+'\n'+(alb.match(/static constexpr size_t ALBUM_MAX_LISTA = \d+;/)||[])[0];

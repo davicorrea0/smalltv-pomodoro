@@ -58,7 +58,10 @@ static bool inAlbum = false;
 static String curFile;
 static int gifOffX, gifOffY, gifScale = 1;
 static struct { uint8_t *rgb = nullptr; } gifRender;  // tabela de cores do filtro (album_gif_renderer.h)
-static struct { bool active = false; bool isBar() const { return false; } int16_t viewY0 = 0, viewY1 = 240; } albumClk;
+struct FakeAlbumClk { bool active = false; bool isBar() const { return false; } int16_t viewY0 = 0, viewY1 = 240; };
+using AlbumClockOverlay = FakeAlbumClk;
+static FakeAlbumClk *albumClkPtr = nullptr;
+static void albumClkFree() { delete albumClkPtr; albumClkPtr = nullptr; }
 static bool jpgClockOnly = false;
 static uint8_t gifClkMode = 0;
 static uint32_t gifClkAt = 0;
