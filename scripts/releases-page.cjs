@@ -19,7 +19,7 @@ if (!site) { console.error('uso: node scripts/releases-page.cjs <pasta do site> 
 const relFile = args.includes('--releases') ? args[args.indexOf('--releases') + 1] : null;
 const releases = JSON.parse(relFile ? fs.readFileSync(relFile, 'utf8')
   : execFileSync('gh', ['api', '--paginate', '--slurp', `repos/${REPO}/releases?per_page=100`], { encoding: 'utf8', maxBuffer: 32 << 20 })).flat()
-  .filter(r => !r.draft);
+  .filter(r => !r.draft && /^v\d+\.\d+\.\d+/.test(r.tag_name));  // o release contador-mostradores (ranking.cjs) não é uma versão
 
 // ---------- versões ----------
 const notasDir = path.join(ROOT, 'notas');
