@@ -49,7 +49,7 @@ img.sk{opacity:0;filter:blur(9px);transform:scale(1.05);transition:opacity .26s 
 label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .card label:first-of-type,#colrow[style*=none]+label,#oldl[style*=none]+label,#est>:first-child{border-top:0}#cyclesum{margin:0 10px 0 0}
 input,select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;width:96px}
-select,input[type=text],input[type=search],input[type=password]{width:180px}input[type=file]{width:100%;min-width:0}.pwf{position:relative;display:inline-flex}.pwf input{padding-right:36px}.olho{position:absolute;right:2px;top:0;bottom:0;width:34px;padding:0;background:none;border:0;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}.olho.on{color:var(--fg)}.olho .risco{display:none}.olho.on .risco{display:inline}label.stk{flex-direction:column;align-items:stretch;gap:6px}label.stk input,label.stk select{width:100%}input[type=range]{flex:1;min-width:110px;width:auto;padding:0;accent-color:var(--ac)}.rng{display:flex;align-items:center;gap:10px;flex:1;max-width:210px}.rv{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
+.fx{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}select,input[type=text],input[type=search],input[type=password]{width:180px}input[type=file]{width:100%;min-width:0}.pwf{position:relative;display:inline-flex}.pwf input{padding-right:36px}.olho{position:absolute;right:2px;top:0;bottom:0;width:34px;padding:0;background:none;border:0;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}.olho.on{color:var(--fg)}.olho .risco{display:none}.olho.on .risco{display:inline}label.stk{flex-direction:column;align-items:stretch;gap:6px}label.stk input,label.stk select{width:100%}input[type=range]{flex:1;min-width:110px;width:auto;padding:0;accent-color:var(--ac)}.rng{display:flex;align-items:center;gap:10px;flex:1;max-width:210px}.rv{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
 summary.apsum{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin:14px 4px 10px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:600}summary.apsum::-webkit-details-marker{display:none}summary.apsum::after{content:'▾';transition:transform .2s}#apbox[open]>summary.apsum::after{transform:rotate(180deg)}
 input[type=checkbox]{width:44px;height:26px;appearance:none;-webkit-appearance:none;border-radius:13px;background:var(--line);position:relative;padding:0;border:0;transition:.2s;flex:none}
 input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
@@ -700,8 +700,9 @@ function fchips(){const k=fcur(),c=$('fchips');c.innerHTML='';
  $('hnat').hidden=!any('faces');$('hdl').hidden=!(any('dl')||!pk&&all);$('dlnone').hidden=pk||!all;
  const none=!cards.some(b=>!b.hidden);$('fnone').hidden=!none;if(none)$('fnone').textContent=t($('cat').children.length?'No faces in this filter.':'No faces in this filter yet. Open the online gallery just below to see more.')}
 $('catq').oninput=fchips;
-// miniapp: pacote que lê dados de fora (o relógio devolve os campos em "x"); fica na página Miniapps, não em Relógio
-const isApp=f=>!!f.x;
+// miniapp: pacote que lê dados de fora (o relógio devolve os campos em "x"); fica na página Miniapps, não em Relógio. O Vinil lê a
+// música, mas sem ela segue sendo um relógio: fica em Relógio
+const isApp=f=>!!f.x&&f.pkg!='vinil';
 const faceImgs=f=>f.src||!f.pkg?[faceSrc(f),null]:[faceSrc(f),...(isApp(f)?[SITE+'miniapps/'+encodeURIComponent(f.pkg)+'.png']:[]),CATALOG+encodeURIComponent(f.pkg)+'.png',null];
 // miniapps que são o mesmo app em estilos diferentes: um cartão só na loja e nos instalados. id do pacote: [app, estilo]. Lista
 // fechada de propósito: pacote de quem usa com nome parecido não entra no grupo (nem é apagado numa troca de estilo).
@@ -832,11 +833,20 @@ function catalog(){const bt=$('catb');bt.disabled=true;bt.textContent=t('Loading
  (c.faces||[]).forEach(e=>{const inst=FACES.some(f=>f.pkg==e.id),b=el('button','face'),s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));
   b.append(s,el('span',null,tName(e)+(inst?' · '+t('installed'):old(e)?' · '+t('requires')+' v'+e.fw:'')));b.dataset.f='cat '+mtok([(e.tags||[]).join(' '),e.anim]);b.onclick=()=>catSheet(e,inst);g.appendChild(b)});
  if(!g.children.length)g.textContent=t('The gallery is still empty.');$('catq').hidden=!g.children.length;setMeta(c)}).catch(()=>toast(t('No internet in the browser'))).finally(()=>{bt.disabled=false;bt.textContent=t('Open the online gallery')})}
+// Metrô: o que corre na faixa amarela é escolhido aqui e gravado no pacote antes de instalar. A frase vai com até 47 bytes (o
+// buffer de texto do relógio) e só com letras que a fonte da tela tem; { e } sairiam como variável
+const faixaTxt=s=>{s=s.replace(/[^ -z|~\u00a1-\u017f\u0400-\u045f]/g,'');while(new TextEncoder().encode(s).length>47)s=s.slice(0,-1);return s};
+const tarja=(j,k,s)=>{const o=JSON.parse(j),l=o.layers.find(l=>l.scroll)||o.layers.find(l=>l.type=='text'),v=k=='own'?faixaTxt(s).trim():k=='wx'?'{TEMP}° {WX}':k=='foco'?{pt:'FOCO {FOCOS} DE {META}',en:'FOCUS {FOCOS} OF {META}',es:'FOCO {FOCOS} DE {META}'}:'';if(l&&v){l.text=v;l.scroll=l.scroll||212}return JSON.stringify(o)};
+function faixaUI(c){let g={};try{g=JSON.parse(localStorage.faixa||'{}')}catch(x){}
+ const r=el('label','fx'),s=el('select'),i=el('input'),n=el('p',null,t('The phrase is not saved in the backup.'));i.type='text';i.placeholder=t('Type your phrase');i.setAttribute('aria-label',i.placeholder);i.value=faixaTxt(g.s||'');i.style.width='100%';
+ [['','Line and destination'],['own','My phrase'],...st&&st.cfg.won?[['wx','Weather']]:[],['foco',"Today's focus"]].forEach(([v,x])=>{const o=el('option',null,t(x));o.value=v;s.appendChild(o)});s.value=g.k||'';if(s.selectedIndex<0)s.value='';
+ const m=()=>{i.hidden=n.hidden=s.value!='own';try{localStorage.faixa=JSON.stringify({k:s.value,s:i.value})}catch(x){}};s.onchange=m;i.oninput=()=>{const v=faixaTxt(i.value);if(v!=i.value)i.value=v;m()};m();
+ r.append(el('span',null,t('What the yellow strip shows')),s);c.append(r,i,n);return j=>tarja(j,s.value,i.value)}
 function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('by')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('This face needs firmware {0} or newer (the clock is on {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Update firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
- const b=el('button','btn p',inst?t('Reinstall and use'):t('Install and use on the clock'));
- b.onclick=()=>busy(b,async()=>{try{toast(t('Downloading...'));const j=await (await fetch(CATALOG+e.file)).blob();let p=null;const pl=pvLang();for(const u of pl?[CATALOG+pl+'/'+e.preview,CATALOG+e.preview]:[CATALOG+e.preview]){try{const r=await fetch(u);if(r.ok){p=await r.blob();break}}catch(x){}}
+ const fx=e.id=='metro'&&faixaUI(c),b=el('button','btn p',inst?t('Reinstall and use'):t('Install and use on the clock'));
+ b.onclick=()=>busy(b,async()=>{try{toast(t('Downloading...'));let j=await (await fetch(CATALOG+e.file)).blob();if(fx)j=new Blob([fx(await j.text())]);let p=null;const pl=pvLang();for(const u of pl?[CATALOG+pl+'/'+e.preview,CATALOG+e.preview]:[CATALOG+e.preview]){try{const r=await fetch(u);if(r.ok){p=await r.blob();break}}catch(x){}}
   await install(j,p);closeSheet();catalog()}catch(x){toast(t('Download failed'))}});c.appendChild(b);openSheet()}
 // Editor de mostrador (web/editor.js): fica no site e só é baixado ao abrir, como o cartão de compartilhar.
 // O build troca __EDV__ pelo código do arquivo; sem ele (painel de teste), vem de /editor.js.
