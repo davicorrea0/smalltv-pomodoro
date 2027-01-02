@@ -410,6 +410,7 @@ body.noscr{overflow:hidden}
   <div class="row" style="margin:10px 0 8px"><button class="btn" onclick="backup()">Back up</button><button class="btn" onclick="$('rbk').click()">Restore backup</button></div>
   <small>The backup includes the alert addresses, which may contain service keys: keep the file somewhere safe and don't share it.</small>
   <input id="rbk" type="file" accept=".json,application/json" hidden>
+  <details class="how" id="rkd"><summary>Gallery ranking</summary><label>Count in the ranking<input id="rkc" type="checkbox"></label></details>
  </div>
  </div>
  <div class="grp" data-cat="sys">
@@ -820,8 +821,9 @@ function faceSheet(f){const c=$('sheetc'),gr=isApp(f)?grupo(f.pkg):'',outros=gr?
  openSheet()}
 // ---------- instalar pacotes (sem atualizar o firmware) ----------
 function envia(json,png){const fd=new FormData();fd.append('face',json,'face.json');if(png)fd.append('preview',png,'preview.png');return fetch('/api/faceinstall',{method:'POST',body:fd}).then(async r=>{const x=await r.text();if(!r.ok)throw x;return JSON.parse(x)})}
+// devolve true só quando o relógio aceitou o pacote
 function install(json,png){toast(t('Installing on the clock... (a few seconds)'));
- return envia(json,png).then(async j=>{await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast((grupo(j.id)?nomeVar(j.id):j.name)+' '+t('installed and in use'));return loadFaces()}).catch(e=>toast(t(String(e))))}
+ return envia(json,png).then(async j=>{await save(st&&st.cfg.mode==1?{pkg:j.id,mode:0}:{pkg:j.id});toast((grupo(j.id)?nomeVar(j.id):j.name)+' '+t('installed and in use'));await loadFaces();return true}).catch(e=>{toast(t(String(e)));return false})}
 $('pkf').onchange=$('apf').onchange=e=>{const fl=[...e.target.files];e.target.value='';const p=fl.find(f=>/\.png$/i.test(f.name)),j=fl.find(f=>/\.json$/i.test(f.name))||fl.find(f=>f!==p);  // celular pode salvar como .json.txt: o relógio valida o conteúdo
  if(!j)return toast(t('Pick the face .json file'));
  // só o .json: busca a prévia no site pelo id, para o relógio guardar junto (funciona sem internet depois)
@@ -842,12 +844,25 @@ function faixaUI(c){let g={};try{g=JSON.parse(localStorage.faixa||'{}')}catch(x)
  [['','Line and destination'],['own','My phrase'],...st&&st.cfg.won?[['wx','Weather']]:[],['foco',"Today's focus"]].forEach(([v,x])=>{const o=el('option',null,t(x));o.value=v;s.appendChild(o)});s.value=g.k||'';if(s.selectedIndex<0)s.value='';
  const m=()=>{i.hidden=n.hidden=s.value!='own';try{localStorage.faixa=JSON.stringify({k:s.value,s:i.value})}catch(x){}};s.onchange=m;i.oninput=()=>{const v=faixaTxt(i.value);if(v!=i.value)i.value=v;m()};m();
  r.append(el('span',null,t('What the yellow strip shows')),s);c.append(r,i,n);return j=>tarja(j,s.value,i.value)}
+// Ranking da galeria: conta a primeira instalação de cada mostrador, só de quem aceitou. O navegador pede um arquivo pequeno do release
+// contador-mostradores e o GitHub soma. Sem identificador. A resposta
+// fica no relógio (rk: 0 não respondida, 1 sim, 2 não), para valer em qualquer celular. Catálogo trocado (testes), GPC e DNT não contam nem perguntam
+const RANK='https://github.com/davicorrea0/smalltv-pomodoro/releases/download/contador-mostradores/';
+const rankPref=v=>{try{if(!st||st.cfg.rk===undefined||localStorage.site||localStorage.catalog||navigator.globalPrivacyControl||navigator.doNotTrack=='1')return'x'}catch(e){return'x'}
+ return v==null?st.cfg.rk:(st.cfg.rk=v,save({rk:v}))};
+function rankConta(id){try{const d=new Date().toISOString().slice(0,10);let v=JSON.parse(localStorage.rankd||'{}');if(v.d!=d)v={d,i:[]};if(v.i.includes(id))return;v.i.push(id);localStorage.rankd=JSON.stringify(v);
+ fetch(RANK+encodeURIComponent(id)+'.txt',{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{})}catch(e){}}
+// mudar de ideia: só em Ajustes > Segurança, numa seção fechada
+$('rkd').ontoggle=()=>$('rkc').checked=rankPref()==1;$('rkc').onchange=e=>rankPref(e.target.checked?1:2).catch(()=>{$('rkc').checked=rankPref()==1});
+// pergunta uma vez só; fechar a folha vale como não, por isso o não é gravado antes
+function rankAsk(id){const g=rankPref(2).catch(()=>{});const c=$('sheetc'),r=el('div','row');c.innerHTML='';c.append(el('h3',null,t("Count this clock's installs in the ranking?")),el('p',null,t('Only the face name is sent to GitHub, which also sees your IP address, as in any download. You can change this later in Settings › Security.')));
+ for(const[x,y]of[["Don't count",0],['Count',1]]){const b=el('button','btn',t(x));b.onclick=()=>{closeSheet();if(y)g.then(()=>rankPref(1)).then(()=>rankConta(id)).catch(()=>{})};r.appendChild(b)}c.appendChild(r);openSheet()}
 function catSheet(e,inst){const c=$('sheetc');c.innerHTML='';const s=el('div','scr skel');s.appendChild(img({n:tName(e),src:CATALOG+e.preview}));c.appendChild(s);
  c.append(el('h3',null,tName(e)),el('p',null,tDesc(e)+(e.author?' · '+t('by')+' '+e.author:'')+' · '+kb(e.size||0)));
  if(old(e)){c.append(el('p',null,t('This face needs firmware {0} or newer (the clock is on {1}).',e.fw,st.ver)));const u=el('button','btn p',t('Update firmware'));u.onclick=()=>location='/update';c.appendChild(u);openSheet();return}
  const fx=e.id=='metro'&&faixaUI(c),b=el('button','btn p',inst?t('Reinstall and use'):t('Install and use on the clock'));
- b.onclick=()=>busy(b,async()=>{try{toast(t('Downloading...'));let j=await (await fetch(CATALOG+e.file)).blob();if(fx)j=new Blob([fx(await j.text())]);let p=null;const pl=pvLang();for(const u of pl?[CATALOG+pl+'/'+e.preview,CATALOG+e.preview]:[CATALOG+e.preview]){try{const r=await fetch(u);if(r.ok){p=await r.blob();break}}catch(x){}}
-  await install(j,p);closeSheet();catalog()}catch(x){toast(t('Download failed'))}});c.appendChild(b);openSheet()}
+ b.onclick=()=>busy(b,async()=>{try{const nova=FACES.length&&!FACES.some(f=>f.pkg==e.id);toast(t('Downloading...'));let j=await (await fetch(CATALOG+e.file)).blob();if(fx)j=new Blob([fx(await j.text())]);let p=null;const pl=pvLang();for(const u of pl?[CATALOG+pl+'/'+e.preview,CATALOG+e.preview]:[CATALOG+e.preview]){try{const r=await fetch(u);if(r.ok){p=await r.blob();break}}catch(x){}}
+  const ok=await install(j,p),k=ok&&nova?rankPref():'x';if(k===0)rankAsk(e.id);else{if(k===1)rankConta(e.id);closeSheet()}catalog()}catch(x){toast(t('Download failed'))}});c.appendChild(b);openSheet()}
 // Editor de mostrador (web/editor.js): fica no site e só é baixado ao abrir, como o cartão de compartilhar.
 // O build troca __EDV__ pelo código do arquivo; sem ele (painel de teste), vem de /editor.js.
 const EDV='__EDV__',EDI='__EDI__';
@@ -949,7 +964,7 @@ const unb64=d=>{const o=atob(d),u=new Uint8Array(o.length);for(let i=0;i<o.lengt
 async function backup(){const btn=document.querySelector('button[onclick="backup()"]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;try{
  const pega=async(u,f,o,n=0)=>{try{const r=await fetch(u,o);if(!r.ok)throw r.status;return await f(r)}catch(x){if(x==404||n>=2)throw x;await new Promise(r=>setTimeout(r,800*(n+1)));return pega(u,f,o,n+1)}};
  const json=r=>r.json(),falta=[],parte=(nome,u,f)=>pega(u,async r=>f(await r.json())).catch(x=>{if(x!=404)falta.push(t(nome));return null});
- const s=await pega('/api/state',json),c={...s.cfg};delete c.lock;
+ const s=await pega('/api/state',json),c={...s.cfg};delete c.lock;delete c.rk;
  const h=await parte('History','/api/stats',j=>j),sj=await parte('Focus plans','/api/sessoes',j=>j.set===1?sessionCheck(j.l).lista:null),hk=await parte('Notifications','/api/hooks',j=>j),
   fc=await parte('Faces','/api/faces',j=>j.filter(f=>f.pkg).map(f=>f.pkg)),fl=await parte('Photos and GIFs','/api/files',j=>j.files)||[],media=[],ruins=[];let mudo=0;
  for(let i=0;i<fl.length;i++){if(mudo>2){ruins.push(...fl.slice(i).map(x=>x.n.split('/').pop()));break}toast(t('Saving {0} of {1}...',i+1,fl.length));
@@ -979,7 +994,7 @@ $('rbk').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!f
       try{const r=await fetch(O+e.preview);if(r.ok)fd.append('preview',await r.blob(),'preview.png')}catch(x){}
       await need(await fetch('/api/faceinstall',{method:'POST',body:fd}))}catch(x){lost++}}}
    if(lost)throw t('{0} face(s) are not in the gallery and must be installed again from the file',lost)}],
-  ['Settings',async()=>{const c={...b.cfg};delete c.lock;if(c.theme==200)delete c.theme;else delete c.pkg;   // pacote: escolhido pelo id
+  ['Settings',async()=>{const c={...b.cfg};delete c.lock;delete c.rk;if(c.theme==200)delete c.theme;else delete c.pkg;   // pacote: escolhido pelo id
    if(!c.city||!c.lat||!c.lon){delete c.lat;delete c.lon;delete c.city}
    await save(c)}],
   ['History',async()=>{if(!(b.stats&&b.stats.days))return;
@@ -1165,7 +1180,7 @@ function load(s,o){if(!s.cfg){if(st&&s.cv!=null&&s.cv===st.cv)s.cfg=st.cfg;else 
  $('lcdgrow').style.display=cf&&cf.pkg==null&&(cf.n0=='LCD retrô'||cf.n0=='Previsão LCD'||cf.n0=='Mundo'||cf.n0=='Mundo relógio')?'':'none';
  $('colrow').style.display=cf&&cf.pkg==null&&![0,2,3,8].includes(cf.t)?'none':'';
  $('delayrow').style.display=s.cfg.mode==0?'none':'';
- $('nightbox').hidden=!s.cfg.non;
+ $('nightbox').hidden=!s.cfg.non;$('rkd').hidden=rankPref()=='x';
  const rk=rotKeys();appHero(s);document.querySelectorAll('#faces .face,#dl .face,#apps .face').forEach(b=>{const ks=(b.dataset.ks||b.dataset.k).split(' ');b.classList.toggle('cur',ks.includes(ck));b.classList.toggle('rot',ks.some(k=>rk.includes(k)))});
  // Alexa: há quanto tempo um Echo falou com o relógio e o último comando
  const ax=s.alexa||{ago:-1},ago=ax.ago,seen=s.cfg.alexa&&ago>=0;$('alx').classList.toggle('v',!!(seen&&ago<86400));
