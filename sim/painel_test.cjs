@@ -256,10 +256,18 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const isApp = new Function('return ' + html.match(/const isApp=(f=>[^;]*);/)[1])();
   assert(isApp({ x: 'lv_est,lv_pct' }) && !isApp({ x: '' }) && !isApp({}), 'isApp: só com campos de fora');
   assert(!isApp({ pkg: 'vinil', x: 'mu_st,mu_tit' }) && isApp({ pkg: 'musica-vidro', x: 'mu_st' }), 'isApp: o Vinil fica em Relógio');
+  {  // noite em duas etapas: o aviso do painel segue a mesma conta do relógio (noite.h), em toda combinação de horas
+    const fora = new Function('return ' + html.match(/fora=(\(a,b,o\)=>\{[^}]*\})/)[1])();
+    const etapa = (cur, s, e, o) => { if (s == e) return 0; const l = (e - s + 1440) % 1440, p = (cur - s + 1440) % 1440; if (p >= l) return 0; const f = (o * 60 - s + 1440) % 1440; return f < l ? (p >= f ? 2 : 1) : 1440 - f <= 240 ? 2 : 1 };
+    for (let s = 0; s < 24; s++) for (let e = 0; e < 24; e++) for (let o = 0; o < 24; o++) {
+      let apaga = false; for (let h = 0; h < 24; h++) apaga = apaga || etapa(h * 60, s * 60, e * 60, o) == 2;
+      assert.strictEqual(fora(s, e, o), !apaga, `noite ${s}-${e}, apagar às ${o}`);
+    }
+  }
   {  // ranking: só conta com o sim, uma vez por mostrador por dia; GPC, DNT e catálogo de teste nem perguntam
     const i = html.indexOf('const RANK='), src = html.slice(i, html.indexOf('// mudar de ideia', i)) + ';return{rankPref,rankConta}';
     const mk = (ls, nav, cai, rk = 0) => { const p = [], g = [], st = { cfg: { rk } }; return { p, g, st, ...new Function('localStorage', 'navigator', 'fetch', 'st', 'save', src)(ls, nav, (u, o) => { p.push([u, o]); return cai ? Promise.reject(1) : Promise.resolve() }, st, o => { g.push(o.rk); return Promise.reject(1) }) } };
-    const a = mk({}, {}); assert.strictEqual(a.rankPref(), 0); assert.strictEqual(a.rankPref(2), 2); assert.strictEqual(a.rankPref(1), 1);
+    const a = mk({}, {}); assert.strictEqual(a.rankPref(), 0); a.rankPref(2).catch(() => {}); assert.strictEqual(a.rankPref(), 2); a.rankPref(1).catch(() => {}); assert.strictEqual(a.rankPref(), 1);
     assert.deepStrictEqual(a.g, [2, 1], 'ranking: a resposta vai para o relógio'); assert.strictEqual(mk({}, {}, false, 1).rankPref(), 1);
     const velho = mk({}, {}); delete velho.st.cfg.rk; assert.strictEqual(velho.rankPref(), 'x', 'ranking: firmware sem rk não pergunta');
     a.rankConta('koi'); a.rankConta('koi'); a.rankConta('duna');
@@ -268,6 +276,8 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
     const v = mk({ rankd: JSON.stringify({ d: '2020-01-01', i: ['koi'] }) }, {}, true); v.rankConta('koi'); assert.strictEqual(v.p.length, 1, 'ranking: outro dia conta, e GitHub fora do ar não quebra');
     for (const [ls, nav] of [[{}, { globalPrivacyControl: true }], [{}, { doNotTrack: '1' }], [{ catalog: 'x' }, {}], [{ site: 'x' }, {}], [null, {}]]) assert.strictEqual(mk(ls, nav).rankPref(1), 'x');
     const ligacao = [...html.matchAll(/rankConta\(|rankAsk\(/g)].length;
+    assert(html.includes('.then(()=>rankPref(1)).then(()=>rankConta(id))'), 'ranking: só conta depois que o relógio gravou o sim');
+    assert.strictEqual(html.split('delete c.lock;delete c.rk;').length, 3, 'ranking: o backup não leva a resposta, nem na ida nem na volta');
     assert.strictEqual(ligacao, 5, 'ranking: só a ficha da galeria conta (arquivo, editor e backup não)');
     assert.strictEqual(html.split("t('Count in the ranking')").length, 1, 'ranking: a ficha do mostrador não repete a opção');
     assert(/<h2>Security<[^]*?id="rkd"><summary>[^]*?id="rkc"[^]*?<h2>Updates</.test(html), 'ranking: a opção de tirar fica em Ajustes > Segurança');

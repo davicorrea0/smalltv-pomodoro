@@ -263,6 +263,9 @@ int main() {
     for (int o = 0; o < 24; o++) CONFERE((nightStage(m, s * 60, e * 60, true, o) > 0) == antes, "ligada: s %d e %d m %d o %d", s, e, m, o);
   }
   CONFERE(nightStage(23 * 60, 22 * 60, 7 * 60, true, 12) == 1 && nightStage(23 * 60, 22 * 60, 7 * 60, true, 20) == 2, "hora de apagar fora da noite");
+  CONFERE(nightStage(22 * 60, 22 * 60, 7 * 60, true, 22) == 2 && nightStage(6 * 60, 22 * 60, 7 * 60, true, 7) == 1, "hora de apagar igual ao início e ao fim");
+  CONFERE(nightStage(22 * 60, 22 * 60, 7 * 60, true, 18) == 2 && nightStage(22 * 60, 22 * 60, 7 * 60, true, 17) == 1, "4 h exatas antes do início");
+  CONFERE(nightStage(0, 22 * 60, 7 * 60, true, 0) == 2 && nightStage(1439, 22 * 60, 7 * 60, true, 0) == 1, "virada da meia-noite");
 
   // 8) Mostrador LCD com verde ligado: entrar na tela manda o gama uma vez; ficar nela não reenvia
   cena = "verde LCD";

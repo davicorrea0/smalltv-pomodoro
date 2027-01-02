@@ -141,7 +141,7 @@ void loadSettings() {
   if (cfg.animOff > 1) cfg.animOff = 0;
   if (cfg.focusHide > 1) cfg.focusHide = 0;
   if (cfg.nightOffOn > 1) cfg.nightOffOn = 0;
-  if (cfg.nightOffStart > 23) cfg.nightOffStart = 23;
+  if (!cfg.nightOffOn || cfg.nightOffStart > 23) cfg.nightOffStart = 23;  // desligada: o byte pode ser o 0 de um relógio antigo, não meia-noite escolhida
   if (cfg.rank != RANK_SIM && cfg.rank != RANK_NAO) cfg.rank = 0;  // inclui o 1 de quem ligou os 80 MHz no teste
   if (!(fabsf(cfg.lat) <= 90 && fabsf(cfg.lon) <= 180)) cfg.lat = cfg.lon = 0;  // lixo ou NaN estouraria o String(float)
   // senha das redes do relógio: 8 letras/dígitos sem os que se confundem, sorteada pelo gerador do chip
