@@ -21,7 +21,7 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   fs.mkdirSync(path.join(__dirname, 'out'), { recursive: true });
   fs.writeFileSync(path.join(__dirname, 'out', `i18n-${ver}.json`), dict);
   const extraI18n = [];
-  for (const l of ['de', 'ru', 'fr', 'zh', 'ko']) {
+  for (const l of ['de', 'ru', 'fr', 'zh', 'ko', 'tr']) {
     const d = fs.readFileSync(path.join(__dirname, `i18n-${l}.json`));
     const v = crypto.createHash('sha1').update(d).digest('hex').slice(0, 10);
     const sri = 'sha384-' + crypto.createHash('sha384').update(d).digest('base64');
@@ -33,7 +33,7 @@ const out = path.join(__dirname, '..', 'smalltv-pomodoro', 'web.h');
   // pacotes de idioma da tela (scripts/idioma-pacote.cjs): panel/lang-<código>-<versão>.pack com SRI, baixados pelo
   // painel só quando a pessoa escolhe o idioma; o CRC vai junto para o painel saber se o relógio tem o pacote atual
   const { montar: montarPacote } = require('../scripts/idioma-pacote.cjs');
-  for (const l of ['zh', 'ko']) {
+  for (const l of ['zh', 'ko', 'tr']) {
     const d = montarPacote(l);
     const v = crypto.createHash('sha1').update(d).digest('hex').slice(0, 10);
     const sri = 'sha384-' + crypto.createHash('sha384').update(d).digest('base64');

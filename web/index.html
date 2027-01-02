@@ -339,7 +339,7 @@ body.noscr{overflow:hidden}
  <div class="grp" data-cat="scr">
  <h2>Language</h2>
  <div class="card">
-  <label>Panel and clock language<select data-k="lang"><option value="0">Português</option><option value="1">English</option><option value="2">Español</option><option value="3">Deutsch (beta)</option><option value="4">Русский (beta)</option><option value="5">Français (beta)</option><option value="6:zh">中文 (beta)</option><option value="6:ko">한국어 (beta)</option></select></label>
+  <label>Panel and clock language<select data-k="lang"><option value="0">Português</option><option value="1">English</option><option value="2">Español</option><option value="3">Deutsch (beta)</option><option value="4">Русский (beta)</option><option value="5">Français (beta)</option><option value="6:zh">中文 (beta)</option><option value="6:ko">한국어 (beta)</option><option value="6:tr">Türkçe (beta)</option></select></label>
   <div id="lprow" class="lprow" hidden><span></span><button class="danger" onclick="lpDel()">Delete</button></div>
  </div>
  </div>
@@ -504,12 +504,12 @@ const DEEP_FOCUS={name:'Deep focus',work:50,short:10,long:25,every:3,cycles:3},G
 function sessionMinutes(x){let n=+x.cycles;if(!n)return 0;let total=n*x.work+x.long;for(let i=1;i<n;i++)total+=i%x.every?+x.short:+x.long;return total}
 function sessionDuration(m){return m>=60?(m/60|0)+'h'+(m%60?String(m%60).padStart(2,'0'):''):m+' min'}
 // ---------- idioma (o relógio guarda em cfg.lang; 6 = pacote baixado, que no painel é 6 = chinês ou 7 = coreano) ----------
-const LANGS=['pt','en','es','de','ru','fr','zh','ko'],I18N=Object.create(null),I18X=LANGS.map((_,i)=>i>2?Object.create(null):null);
+const LANGS=['pt','en','es','de','ru','fr','zh','ko','tr'],I18N=Object.create(null),I18X=LANGS.map((_,i)=>i>2?Object.create(null):null);
 // nome e descrição dos mostradores embutidos: inglês aqui; português vem do firmware; espanhol no arquivo base; os outros em arquivos próprios
 const BEN=[["Matrix","Pixel art with weather and daily focus cards"],["Tomato","Pixel art scene that changes with the time and weather"],["Analog","Baton hands and bold markers"],["Weather","Big temperature and mini cards"],["Neon","Pink and cyan glowing tubes"],["Flip","Flipping cards with the Bebas Neue font"],["Retro LCD","80s digital watch (DSEG7 font)"],["Words","The time spelled out, in the clock language"],["Forecast","Today and the next 4 days, with rain and low/high"],["Forecast cards","Four days in cards, with the high in focus"],["Forecast LCD","Four days on the retro LCD screen"],["World","World map with the day and night band and your location dot"],["World watch","Wristwatch with map, city code and time zone"]];
 let BUILTIN=[],BUILTINX=LANGS.map(()=>[]);
 const CATX=[];  // nome e descrição dos mostradores da galeria em cada idioma: CATX[LG][id]
-// localStorage.lg vale para este painel; localStorage.lang fica em inglês nos idiomas 6 e 7, que um painel antigo (outro relógio, volta de versão) não conhece
+// localStorage.lg vale para este painel; localStorage.lang fica em inglês nos idiomas de pacote, que um painel antigo (outro relógio, volta de versão) não conhece
 // o inglês é a base: vem no painel e é o que aparece sem escolha guardada ou sem o dicionário
 let LG=1;try{const l=localStorage.lg||localStorage.lang;if(l&&LANGS[l])LG=+l}catch(e){}
 // respostas do firmware (em português, sem acento) que o painel mostra
@@ -526,7 +526,7 @@ function i18n(){document.documentElement.lang=LG==6?'zh-CN':LANGS[LG];document.d
 // guardado no navegador na primeira vez; o inglês já está na página. O build troca __I18V__ pelo
 // código do dicionário; sem ele (painel de teste), vem de /i18n.json.
 const I18V='__I18V__',I18I='__I18I__';  // I18I: impressão digital (SRI) do dicionário publicado
-const I18XV=[null,null,null,'__I18DEV__','__I18RUV__','__I18FRV__','__I18ZHV__','__I18KOV__'],I18XI=[null,null,null,'__I18DEI__','__I18RUI__','__I18FRI__','__I18ZHI__','__I18KOI__'];
+const I18XV=[null,null,null,'__I18DEV__','__I18RUV__','__I18FRV__','__I18ZHV__','__I18KOV__','__I18TRV__'],I18XI=[null,null,null,'__I18DEI__','__I18RUI__','__I18FRI__','__I18ZHI__','__I18KOI__','__I18TRI__'];
 const TZV='__TZV__',TZI='__TZI__';  // tabela de fusos publicada (panel/tz-<código>.json), idem
 let i18Fail=-1;  // idioma já avisado
 // Sem internet: usa o dicionário guardado de uma versão anterior, se houver; senão avisa uma vez e fica em inglês.
@@ -541,12 +541,12 @@ addEventListener('online',()=>{i18Fail=-1;loadI18n()});
 // Idioma da tela por pacote (cfg.lang 6): o painel baixa do site o pacote do idioma (panel/lang-<código>-<versão>.pack,
 // com SRI), envia ao relógio (/api/lang) e liga o idioma 6; o painel usa o dicionário do mesmo idioma. Se o pacote do site mudar
 // (CRC diferente do que o relógio informa em cfg.lp), envia o novo uma vez por sessão.
-const LPK={zh:['__LPZHV__','__LPZHI__','__LPZHC__'],ko:['__LPKOV__','__LPKOI__','__LPKOC__']};let lpSent=0;
+const LPK={zh:['__LPZHV__','__LPZHI__','__LPZHC__'],ko:['__LPKOV__','__LPKOI__','__LPKOC__'],tr:['__LPTRV__','__LPTRI__','__LPTRC__']};let lpSent=0;
 function lpCode(s){const c=s.cfg.lp&&s.cfg.lp.c;if(LPK[c])return c;let m='';try{m=localStorage.lpc||''}catch(e){}return LPK[m]?m:'zh'}
 // idioma do painel para o estado do relógio; 6 sem pacote aberto e sem escolha guardada: inglês, como a tela
 function panelLg(s){if(s.cfg.lang!=6)return LANGS[s.cfg.lang]?s.cfg.lang:1;let m='';try{m=localStorage.lpc||''}catch(e){}return s.cfg.lp||LPK[m]?LANGS.indexOf(lpCode(s)):1}
 // pacote guardado no relógio: em uso (cfg.lp) ou só guardado (cfg.lpk), com o botão de apagar embaixo da lista de idiomas
-const LPN={zh:'中文',ko:'한국어'},lpHave=s=>s.cfg.lp?s.cfg.lp.c:s.cfg.lpk||'';
+const LPN={zh:'中文',ko:'한국어',tr:'Türkçe'},lpHave=s=>s.cfg.lp?s.cfg.lp.c:s.cfg.lpk||'';
 function lpRow(s){const c=lpHave(s),r=$('lprow');r.hidden=!c;if(c)r.firstElementChild.textContent=t('Language stored on the clock: {0}',LPN[c]||c)}
 // apaga o pacote; em uso, o relógio e o painel passam antes para o inglês (o relógio protege o arquivo em uso)
 async function lpDel(){const c=st?lpHave(st):'',n=LPN[c]||c,uso=st&&st.cfg.lang==6;if(!confirm(t(uso?'Delete {0} from the clock? The panel and the screen switch to English. You can download it again at any time.':'Delete {0} from the clock? You can download it again at any time.',n)))return false;

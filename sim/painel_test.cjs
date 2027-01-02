@@ -10,17 +10,18 @@ const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
   const ru = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-ru.json'), 'utf8'));
   const fr = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-fr.json'), 'utf8'));
   const zh = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-zh.json'), 'utf8'));
+  const tr = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-tr.json'), 'utf8'));
   const ko = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-ko.json'), 'utf8'));
   // cartões da galeria e da loja: todo id tem nome e descrição em todos os idiomas, e nenhum id sobra
   const ids = [...JSON.parse(fs.readFileSync(path.join(__dirname, '../faces/catalog.json'), 'utf8')).faces, ...JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/exemplos/index.json'), 'utf8')).apps].map(e => e.id).sort();
-  for (const [lang, c] of [['en', base.cat[0]], ['es', base.cat[1]], ['de', de.cat], ['ru', ru.cat], ['fr', fr.cat], ['zh', zh.cat], ['ko', ko.cat]]) {
+  for (const [lang, c] of [['en', base.cat[0]], ['es', base.cat[1]], ['de', de.cat], ['ru', ru.cat], ['fr', fr.cat], ['zh', zh.cat], ['ko', ko.cat], ['tr', tr.cat]]) {
     assert.deepStrictEqual(Object.keys(c).filter(k => !ids.includes(k)), [], lang + ': cartão traduzido que não existe na galeria nem na loja');
     const semCartao = ids.filter(k => !c[k]);
     if (semCartao.length) console.log('AVISO ' + lang + ': cartão sem tradução (cai no nome do catálogo): ' + semCartao.join(', '));
     for (const k in c) assert(c[k].length == 2 && c[k].every(x => typeof x == 'string' && x.trim() && !/[<>`]/.test(x)), lang + ': cartão ' + k + ' precisa ser [nome, descrição]');
   }
   const keys = Object.keys(base.dict).sort(), params = s => (String(s).match(/\{\d+\}/g) || []).sort();
-  for (const [lang, d] of [['de', de], ['ru', ru], ['fr', fr], ['zh', zh], ['ko', ko]]) {
+  for (const [lang, d] of [['de', de], ['ru', ru], ['fr', fr], ['zh', zh], ['ko', ko], ['tr', tr]]) {
     // chave órfã reprova; chave que falta só avisa (o painel cai em inglês), para não travar PRs que acrescentam textos
     const orfas = Object.keys(d.dict).filter(k => !(k in base.dict));
     assert.deepStrictEqual(orfas, [], lang + ': chaves que não existem no dicionário base');
@@ -287,7 +288,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   assert(loja.length >= 3, 'loja vazia');
   for (const e of loja) for (const k of ['id', 'name', 'file', 'preview', 'fw', 'fields', 'doc']) assert(e[k], 'loja: ' + e.id + ' sem ' + k);
   for (const e of loja.filter(e => e.group === 'ia')) assert(e.credit && /MIT/.test(e.credit) && /marca/.test(e.credit), 'loja: ' + e.id + ' sem crédito MIT e aviso de marca');
-  const extra = ['de', 'ru', 'fr', 'zh', 'ko'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
+  const extra = ['de', 'ru', 'fr', 'zh', 'ko', 'tr'].map(l => JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n-' + l + '.json'), 'utf8')).dict);
   for (const k of ['Mini app on screen', 'Last mini app on screen', 'Not on screen now', 'No mini apps yet', 'Install one of the examples with one tap.', 'Rotation', 'Installed',
     'Mini apps store', 'How to set up on PC', 'More mini apps', 'With data', 'No data', 'No mini apps in this filter.', 'To make your own:', 'mini app design guide', 'example recipes',
     'Mini apps in the rotation: {0}. The rotation is shared with the faces.', 'No mini apps in the rotation. Tap a mini app and choose "Add to rotation".'])
@@ -425,7 +426,7 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const apf = html.slice(html.indexOf("$('pkf').onchange=$('apf').onchange="), html.indexOf('// o pacote pede uma versão mínima'));
   assert(apf.indexOf("CATALOG+id+'.png'") < apf.indexOf("SITE+'miniapps/'+id+'.png'"), 'instalação só com JSON: catálogo antes da capa do miniapp');
   const pvSrc = html.match(/const pvLang=(.+?);  \/\//)[1], flSrc = html.match(/const faceLangUrls=([^\n]+);/)[1];
-  const mkFl = LG => new Function('LG', 'LANGS', 'SITE', 'CATALOG', 'const pvLang=' + pvSrc + ';const faceLangUrls=' + flSrc + ';return faceLangUrls')(LG, ['pt','en','es','de','ru','fr','zh','ko'], 'https://site/', 'https://catalog/');
+  const mkFl = LG => new Function('LG', 'LANGS', 'SITE', 'CATALOG', 'const pvLang=' + pvSrc + ';const faceLangUrls=' + flSrc + ';return faceLangUrls')(LG, ['pt','en','es','de','ru','fr','zh','ko','tr'], 'https://site/', 'https://catalog/');
   assert.deepStrictEqual(mkFl(0)({ t: 3 }, ['https://site/img/faces/face-3.png', null]), ['https://site/img/faces/face-3.png', null], 'pt mantém a URL padrão');
   assert.deepStrictEqual(mkFl(1)({ t: 3 }, ['https://site/img/faces/face-3.png', null]), ['https://site/img/faces/en/face-3.png', 'https://site/img/faces/face-3.png', null], 'en tenta prévia traduzida antes do fallback');
   assert.deepStrictEqual(mkFl(1)({ src: 'https://catalog/koi.png' }, ['https://catalog/koi.png', null]), ['https://catalog/en/koi.png', 'https://catalog/koi.png', null], 'galeria tenta pasta do idioma antes do fallback');
@@ -441,9 +442,11 @@ const i = html.indexOf('async function runSteps('), runSteps = new Function('ret
   const manda = (cfg, m, ok = 1) => { const o = []; const f = new Function('LPK', 'localStorage', 'o', 'let lpSent=0;const langPack=(c)=>{lpSent=1;o.push(c)};' + lpc + ';return lpCheck')({ zh: ['v', 'i', 'aa'], ko: ['v', 'i', 'bb'] }, { lpc: m }, o); f({ cfg, fs: { ok } }); f({ cfg, fs: { ok } }); return o.join(); };
   assert.deepStrictEqual([manda({ lang: 6 }, 'ko'), manda({ lang: 6 }), manda({ lang: 6, lpk: 'ko' }, 'ko'), manda({ lang: 6 }, 'ko', 0), manda({ lang: 1 }, 'ko'), manda({ lang: 6, lp: { c: 'zh', crc: 'aa' } }, 'ko'), manda({ lang: 6, lp: { c: 'zh', crc: 'zz' } })], ['ko', '', '', '', '', '', 'zh']);
   assert.deepStrictEqual(mkFl(6)({ pkg: 'ed-meu' }, inst), inst, 'mostrador do editor não existe no site');
-  // idioma do painel pelo estado do relógio: pacote zh = 6, ko = 7; idioma 6 sem pacote e sem escolha guardada = inglês
+  // idioma do painel pelo estado do relógio: pacote zh = 6, ko = 7, tr = 8; idioma 6 sem pacote e sem escolha guardada = inglês
   const linha = s => { const i = html.indexOf(s); assert(i >= 0, s); return html.slice(i, html.indexOf('\n', i)); };
-  const mkLg = lpc => new Function('LANGS', 'LPK', 'localStorage', linha('function lpCode(') + ';' + linha('function panelLg(') + ';return panelLg')(['pt','en','es','de','ru','fr','zh','ko'], { zh: 1, ko: 1 }, { lpc });
+  const mkLg = lpc => new Function('LANGS', 'LPK', 'localStorage', linha('function lpCode(') + ';' + linha('function panelLg(') + ';return panelLg')(['pt','en','es','de','ru','fr','zh','ko','tr'], { zh: 1, ko: 1, tr: 1 }, { lpc });
+  assert.strictEqual(mkLg('ko')({ cfg: { lang: 6, lp: { c: 'tr' } } }), 8);
+  assert.strictEqual(mkLg('tr')({ cfg: { lang: 6 } }), 8);
   assert.deepStrictEqual([mkLg()({ cfg: { lang: 6, lp: { c: 'zh' } } }), mkLg('zh')({ cfg: { lang: 6, lp: { c: 'ko' } } }), mkLg('ko')({ cfg: { lang: 6 } }), mkLg()({ cfg: { lang: 6 } }), mkLg('ko')({ cfg: { lang: 4 } }), mkLg()({ cfg: { lang: 0 } })], [6, 7, 7, 1, 4, 0]);
   const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/i18n.json'), 'utf8')).dict;
   assert.deepStrictEqual(dict['Reads'], ['Lê', 'Lee']);

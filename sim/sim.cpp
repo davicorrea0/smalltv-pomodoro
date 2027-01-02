@@ -467,12 +467,12 @@ static int checkIncremental(const char *name, UiState s, bool pomo) {
 
 // Pacotes de mostrador (faces/*.json na raiz do repositório): prévia em out/pack-<id>.raw e
 // o mesmo teste de redesenho dos mostradores embutidos.
-// idioma das prévias traduzidas: 1 a 5 do firmware, 6 e 7 dos pacotes zh e ko; 0 volta ao português e fecha o pacote
+// idioma das prévias traduzidas: 1 a 5 do firmware, 6 a 8 dos pacotes zh, ko e tr; 0 volta ao português e fecha o pacote
 extern const char *langPackSimFile;
-static const char *const PL[7] = {"en", "es", "de", "ru", "fr", "zh", "ko"};
+static const char *const PL[] = {"en", "es", "de", "ru", "fr", "zh", "ko", "tr"};
 static void idiomaPrevia(uint8_t l) {
   langPackClose();
-  langPackSimFile = l == 6 ? "out/lang-zh.pack" : l == 7 ? "out/lang-ko.pack" : nullptr;
+  langPackSimFile = l == 6 ? "out/lang-zh.pack" : l == 7 ? "out/lang-ko.pack" : l == 8 ? "out/lang-tr.pack" : nullptr;
   if (langPackSimFile && !langPackOpen()) printf("prévia: %s não abriu\n", langPackSimFile);
   uiSetLang(l > 5 ? LANG_PACK : l);
 }
@@ -506,7 +506,7 @@ static int testPackages(const UiState &pomo) {
       static Frame refP, langP;
       uiBegin(&refP);
       uiRenderClock(st);
-      for (uint8_t l = 1; l <= 7; l++) {
+      for (uint8_t l = 1; l <= sizeof PL / sizeof PL[0]; l++) {
         idiomaPrevia(l);
         uiBegin(&langP);
         uiRenderClock(st);
@@ -1788,6 +1788,15 @@ static int testPacoteIdioma() {
   fails += strcmp(WD[3], u8"수") || strcmp(MO[11], u8"12월") || strcmp(langPackCode(), "ko") || strcmp(tr("FOCO", "FOCUS", "FOCO"), u8"집중");
   telasPacote("ko");
   fails += galeriaPacote("ko");
+  langPackSimFile = "out/lang-tr.pack";
+  if (!langPackOpen()) {
+    printf("pacote de idioma: out/lang-tr.pack não abriu\n");
+    return fails + 1;
+  }
+  uiSetLang(LANG_PACK);
+  fails += strcmp(WD[3], "CAR") || strcmp(MO[11], "ARA") || strcmp(langPackCode(), "tr") || strcmp(tr("FOCO", "FOCUS", "FOCO"), "ODAK");
+  telasPacote("tr");
+  fails += galeriaPacote("tr");
   langPackClose();
   uiSetLang(LANG_PACK);  // fechado: inglês
   fails += uiLang != 1;
@@ -2270,7 +2279,7 @@ int main() {
     static Frame refF, langF;
     uiBegin(&refF);
     uiRenderClock(g);
-    for (uint8_t l = 1; l <= 7; l++) {
+    for (uint8_t l = 1; l <= sizeof PL / sizeof PL[0]; l++) {
       idiomaPrevia(l);
       uiBegin(&langF);
       uiRenderClock(g);
